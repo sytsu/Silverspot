@@ -192,7 +192,7 @@ def _build(out):
     arch = "arm64" if os.uname().machine == "arm64" else "x86_64"
     sources = sorted(p for p in APP.glob("BCD*.swift") if p.name not in ENGINE_BOUND) + sorted(PREVIEW.glob("*.swift"))
     run(["xcrun", "swiftc", "-target", f"{arch}-apple-ios18.0-simulator", "-sdk", sdk, "-parse-as-library",
-         "-module-name", "BCDPreview", "-Onone", "-D", "BCD_PREVIEW", "-o", str(app / "BCDPreview")] + [str(s) for s in sources])
+         "-module-name", "BCDPreview", "-Onone", "-wmo", "-D", "BCD_PREVIEW", "-o", str(app / "BCDPreview")] + [str(s) for s in sources])
     assets = out / "Assets.xcassets"
     shutil.rmtree(assets, ignore_errors=True)
     assets.mkdir()
