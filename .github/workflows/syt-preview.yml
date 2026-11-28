@@ -48,6 +48,9 @@ jobs:
   preview:
     runs-on: macos-26
     timeout-minutes: 90
+    # contents: write only to commit the screenshots to docs/screenshots on this same branch (a cloud session reads them there).
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -98,3 +101,20 @@ jobs:
           path: small/
           retention-days: 7
 
+      - name: Commit the screenshots to docs/screenshots on this branch
+        if: always() && github.event_name == 'push'
+        shell: bash
+        run: |
+          ls small/*.jpg >/dev/null 2>&1 || { echo "no screenshots"; exit 0; }
+          mkdir -p docs/screenshots
+          rm -f docs/screenshots/*.jpg
+          cp small/*.jpg docs/screenshots/
+          git config user.name "syt preview"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs/screenshots
+          git commit -q -m "Screenshots of ${GITHUB_SHA::7} (syt preview) [skip ci]" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4; do
+            git fetch -q --depth=50 origin "$GITHUB_REF_NAME" && git rebase -q FETCH_HEAD && git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0
+            sleep $((i * 5))
+          done
+          echo "::warning::the screenshots could not be pushed"
