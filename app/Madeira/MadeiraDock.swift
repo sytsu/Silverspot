@@ -734,6 +734,11 @@ enum DockOffline {
     }
     /// No usable network path right now. False until the monitor has started.
     static var networkDown: Bool { started && monitor.currentPath.status != .satisfied }
+    /// syt: offline mode (BCDOffline.swift): on by hand, or by itself while there is no network path. Steam Cloud, the library's
+    /// automatic refresh and Epic's sign-in step stand aside while it is on; BCD Dock asks Valve's client for its offline logon at once.
+    static var offlineMode: Bool {
+        BCDOfflineMode.effective(manual: BCDOfflineMode.manual, automatic: BCDOfflineMode.automatic, networkDown: networkDown)
+    }
 
     private static let key = "madeiraDockOfflineVerified", accountKey = "madeiraDockOfflineAccount"
     /// When Valve's client last reported, in an online start, that it can log this
@@ -802,9 +807,11 @@ enum DockOffline {
         let rawDown = networkDown
         let held = rawDown && jitCellularHeldOff
         let down = rawDown && !held
-        let offline = enabled && down
+        // syt: offline mode turned on by hand asks for the offline logon at once, whatever the network path says.
+        let manual = BCDOfflineMode.manual
+        let offline = enabled && (down || manual)
         if offline { setenv("MADEIRA_DOCK_OFFLINE", "1", 1) } else { unsetenv("MADEIRA_DOCK_OFFLINE") }
-        SteamLog.event("[dock-offline] enabled=\(enabled ? 1 : 0) network=\(down ? "down" : "up")\(held ? " (cellular held off by the JIT shortcut: not counted)" : "") request=\(offline ? 1 : 0) account-saved=\(accountSaved != nil ? 1 : 0) game-started-online=\(verified(appID) != nil ? 1 : 0)")
+        SteamLog.event("[dock-offline] enabled=\(enabled ? 1 : 0) offline-mode=\(manual ? 1 : 0) network=\(down ? "down" : "up")\(held ? " (cellular held off by the JIT shortcut: not counted)" : "") request=\(offline ? 1 : 0) account-saved=\(accountSaved != nil ? 1 : 0) game-started-online=\(verified(appID) != nil ? 1 : 0)")
     }
 
     /// Follows the host's report (MadeiraDockModel.watchReport): an online start

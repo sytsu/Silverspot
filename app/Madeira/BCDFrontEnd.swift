@@ -488,6 +488,10 @@ private struct BCDDuoFrontEnd: View {
                 ToolbarItem(placement: .topBarLeading) {
                     jitStatus
                 }
+                // syt: offline mode at hand (BCDOffline.swift), as an airplane beside the JIT state.
+                ToolbarItem(placement: .topBarLeading) {
+                    BCDOfflineToolbarButton()
+                }
                 // 2026-11-20 (the iPhone Duo simulator): in the system's glass the chip's white words sat on a pale lavender
                 // capsule and could hardly be read; without the shared glass the chip is the one Home's own bar shows.
                 if #available(iOS 26.0, *) {

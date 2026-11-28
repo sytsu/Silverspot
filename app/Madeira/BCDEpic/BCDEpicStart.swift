@@ -88,7 +88,8 @@ extension BCDEpic {
         guard let record = record(forEntry: entry.id) else { return true }
         if let held = ticket, held.entry == entry.id, held.credentials.valid(now: Date()) { return true }
         if starting != nil { return false }
-        switch BCDEpicSignedLaunch.decide(startFacts(entry, record: record, offlineChosen: offlineOnce == entry.id)) {
+        // syt: offline mode starts every Epic game as "Play offline" does, without asking Epic first.
+        switch BCDEpicSignedLaunch.decide(startFacts(entry, record: record, offlineChosen: offlineOnce == entry.id || DockOffline.offlineMode)) {
         case .publicOnly:
             return true
         case .needsSignIn:

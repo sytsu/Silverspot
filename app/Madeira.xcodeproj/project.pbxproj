@@ -355,6 +355,7 @@
 		A1005116 /* BCDPhoneRumble.m in Sources */ = {isa = PBXBuildFile; fileRef = A2005116 /* BCDPhoneRumble.m */; };
 		A1005118 /* BCDPauseGate.c in Sources */ = {isa = PBXBuildFile; fileRef = A2005118 /* BCDPauseGate.c */; };
 		A1004711 /* BCDGPUCardsLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2004711 /* BCDGPUCardsLive.swift */; };
+		A15E7DCA /* BCDOffline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7DCA /* BCDOffline.swift */; };
 		A15E7AF9 /* BCDGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7AF9 /* BCDGlass.swift */; };
 		A1005417 /* ExternalGamesPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2005417 /* ExternalGamesPicker.swift */; };
 		A1004710 /* BCDGPUCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2004710 /* BCDGPUCards.swift */; };
@@ -883,6 +884,7 @@
 		A2005118 /* BCDPauseGate.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = BCDPauseGate.c; sourceTree = "<group>"; };
 		A2005119 /* BCDPauseGate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BCDPauseGate.h; sourceTree = "<group>"; };
 		A2004711 /* BCDGPUCardsLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDGPUCardsLive.swift; sourceTree = "<group>"; };
+		A25E7DCA /* BCDOffline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDOffline.swift; sourceTree = "<group>"; };
 		A25E7AF9 /* BCDGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDGlass.swift; sourceTree = "<group>"; };
 		A2005417 /* ExternalGamesPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalGamesPicker.swift; sourceTree = "<group>"; };
 		A2004710 /* BCDGPUCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDGPUCards.swift; sourceTree = "<group>"; };
@@ -1406,6 +1408,7 @@
 				A2005118 /* BCDPauseGate.c */,
 				A2005119 /* BCDPauseGate.h */,
 				A2004711 /* BCDGPUCardsLive.swift */,
+				A25E7DCA /* BCDOffline.swift */,
 				A25E7AF9 /* BCDGlass.swift */,
 				A2005417 /* ExternalGamesPicker.swift */,
 				A2004710 /* BCDGPUCards.swift */,
@@ -2094,6 +2097,7 @@
 				A1005116 /* BCDPhoneRumble.m in Sources */,
 				A1005118 /* BCDPauseGate.c in Sources */,
 				A1004711 /* BCDGPUCardsLive.swift in Sources */,
+				A15E7DCA /* BCDOffline.swift in Sources */,
 				A15E7AF9 /* BCDGlass.swift in Sources */,
 				A1005417 /* ExternalGamesPicker.swift in Sources */,
 				A1004710 /* BCDGPUCards.swift in Sources */,

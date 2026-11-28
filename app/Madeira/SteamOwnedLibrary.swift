@@ -395,6 +395,7 @@ final class SteamOwnedLibrary: ObservableObject {
     }
 
     private func refreshIfStale() {
+        guard !DockOffline.offlineMode else { SteamLog.event("[steam-library] offline mode: no refresh"); return }   // syt
         if Date().timeIntervalSince(libraryUpdated ?? .distantPast) > 6 * 3600 {
             refreshAfterForeground()
         } else {
@@ -406,7 +407,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// hours, is fetched again, at most once a minute. The attempt is reserved before it is scheduled, so repeated activation
     /// callbacks cannot queue more requests while the first task is waiting to run.
     func refreshAfterForeground() {
-        guard Self.enabled, signedIn, !refreshing, !inSession else { return }
+        guard Self.enabled, signedIn, !refreshing, !inSession, !DockOffline.offlineMode else { return }   // syt: not in offline mode
         let now = Date()
         guard now.timeIntervalSince(libraryUpdated ?? .distantPast) > 6 * 3600,
               now.timeIntervalSince(lastLibraryRefreshAttempt ?? .distantPast) >= 60 else { return }
@@ -545,7 +546,8 @@ final class SteamOwnedLibrary: ObservableObject {
 
     /// Steam Cloud is on unless Settings › Accounts › Steam Cloud saves turns it off, kept in
     /// bcd.cfg as `env.MADEIRA_STEAM_CLOUD = 0` (SteamCloudSetting). Off: no checks, no section.
-    static var cloudEnabled: Bool { enabled && SteamSignIn.flag("MADEIRA_STEAM_CLOUD", default: true) }
+    /// syt: offline mode (DockOffline.offlineMode) stands Steam Cloud aside: no check before a game, no sync, no upload at the end.
+    static var cloudEnabled: Bool { enabled && SteamSignIn.flag("MADEIRA_STEAM_CLOUD", default: true) && !DockOffline.offlineMode }
     /// `env.MADEIRA_STEAM_CLOUD_AUTO = 0`: compare only; nothing is copied
     /// either way without the user asking on the game's page.
     static var cloudAutomatic: Bool { SteamSignIn.flag("MADEIRA_STEAM_CLOUD_AUTO", default: true) }

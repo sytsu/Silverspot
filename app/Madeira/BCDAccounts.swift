@@ -264,6 +264,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
         BCDSectionKit.Page(title: "Accounts", subtitle: "The stores BCD signs in to for your games.",
                            showsTitle: showsTitle, scrolls: scrolls, focusPrefix: Self.prefix) {
             BCDSectionKit.Columns {
+                BCDOfflineCard(prefix: Self.prefix)   // syt: offline mode (BCDOffline.swift)
                 steamCard
             } right: {
                 epicCard
