@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: syt-preview-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false   # a new push waits for the running photographs instead of cancelling them
 
 jobs:
   typecheck:
