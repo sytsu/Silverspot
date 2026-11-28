@@ -241,6 +241,7 @@ import SwiftUI
         d.canReset = true
         d.shortcut = true
         d.saves = true
+        d.gameFolder = FileManager.default.temporaryDirectory   // syt: shows the Files & Mods row on sample data
         d.report = true
         let changed = !(values[game.id] ?? [:]).isEmpty
         switch game.id {
