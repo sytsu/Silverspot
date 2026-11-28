@@ -459,6 +459,8 @@ struct BCDGameDetails: Equatable {
     var dlcOffer: BCDDLCOffer? = nil
     /// The lookup behind `dlcOffer` is still running (Install waits for it), or failed (Install does not wait or ask).
     var dlcCheck: BCDDLCCheck = .none
+    /// syt: the installed game's folder on this device, for Files & Mods (BCDFiles.swift); nil: no such page.
+    var gameFolder: URL? = nil
 
     /// Check and repair files for this game: what the backend offers (a Steam game BCD downloaded, a GOG game BCD installed).
     func offersRepair(_ game: BCDGame?) -> Bool { canRepair }
@@ -504,6 +506,8 @@ struct BCDGameDetails: Equatable {
     func tuningReport(for game: BCDGame) -> String?
     /// The link a Home Screen shortcut opens to start the game.
     func shortcutLink(for game: BCDGame) -> String?
+    /// syt: what Files & Mods asks of the engine for this game (its DLL overrides for a mod loader).
+    func modHooks(for game: BCDGame) -> BCDModHooks
     func backUpSaves() async throws -> BCDSavesBackup
     func restoreSaves(from file: URL) async throws -> Int
     func lastLog(of game: BCDGame) async -> BCDGameLog?
@@ -528,6 +532,7 @@ struct BCDGameDetails: Equatable {
 }
 
 extension BCDGameDetailBackend {
+    func modHooks(for game: BCDGame) -> BCDModHooks { BCDModHooks() }
     func approveTuning(_ game: BCDGame) {}
     func setWallpaper(from file: URL, for game: BCDGame) async throws { throw BCDGameError("A wallpaper cannot be set here.") }
     func logComment(for log: BCDGameLog) async -> String? { await logComment() }
@@ -2321,6 +2326,8 @@ private struct BCDGameOptionsList: View {
     /// Files is open: for a saves backup to restore, or for a cover picture.
     @State private var importing = false
     @State private var importKind = ImportKind.saves
+    /// syt: Files & Mods is open over the page (BCDFiles.swift).
+    @State private var filesOpen = false
 
     enum ImportKind { case saves, cover, wallpaper }
 
@@ -2344,6 +2351,11 @@ private struct BCDGameOptionsList: View {
             shared = nil
         }) { share in
             BCDGameShareSheet(items: [share.item])
+        }
+        .sheet(isPresented: $filesOpen) {
+            if let folder = model.details.gameFolder {
+                BCDFilesAndModsView(title: game.title, gameFolder: folder, hooks: model.backend?.modHooks(for: game) ?? BCDModHooks())
+            }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: importKind == .saves ? [.zip] : [.image]) { result in
             guard case .success(let file) = result else { return }
@@ -2465,10 +2477,11 @@ private struct BCDGameOptionsList: View {
         var copyLink: () -> Void
         var backUp: () -> Void
         var restore: () -> Void
+        var files: () -> Void = {}
     }
 
     private var commands: Commands {
-        Commands(show: show, copyLink: copyLink, backUp: backUp, restore: { importFile(.saves) })
+        Commands(show: show, copyLink: copyLink, backUp: backUp, restore: { importFile(.saves) }, files: { filesOpen = true })
     }
 
     private func copyLink() {
@@ -2560,6 +2573,12 @@ private struct BCDGameOptionsList: View {
             rows.append(BCDGameRow(id: "shortcut", title: "Add to Home Screen", symbol: "apps.iphone.badge.plus",
                                    detail: message("shortcut") ?? "Copies a link that starts this game, for the Shortcuts app.",
                                    run: { commands?.copyLink() }))
+        }
+        if d.gameFolder != nil {
+            // syt: the game's files, its config files and its mods (BCDFiles.swift, BCDMods.swift).
+            rows.append(BCDGameRow(id: "files", title: "Files & Mods", symbol: "folder",
+                                   detail: "Browse and edit the game's files, and turn mods on or off.", chevron: true,
+                                   run: { commands?.files() }))
         }
         if d.saves {
             rows.append(BCDGameRow(id: "backup", title: "Back up saves", symbol: "externaldrive.badge.icloud",

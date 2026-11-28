@@ -355,6 +355,9 @@
 		A1005116 /* BCDPhoneRumble.m in Sources */ = {isa = PBXBuildFile; fileRef = A2005116 /* BCDPhoneRumble.m */; };
 		A1005118 /* BCDPauseGate.c in Sources */ = {isa = PBXBuildFile; fileRef = A2005118 /* BCDPauseGate.c */; };
 		A1004711 /* BCDGPUCardsLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2004711 /* BCDGPUCardsLive.swift */; };
+		A15E75D9 /* BCDModsLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E75D9 /* BCDModsLive.swift */; };
+		A15E7AB5 /* BCDFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7AB5 /* BCDFiles.swift */; };
+		A15E7877 /* BCDMods.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7877 /* BCDMods.swift */; };
 		A15E753D /* BCDCellularJIT.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E753D /* BCDCellularJIT.swift */; };
 		A15E7DCA /* BCDOffline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7DCA /* BCDOffline.swift */; };
 		A15E7AF9 /* BCDGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7AF9 /* BCDGlass.swift */; };
@@ -885,6 +888,9 @@
 		A2005118 /* BCDPauseGate.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = BCDPauseGate.c; sourceTree = "<group>"; };
 		A2005119 /* BCDPauseGate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BCDPauseGate.h; sourceTree = "<group>"; };
 		A2004711 /* BCDGPUCardsLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDGPUCardsLive.swift; sourceTree = "<group>"; };
+		A25E75D9 /* BCDModsLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDModsLive.swift; sourceTree = "<group>"; };
+		A25E7AB5 /* BCDFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDFiles.swift; sourceTree = "<group>"; };
+		A25E7877 /* BCDMods.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDMods.swift; sourceTree = "<group>"; };
 		A25E753D /* BCDCellularJIT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDCellularJIT.swift; sourceTree = "<group>"; };
 		A25E7DCA /* BCDOffline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDOffline.swift; sourceTree = "<group>"; };
 		A25E7AF9 /* BCDGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDGlass.swift; sourceTree = "<group>"; };
@@ -1410,6 +1416,9 @@
 				A2005118 /* BCDPauseGate.c */,
 				A2005119 /* BCDPauseGate.h */,
 				A2004711 /* BCDGPUCardsLive.swift */,
+				A25E75D9 /* BCDModsLive.swift */,
+				A25E7AB5 /* BCDFiles.swift */,
+				A25E7877 /* BCDMods.swift */,
 				A25E753D /* BCDCellularJIT.swift */,
 				A25E7DCA /* BCDOffline.swift */,
 				A25E7AF9 /* BCDGlass.swift */,
@@ -2100,6 +2109,9 @@
 				A1005116 /* BCDPhoneRumble.m in Sources */,
 				A1005118 /* BCDPauseGate.c in Sources */,
 				A1004711 /* BCDGPUCardsLive.swift in Sources */,
+				A15E75D9 /* BCDModsLive.swift in Sources */,
+				A15E7AB5 /* BCDFiles.swift in Sources */,
+				A15E7877 /* BCDMods.swift in Sources */,
 				A15E753D /* BCDCellularJIT.swift in Sources */,
 				A15E7DCA /* BCDOffline.swift in Sources */,
 				A15E7AF9 /* BCDGlass.swift in Sources */,

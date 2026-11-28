@@ -210,6 +210,8 @@ struct BCDGlassSearchView: View {
     @Environment(\.bcdLayout) private var layout
     @State private var query = ""
     @State private var opened: BCDGame?
+    /// syt: the file browser over Search (BCDFiles.swift), at C: or at the Mods folder.
+    @State private var browsing: BCDBrowseTarget?
     /// Opens the Library with this filter.
     let browse: (BCDLibraryFilter) -> Void
     let openDownloads: () -> Void
@@ -250,6 +252,14 @@ struct BCDGlassSearchView: View {
         }
         .searchable(text: $query, prompt: "Games, stores and more")
         .bcdGamePage($opened, from: "Search")
+        .sheet(item: $browsing) { target in
+            NavigationStack {
+                BCDFileBrowser(folder: target.url, title: target.url == BCDFilesPlace.driveC ? "C:" : target.url.lastPathComponent)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { browsing = nil } } }
+            }
+            .tint(BCDStyle.lavender)
+            .preferredColorScheme(.dark)
+        }
     }
 
     private var results: [BCDGame] {
@@ -326,6 +336,12 @@ struct BCDGlassSearchView: View {
         list.append(BCDGlassTile(id: "downloads", title: "Downloads", symbol: "arrow.down.circle.fill",
                                  colors: [Color(red: 0.20, green: 0.55, blue: 0.95), Color(red: 0.10, green: 0.25, blue: 0.62)],
                                  run: .downloads))
+        list.append(BCDGlassTile(id: "files", title: "Files (C:)", symbol: "internaldrive.fill",
+                                 colors: [Color(red: 0.35, green: 0.40, blue: 0.95), Color(red: 0.15, green: 0.12, blue: 0.50)],
+                                 run: .browse(BCDFilesPlace.driveC)))
+        list.append(BCDGlassTile(id: "mods", title: "Mods", symbol: "puzzlepiece.extension.fill",
+                                 colors: [Color(red: 0.90, green: 0.30, blue: 0.70), Color(red: 0.45, green: 0.10, blue: 0.45)],
+                                 run: .browse(BCDModStore.root)))
         list.append(BCDGlassTile(id: "add", title: "Add a Game", symbol: "plus.circle.fill",
                                  colors: [Color(red: 0.95, green: 0.75, blue: 0.20), Color(red: 0.70, green: 0.35, blue: 0.05)],
                                  run: .add))
@@ -337,12 +353,15 @@ struct BCDGlassSearchView: View {
         case .filter(let filter): browse(filter)
         case .downloads: openDownloads()
         case .add: store.actions?.addGameFromFiles()
+        case .browse(let folder):
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            browsing = BCDBrowseTarget(url: folder)
         }
     }
 }
 
 struct BCDGlassTile: Identifiable {
-    enum Run { case filter(BCDLibraryFilter), downloads, add }
+    enum Run { case filter(BCDLibraryFilter), downloads, add, browse(URL) }
     let id: String
     let title: String
     let symbol: String
@@ -374,4 +393,10 @@ struct BCDGlassTileView: View {
         .accessibilityLabel(tile.title)
         .accessibilityAddTraits(.isButton)
     }
+}
+
+/// A folder the Search page's file browser opens.
+struct BCDBrowseTarget: Identifiable {
+    let url: URL
+    var id: String { url.path }
 }

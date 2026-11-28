@@ -201,6 +201,7 @@ import UniformTypeIdentifiers
         tuning(entry, into: &d)
         d.shortcut = !desktop
         d.saves = !desktop
+        d.gameFolder = Self.modsFolder(of: entry)   // syt: Files & Mods (BCDModsLive.swift)
         d.report = true
         d.sendLogAdvice = MemoryRights.lacking ? MemoryRights.sendLogAdvice : nil
         return d
