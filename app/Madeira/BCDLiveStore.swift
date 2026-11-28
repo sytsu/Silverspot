@@ -222,7 +222,7 @@ import os
 
     // MARK: - Games, downloads, accounts
 
-    private func rebuild() {
+    func rebuild() {   // syt: not private, for the artwork lookup (BCDArtworkMatcherLive.swift)
         guard !store.inGame else { return }
         let library = LibraryModel.shared, account = SteamOwnedLibrary.shared
         var games: [BCDGame] = []
@@ -261,6 +261,7 @@ import os
         itchMerge(&games)
         eaMerge(&games)
         amazonMerge(&games)   // BCDAmazon/: nothing while the store is off
+        fillArtwork(&games)   // syt: pictures by title for games that have none (BCDArtworkMatcherLive.swift)
         games.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         if store.games != games { store.games = games }
 

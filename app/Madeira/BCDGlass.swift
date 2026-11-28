@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 thebcd69 (BCD)
-// Copyright 2026 syt contributors (modified November 2026: the Liquid Glass interface, Apple Music style)
+// Copyright 2026 syt contributors (modified November 2026: syt's native interface)
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import SwiftUI
 
-// syt's Liquid Glass interface (BCDDuoFeatures.active; Settings › Appearance › Interface), modelled on Apple Music on iOS 26:
-//   • the system tab bar in glass, which shrinks while a page scrolls down, with Search as its own round button;
-//   • a mini player above the tab bar (`BCDGlassMiniPlayer`): the download in progress, else the game to continue, with its
-//     Play button, exactly where Apple Music shows what is playing;
-//   • Home as shelves (`BCDGlassSectionHeader`), the Library as plain artwork with the title and the state under it;
-//   • Search with browse tiles (`BCDGlassSearchView`), the results as rows.
+// syt's native interface (BCDDuoFeatures.active; Settings › Appearance › Interface). Direction, from the owner: calm and plain,
+// closer to Steam's library and Delta than to a showcase. ENERGY 1 / RHYTHM 1 / MOTION 1. The game artwork carries the colour;
+// everything around it is a neutral slate with one blue accent for the action that matters (Play, Install, a selected tab).
+//   • the system tab bar, which shrinks while a page scrolls down, with Search as its own button;
+//   • a bar above the tab bar (`BCDGlassMiniPlayer`): the download in progress, else the game to continue, with its Play button;
+//   • Home as one Continue card and shelves (`BCDGlassSectionHeader`), the Library as covers with the title and state under them;
+//   • Search as a plain Browse list (`BCDGlassSearchView`), the results as rows.
 // Plain SwiftUI over BCDStore: the preview build (tools/ui-preview.py) compiles this file and photographs it on sample data.
 
 // MARK: - The tab bar's chrome (iOS 26)
@@ -50,14 +51,14 @@ enum BCDGlassNowPlaying: Equatable {
     }
 }
 
-/// Apple Music's "now playing" bar for games: a small cover, two lines, and the one button that matters.
+/// The bar above the tab bar: a small cover, two lines, and the one button that matters (Play, or pause for a download).
 @available(iOS 26.0, *)
 struct BCDGlassMiniPlayer: View {
     @ObservedObject var store: BCDStore
     let openGame: (BCDGame) -> Void
     let openDownloads: () -> Void
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-    /// Offline mode shows in the second line, as Apple Music shows "Downloaded" (BCDOffline.swift).
+    /// Offline mode shows in the second line (BCDOffline.swift).
     @ObservedObject private var offline = BCDOfflineModel.shared
 
     private var inline: Bool { placement == .inline }
@@ -96,13 +97,13 @@ struct BCDGlassMiniPlayer: View {
                 BCDGameArt(game: game, kind: .cover, showTitle: false)
             default:
                 ZStack {
-                    LinearGradient(colors: [BCDStyle.violet, BCDStyle.fuchsia], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    Image(systemName: "gamecontroller.fill").font(.system(size: side * 0.42, weight: .semibold)).foregroundStyle(.white)
+                    BCDStyle.surfaceRaised
+                    Image(systemName: "gamecontroller").font(.system(size: side * 0.42)).foregroundStyle(BCDStyle.textSoft)
                 }
             }
         }
         .frame(width: side, height: side)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
     }
 
     private func title(_ now: BCDGlassNowPlaying) -> String {
@@ -182,32 +183,35 @@ struct BCDGlassMiniPlayer: View {
 
 // MARK: - Section headers
 
-/// A shelf's title as Apple Music writes it: bold, with a chevron when it leads somewhere.
+/// A shelf's title, with "See All" on the right when it leads somewhere (the iOS convention).
 struct BCDGlassSectionHeader: View {
     let title: String
     var action: (() -> Void)? = nil
     @Environment(\.bcdLayout) private var layout
 
     var body: some View {
-        let label = HStack(spacing: 5) {
-            Text(title).font(.system(size: layout == .pad ? 24 : 21, weight: .bold))
-            if action != nil {
-                Image(systemName: "chevron.right").font(.system(size: layout == .pad ? 17 : 15, weight: .bold))
-                    .foregroundStyle(BCDStyle.textSoft)
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.system(size: layout == .pad ? 22 : 20, weight: .semibold))
+                .foregroundStyle(BCDStyle.text)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            if let action {
+                Button("See All", action: action)
+                    .font(.system(size: 15))
+                    .foregroundStyle(BCDStyle.lavender)
+                    .buttonStyle(.plain)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("See all: \(title)")
             }
-        }
-        .foregroundStyle(BCDStyle.text)
-        if let action {
-            Button(action: action) { label }.buttonStyle(.plain).accessibilityAddTraits(.isHeader)
-        } else {
-            label.accessibilityAddTraits(.isHeader)
         }
     }
 }
 
 // MARK: - Search
 
-/// The Search tab: browse tiles while nothing is typed (Apple Music's "Browse Categories"), then every matching game as a row.
+/// The Search tab: a plain Browse list while nothing is typed (the stores, the folders, adding a game), then every matching game
+/// as a row. Grey symbols and counts, one row style for everything: the artwork in the results is the only colour.
 struct BCDGlassSearchView: View {
     @EnvironmentObject private var store: BCDStore
     @Environment(\.bcdLayout) private var layout
@@ -223,37 +227,31 @@ struct BCDGlassSearchView: View {
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 if words.isEmpty {
                     BCDGlassSectionHeader(title: "Browse")
-                    LazyVGrid(columns: tileColumns, spacing: 14) {
-                        ForEach(tiles) { tile in
-                            Button { run(tile) } label: { BCDGlassTileView(tile: tile) }
-                                .buttonStyle(.plain)
-                                .bcdFocusable("search.tile." + tile.id, cornerRadius: 16) { run(tile) }
-                        }
-                    }
+                    browseList
                     if !store.recent.isEmpty {
-                        BCDGlassSectionHeader(title: "Recently Played")
+                        BCDGlassSectionHeader(title: "Recently Played").padding(.top, 10)
                         rows(Array(store.recent.filter { !$0.isWindowsDesktop }.prefix(6)))
                     }
                 } else {
                     let found = results
                     if found.isEmpty {
-                        VStack(spacing: 8) {
-                            Image(systemName: "magnifyingglass").font(.system(size: 34, weight: .semibold)).foregroundStyle(BCDStyle.textSoft)
-                            Text("No Results").font(.system(size: 20, weight: .bold))
-                            Text("Check the spelling or try a different name.").font(.system(size: 15)).foregroundStyle(BCDStyle.textSoft)
+                        VStack(spacing: 6) {
+                            Text("No games match \u{201C}\(words)\u{201D}").font(.system(size: 17, weight: .semibold))
+                            Text("Search looks at game titles and store names.").font(.system(size: 15)).foregroundStyle(BCDStyle.textSoft)
                         }
-                        .frame(maxWidth: .infinity).padding(.top, 60)
+                        .frame(maxWidth: .infinity).padding(.top, 48)
                     } else {
                         rows(found)
                     }
                 }
             }
+            .frame(maxWidth: 760, alignment: .leading)
             .padding(.horizontal, layout.gutter).padding(.top, 8).padding(.bottom, 24)
         }
-        .searchable(text: $query, prompt: "Games, stores and more")
+        .searchable(text: $query, prompt: "Games and stores")
         .bcdGamePage($opened, from: "Search")
         .sheet(item: $browsing) { target in
             NavigationStack {
@@ -278,81 +276,88 @@ struct BCDGlassSearchView: View {
         }
     }
 
+    /// The browse rows in one rounded group, as a Settings list draws them.
+    private var browseList: some View {
+        let items = browseItems
+        return VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                Button { run(item) } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: item.symbol)
+                            .font(.system(size: 17))
+                            .foregroundStyle(BCDStyle.textSoft)
+                            .frame(width: 26)
+                        Text(item.title).font(.system(size: 16)).foregroundStyle(BCDStyle.text)
+                        Spacer(minLength: 8)
+                        if let count = item.count {
+                            Text("\(count)").font(.system(size: 15)).foregroundStyle(BCDStyle.textSoft).monospacedDigit()
+                        }
+                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(BCDStyle.textSoft.opacity(0.7))
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .bcdFocusable("search.browse." + item.id, cornerRadius: 10) { run(item) }
+                .accessibilityLabel(item.count.map { "\(item.title), \($0)" } ?? item.title)
+                if index < items.count - 1 { Divider().overlay(BCDStyle.stroke).padding(.leading, 54) }
+            }
+        }
+        .background(BCDStyle.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
     private func rows(_ games: [BCDGame]) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(games) { game in
                 Button { opened = game } label: {
                     HStack(spacing: 12) {
                         BCDGameArt(game: game, kind: .cover, showTitle: false)
-                            .frame(width: 44, height: 62)
-                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            .frame(width: 40, height: 60)
+                            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(game.title).font(.system(size: 16, weight: .medium)).lineLimit(1)
+                            Text(game.title).font(.system(size: 16)).lineLimit(1)
                             HStack(spacing: 6) {
-                                Text(game.store.title)
+                                Text(game.store == .local ? "Added by you" : game.store.title)
                                 Text("·")
                                 BCDGameStatusLine(game: game, compact: true)
                             }
                             .font(.system(size: 13)).foregroundStyle(BCDStyle.textSoft).lineLimit(1)
                         }
                         Spacer(minLength: 8)
-                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(BCDStyle.textSoft)
                     }
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 7)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .bcdFocusable("search.game." + game.id, cornerRadius: 10) { opened = game }
-                Divider().overlay(BCDStyle.stroke).padding(.leading, 56)
+                .bcdFocusable("search.game." + game.id, cornerRadius: 8) { opened = game }
+                Divider().overlay(BCDStyle.stroke).padding(.leading, 52)
             }
         }
     }
 
-    private var tileColumns: [GridItem] {
-        let count = layout == .pad ? 4 : layout == .phoneLandscape ? 4 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: 14), count: count)
-    }
-
-    private var tiles: [BCDGlassTile] {
-        var list: [BCDGlassTile] = [
-            BCDGlassTile(id: "installed", title: "Installed", symbol: "checkmark.circle.fill",
-                         colors: [Color(red: 0.13, green: 0.66, blue: 0.47), Color(red: 0.05, green: 0.36, blue: 0.40)],
-                         run: .filter(.installed)),
-            BCDGlassTile(id: "all", title: "All Games", symbol: "square.grid.2x2.fill",
-                         colors: [Color(red: 0.98, green: 0.18, blue: 0.28), Color(red: 0.62, green: 0.05, blue: 0.30)],
-                         run: .filter(.all)),
-        ]
-        let palette: [BCDStoreFront: [Color]] = [
-            .steam: [Color(red: 0.10, green: 0.36, blue: 0.75), Color(red: 0.05, green: 0.14, blue: 0.33)],
-            .epic: [Color(red: 0.36, green: 0.36, blue: 0.40), Color(red: 0.12, green: 0.12, blue: 0.14)],
-            .gog: [Color(red: 0.55, green: 0.24, blue: 0.82), Color(red: 0.26, green: 0.08, blue: 0.45)],
-            .itch: [Color(red: 0.98, green: 0.36, blue: 0.36), Color(red: 0.60, green: 0.12, blue: 0.16)],
-            .ea: [Color(red: 0.95, green: 0.33, blue: 0.20), Color(red: 0.52, green: 0.12, blue: 0.08)],
-            .amazon: [Color(red: 0.98, green: 0.62, blue: 0.10), Color(red: 0.55, green: 0.30, blue: 0.02)],
-            .local: [Color(red: 0.40, green: 0.48, blue: 0.58), Color(red: 0.16, green: 0.20, blue: 0.26)],
+    private var browseItems: [BCDBrowseItem] {
+        var list: [BCDBrowseItem] = [
+            BCDBrowseItem(id: "installed", title: "Installed", symbol: "checkmark.circle", count: store.installedCount, run: .filter(.installed)),
+            BCDBrowseItem(id: "all", title: "All games", symbol: "square.grid.2x2", count: store.games.filter { !$0.isWindowsDesktop }.count,
+                          run: .filter(.all)),
         ]
         for front in BCDStoreFront.allCases where store.count(front) > 0 {
-            list.append(BCDGlassTile(id: front.rawValue, title: front == .local ? "Added by You" : front.title,
-                                     symbol: front == .local ? "folder.fill" : "bag.fill",
-                                     colors: palette[front] ?? [BCDStyle.violet, BCDStyle.fuchsia], run: .filter(.store(front))))
+            let count = store.games.filter { $0.store == front && !$0.isWindowsDesktop }.count
+            guard count > 0 else { continue }
+            list.append(BCDBrowseItem(id: front.rawValue, title: front == .local ? "Added by you" : front.title,
+                                      symbol: front == .local ? "folder" : "bag", count: count, run: .filter(.store(front))))
         }
-        list.append(BCDGlassTile(id: "downloads", title: "Downloads", symbol: "arrow.down.circle.fill",
-                                 colors: [Color(red: 0.20, green: 0.55, blue: 0.95), Color(red: 0.10, green: 0.25, blue: 0.62)],
-                                 run: .downloads))
-        list.append(BCDGlassTile(id: "files", title: "Files (C:)", symbol: "internaldrive.fill",
-                                 colors: [Color(red: 0.35, green: 0.40, blue: 0.95), Color(red: 0.15, green: 0.12, blue: 0.50)],
-                                 run: .browse(BCDFilesPlace.driveC)))
-        list.append(BCDGlassTile(id: "mods", title: "Mods", symbol: "puzzlepiece.extension.fill",
-                                 colors: [Color(red: 0.90, green: 0.30, blue: 0.70), Color(red: 0.45, green: 0.10, blue: 0.45)],
-                                 run: .browse(BCDModStore.root)))
-        list.append(BCDGlassTile(id: "add", title: "Add a Game", symbol: "plus.circle.fill",
-                                 colors: [Color(red: 0.95, green: 0.75, blue: 0.20), Color(red: 0.70, green: 0.35, blue: 0.05)],
-                                 run: .add))
+        list.append(BCDBrowseItem(id: "downloads", title: "Downloads", symbol: "arrow.down.circle",
+                                  count: store.downloads.isEmpty ? nil : store.downloads.count, run: .downloads))
+        list.append(BCDBrowseItem(id: "files", title: "Files on C:", symbol: "internaldrive", count: nil, run: .browse(BCDFilesPlace.driveC)))
+        list.append(BCDBrowseItem(id: "mods", title: "Mods folder", symbol: "puzzlepiece.extension", count: nil, run: .browse(BCDModStore.root)))
+        list.append(BCDBrowseItem(id: "add", title: "Add a game from Files", symbol: "plus", count: nil, run: .add))
         return list
     }
 
-    private func run(_ tile: BCDGlassTile) {
-        switch tile.run {
+    private func run(_ item: BCDBrowseItem) {
+        switch item.run {
         case .filter(let filter): browse(filter)
         case .downloads: openDownloads()
         case .add: store.actions?.addGameFromFiles()
@@ -363,39 +368,14 @@ struct BCDGlassSearchView: View {
     }
 }
 
-struct BCDGlassTile: Identifiable {
+/// One row of Search's Browse list.
+struct BCDBrowseItem: Identifiable {
     enum Run { case filter(BCDLibraryFilter), downloads, add, browse(URL) }
     let id: String
     let title: String
     let symbol: String
-    let colors: [Color]
+    let count: Int?
     let run: Run
-}
-
-/// One browse tile: a gradient card with its name at the bottom and a large symbol cut by the corner, as Apple Music draws them.
-struct BCDGlassTileView: View {
-    let tile: BCDGlassTile
-    var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: tile.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-            Image(systemName: tile.symbol)
-                .font(.system(size: 54, weight: .bold))
-                .foregroundStyle(.white.opacity(0.22))
-                .rotationEffect(.degrees(-14))
-                .offset(x: 18, y: 10)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            Text(tile.title)
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.white)
-                .lineLimit(2)
-                .padding(12)
-        }
-        .frame(height: 96)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tile.title)
-        .accessibilityAddTraits(.isButton)
-    }
 }
 
 /// A folder the Search page's file browser opens.

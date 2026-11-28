@@ -1,25 +1,25 @@
 [
   {
     "colors" : {
-      "accent" : "#FA2D48",
-      "accentSecondary" : "#D81F5B",
-      "accentSoft" : "#FF8FA3",
-      "danger" : "#FF6961",
-      "ground" : "#000000",
-      "groundTop" : "#16121A",
+      "accent" : "#2569CC",
+      "accentSecondary" : "#2569CC",
+      "accentSoft" : "#8DB6F5",
+      "danger" : "#E5605A",
+      "ground" : "#121417",
+      "groundTop" : "#121417",
       "onAccent" : "#FFFFFF",
-      "panel" : "#0F0F11",
-      "stroke" : "#3A3A3C",
-      "success" : "#30D158",
-      "surface" : "#1C1C1E",
-      "surfaceRaised" : "#2C2C2E",
-      "text" : "#FFFFFF",
-      "textSoft" : "#A1A1A8",
-      "warning" : "#FFD60A"
+      "panel" : "#16181C",
+      "stroke" : "#30353D",
+      "success" : "#3FB27F",
+      "surface" : "#1B1E23",
+      "surfaceRaised" : "#252930",
+      "text" : "#E9EBEE",
+      "textSoft" : "#A3AAB4",
+      "warning" : "#D9A441"
     },
-    "id" : "midnight",
-    "name" : "Midnight Glass",
-    "seed" : "#FA2D48",
+    "id" : "slate",
+    "name" : "Slate",
+    "seed" : "#2569CC",
     "version" : 1
   },
   {

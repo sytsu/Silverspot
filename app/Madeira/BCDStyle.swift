@@ -72,16 +72,18 @@ struct BCDBackdrop: View {
         // The light is an overlay, so it never sizes the backdrop: a fixed 420-point light
         // in the layout made screens shorter than that (a phone on its side) taller than the
         // screen, pushing their top and bottom bars off it.
-        // syt: the Liquid Glass interface keeps the ground quiet, as Apple Music does: the profile's ground with a faint wash of its
-        // accent at the top, so the glass and the artwork carry the colour.
-        BCDStyle.backdrop
-            .overlay(alignment: .top) {
-                RadialGradient(colors: [BCDStyle.violet.opacity(BCDDuoFeatures.active ? 0.14 : 0.35), .clear], center: .top, startRadius: 0,
-                               endRadius: BCDDuoFeatures.active ? 360 : 420)
-                    .frame(height: 420)
-            }
-            .clipped()
-            .ignoresSafeArea()
+        // syt: the native interface keeps the ground flat and plain, so the game artwork is the only colour on screen.
+        if BCDDuoFeatures.active {
+            BCDStyle.ground.ignoresSafeArea()
+        } else {
+            BCDStyle.backdrop
+                .overlay(alignment: .top) {
+                    RadialGradient(colors: [BCDStyle.violet.opacity(0.35), .clear], center: .top, startRadius: 0, endRadius: 420)
+                        .frame(height: 420)
+                }
+                .clipped()
+                .ignoresSafeArea()
+        }
     }
 }
 
@@ -104,11 +106,12 @@ struct BCDPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @ViewBuilder func makeBody(configuration: Configuration) -> some View {
         if BCDDuoFeatures.active {
+        // syt: a solid accent button with a modest corner, as Steam's Play and Install are: the one filled control on a screen.
         configuration.label
-            .font(BCDStyle.label(17))
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .bcdGlass(in: Capsule(), tint: BCDStyle.violet, interactive: true)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(BCDStyle.onAccent)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(BCDStyle.violet.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .opacity(enabled ? 1 : 0.45)
         } else {
         configuration.label
@@ -140,10 +143,10 @@ struct BCDOutlineButtonStyle: ButtonStyle {
     @ViewBuilder func makeBody(configuration: Configuration) -> some View {
         if BCDDuoFeatures.active {
         configuration.label
-            .font(BCDStyle.label(16))
+            .font(.system(size: 16, weight: .medium))
             .foregroundStyle(BCDStyle.text)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .bcdGlass(in: Capsule(), interactive: true)
+            .background(BCDStyle.surfaceRaised.opacity(configuration.isPressed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         } else {
         configuration.label
             .font(BCDStyle.label(16))
@@ -158,9 +161,12 @@ struct BCDOutlineButtonStyle: ButtonStyle {
 extension View {
     /// A BCD card: raised surface, hairline border, rounded corners.
     func bcdCard(padding: CGFloat = 16) -> some View {
-        self.padding(padding)
+        // syt: the native interface's cards are quieter: a smaller corner and no outline, the surface alone separating them.
+        let radius: CGFloat = BCDDuoFeatures.active ? 12 : 20
+        return self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(BCDStyle.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(BCDStyle.stroke, lineWidth: 1))
+            .background(BCDStyle.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(BCDStyle.stroke.opacity(BCDDuoFeatures.active ? 0 : 1), lineWidth: 1))
     }
 }

@@ -163,7 +163,20 @@ struct BCDUpdateChip: View {
     let open: () -> Void
 
     var body: some View {
-        if checker.showsChip {
+        if checker.showsChip && BCDDuoFeatures.active {
+            // syt: in the native interface the update is a quiet link in the toolbar, not an outlined chip.
+            Button(action: open) {
+                Label(compact ? "Update" : "Update available", systemImage: "arrow.down.circle")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(BCDStyle.lavender)
+                    .fixedSize()
+            }
+            .buttonStyle(.plain)
+            .layoutPriority(1)
+            .bcdFocusable("shell.update", cornerRadius: 16, action: open)
+            .accessibilityLabel("Update available")
+            .accessibilityHint("Opens Settings at Updates")
+        } else if checker.showsChip {
             Button(action: open) {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.down.circle.fill").font(.system(size: 12, weight: .bold))

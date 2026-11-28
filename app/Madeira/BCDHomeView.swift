@@ -175,12 +175,15 @@ struct BCDHomeView: View {
         if let game = homeContinue {
             BCDGameButton(gameID: game.id, tap: { store.actions?.play(game) }) {
                 ZStack(alignment: .bottomLeading) {
-                    BCDGameArt(game: game, kind: .hero, glow: BCDGlowRequest(id: "home.hero", strength: 0.5), showTitle: false)
+                    BCDGameArt(game: game, kind: .hero, glow: desktopAsUtility ? nil : BCDGlowRequest(id: "home.hero", strength: 0.5), showTitle: false)
                     LinearGradient(stops: [.init(color: BCDStyle.ground.opacity(0.92), location: 0),
                                            .init(color: BCDStyle.ground.opacity(0.45), location: 0.5),
                                            .init(color: .clear, location: 1)],
                                    startPoint: .bottomLeading, endPoint: .topTrailing)
                     VStack(alignment: .leading, spacing: compact ? 5 : 8) {
+                        // syt: the native interface needs no label over the card or badge beside it: the card is the game you were playing,
+                        // and auto-tune is said in the line under the title.
+                        if !desktopAsUtility {
                         HStack(spacing: 10) {
                             BCDEyebrow(text: "Continue playing")
                             if game.autoTuned {
@@ -189,17 +192,18 @@ struct BCDHomeView: View {
                                     .background(BCDStyle.violet.opacity(0.35), in: Capsule())
                             }
                         }
+                        }
                         BCDGameLogo(game: game, titleSize: layout == .pad ? 38 : compact ? 22 : 26,
                                     maxWidth: layout == .pad ? 380 : 230, maxHeight: layout == .pad ? 110 : compact ? 40 : 58)
                         HStack(spacing: 10) {
                             // While its Play turns JIT on first, as the classic Play button said so.
                             let waiting = store.startingJIT == game.id
                             if desktopAsUtility {
-                                // syt: Apple Music's Play: a capsule of tinted glass.
+                                // syt: a solid Play button with a modest corner, the one filled control on Home.
                                 Label(waiting ? "Turning on JIT…" : "Play", systemImage: waiting ? "bolt.fill" : "play.fill")
-                                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
-                                    .padding(.horizontal, 20).padding(.vertical, 10)
-                                    .bcdGlass(in: Capsule(), tint: BCDStyle.violet.opacity(0.85))
+                                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(BCDStyle.onAccent)
+                                    .padding(.horizontal, 22).padding(.vertical, 10)
+                                    .background(BCDStyle.violet, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             } else {
                                 Label(waiting ? "Turning on JIT…" : "Play", systemImage: waiting ? "bolt.fill" : "play.fill")
                                     .font(BCDStyle.label(14)).foregroundStyle(BCDStyle.onAccent)
@@ -212,10 +216,10 @@ struct BCDHomeView: View {
                     }
                     .padding(layout == .pad ? 26 : compact ? 12 : 18)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: desktopAsUtility ? 26 : 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: desktopAsUtility ? 26 : 22, style: .continuous).strokeBorder(Color.white.opacity(desktopAsUtility ? 0.08 : 0.1), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: desktopAsUtility ? 12 : 22, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: desktopAsUtility ? 12 : 22, style: .continuous).strokeBorder(Color.white.opacity(desktopAsUtility ? 0 : 0.1), lineWidth: 1))
             }
-            .bcdFocusable(desktopAsUtility ? "home.continue.\(game.id)" : "home.continue", cornerRadius: desktopAsUtility ? 26 : 22) { store.actions?.play(game) }
+            .bcdFocusable(desktopAsUtility ? "home.continue.\(game.id)" : "home.continue", cornerRadius: desktopAsUtility ? 12 : 22) { store.actions?.play(game) }
             .accessibilityLabel("Continue playing \(game.title)")
         } else {
             Button(action: openLibrary) {
@@ -239,6 +243,7 @@ struct BCDHomeView: View {
 
     private func heroDetail(_ game: BCDGame) -> String {
         var parts: [String] = []
+        if desktopAsUtility && game.autoTuned { parts.append("Auto-tuned") }
         if let last = game.lastPlayed { parts.append("Played \(BCDFormat.ago(last))") }
         if game.minutesPlayed > 0 && layout != .phoneLandscape { parts.append("\(BCDFormat.playtime(game.minutesPlayed)) in all") }
         return parts.joined(separator: " · ")

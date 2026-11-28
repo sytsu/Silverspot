@@ -86,7 +86,7 @@ import Observation
     func deleteCurrent() {
         guard canDelete else { return }
         if current.id == "custom" { draft = nil } else { saved.removeAll { $0.id == current.id } }
-        current = presets.first { $0.id == "bcd-violet" } ?? presets[0]
+        current = presets[0]   // syt: the first bundled profile (Slate)
         persist()
     }
 

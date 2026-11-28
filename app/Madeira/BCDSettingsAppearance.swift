@@ -28,13 +28,16 @@ struct BCDAppearanceSettings: View {
         VStack(alignment: .leading, spacing: 18) {
             BCDSettingsGroup(title: "Interface", footer: interfaceFooter) {
                 BCDSettingsValueRow(id: id("interface"), title: "Style",
-                                    choices: [BCDSettingsChoice(value: "glass", label: "Liquid Glass"),
+                                    choices: [BCDSettingsChoice(value: "glass", label: "Native"),
                                               BCDSettingsChoice(value: "classic", label: "Classic")],
                                     value: glassChoice ? "glass" : "classic") { value in
                     let glass = value == "glass"
                     BCDDuoFeatures.storeStyle(glass: glass)
                     glassChoice = glass
                 }
+            }
+            BCDSettingsGroup(title: "Artwork", footer: "syt asks Steam's public store for the cover of a game that has none. A cover you choose on a game's page always wins.") {
+                BCDArtworkSettingsRows(id: { id($0) })
             }
             BCDSettingsGroup(title: "Color profile", footer: "Colors change immediately throughout BCD and are remembered on this device.") {
                 BCDSettingsValueRow(id: id("profile"), title: "Profile",
@@ -68,11 +71,11 @@ struct BCDAppearanceSettings: View {
                 }
                 if themes.canDelete {
                     BCDSettingsActionRow(id: id("delete"), title: "Delete this profile", symbol: "trash", destructive: true) {
-                        model.ask(BCDSettingsConfirm(title: "Delete \(themes.current.name)?", message: "BCD Violet will be selected. Your other profiles will stay available.",
+                        model.ask(BCDSettingsConfirm(title: "Delete \(themes.current.name)?", message: "Slate will be selected. Your other profiles will stay available.",
                                                     choices: [.init(title: "Delete profile", destructive: true, run: { themes.deleteCurrent() })]))
                     }
                 }
-                BCDSettingsActionRow(id: id("reset"), title: "Use BCD Violet", symbol: "arrow.counterclockwise") { themes.select("bcd-violet") }
+                BCDSettingsActionRow(id: id("reset"), title: "Use Slate", symbol: "arrow.counterclockwise") { themes.select("slate") }
             }
             if let error = themes.storageError { BCDSettingsNotice(text: error) }
         }
@@ -111,7 +114,7 @@ struct BCDAppearanceSettings: View {
     private func id(_ name: String) -> String { BCDSettingsID.control(.appearance, name) }
 
     private var interfaceFooter: String {
-        let base = "Liquid Glass: Apple Music's look, with the glass tab bar, Search and the mini player. Classic: the interface BCD had before."
+        let base = "Native: the system tab bar and navigation, Search, and the bar above the tabs for the game to continue. Classic: the interface BCD had before."
         return glassChoice == BCDDuoFeatures.active ? base : base + " Applies the next time the app starts."
     }
 

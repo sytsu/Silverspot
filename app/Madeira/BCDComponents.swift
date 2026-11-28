@@ -157,6 +157,33 @@ struct BCDArtPlaceholder: View {
     var showTitle = true
 
     var body: some View {
+        if BCDDuoFeatures.active { calm } else { tinted }
+    }
+
+    /// syt: in the native interface a game without pictures is a plain grey tile with its name, until the artwork matcher
+    /// (BCDArtworkMatcher.swift) finds its cover: no colour or giant letter standing in for art that is not there.
+    private var calm: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            ZStack(alignment: .bottomLeading) {
+                BCDStyle.surfaceRaised
+                Image(systemName: game.isWindowsDesktop ? "desktopcomputer" : "gamecontroller")
+                    .font(.system(size: max(16, min(width, proxy.size.height) * 0.22), weight: .regular))
+                    .foregroundStyle(BCDStyle.textSoft.opacity(0.5))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if showTitle {
+                    Text(game.title)
+                        .font(.system(size: kind == .cover ? min(15, max(11, (width * 0.12).rounded())) : 20, weight: .medium))
+                        .foregroundStyle(BCDStyle.textSoft)
+                        .lineLimit(kind == .cover ? 3 : 2).minimumScaleFactor(0.8)
+                        .padding(kind == .cover ? min(12, max(8, (width * 0.09).rounded())) : 18)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
+    private var tinted: some View {
         GeometryReader { proxy in
             let width = proxy.size.width
             let margin = kind == .cover ? min(16, max(8, (width * 0.12).rounded())) : 22
@@ -244,7 +271,7 @@ struct BCDCoverCard: View {
         .accessibilityLabel(game.title)
     }
 
-    private var radius: CGFloat { BCDDuoFeatures.active ? (layout == .pad ? 12 : 9) : (layout == .pad ? 14 : 12) }
+    private var radius: CGFloat { BCDDuoFeatures.active ? (layout == .pad ? 8 : 6) : (layout == .pad ? 14 : 12) }
 
     /// A download or install in progress shows as a thin bar across the cover.
     private var progress: Double? {
@@ -356,7 +383,8 @@ struct BCDGameStatusLine: View {
     var compact = false
     var body: some View {
         HStack(spacing: compact ? 5 : 6) {
-            if let color = dot { Circle().fill(color).frame(width: compact ? 7 : 8, height: compact ? 7 : 8) }
+            // syt: the native interface writes the state without a coloured dot; only a state that needs attention has a colour.
+            if !BCDDuoFeatures.active, let color = dot { Circle().fill(color).frame(width: compact ? 7 : 8, height: compact ? 7 : 8) }
             if compact, case .notInstalled = game.state { Image(systemName: "arrow.down.circle").font(.system(size: 11, weight: .semibold)) }
             Text(compact ? short : text).lineLimit(1).minimumScaleFactor(compact ? 0.8 : 1)
             if compact, game.state.isInstalled, game.place == .externalDrive {
@@ -364,7 +392,15 @@ struct BCDGameStatusLine: View {
             }
         }
         .font(BCDStyle.body(compact ? 12 : 13))
-        .foregroundStyle(dot == nil ? BCDStyle.textSoft : (compact ? BCDStyle.textSoft : BCDStyle.text))
+        .foregroundStyle(BCDDuoFeatures.active ? calmColor : (dot == nil ? BCDStyle.textSoft : (compact ? BCDStyle.textSoft : BCDStyle.text)))
+    }
+    /// syt: grey for every state but the two that ask for something: an update (amber) and a game that needs a look (red).
+    private var calmColor: Color {
+        switch game.state {
+        case .updateAvailable: return BCDStyle.amber
+        case .broken: return BCDStyle.alert
+        default: return BCDStyle.textSoft
+        }
     }
     private var short: String {
         switch game.state {
@@ -408,10 +444,17 @@ struct BCDGameStatusLine: View {
 struct BCDEyebrow: View {
     let text: String
     var body: some View {
-        Text(text.uppercased())
-            .font(.system(size: 11, weight: .heavy, design: .rounded))
-            .tracking(2.2)
-            .foregroundStyle(BCDStyle.textSoft)
+        if BCDDuoFeatures.active {
+            // syt: in the native interface a section's label is written as a sentence, small and grey, as iOS's own lists do.
+            Text(text.prefix(1).uppercased() + text.dropFirst())
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(BCDStyle.textSoft)
+        } else {
+            Text(text.uppercased())
+                .font(.system(size: 11, weight: .heavy, design: .rounded))
+                .tracking(2.2)
+                .foregroundStyle(BCDStyle.textSoft)
+        }
     }
 }
 

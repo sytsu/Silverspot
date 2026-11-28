@@ -562,15 +562,22 @@ struct BCDDuoLibraryView: View {
     private var chips: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 4) {
                     ForEach(availableFilters) { item in
-                        // syt: Apple Music's library pills: the name alone (the count is read out), the chosen one in the accent's glass.
+                        // syt: plain text tabs, as Steam's library has them: the chosen one in full white with a short accent line
+                        // under it, the others grey. No pills or glass (the count is read out, not shown).
                         Button { filterKey = item.rawValue } label: {
                             Text(item.title)
-                                .font(.system(size: 15, weight: filter == item ? .semibold : .medium))
-                                .padding(.horizontal, 16).frame(minHeight: 40)
-                                .foregroundStyle(filter == item ? Color.white : BCDStyle.text)
-                                .bcdGlass(in: Capsule(), tint: filter == item ? BCDStyle.violet : nil, interactive: true)
+                                .font(.system(size: 15, weight: filter == item ? .semibold : .regular))
+                                .foregroundStyle(filter == item ? BCDStyle.text : BCDStyle.textSoft)
+                                .padding(.horizontal, 8)
+                                .frame(minHeight: 44)
+                                .overlay(alignment: .bottom) {
+                                    if filter == item {
+                                        RoundedRectangle(cornerRadius: 1).fill(BCDStyle.violet).frame(height: 2).padding(.horizontal, 8)
+                                    }
+                                }
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(item.isLauncher ? item.title : "\(item.title), \(count(item)) games")
