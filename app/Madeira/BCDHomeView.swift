@@ -43,7 +43,7 @@ struct BCDHomeView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 if desktopAsUtility {
                     // syt: the Liquid Glass interface's Home, Apple Music's: one large card to continue, then shelves.
-                    glassHome(width: proxy.size.width)
+                    glassHome(width: proxy.size.width, height: proxy.size.height)
                 } else if layout == .phonePortrait {
                     VStack(alignment: .leading, spacing: 18) {
                         heroCard().frame(height: 236).bcdScrollTarget("home.hero", if: desktopAsUtility)
@@ -108,9 +108,11 @@ struct BCDHomeView: View {
 
     /// syt: Home in the Liquid Glass interface: the game to continue as one large card, Recently Played as a shelf of covers with
     /// their names, then what is downloading, the Windows desktop and the room left, one under the other on every device.
-    private func glassHome(width: CGFloat) -> some View {
+    private func glassHome(width: CGFloat, height: CGFloat) -> some View {
         let content = max(0, width - 2 * layout.gutter)
-        let hero = min(layout == .pad ? 420 : 300, max(190, content * (layout == .phonePortrait ? 0.62 : 0.34)))
+        var hero = min(layout == .pad ? 420 : 300, max(190, content * (layout == .phonePortrait ? 0.62 : 0.34)))
+        // A phone on its side: the card leaves room for the mini player and the tab bar under it (the CI screenshot had them over Play).
+        if layout == .phoneLandscape { hero = min(hero, max(150, height * 0.5)) }
         let tile: CGFloat = layout == .pad ? 240 : layout == .phonePortrait ? 186 : 168
         return VStack(alignment: .leading, spacing: layout == .pad ? 30 : 24) {
             heroCard().frame(height: hero).bcdScrollTarget("home.hero", if: true)
@@ -283,7 +285,8 @@ struct BCDHomeView: View {
         let small = detail == .small || detail == .tiny
         let tiny = detail == .tiny
         return VStack(alignment: .leading, spacing: tiny ? 6 : 9) {
-            BCDEyebrow(text: store.downloads.isEmpty ? "Downloads" : "Downloading")
+            // syt: the Liquid Glass Home titles this card's section itself ("Downloading ›").
+            if !desktopAsUtility { BCDEyebrow(text: store.downloads.isEmpty ? "Downloads" : "Downloading") }
             if let first = store.downloads.first {
                 HStack(alignment: .top, spacing: small ? 10 : 12) {
                     if let game = store.games.first(where: { $0.id == first.id }) {
