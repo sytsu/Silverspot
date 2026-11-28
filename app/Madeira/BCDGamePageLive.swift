@@ -143,6 +143,7 @@ import UniformTypeIdentifiers
         if settings {
             d.groups = [display(entry, profile), direct3D(entry, profile), compatibility(entry), controls(entry, profile), gyro(entry)]
             d.groups.insert(contentsOf: setupGroups(game, entry, profile), at: 3)   // round 604: BCDGameSetup/BCDGamePageLiveSetup.swift (Windows, Components, CPU translation, Game fixes, Wine desktop)
+            if !desktop { d.groups.insert(speedGroup(entry), at: 0) }   // syt: Speed, one choice first (BCDSpeedProfileLive.swift)
             if let binds = binds(entry) { d.groups.append(binds) }
             if !desktop { d.groups += inputGroups(entry) }   // round 604: BCDInputPage.swift (turbo and macros, ...)
             if let launch = launch(entry) { d.groups.append(launch) }
@@ -1100,7 +1101,8 @@ import UniformTypeIdentifiers
         if inputSet(setting, to: value, for: game) { return }   // round 604: BCDInputPage.swift's rows (turbo and macros, ...)
         if setupSet(setting, to: value, for: game) { return }   // round 604: the setup sections' rows (BCDGameSetup/BCDGamePageLiveSetup.swift)
         if storeCloudSet(setting, to: value, for: game) { return }   // build 632: a store's cloud saves on or off (the game's own config line)
-        if galaxySet(setting, to: value, for: game) { return }   // GOG Galaxy features of a GOG game, off by default (BCDGOG/Galaxy/BCDGamePageLiveGalaxy.swift)
+        if galaxySet(setting, to: value, for: game) { return }
+        if speedSet(setting, to: value, for: game) { return }   // syt: the Speed profile (BCDSpeedProfileLive.swift)   // GOG Galaxy features of a GOG game, off by default (BCDGOG/Galaxy/BCDGamePageLiveGalaxy.swift)
         let on = value == "1"
         switch setting {
         case "resolution": change(game) { $0.resolution = value }
