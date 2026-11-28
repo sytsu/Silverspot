@@ -111,7 +111,7 @@ struct BCDModStore {
             .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
             .map(\.lastPathComponent)
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        return names.map { name in
+        return names.map { name -> BCDMod in
             let record = m.mods[name] ?? BCDModManifest.Record(target: defaultTarget(name))
             let files = contentFiles(name)
             let target = record.target

@@ -436,7 +436,7 @@ struct BCDFilesAndModsView: View {
                     Section {
                         Text("A mod that is on puts \(loaders.map { $0 + ".dll" }.joined(separator: ", ")) beside the game. Windows on syt loads its own copy unless the game is told to load these from its folder first.")
                             .font(.system(size: 14))
-                        if loaders.contains(where: BCDModStore.graphicsNames.contains) {
+                        if loaders.contains(where: { BCDModStore.graphicsNames.contains($0) }) {
                             Label("A graphics DLL from a mod replaces the one syt draws with, and the game may not start. Try without it if it doesn't.",
                                   systemImage: "exclamationmark.triangle").font(.system(size: 13)).foregroundStyle(BCDStyle.amber)
                         }
