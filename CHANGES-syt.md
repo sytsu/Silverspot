@@ -7,7 +7,7 @@ detail.
 
 ## 2026-11-28
 
-### Liquid Glass interface, Apple Music style
+### Native interface (first Apple Music style, then made calmer the same day)
 - **New:** `app/Madeira/BCDGlass.swift` adds the mini player above the tab bar (the running download
   or the game to continue, with Play), the Search tab with browse tiles and result rows, and
   section headers.
@@ -24,7 +24,17 @@ detail.
 - **Modified:** `BCDLibraryView.swift`: the library pills show only their names.
 - **Modified:** `BCDStyle.swift`: SF Pro titles and a quieter backdrop.
 - **Modified:** `BCDSettingsAppearance.swift` adds the Interface choice.
-- **Modified:** `BCDThemes.json` adds the new default colour profile, Midnight Glass.
+- **Modified:** `BCDThemes.json` adds the new default colour profile (now Slate: neutral greys, one blue accent).
+
+### Calmer design pass (anti-slop rules, owner's direction: like Steam's library or Delta)
+- `BCDStyle.swift`: flat background, solid accent buttons with a 10 pt corner, quieter cards.
+- `BCDComponents.swift`: sentence-case labels, grey placeholders, plain status text, 6 pt cover corners.
+- `BCDHomeView.swift`, `BCDGlass.swift`, `BCDLibraryView.swift`, `BCDUpdates.swift`, `BCDGamePage.swift`: no glow, badges or pills; text tabs; a Browse list in Search; See All on shelves.
+- `BCDTheme.swift`: the first bundled profile is the default and the fallback.
+
+### Artwork by title
+- New `BCDArtworkMatcher.swift` and `BCDArtworkMatcherLive.swift`; `BCDLiveStore.swift` (the rebuild fills artwork; `rebuild` not private).
+- `BCDSettingsAppearance.swift`: the Artwork group.
 
 ### Offline mode
 - **New:** `BCDOffline.swift`.

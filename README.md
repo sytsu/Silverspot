@@ -52,12 +52,15 @@
 
 syt is a fork of BCD (see [CHANGES-syt.md](CHANGES-syt.md)). On top of everything below:
 
-- **Liquid Glass interface, Apple Music style** (default from iOS 26; Settings › Appearance ›
-  Interface switches back to Classic). It has a floating glass tab bar that shrinks as you scroll,
-  Search as its own round button with browse tiles, and a mini player above the tab bar that shows
-  the running download or the game to continue, with Play. Home is shelves with a large Continue
-  card, the Library shows covers as album art, and there is a new default colour profile,
-  Midnight Glass.
+- **A calmer native interface** (default from iOS 26; Settings › Appearance › Interface switches back
+  to Classic), closer to Steam's library and Delta than to a showcase. It has the system tab bar
+  with Search, and a bar above the tabs for the running download or the game to continue. Home has
+  one Continue card and shelves, the Library is covers with plain text tabs, and Search is a plain
+  Browse list. The default colour profile is Slate: neutral greys and one blue accent, so the
+  game artwork is the colour.
+- **Artwork by title.** A game with no pictures (added from Files, GOG, Epic, itch.io, EA) gets its
+  cover, banner and logo from Steam's public store, matched by its title. Only confident matches
+  are used, a cover you choose always wins, and Settings › Appearance › Artwork turns it off.
 - **Offline mode** (Settings › Accounts, or the airplane button). Installed games start with no
   Steam sign-in round trip, no Steam Cloud check or sync, and no store refresh. Epic games start
   without Epic's sign-in, and BCD Dock asks Steam for its offline logon at once. It also turns on
