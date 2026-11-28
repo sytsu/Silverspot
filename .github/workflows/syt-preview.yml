@@ -76,11 +76,11 @@ jobs:
         run: |
           mkdir -p shots
           python3 tools/ui-preview.py --out shots \
-            --screens "${{ vars.SYT_SCREENS || 'home,library,downloads,settings,game-620,settings.graphics' }}" \
+            --screens "${{ vars.SYT_SCREENS || 'home,library,search,game-620,settings.appearance' }}" \
             --devices "${{ steps.sims.outputs.phone }}" --orient landscape,portrait > preview.log 2>&1 || { tail -c 6000 preview.log; exit 1; }
           tail -60 preview.log
           python3 tools/ui-preview.py --out shots \
-            --screens "home,library,settings.graphics" \
+            --screens "home,library,search" \
             --devices "${{ steps.sims.outputs.pad }}" --orient landscape 2>&1 | tail -40 || true
 
       - name: Shrink the screenshots
