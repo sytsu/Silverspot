@@ -57,6 +57,8 @@ struct BCDGlassMiniPlayer: View {
     let openGame: (BCDGame) -> Void
     let openDownloads: () -> Void
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    /// Offline mode shows in the second line, as Apple Music shows "Downloaded" (BCDOffline.swift).
+    @ObservedObject private var offline = BCDOfflineModel.shared
 
     private var inline: Bool { placement == .inline }
 
@@ -119,8 +121,9 @@ struct BCDGlassMiniPlayer: View {
             return [percent, BCDFormat.eta(d)].compactMap { $0 }.joined(separator: " · ")
         case .game(let game):
             if store.startingJIT == game.id { return "Turning on JIT…" }
-            if let last = game.lastPlayed { return "Continue playing · \(BCDFormat.ago(last))" }
-            return "Ready to play"
+            let mode = offline.manual ? "Offline · " : ""
+            if let last = game.lastPlayed { return mode + "Continue playing · \(BCDFormat.ago(last))" }
+            return mode + "Ready to play"
         case .nothing:
             return store.system.jit == .on ? "JIT is on · pick a game in your Library" : "Pick a game in your Library"
         }
