@@ -364,7 +364,12 @@ private struct BCDDuoFrontEnd: View {
 
     init(store: BCDStore, tab: BCDTab = .home, focus: BCDFocus? = nil) {
         self.store = store
-        _tab = State(initialValue: BCDDuoTab(rawValue: tab.rawValue)!)
+        var first = BCDDuoTab(rawValue: tab.rawValue)!
+#if BCD_PREVIEW
+        // syt: -BCDTab search photographs the Search tab (tools/ui-preview.py --screens search).
+        if UserDefaults.standard.string(forKey: "BCDTab") == "search" { first = .search }
+#endif
+        _tab = State(initialValue: first)
         _focus = StateObject(wrappedValue: focus ?? BCDFocus())
     }
 
