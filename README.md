@@ -48,6 +48,33 @@
 
 *Marvel's Spider-Man Remastered, recorded on an iPhone 17 Pro Max.*
 
+## What syt adds
+
+syt is a fork of BCD (see [CHANGES-syt.md](CHANGES-syt.md)). On top of everything below:
+
+- **Liquid Glass interface, Apple Music style** (default from iOS 26; Settings › Appearance ›
+  Interface switches back to Classic). It has a floating glass tab bar that shrinks as you scroll,
+  Search as its own round button with browse tiles, and a mini player above the tab bar that shows
+  the running download or the game to continue, with Play. Home is shelves with a large Continue
+  card, the Library shows covers as album art, and there is a new default colour profile,
+  Midnight Glass.
+- **Offline mode** (Settings › Accounts, or the airplane button). Installed games start with no
+  Steam sign-in round trip, no Steam Cloud check or sync, and no store refresh. Epic games start
+  without Epic's sign-in, and BCD Dock asks Steam for its offline logon at once. It also turns on
+  by itself when there's no connection.
+- **JIT on cellular data, no shortcut needed.** Enable JIT waits while you turn Cellular Data off
+  (or Airplane Mode on) in Control Center, turns JIT on by itself, then tells you to turn
+  cellular back on.
+- **Files & Mods** on every game's page. Browse the game's folder and C:, edit .ini and .cfg files
+  (the first original is kept), and import, share or delete files, or show the folder in the
+  Files app. The mod manager takes a .zip, a .7z or a folder and turns each mod on or off with a
+  switch, keeping the game's own files. It detects mod-loader DLLs and loads them from the game's
+  folder with one tap.
+- **Speed profiles** (Accurate, Standard, Fast, Fastest, Battery) and a **Renderer** section on
+  each game's Options: Direct3D 8 through d3d8to9, DirectDraw through cnc-ddraw, the 64-bit
+  Direct3D 9 route, DXMT with later fixes, Unity texture compression, Metal call batching, and
+  more.
+
 BCD runs Windows PC games on iOS and iPadOS. Wine provides Windows, FEX runs x86 and
 x64 code on Apple's chips, and DXMT plus BCD's Direct3D 12 runtime draw with Metal. BCD
 signs in to Steam, downloads the games you own, and starts them directly or through
