@@ -1253,6 +1253,12 @@ struct ContentView: View {
             // A Home Screen shortcut (madeira://play?exe=...) starts its library entry,
             // now or, from a cold start, once the library is up.
             .onReceive(ShortcutRouter.shared.$pendingExe) { _ in launchPendingShortcut() }
+            // syt: bcd://enable-jit (a Home Screen shortcut or a Shortcuts automation) runs Enable JIT.
+            .onReceive(ShortcutRouter.shared.$pendingJIT) { wanted in
+                guard wanted else { return }
+                ShortcutRouter.shared.pendingJIT = false
+                if !StikJITHelper.ready && jitStatus != .testing { enableJIT() }
+            }
     }
 
     /// A library session: the game full screen in either orientation, with the

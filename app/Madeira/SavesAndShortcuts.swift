@@ -26,6 +26,8 @@ final class ShortcutRouter: ObservableObject {
 
     /// A Windows path waiting for the library to launch it.
     @Published var pendingExe: String?
+    /// syt: bcd://enable-jit asked for Enable JIT (a Home Screen shortcut or a Shortcuts automation); ContentView runs it.
+    @Published var pendingJIT = false
 
     static func link(for windowsPath: String) -> String {
         var c = URLComponents()
@@ -36,6 +38,12 @@ final class ShortcutRouter: ObservableObject {
     }
 
     func handle(_ url: URL) {
+        // syt (modified 2026-11-28): bcd://enable-jit turns JIT on in one tap.
+        if ["bcd", "madeira"].contains(url.scheme?.lowercased() ?? ""), ["enable-jit", "jit"].contains(url.host?.lowercased() ?? "") {
+            LogStore.shared.log("[shortcut] asked to enable JIT")
+            pendingJIT = true
+            return
+        }
         guard ["bcd", "madeira"].contains(url.scheme?.lowercased() ?? ""), url.host?.lowercased() == "play",
               let exe = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "exe" })?.value, !exe.isEmpty else { return }

@@ -150,6 +150,8 @@ struct BCDCellularJITSettingsCard: View {
                 BCDCellularJITRules.set(value)
                 on = value
             }
+            BCDSectionKit.Note(text: "One tap: a Home Screen shortcut that opens bcd://enable-jit (Shortcuts › Open URLs) turns JIT on, and so can a Shortcuts automation when the app opens.",
+                               symbol: "bolt.fill")
             BCDSectionKit.Note(text: "With no connection at all, JIT works as on Wi-Fi: keep LocalDevVPN connected. After the device restarts, the first Enable JIT needs Wi-Fi once (Apple signs the developer disk image, and cellular data has to be off for LocalDevVPN); after that it works on cellular and offline until the next restart.",
                                symbol: "airplane")
         }
