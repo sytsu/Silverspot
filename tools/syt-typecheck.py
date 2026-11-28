@@ -22,7 +22,7 @@ for f in sorted(APP.rglob("*.swift")):
         print(f"syt-typecheck: {rel} is not in the Xcode project's sources (skipped)")
 sdk = subprocess.run(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-path"], capture_output=True, text=True, check=True).stdout.strip()
 arch = "arm64" if os.uname().machine == "arm64" else "x86_64"
-cmd = ["xcrun", "swiftc", "-typecheck", "-swift-version", "5", "-target", f"{arch}-apple-ios18.0-simulator", "-sdk", sdk,
+cmd = ["xcrun", "swiftc", "-typecheck", "-wmo", "-swift-version", "5", "-target", f"{arch}-apple-ios18.0-simulator", "-sdk", sdk,
        "-module-name", "Madeira", "-import-objc-header", str(APP / "Madeira-Bridging-Header.h"), "-I", str(APP)] + files
 print(f"syt-typecheck: {len(files)} Swift files")
 r = subprocess.run(cmd)

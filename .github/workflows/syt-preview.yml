@@ -21,6 +21,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  typecheck:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        shell: bash
+        run: |
+          NEWEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST/Contents/Developer"
+          xcodebuild -version
+      - name: Type-check the whole app (one whole-module pass)
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 tools/syt-typecheck.py 2>&1 | tee typecheck.log | grep -E 'error:|syt-typecheck' | head -400 || true
+          grep -q 'syt-typecheck: PASS' typecheck.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: syt-typecheck
+          path: typecheck.log
+          retention-days: 7
+
   preview:
     runs-on: macos-26
     timeout-minutes: 90
@@ -30,18 +54,10 @@ jobs:
       - name: Select newest Xcode
         shell: bash
         run: |
-          ls -d /Applications/Xcode*.app || true
           NEWEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
           [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST/Contents/Developer"
           xcodebuild -version
           xcrun --sdk iphonesimulator --show-sdk-version
-
-      - name: Type-check the whole app
-        id: typecheck
-        shell: bash
-        run: |
-          if python3 tools/syt-typecheck.py > typecheck.log 2>&1; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
-          grep -E 'error:|syt-typecheck' typecheck.log | head -300 || true
 
       - name: Pick simulators
         id: sims
@@ -61,7 +77,8 @@ jobs:
           mkdir -p shots
           python3 tools/ui-preview.py --out shots \
             --screens "${{ vars.SYT_SCREENS || 'home,library,downloads,settings,game-620,settings.graphics' }}" \
-            --devices "${{ steps.sims.outputs.phone }}" --orient landscape,portrait 2>&1 | tail -80
+            --devices "${{ steps.sims.outputs.phone }}" --orient landscape,portrait > preview.log 2>&1 || { tail -c 6000 preview.log; exit 1; }
+          tail -60 preview.log
           python3 tools/ui-preview.py --out shots \
             --screens "home,library,settings.graphics" \
             --devices "${{ steps.sims.outputs.pad }}" --orient landscape 2>&1 | tail -40 || true
@@ -72,7 +89,6 @@ jobs:
         run: |
           mkdir -p small
           for f in shots/*.png; do [ -e "$f" ] || continue; sips -s format jpeg -s formatOptions 80 -Z 1600 "$f" --out "small/$(basename "${f%.png}").jpg" >/dev/null; done
-          cp typecheck.log small/ 2>/dev/null || true
           ls -la small
 
       - uses: actions/upload-artifact@v4
@@ -82,8 +98,3 @@ jobs:
           path: small/
           retention-days: 7
 
-      - name: Fail when the type-check failed
-        if: steps.typecheck.outputs.ok != '1'
-        run: |
-          grep -E 'error:' typecheck.log | head -100 || true
-          exit 1
