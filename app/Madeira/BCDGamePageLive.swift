@@ -76,7 +76,7 @@ import UniformTypeIdentifiers
     }
 
     /// Changes the entry's own fields and saves it.
-    private func change(_ game: BCDGame, _ edit: (inout LibraryEntry) -> Void) {
+    func change(_ game: BCDGame, _ edit: (inout LibraryEntry) -> Void) {   // syt: not private, for BCDSetupShareLive.swift
         guard var entry = entry(for: game) else { return }
         edit(&entry)
         LibraryModel.shared.save(entry)

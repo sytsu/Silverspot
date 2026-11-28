@@ -508,6 +508,10 @@ struct BCDGameDetails: Equatable {
     func shortcutLink(for game: BCDGame) -> String?
     /// syt: what Files & Mods asks of the engine for this game (its DLL overrides for a mod loader).
     func modHooks(for game: BCDGame) -> BCDModHooks
+    /// syt (Madeira 0.2.0's Share Setup): the game's setup as a file to send someone; nil when there is nothing to share.
+    func exportSetup(for game: BCDGame) -> URL?
+    /// syt: a shared setup file put over this game's settings.
+    func importSetup(from file: URL, for game: BCDGame) throws
     func backUpSaves() async throws -> BCDSavesBackup
     func restoreSaves(from file: URL) async throws -> Int
     func lastLog(of game: BCDGame) async -> BCDGameLog?
@@ -533,6 +537,8 @@ struct BCDGameDetails: Equatable {
 
 extension BCDGameDetailBackend {
     func modHooks(for game: BCDGame) -> BCDModHooks { BCDModHooks() }
+    func exportSetup(for game: BCDGame) -> URL? { nil }
+    func importSetup(from file: URL, for game: BCDGame) throws { throw BCDGameError("A setup cannot be imported here.") }
     func approveTuning(_ game: BCDGame) {}
     func setWallpaper(from file: URL, for game: BCDGame) async throws { throw BCDGameError("A wallpaper cannot be set here.") }
     func logComment(for log: BCDGameLog) async -> String? { await logComment() }
@@ -2329,7 +2335,7 @@ private struct BCDGameOptionsList: View {
     /// syt: Files & Mods is open over the page (BCDFiles.swift).
     @State private var filesOpen = false
 
-    enum ImportKind { case saves, cover, wallpaper }
+    enum ImportKind { case saves, cover, wallpaper, setup }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -2357,9 +2363,19 @@ private struct BCDGameOptionsList: View {
                 BCDFilesAndModsView(title: game.title, gameFolder: folder, hooks: model.backend?.modHooks(for: game) ?? BCDModHooks())
             }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: importKind == .saves ? [.zip] : [.image]) { result in
+        .fileImporter(isPresented: $importing, allowedContentTypes: importKind == .saves ? [.zip] : importKind == .setup ? [.json, .plainText, .data] : [.image]) { result in
             guard case .success(let file) = result else { return }
             switch importKind {
+            case .setup:
+                // syt: a shared setup (Share setup) over this game's settings.
+                let scoped = file.startAccessingSecurityScopedResource()
+                defer { if scoped { file.stopAccessingSecurityScopedResource() } }
+                do {
+                    try model.backend?.importSetup(from: file, for: game)
+                    model.messages["setup"] = "Setup imported. It applies from the next start."
+                } catch {
+                    model.messages["setup"] = error.localizedDescription
+                }
             case .saves: model.request(.restoreSaves(file))
             case .cover: model.request(.setCover(file))
             case .wallpaper: model.request(.setWallpaper(file))
@@ -2478,10 +2494,23 @@ private struct BCDGameOptionsList: View {
         var backUp: () -> Void
         var restore: () -> Void
         var files: () -> Void = {}
+        var shareSetup: () -> Void = {}
+        var importSetup: () -> Void = {}
     }
 
     private var commands: Commands {
-        Commands(show: show, copyLink: copyLink, backUp: backUp, restore: { importFile(.saves) }, files: { filesOpen = true })
+        Commands(show: show, copyLink: copyLink, backUp: backUp, restore: { importFile(.saves) }, files: { filesOpen = true },
+                 shareSetup: shareSetup, importSetup: { importFile(.setup) })
+    }
+
+    /// syt: the game's setup as a file, in the share sheet.
+    private func shareSetup() {
+        guard let file = model.backend?.exportSetup(for: game) else {
+            model.messages["setup"] = "This game has no settings of its own to share yet."
+            return
+        }
+        shared = file
+        sharing = BCDGameShare(item: file)
     }
 
     private func copyLink() {
@@ -2573,6 +2602,14 @@ private struct BCDGameOptionsList: View {
             rows.append(BCDGameRow(id: "shortcut", title: "Add to Home Screen", symbol: "apps.iphone.badge.plus",
                                    detail: message("shortcut") ?? "Copies a link that starts this game, for the Shortcuts app.",
                                    run: { commands?.copyLink() }))
+        }
+        if d.shortcut {
+            // syt (Madeira 0.2.0's Share Setup): the game's settings as one file to send, and a received one put over them.
+            rows.append(BCDGameRow(id: "sharesetup", title: "Share setup", symbol: "square.and.arrow.up",
+                                   detail: message("setup") ?? "Sends this game's settings as a file another syt or BCD player can import.",
+                                   run: { commands?.shareSetup() }))
+            rows.append(BCDGameRow(id: "importsetup", title: "Import setup", symbol: "square.and.arrow.down",
+                                   detail: "Puts a shared setup file over this game's settings.", run: { commands?.importSetup() }))
         }
         if d.gameFolder != nil {
             // syt: the game's files, its config files and its mods (BCDFiles.swift, BCDMods.swift).

@@ -134,7 +134,7 @@ ENGINE_BOUND |= {"BCDSteamDesktopLive.swift"}
 # list's own types into the model (RecommendedCatalogAdapter.swift) is not a BCD*.swift file, so this build never takes it in.
 ENGINE_BOUND |= {"BCDRecommendedCatalogLive.swift"}
 # syt: Files & Mods on the engine (BCDModsLive.swift names BCDGamePageLive, LibraryEntry and ItchArchive).
-ENGINE_BOUND |= {"BCDModsLive.swift", "BCDSpeedProfileLive.swift"}
+ENGINE_BOUND |= {"BCDModsLive.swift", "BCDSpeedProfileLive.swift", "BCDSetupShareLive.swift"}
 SCREENS += ["ingame-menu", "starting", "overlay"]
 
 
