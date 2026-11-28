@@ -57,8 +57,11 @@ enum BCDStyle {
     static var glow: LinearGradient { LinearGradient(colors: [violet, fuchsia], startPoint: .leading, endPoint: .trailing) }
     static var backdrop: LinearGradient { LinearGradient(colors: [groundTop, ground, ground], startPoint: .top, endPoint: .bottom) }
 
-    static func title(_ size: CGFloat = 32) -> Font { .system(size: size, weight: .heavy, design: .rounded) }
-    static func heading(_ size: CGFloat = 19) -> Font { .system(size: size, weight: .bold, design: .rounded) }
+    // syt: the Liquid Glass interface writes its titles in SF Pro, bold, as Apple Music does; the classic interface keeps SF Rounded.
+    static func title(_ size: CGFloat = 32) -> Font {
+        BCDDuoFeatures.active ? .system(size: size, weight: .bold, design: .default) : .system(size: size, weight: .heavy, design: .rounded)
+    }
+    static func heading(_ size: CGFloat = 19) -> Font { .system(size: size, weight: BCDDuoFeatures.active ? .semibold : .bold, design: BCDDuoFeatures.active ? .default : .rounded) }
     static func body(_ size: CGFloat = 16) -> Font { .system(size: size, weight: .regular, design: BCDDuoFeatures.active ? .default : .rounded) }
     static func label(_ size: CGFloat = 15) -> Font { .system(size: size, weight: .semibold, design: BCDDuoFeatures.active ? .default : .rounded) }
 }
@@ -69,9 +72,12 @@ struct BCDBackdrop: View {
         // The light is an overlay, so it never sizes the backdrop: a fixed 420-point light
         // in the layout made screens shorter than that (a phone on its side) taller than the
         // screen, pushing their top and bottom bars off it.
+        // syt: the Liquid Glass interface keeps the ground quiet, as Apple Music does: the profile's ground with a faint wash of its
+        // accent at the top, so the glass and the artwork carry the colour.
         BCDStyle.backdrop
             .overlay(alignment: .top) {
-                RadialGradient(colors: [BCDStyle.violet.opacity(0.35), .clear], center: .top, startRadius: 0, endRadius: 420)
+                RadialGradient(colors: [BCDStyle.violet.opacity(BCDDuoFeatures.active ? 0.14 : 0.35), .clear], center: .top, startRadius: 0,
+                               endRadius: BCDDuoFeatures.active ? 360 : 420)
                     .frame(height: 420)
             }
             .clipped()

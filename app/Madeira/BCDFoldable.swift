@@ -57,18 +57,41 @@ enum BCDFoldableDevice {
 /// person turns it on (UserDefaults "bcd.duo.enhancements" = "1"; read once per run, so a change applies from the next start).
 /// The pull request had it on by default for the foldable model; BCD keeps the interface that runs there today until the switch is
 /// on. On every other iPhone and iPad the gate is false whatever the stored answer is.
+///
+/// syt (modified 2026-11-28): the same native interface is also syt's Liquid Glass interface on every iPhone and iPad, Apple Music style
+/// (BCDGlass.swift: the glass tab bar with its own Search, the mini player above it, the shelves on Home). Settings › Appearance ›
+/// Interface chooses it ("glass") or the interface BCD had before ("classic"); with no choice stored it is on from iOS 26, where the system
+/// draws Liquid Glass, and off on iOS 18. Like the Duo switch it is read once per run: a change applies from the next start.
 enum BCDDuoFeatures {
     static let key = "bcd.duo.enhancements"
+    /// syt: "glass" or "classic" (Settings › Appearance › Interface); nil until a person chooses.
+    static let styleKey = "bcd.interface.style"
     static func enabled(machine: String, stored: String?) -> Bool {
         BCDFoldableDevice.isFoldable(machine: machine) && stored?.trimmingCharacters(in: .whitespacesAndNewlines) == "1"
     }
+    /// syt: the Liquid Glass interface: chosen, or on by default from iOS 26.
+    static func glass(stored: String?, osMajor: Int) -> Bool {
+        switch stored?.trimmingCharacters(in: .whitespacesAndNewlines) {
+        case "glass": return true
+        case "classic": return false
+        default: return osMajor >= 26
+        }
+    }
+    static var osMajor: Int { ProcessInfo.processInfo.operatingSystemVersion.majorVersion }
 #if BCD_PREVIEW
     /// The preview app (tools/ui-preview.py) runs on no foldable iPhone: `-BCDDuo 1` stands in for the model and the switch there.
-    static let active = UserDefaults.standard.bool(forKey: "BCDDuo")
+    /// syt: the preview shows the Liquid Glass interface unless `-BCDClassic YES` asks for the interface BCD had before.
+    static let active = UserDefaults.standard.bool(forKey: "BCDDuo") || !UserDefaults.standard.bool(forKey: "BCDClassic")
 #else
     static let active = enabled(machine: BCDFoldableDevice.machine, stored: UserDefaults.standard.string(forKey: key))
+        || glass(stored: UserDefaults.standard.string(forKey: styleKey), osMajor: osMajor)
 #endif
+    /// syt: the foldable iPhone's own Duo switch is what put the native interface up (its sidebar stays the default there).
+    static let foldableDuo = enabled(machine: BCDFoldableDevice.machine, stored: UserDefaults.standard.string(forKey: key))
     static func store(_ on: Bool) { UserDefaults.standard.set(on ? "1" : "0", forKey: key) }
+    /// syt: Settings › Appearance › Interface. Applies from the next start of the app.
+    static func storeStyle(glass: Bool) { UserDefaults.standard.set(glass ? "glass" : "classic", forKey: styleKey) }
+    static var storedGlass: Bool { glass(stored: UserDefaults.standard.string(forKey: styleKey), osMajor: osMajor) }
 }
 
 /// A native tab hands shared controller/backend resources over before another page activates.

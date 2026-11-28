@@ -16,6 +16,8 @@ struct BCDAppearanceSettings: View {
     @State private var exporting = false
     @State private var document: BCDThemeDocument?
     @State private var errorMessage: String?
+    /// syt: Liquid Glass or the classic interface (BCDDuoFeatures.styleKey), from the next start.
+    @State private var glassChoice = BCDDuoFeatures.storedGlass
 
     private var mainColor: Binding<Color> {
         Binding(get: { (BCDThemeRGB(hex: themes.current.seed ?? "") ?? themes.current.rgb("accent")).color },
@@ -24,6 +26,16 @@ struct BCDAppearanceSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            BCDSettingsGroup(title: "Interface", footer: interfaceFooter) {
+                BCDSettingsValueRow(id: id("interface"), title: "Style",
+                                    choices: [BCDSettingsChoice(value: "glass", label: "Liquid Glass"),
+                                              BCDSettingsChoice(value: "classic", label: "Classic")],
+                                    value: glassChoice ? "glass" : "classic") { value in
+                    let glass = value == "glass"
+                    BCDDuoFeatures.storeStyle(glass: glass)
+                    glassChoice = glass
+                }
+            }
             BCDSettingsGroup(title: "Color profile", footer: "Colors change immediately throughout BCD and are remembered on this device.") {
                 BCDSettingsValueRow(id: id("profile"), title: "Profile",
                                     choices: themes.profiles.map { BCDSettingsChoice(value: $0.id, label: $0.name) },
@@ -97,6 +109,11 @@ struct BCDAppearanceSettings: View {
     }
 
     private func id(_ name: String) -> String { BCDSettingsID.control(.appearance, name) }
+
+    private var interfaceFooter: String {
+        let base = "Liquid Glass: Apple Music's look, with the glass tab bar, Search and the mini player. Classic: the interface BCD had before."
+        return glassChoice == BCDDuoFeatures.active ? base : base + " Applies the next time the app starts."
+    }
 
     private var preview: some View {
         VStack(alignment: .leading, spacing: 13) {

@@ -553,14 +553,16 @@ struct BCDDuoLibraryView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(availableFilters) { item in
+                        // syt: Apple Music's library pills: the name alone (the count is read out), the chosen one in the accent's glass.
                         Button { filterKey = item.rawValue } label: {
-                            Text(item.isLauncher ? item.title : "\(item.title) · \(count(item))")
-                                .font(BCDStyle.label(14))
-                                .padding(.horizontal, 14).frame(minHeight: 44)
-                                .foregroundStyle(filter == item ? BCDStyle.text : BCDStyle.textSoft)
+                            Text(item.title)
+                                .font(.system(size: 15, weight: filter == item ? .semibold : .medium))
+                                .padding(.horizontal, 16).frame(minHeight: 40)
+                                .foregroundStyle(filter == item ? Color.white : BCDStyle.text)
                                 .bcdGlass(in: Capsule(), tint: filter == item ? BCDStyle.violet : nil, interactive: true)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(item.isLauncher ? item.title : "\(item.title), \(count(item)) games")
                         .bcdFocusable("library.filter.\(item.rawValue)", cornerRadius: 18) { filterKey = item.rawValue }
                         .id(item.rawValue)
                     }

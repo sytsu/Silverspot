@@ -1,6 +1,29 @@
 [
   {
     "colors" : {
+      "accent" : "#FA2D48",
+      "accentSecondary" : "#D81F5B",
+      "accentSoft" : "#FF8FA3",
+      "danger" : "#FF6961",
+      "ground" : "#000000",
+      "groundTop" : "#16121A",
+      "onAccent" : "#FFFFFF",
+      "panel" : "#0F0F11",
+      "stroke" : "#3A3A3C",
+      "success" : "#30D158",
+      "surface" : "#1C1C1E",
+      "surfaceRaised" : "#2C2C2E",
+      "text" : "#FFFFFF",
+      "textSoft" : "#A1A1A8",
+      "warning" : "#FFD60A"
+    },
+    "id" : "midnight",
+    "name" : "Midnight Glass",
+    "seed" : "#FA2D48",
+    "version" : 1
+  },
+  {
+    "colors" : {
       "accent" : "#7C3AED",
       "accentSecondary" : "#D946EF",
       "accentSoft" : "#C9B7FF",

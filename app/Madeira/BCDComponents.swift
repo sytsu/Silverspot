@@ -212,11 +212,14 @@ struct BCDCoverCard: View {
     var body: some View {
         let lit = focus.controllerActive && focus.focused == focusID
         // A tap opens the game; a long press opens its menu (BCDMenu.swift), and X does when the ring is on the card.
+        // syt: the Liquid Glass interface draws covers as Apple Music draws album art: no coloured glow behind them (which also saves
+        // the glow pictures' memory), a lighter veil on a game that is not installed, smaller corners and a quieter edge.
+        let glass = BCDDuoFeatures.active
         BCDGameButton(gameID: game.id, tap: open) {
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: glass ? 6 : 7) {
                 BCDGameArt(game: game, kind: .cover,
-                           glow: BCDGlowRequest(id: focusID, strength: lit ? 1 : (game.state.isInstalled ? 0.85 : 0.5)))
-                    .overlay(Color.black.opacity(lit ? 0 : (game.state.isInstalled ? 0.12 : 0.42)))
+                           glow: glass ? nil : BCDGlowRequest(id: focusID, strength: lit ? 1 : (game.state.isInstalled ? 0.85 : 0.5)))
+                    .overlay(Color.black.opacity(lit ? 0 : (game.state.isInstalled ? (glass ? 0 : 0.12) : (glass ? 0.3 : 0.42))))
                     .overlay(alignment: .bottom) {
                         if let progress { BCDProgressBar(fraction: progress).padding(8) }
                     }
@@ -225,10 +228,12 @@ struct BCDCoverCard: View {
                     // The hairline fading down the card's edge, drawn by layers: a gradient-filled
                     // SwiftUI stroke made every card in the grid a card-sized bitmap (7 MB of the
                     // Library's 8 on an iPhone 13 Pro; tools/ui-memory.py).
-                    .overlay(BCDHairline(radius: radius, top: lit ? 0.6 : 0.32, bottom: 0.04).allowsHitTesting(false))
+                    .overlay(BCDHairline(radius: radius, top: lit ? 0.6 : (glass ? 0.16 : 0.32), bottom: glass ? 0.02 : 0.04).allowsHitTesting(false))
                 if showText {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(game.title).font(BCDStyle.label(layout == .pad ? 14 : 13)).lineLimit(1)
+                    VStack(alignment: .leading, spacing: glass ? 2 : 3) {
+                        Text(game.title)
+                            .font(glass ? .system(size: layout == .pad ? 15 : 13, weight: .medium) : BCDStyle.label(layout == .pad ? 14 : 13))
+                            .lineLimit(1)
                         BCDGameStatusLine(game: game, compact: true)
                     }
                     .padding(.horizontal, 2)
@@ -239,7 +244,7 @@ struct BCDCoverCard: View {
         .accessibilityLabel(game.title)
     }
 
-    private var radius: CGFloat { layout == .pad ? 14 : 12 }
+    private var radius: CGFloat { BCDDuoFeatures.active ? (layout == .pad ? 12 : 9) : (layout == .pad ? 14 : 12) }
 
     /// A download or install in progress shows as a thin bar across the cover.
     private var progress: Double? {

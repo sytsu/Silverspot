@@ -41,7 +41,10 @@ struct BCDHomeView: View {
         GeometryReader { proxy in
             ScrollViewReader { verticalScroll in
             ScrollView(.vertical, showsIndicators: false) {
-                if layout == .phonePortrait {
+                if desktopAsUtility {
+                    // syt: the Liquid Glass interface's Home, Apple Music's: one large card to continue, then shelves.
+                    glassHome(width: proxy.size.width)
+                } else if layout == .phonePortrait {
                     VStack(alignment: .leading, spacing: 18) {
                         heroCard().frame(height: 236).bcdScrollTarget("home.hero", if: desktopAsUtility)
                         recentRow(tile: 150).bcdScrollTarget("home.recent.row", if: desktopAsUtility)
@@ -101,6 +104,27 @@ struct BCDHomeView: View {
         .onDisappear { focus.removeNavigator("home.", owner: navigationOwner) }
         .onChange(of: homeRecent.prefix(10).map(\.id)) { _, _ in installRecentNavigation() }
         .onChange(of: layout) { _, _ in installRecentNavigation() }
+    }
+
+    /// syt: Home in the Liquid Glass interface: the game to continue as one large card, Recently Played as a shelf of covers with
+    /// their names, then what is downloading, the Windows desktop and the room left, one under the other on every device.
+    private func glassHome(width: CGFloat) -> some View {
+        let content = max(0, width - 2 * layout.gutter)
+        let hero = min(layout == .pad ? 420 : 300, max(190, content * (layout == .phonePortrait ? 0.62 : 0.34)))
+        let tile: CGFloat = layout == .pad ? 240 : layout == .phonePortrait ? 186 : 168
+        return VStack(alignment: .leading, spacing: layout == .pad ? 30 : 24) {
+            heroCard().frame(height: hero).bcdScrollTarget("home.hero", if: true)
+            recentRow(tile: tile).bcdScrollTarget("home.recent.row", if: true)
+            if !store.downloads.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    BCDGlassSectionHeader(title: "Downloading", action: openDownloads)
+                    downloadsCard()
+                }
+            }
+            desktopUtility
+            storageCard
+        }
+        .padding(.horizontal, layout.gutter).padding(.top, 6).padding(.bottom, 28)
     }
 
     private func revealHome(_ reader: ScrollViewProxy) {
@@ -168,20 +192,28 @@ struct BCDHomeView: View {
                         HStack(spacing: 10) {
                             // While its Play turns JIT on first, as the classic Play button said so.
                             let waiting = store.startingJIT == game.id
-                            Label(waiting ? "Turning on JIT…" : "Play", systemImage: waiting ? "bolt.fill" : "play.fill")
-                                .font(BCDStyle.label(14)).foregroundStyle(BCDStyle.onAccent)
-                                .padding(.horizontal, 14).padding(.vertical, compact ? 5 : 7)
-                                .background(BCDStyle.glow, in: Capsule())
+                            if desktopAsUtility {
+                                // syt: Apple Music's Play: a capsule of tinted glass.
+                                Label(waiting ? "Turning on JIT…" : "Play", systemImage: waiting ? "bolt.fill" : "play.fill")
+                                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                                    .padding(.horizontal, 20).padding(.vertical, 10)
+                                    .bcdGlass(in: Capsule(), tint: BCDStyle.violet.opacity(0.85))
+                            } else {
+                                Label(waiting ? "Turning on JIT…" : "Play", systemImage: waiting ? "bolt.fill" : "play.fill")
+                                    .font(BCDStyle.label(14)).foregroundStyle(BCDStyle.onAccent)
+                                    .padding(.horizontal, 14).padding(.vertical, compact ? 5 : 7)
+                                    .background(BCDStyle.glow, in: Capsule())
+                            }
                             Text(heroDetail(game)).font(BCDStyle.body(13)).foregroundStyle(BCDStyle.text.opacity(0.9))
                                 .lineLimit(1).minimumScaleFactor(0.85)
                         }
                     }
                     .padding(layout == .pad ? 26 : compact ? 12 : 18)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: desktopAsUtility ? 26 : 22, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: desktopAsUtility ? 26 : 22, style: .continuous).strokeBorder(Color.white.opacity(desktopAsUtility ? 0.08 : 0.1), lineWidth: 1))
             }
-            .bcdFocusable(desktopAsUtility ? "home.continue.\(game.id)" : "home.continue", cornerRadius: 22) { store.actions?.play(game) }
+            .bcdFocusable(desktopAsUtility ? "home.continue.\(game.id)" : "home.continue", cornerRadius: desktopAsUtility ? 26 : 22) { store.actions?.play(game) }
             .accessibilityLabel("Continue playing \(game.title)")
         } else {
             Button(action: openLibrary) {
@@ -377,8 +409,8 @@ struct BCDHomeView: View {
             let hero = homeContinue.map { "home.continue." + $0.id } ?? "home.start"
             guard let current = focus.focused,
                   let next = BCDHomeNavigation.target(from: current, direction: direction, recent: ids,
-                      desktop: desktopFocusIDs, hero: hero, downloadsBelow: layout == .phonePortrait,
-                      downloadsVisible: layout != .phoneLandscape || !store.downloads.isEmpty, remembered: rememberedRecent) else { return false }
+                      desktop: desktopFocusIDs, hero: hero, downloadsBelow: !store.downloads.isEmpty,
+                      downloadsVisible: !store.downloads.isEmpty, remembered: rememberedRecent) else { return false }
             if ids.contains(current) { rememberedRecent = current }
             focus.focused = next
             return true
@@ -409,14 +441,15 @@ struct BCDHomeView: View {
     }
 
     private func recentRow(tile: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Recently played").font(BCDStyle.heading(layout == .pad ? 20 : 16))
+        VStack(alignment: .leading, spacing: desktopAsUtility ? 10 : 8) {
+            if desktopAsUtility { BCDGlassSectionHeader(title: "Recently Played", action: openLibrary) }
+            else { Text("Recently played").font(BCDStyle.heading(layout == .pad ? 20 : 16)) }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: layout == .pad ? 18 : 12) { recentCards(tile: tile) }
                 .bcdGlowLayer()
                 .padding(.vertical, 6).padding(.horizontal, 2)
             }
-            .modifier(BCDHomeRecentPosition(enabled: desktopAsUtility, height: tile + 12, position: $recentPosition))
+            .modifier(BCDHomeRecentPosition(enabled: desktopAsUtility, height: tile + 12 + glassCaption, position: $recentPosition))
             .onAppear { positionRecentInitially(tile: tile) }
             .onChange(of: homeRecent.prefix(10).map(\.id)) { _, _ in positionRecentInitially(tile: tile); revealRecent(tile: tile) }
             .scrollClipDisabled()
@@ -426,11 +459,15 @@ struct BCDHomeView: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(BCDFocus.space)) } action: { frame in recentViewport = frame; revealRecent(tile: tile) }
         }
     }
+    /// The room the names under the shelf's covers take (the Liquid Glass interface only).
+    private var glassCaption: CGFloat { desktopAsUtility ? 40 : 0 }
+
     @ViewBuilder private func recentCards(tile: CGFloat) -> some View {
                     ForEach(homeRecent.prefix(10).map { BCDHomeRecentItem(game: $0) }) { item in
                         let game = item.game
-                        BCDCoverCard(game: game, focusID: "home.recent.\(game.id)", showText: false) { opened = game }
-                            .frame(width: (tile * 2 / 3).rounded(), height: tile)
+                        // syt: in the Liquid Glass interface the shelf names each game under its cover, as Apple Music does.
+                        BCDCoverCard(game: game, focusID: "home.recent.\(game.id)", showText: desktopAsUtility) { opened = game }
+                            .frame(width: (tile * 2 / 3).rounded(), height: tile + glassCaption, alignment: .top)
                             .bcdScrollTarget("home.recent.\(game.id)", if: desktopAsUtility)
                     }
                     Button { store.actions?.addGameFromFiles() } label: {
@@ -442,6 +479,7 @@ struct BCDHomeView: View {
                         .frame(width: (tile * 2 / 3).rounded(), height: tile)
                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(BCDStyle.stroke, style: StrokeStyle(lineWidth: 2, dash: [6, 5])))
+                        .frame(height: tile + glassCaption, alignment: .top)
                     }
                     .buttonStyle(.plain)
                     .bcdFocusable("home.add", cornerRadius: 12) { store.actions?.addGameFromFiles() }

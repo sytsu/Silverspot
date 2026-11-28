@@ -328,11 +328,24 @@ enum BCDTab: String, CaseIterable, Identifiable {
 }
 
 // Native Duo navigation; the original interface above remains the fallback.
+// syt (2026-11-28): Search is a tab of its own, the round glass button at the end of the tab bar (Apple Music's).
 private enum BCDDuoTab: String, CaseIterable, Identifiable {
-    case home, library, downloads, settings
+    case home, library, downloads, settings, search
     var id: String { rawValue }
-    var title: String { self == .settings ? "Settings" : BCDTab(rawValue: rawValue)!.title }
-    var symbol: String { self == .settings ? "gearshape.fill" : BCDTab(rawValue: rawValue)!.symbol }
+    var title: String {
+        switch self {
+        case .settings: return "Settings"
+        case .search: return "Search"
+        default: return BCDTab(rawValue: rawValue)!.title
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .settings: return "gearshape.fill"
+        case .search: return "magnifyingglass"
+        default: return BCDTab(rawValue: rawValue)!.symbol
+        }
+    }
 }
 private struct BCDDuoFrontEnd: View {
     @ObservedObject var store: BCDStore
@@ -413,22 +426,39 @@ private struct BCDDuoFrontEnd: View {
     /// vertical bars where Duo requires them, and standard tabs on other phones.
     private var nativeTabs: some View {
         TabView(selection: Binding(get: { tab }, set: select)) {
-            ForEach(BCDDuoTab.allCases) { item in
-                Tab(item.title, systemImage: item.symbol, value: item) {
-                    page(item)
-                        .toolbarVisibility(hideTabsForController ? .hidden : .visible, for: .tabBar)
-                }
-                .badge(item == .downloads ? store.downloads.count : 0)
-            }
+            Tab(BCDDuoTab.home.title, systemImage: BCDDuoTab.home.symbol, value: BCDDuoTab.home) { tabPage(.home) }
+            Tab(BCDDuoTab.library.title, systemImage: BCDDuoTab.library.symbol, value: BCDDuoTab.library) { tabPage(.library) }
+            Tab(BCDDuoTab.downloads.title, systemImage: BCDDuoTab.downloads.symbol, value: BCDDuoTab.downloads) { tabPage(.downloads) }
+                .badge(store.downloads.count)
+            Tab(BCDDuoTab.settings.title, systemImage: BCDDuoTab.settings.symbol, value: BCDDuoTab.settings) { tabPage(.settings) }
+            // syt: Search as Apple Music has it, a round button of its own at the end of the glass tab bar.
+            Tab(value: BCDDuoTab.search, role: .search) { tabPage(.search) }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .defaultAdaptableTabBarPlacement(.sidebar)
+        // The foldable iPhone's inner display keeps its sidebar; every other device opens on the floating glass tab bar (Apple Music's).
+        .defaultAdaptableTabBarPlacement(BCDDuoFeatures.foldableDuo ? .sidebar : .tabBar)
         .tabViewSidebarHeader {
-            Label("BCD", systemImage: "gamecontroller.fill")
+            Label("syt", systemImage: "gamecontroller.fill")
                 .font(.title2.bold()).padding(.vertical, 12)
         }
         .tabViewSidebarFooter {
             jitStatus.padding(.vertical, 10)
+        }
+        // syt: the tab bar shrinks as a page scrolls, and the mini player rides above it (iOS 26; BCDGlass.swift).
+        .modifier(BCDGlassTabChrome(store: store, openGame: openFromMiniPlayer, openDownloads: { select(.downloads) }))
+    }
+
+    private func tabPage(_ item: BCDDuoTab) -> some View {
+        page(item).toolbarVisibility(hideTabsForController ? .hidden : .visible, for: .tabBar)
+    }
+
+    /// The mini player's game opens its page where the player is (Home or Library), else on Home.
+    private func openFromMiniPlayer(_ game: BCDGame) {
+        if tab == .home || tab == .library {
+            cardMenu.openPage?(game)
+        } else {
+            select(.home)
+            DispatchQueue.main.async { cardMenu.openPage?(game) }
         }
     }
 
@@ -481,6 +511,11 @@ private struct BCDDuoFrontEnd: View {
         case .library: BCDDuoLibraryView(searchRequest: librarySearch)
         case .downloads: BCDDownloadsView(nativeControllerNavigation: true)
         case .settings: EmptyView()
+        case .search:
+            BCDGlassSearchView(browse: { filter in
+                UserDefaults.standard.set(filter.rawValue, forKey: "bcd.library.filter")
+                select(.library)
+            }, openDownloads: { select(.downloads) })
         }
     }
 
