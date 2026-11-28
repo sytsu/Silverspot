@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# syt: on every push to a claude/ branch that touches the app, type-check the whole app for the iOS simulator and
+# photograph the interface (tools/ui-preview.py) on an iPhone and an iPad. The screenshots are the run's artifact.
+name: syt preview
+
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'app/**'
+      - 'tools/ui-preview.py'
+      - 'tools/syt-*.py'
+      - '.github/workflows/syt-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: syt-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        shell: bash
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          NEWEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Type-check the whole app
+        id: typecheck
+        shell: bash
+        run: |
+          if python3 tools/syt-typecheck.py > typecheck.log 2>&1; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+          grep -E 'error:|syt-typecheck' typecheck.log | head -300 || true
+
+      - name: Pick simulators
+        id: sims
+        shell: bash
+        run: |
+          xcrun simctl list devices available | tee sims.txt
+          pick() { for n in "$@"; do if grep -q "    $n (" sims.txt; then echo "$n"; return; fi; done; }
+          PHONE=$(pick "iPhone 17 Pro Max" "iPhone 17 Pro" "iPhone 16 Pro Max" "iPhone 16 Pro")
+          PAD=$(pick "iPad Pro 13-inch (M5)" "iPad Pro 13-inch (M4)" "iPad Air 13-inch (M3)" "iPad Air 13-inch (M2)")
+          echo "phone=$PHONE" >> "$GITHUB_OUTPUT"
+          echo "pad=$PAD" >> "$GITHUB_OUTPUT"
+          echo "phone=$PHONE pad=$PAD"
+
+      - name: Build the preview and photograph it
+        shell: bash
+        run: |
+          mkdir -p shots
+          python3 tools/ui-preview.py --out shots \
+            --screens "${{ vars.SYT_SCREENS || 'home,library,downloads,settings,game-620,settings.graphics' }}" \
+            --devices "${{ steps.sims.outputs.phone }}" --orient landscape,portrait 2>&1 | tail -80
+          python3 tools/ui-preview.py --out shots \
+            --screens "home,library,settings.graphics" \
+            --devices "${{ steps.sims.outputs.pad }}" --orient landscape 2>&1 | tail -40 || true
+
+      - name: Shrink the screenshots
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p small
+          for f in shots/*.png; do [ -e "$f" ] || continue; sips -s format jpeg -s formatOptions 80 -Z 1600 "$f" --out "small/$(basename "${f%.png}").jpg" >/dev/null; done
+          cp typecheck.log small/ 2>/dev/null || true
+          ls -la small
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: syt-preview
+          path: small/
+          retention-days: 7
+
+      - name: Fail when the type-check failed
+        if: steps.typecheck.outputs.ok != '1'
+        run: |
+          grep -E 'error:' typecheck.log | head -100 || true
+          exit 1
