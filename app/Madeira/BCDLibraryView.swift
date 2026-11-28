@@ -478,7 +478,7 @@ struct BCDDuoLibraryView: View {
                 .onChanged { value in
                     let start = pinchStart ?? coverWidth
                     pinchStart = start
-                    coverWidth = min(260, max(84, start * value.magnification))
+                    coverWidth = min(260, max(84, start * Double(value.magnification)))
                 }
                 .onEnded { _ in pinchStart = nil })
             .onScrollPhaseChange { _, phase in if phase == .interacting { focus.touched() } }
