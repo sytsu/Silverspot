@@ -1200,6 +1200,13 @@ struct ContentView: View {
                 Button("Later", role: .cancel) { library.jitNotice = nil }
             } message: { Text(library.jitNotice ?? "") }
             .sheet(isPresented: $jitCoordinator.showSetup) { BCDJITSetupSheet(enableJIT: { enableJIT() }) }   // madeira-bcd 2026-10-18: BCD's JIT setup (BCDJITLive.swift)
+            // syt: Enable JIT on cellular data: what to switch while it waits, then that cellular data may go back on (BCDCellularJIT.swift).
+            .overlay(alignment: .top) {
+                BCDCellularJITCard(wait: jitCoordinator.cellularWait, restoreHint: jitCoordinator.cellularRestoreHint,
+                                   cancel: { jitCoordinator.cancelCellularWait() },
+                                   connectVPN: { LocalDevVPN.open() },
+                                   dismissHint: { jitCoordinator.cellularRestoreHint = false })
+            }
             // A Steam game's saves may not be the latest (cloudClear).
             .alert(library.cloudNotice?.title ?? "Steam Cloud", isPresented: Binding(get: { !BCDDuoFeatures.active && library.cloudNotice != nil },
                                                                                      set: { if !$0 { library.cloudNotice = nil } })) {
@@ -1305,6 +1312,7 @@ struct ContentView: View {
         logStore.log("Requesting JIT with \(jitCoordinator.resolvedMethod.title)...")
 
         jitCoordinator.enable { result in
+            if case .success = result { jitCoordinator.noteJITResult(success: true) } else { jitCoordinator.noteJITResult(success: false) }   // syt: the cellular card
             switch result {
             case .success:
                 jitStatus = .available

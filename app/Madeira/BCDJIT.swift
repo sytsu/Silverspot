@@ -272,6 +272,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
             } right: {
                 if BCDJITRules.builtInBlock(platform) == nil { pairingCard }
                 vpnCard
+                BCDCellularJITSettingsCard(prefix: Self.prefix)   // syt: Enable JIT on cellular data and offline (BCDCellularJIT.swift)
                 if BCDJITRules.shortcutAvailable(platform) || state.shortcutOn { shortcutCard }
             }
         }

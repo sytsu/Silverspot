@@ -182,6 +182,14 @@ final class JITCoordinator: ObservableObject {
     /// that accepts any connection makes the helper's read end early ("early eof").
     private var loopbackAnswered: Bool?
     @Published var showSetup = false
+    /// syt: Enable JIT on cellular data (BCDCellularJIT.swift): LocalDevVPN's loopback does not route while cellular data carries
+    /// the traffic, so Enable JIT waits here, with a card that says what to switch, until it answers (cellular data off or Airplane
+    /// Mode on, LocalDevVPN connected), then goes on by itself. nil while it is not waiting.
+    @Published private(set) var cellularWait: BCDCellularJITWait?
+    /// syt: JIT came on after that wait: the card says cellular data can go back on.
+    @Published var cellularRestoreHint = false
+    private var cellularCancelled = false
+    private var cellularRan = false
     @Published private(set) var busy = false
     @Published private(set) var status: String?
     @Published private(set) var error: String?
@@ -282,6 +290,12 @@ final class JITCoordinator: ObservableObject {
                                        probe.reachable ? "reachable" : "unreachable", probe.milliseconds,
                                        vpnWasUp ? 1 : 0, probe.detail))
             self?.loopbackAnswered = probe.reachable
+            // syt: on cellular data, without the shortcut, wait for the player to switch cellular data off (BCDCellularJIT.swift).
+            if let self, !probe.reachable, !JITNetworkShortcut.shared.enabled, BCDCellularJITRules.shouldWait(
+                cellularOnly: JITNetworkShortcut.shared.cellularOnly, enabled: BCDCellularJITRules.enabled) {
+                self.waitForCellularOff(then: proceed)
+                return
+            }
             guard let self, !probe.reachable, JITNetworkShortcut.shared.enabled else { proceed(false); return }
             status = "Starting the JIT shortcut…"
             JITNetworkShortcut.shared.start { [weak self] outcome in
@@ -303,6 +317,57 @@ final class JITCoordinator: ObservableObject {
                 }
             }
         }
+    }
+
+    // MARK: syt: Enable JIT on cellular data
+
+    /// Waits up to `BCDCellularJITRules.window` seconds for LocalDevVPN's loopback to answer, checking twice a second, then goes on
+    /// (JIT is then attempted either way, so a wait that ran out still gets the usual explanation).
+    private func waitForCellularOff(then proceed: @escaping (Bool) -> Void) {
+        cellularCancelled = false
+        cellularRan = false
+        cellularRestoreHint = false
+        cellularWait = BCDCellularJITWait(vpnUp: LoopbackProbe.vpnInterfaceUp, started: Date())
+        status = "Turn off Cellular Data or turn on Airplane Mode. JIT turns on by itself."
+        LogStore.shared.log("[jit-cellular] cellular data carries the traffic: waiting for it to go off (vpn-interface=\(LoopbackProbe.vpnInterfaceUp ? 1 : 0))")
+        pollCellular(deadline: Date().addingTimeInterval(BCDCellularJITRules.window), proceed)
+    }
+
+    private func pollCellular(deadline: Date, _ proceed: @escaping (Bool) -> Void) {
+        LoopbackProbe.check(timeout: 0.4) { [weak self] probe in
+            guard let self else { return }
+            let vpnUp = LoopbackProbe.vpnInterfaceUp
+            if self.cellularWait?.vpnUp != vpnUp { self.cellularWait?.vpnUp = vpnUp }
+            if probe.reachable {
+                LogStore.shared.log(String(format: "[jit-cellular] the loopback answers after %.0f s: enabling JIT",
+                                           Date().timeIntervalSince(self.cellularWait?.started ?? Date())))
+                self.loopbackAnswered = true
+                self.cellularWait = nil
+                self.cellularRan = true
+                self.status = nil
+                proceed(false)
+            } else if self.cellularCancelled || Date() >= deadline {
+                LogStore.shared.log("[jit-cellular] \(self.cellularCancelled ? "canceled" : "the wait ran out") (\(probe.detail))")
+                self.cellularWait = nil
+                self.status = nil
+                proceed(false)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                    MainActor.assumeIsolated { self?.pollCellular(deadline: deadline, proceed) }
+                }
+            }
+        }
+    }
+
+    /// The card's Cancel: Enable JIT stops waiting (and reports the usual LocalDevVPN problem).
+    func cancelCellularWait() { cellularCancelled = true }
+
+    /// After Enable JIT: when the cellular wait led to it and JIT came on, the card says cellular data can go back on.
+    func noteJITResult(success: Bool) {
+        guard cellularRan else { return }
+        cellularRan = false
+        cellularRestoreHint = success
+        if success { LogStore.shared.log("[jit-cellular] JIT is on: cellular data may go back on") }
     }
 
     /// JIT setup's connect action with the Madeira JIT shortcut on: the shortcut connects
