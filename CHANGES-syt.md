@@ -54,6 +54,12 @@ detail.
   Renderer section built from the config catalog.
 - **Modified:** `BCDGamePageLive.swift` adds the groups and their settings.
 
+### From Madeira 0.2.0 and more
+- New `BCDSetupShareLive.swift`; `BCDGamePage.swift` (Share setup / Import setup rows): a game's settings as a file to send and import.
+- `BCDLibraryView.swift`: pinch to zoom the library's cover grid (remembered).
+- `SavesAndShortcuts.swift`, `ContentView.swift`: `bcd://enable-jit` turns JIT on from a Home Screen shortcut or an automation.
+- `BCDGlass.swift`: the mini player says Offline while offline mode is on.
+
 ### Tooling
 - **New:** `.github/workflows/syt-preview.yml`, `tools/syt-typecheck.py` and
   `tools/syt-add-sources.py`.
