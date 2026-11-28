@@ -422,6 +422,9 @@ struct BCDDuoLibraryView: View {
     @State private var searching = false
     @State private var query = ""
     @State private var gridWidth: CGFloat = 0
+    /// syt (Madeira 0.2.0's zoomable grid): the covers' smallest width, pinched larger or smaller and remembered.
+    @AppStorage("syt.library.coverWidth") private var coverWidth: Double = 120
+    @State private var pinchStart: Double?
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var opened: BCDGame?
     @State private var workshop: BCDWorkshopRoute?
@@ -470,6 +473,14 @@ struct BCDDuoLibraryView: View {
             }
             .modifier(BCDSoftTopEdge())
             .refreshable { store.actions?.refreshLibrary() }
+            // syt: pinch the grid to make the covers larger or smaller (Photos and Madeira 0.2.0 do the same).
+            .simultaneousGesture(MagnifyGesture()
+                .onChanged { value in
+                    let start = pinchStart ?? coverWidth
+                    pinchStart = start
+                    coverWidth = min(260, max(84, start * value.magnification))
+                }
+                .onEnded { _ in pinchStart = nil })
             .onScrollPhaseChange { _, phase in if phase == .interacting { focus.touched() } }
             .onChange(of: focus.focused) { _, _ in revealGame(reader) }
             .onChange(of: focus.controllerActive) { _, _ in revealGame(reader) }
@@ -712,7 +723,7 @@ struct BCDDuoLibraryView: View {
     /// Fit covers to the available content width, keeping even columns around the Duo fold.
     private var columns: [GridItem] {
         let gap: CGFloat = layout == .pad ? 20 : 14
-        let minimum: CGFloat = typeSize.isAccessibilitySize ? 200 : 120
+        let minimum: CGFloat = typeSize.isAccessibilitySize ? max(200, CGFloat(coverWidth)) : CGFloat(coverWidth)
         let available = max(0, gridWidth - 2 * layout.gutter)
         let fitting = max(2, Int((available + gap) / (minimum + gap)))
         // Even counts keep the fold between covers rather than through one.
