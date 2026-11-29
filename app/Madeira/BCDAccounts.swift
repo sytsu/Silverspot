@@ -174,6 +174,7 @@ enum BCDAccountsPage: Equatable {
 /// and `backHook` (BCDSectionKit.BackHook); on its own, `back` is what B does on the first page.
 struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
     @ObservedObject var backend: Backend
+    @ObservedObject private var localSaves = SytLocalSaves.shared   // syt
     var showsTitle = true
     var scrolls = true
     var back: (() -> Void)? = nil
@@ -290,6 +291,12 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
                 BCDSectionKit.SwitchRow(title: "Steam Cloud saves", detail: cloudDetail(steam), isOn: steam.cloudOn,
                                         id: Self.prefix + "steam.cloud") { backend.setCloud($0) }
             }
+            // syt: local saves, alongside Steam Cloud (BCDLocalSaves.swift).
+            Divider().overlay(BCDStyle.stroke)
+            BCDSectionKit.SwitchRow(title: "Local saves", detail: localSaves.on
+                                        ? "Every game's saves are backed up on this device when it closes. A game's page can keep a Steam game on this device only."
+                                        : "Off. Only games whose page turns it on are backed up.",
+                                    isOn: localSaves.on, id: Self.prefix + "saves.local") { localSaves.on = $0 }
             if steam.available && steam.lanAvailable { lanRows(steam) }
             if steam.available && steam.friendsAvailable { friendsRows(steam) }
             if steam.setupAvailable {

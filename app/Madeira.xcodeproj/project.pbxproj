@@ -355,6 +355,7 @@
 		A1005116 /* BCDPhoneRumble.m in Sources */ = {isa = PBXBuildFile; fileRef = A2005116 /* BCDPhoneRumble.m */; };
 		A1005118 /* BCDPauseGate.c in Sources */ = {isa = PBXBuildFile; fileRef = A2005118 /* BCDPauseGate.c */; };
 		A1004711 /* BCDGPUCardsLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2004711 /* BCDGPUCardsLive.swift */; };
+		A15E7927 /* BCDLocalSaves.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7927 /* BCDLocalSaves.swift */; };
 		A15E7F2B /* BCDArtworkMatcherLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7F2B /* BCDArtworkMatcherLive.swift */; };
 		A15E7531 /* BCDArtworkMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7531 /* BCDArtworkMatcher.swift */; };
 		A15E7F16 /* BCDSetupShareLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7F16 /* BCDSetupShareLive.swift */; };
@@ -893,6 +894,7 @@
 		A2005118 /* BCDPauseGate.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = BCDPauseGate.c; sourceTree = "<group>"; };
 		A2005119 /* BCDPauseGate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BCDPauseGate.h; sourceTree = "<group>"; };
 		A2004711 /* BCDGPUCardsLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDGPUCardsLive.swift; sourceTree = "<group>"; };
+		A25E7927 /* BCDLocalSaves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDLocalSaves.swift; sourceTree = "<group>"; };
 		A25E7F2B /* BCDArtworkMatcherLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDArtworkMatcherLive.swift; sourceTree = "<group>"; };
 		A25E7531 /* BCDArtworkMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDArtworkMatcher.swift; sourceTree = "<group>"; };
 		A25E7F16 /* BCDSetupShareLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDSetupShareLive.swift; sourceTree = "<group>"; };
@@ -1426,6 +1428,7 @@
 				A2005118 /* BCDPauseGate.c */,
 				A2005119 /* BCDPauseGate.h */,
 				A2004711 /* BCDGPUCardsLive.swift */,
+				A25E7927 /* BCDLocalSaves.swift */,
 				A25E7F2B /* BCDArtworkMatcherLive.swift */,
 				A25E7531 /* BCDArtworkMatcher.swift */,
 				A25E7F16 /* BCDSetupShareLive.swift */,
@@ -2124,6 +2127,7 @@
 				A1005116 /* BCDPhoneRumble.m in Sources */,
 				A1005118 /* BCDPauseGate.c in Sources */,
 				A1004711 /* BCDGPUCardsLive.swift in Sources */,
+				A15E7927 /* BCDLocalSaves.swift in Sources */,
 				A15E7F2B /* BCDArtworkMatcherLive.swift in Sources */,
 				A15E7531 /* BCDArtworkMatcher.swift in Sources */,
 				A15E7F16 /* BCDSetupShareLive.swift in Sources */,

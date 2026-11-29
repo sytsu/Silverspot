@@ -70,6 +70,14 @@ detail.
 - `SavesAndShortcuts.swift`, `ContentView.swift`: `syt://enable-jit` turns JIT on from a Home Screen shortcut or an automation.
 - `BCDGlass.swift`: the mini player says Offline while offline mode is on.
 
+### Saves and touch
+- New `BCDLocalSaves.swift`: Local saves (Settings › Accounts), on by default. Every game's saves are backed up on the
+  device when it closes, and a Steam game's page can choose **This device only**, which keeps Steam Cloud away from that
+  game. Hooks: `GameSaveAuto.swift`, `BCDGamePageLiveSaves.swift`, `SteamOwnedLibrary.swift` (`localOnly` guards) and
+  `BCDAccounts.swift`.
+- `ContentView.swift`: touch is the default pointer mode, and a finger acts as on the Steam Deck's screen: the cursor
+  jumps to the finger, a press clicks and a drag drags (`deckTouch`).
+
 ### Tooling
 - **New:** `.github/workflows/syt-preview.yml`, `tools/syt-typecheck.py` and
   `tools/syt-add-sources.py`.

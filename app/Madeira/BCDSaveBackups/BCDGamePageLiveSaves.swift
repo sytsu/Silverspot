@@ -31,7 +31,7 @@ extension BCDGamePageLive {
         state.places = record.roots.map { root in
             GameSaveRules.display(root, install: install) + (root.source == .steamCloud ? " (Steam Cloud's list)" : "")
         }
-        state.automatic = record.automatic
+        state.automatic = SytLocalSaves.automatic(key, explicit: record.automatic)   // syt: local saves
         state.keep = record.keep
         state.folder = "Save Backups › " + GameSaveRules.safeFolderName(entry.title)
         state.sessionKnown = GameSaveStore.lastSession(key) != nil
@@ -42,7 +42,7 @@ extension BCDGamePageLive {
             BCDSaveBackupItem(id: $0.name, date: $0.date, kind: $0.kind.rawValue, bytes: $0.bytes)
         }
         state.older = max(0, all.count - state.backups.count)
-        return BCDGameSaves.group(state)
+        return SytLocalSaves.extend(BCDGameSaves.group(state), appID: entry.steamAppID, cloudAvailable: SteamOwnedLibrary.cloudEnabled)
     }
 
     /// The section's settings: true when `setting` was one of them.
@@ -54,7 +54,12 @@ extension BCDGamePageLive {
         case BCDGameSaves.auto:
             let on = value == "1"
             GameSaveStore.update(key) { $0.automatic = on }
+            SytLocalSaves.setAutomatic(key, on)
             say(game, setting, on ? "On. After a session in which the game changed its saves, syt makes an Automatic backup." : "Off.")
+        case SytLocalSaves.whereID:
+            guard let id = entry.steamAppID else { break }
+            SytLocalSaves.setLocalOnly(id, value == "local")
+            say(game, setting, value == "local" ? "This device only. Steam Cloud leaves this game's saves alone." : "Steam Cloud and this device.")
         case BCDGameSaves.now:
             run(game, setting, working: "Packing the saves…") { [self] in try await manualBackup(entry) }
         case BCDGameSaves.find:

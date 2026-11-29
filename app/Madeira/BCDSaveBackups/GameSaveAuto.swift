@@ -70,7 +70,7 @@ enum GameSaveAuto {
         guard let entry else { return }
         let key = key(entry)
         GameSaveStore.rememberSession(key, start: started, end: Date())
-        guard GameSaveStore.record(key).automatic else { return }
+        guard SytLocalSaves.automatic(key, explicit: GameSaveStore.record(key).automatic) else { return }   // syt: local saves, on by default
         var status: UInt32 = 0
         let crashed = wine_crash_exit_status(&status) != 0
         MainActor.assumeIsolated { startAutomatic(entry, started: started, crashed: crashed) }

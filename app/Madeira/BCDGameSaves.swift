@@ -90,7 +90,7 @@ enum BCDGameSaves {
             id: now, title: "Back up now", kind: .action,
             note: note(now, s.busy.contains(now) ? "Packing the saves…"
                        : s.places.isEmpty ? "syt does not know where this game keeps its saves yet. Play it, save in it and close it, then choose Find where it saves."
-                       : "Copies the saves in \(s.places.count) place\(s.places.count == 1 ? "" : "s") into Files › BCD › \(s.folder).")))
+                       : "Copies the saves in \(s.places.count) place\(s.places.count == 1 ? "" : "s") into Files › syt › \(s.folder).")))
         list.append(BCDGameSetting(
             id: auto, title: "Back up when the game closes",
             kind: .choice([BCDGameChoice(value: "0", label: "Off"),
