@@ -15,7 +15,8 @@ COMMAND = re.compile(r"^\s*(?:run: )?(python3 tests/host/[^\n#|&;]+?)\s*$", re.M
 
 def commands():
     seen = []
-    for m in COMMAND.finditer(WORKFLOW.read_text()):
+    text = re.sub(r"\\\n\s*", " ", WORKFLOW.read_text())   # a command continued on the next line is one command
+    for m in COMMAND.finditer(text):
         c = m.group(1).strip()
         if c not in seen:
             seen.append(c)
@@ -44,6 +45,8 @@ def main():
             rc, text = r.returncode, (r.stdout + r.stderr)
         except subprocess.TimeoutExpired:
             rc, text = "timeout", ""
+        except (ValueError, OSError) as e:   # a command that does not parse or start is a failure, not the end of the run
+            rc, text = "error", str(e)
         results.append({"cmd": c, "rc": rc, "tail": text[-2500:], "s": round(time.time() - t0, 1)})
         print(f"RESULT {'ok  ' if rc == 0 else 'FAIL'} {c}", flush=True)
     failed = [r for r in results if r["rc"] != 0]
