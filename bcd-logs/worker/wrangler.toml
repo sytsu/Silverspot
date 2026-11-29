@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# syt FORK-ONLY: syt's own log intake (worker.js). Deploy once from this folder with `npx wrangler deploy`, after
+# `npx wrangler r2 bucket create syt-logs` and `npx wrangler secret put PULL_KEY` (a long random key; tools/pull-logs.py reads it
+# from the macOS keychain). The app sends to https://syt-logs.sytsu.workers.dev: name the account's workers.dev subdomain "sytsu".
+name = "syt-logs"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[[r2_buckets]]
+binding = "LOGS"
+bucket_name = "syt-logs"
+
+# One limit for logs, feedback and pictures: 20 a minute from one address.
+[[ratelimits]]
+name = "RL"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
+# The hourly trim (worker.js scheduled): the bucket's budgets.
+[triggers]
+crons = ["17 * * * *"]

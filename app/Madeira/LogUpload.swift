@@ -24,10 +24,10 @@ import SwiftUI
 import UIKit
 
 enum LogUpload {
-    static let endpoint = URL(string: "https://bcd.bcd-logs.workers.dev/v1/logs")!
+    static let endpoint = URL(string: "https://syt-logs.sytsu.workers.dev/v1/logs")!
     /// A screenshot sent with a log (2026-10-25): its own route, JPEG only, 160 KB at most (bcd-logs/worker/worker.js). What goes is a small
     /// copy made for the upload (BCDScreenshotShrink), about 100 KB; the kept picture is not touched.
-    static let shotEndpoint = URL(string: "https://bcd.bcd-logs.workers.dev/v1/shots")!
+    static let shotEndpoint = URL(string: "https://syt-logs.sytsu.workers.dev/v1/shots")!
     static let intake = "madeira-bcd/2"
     static let maxPacked = 25 << 20
     /// The newest logs the list offers; nothing older can be sent.
