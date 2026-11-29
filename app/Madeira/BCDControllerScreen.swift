@@ -310,8 +310,8 @@ private struct BCDControllerPage: View {
                 Text(hub.xinput ? "XInput is on" : "XInput is off").font(BCDStyle.label(roomy ? 16 : 14))
                 Text((hub.xinput
                       ? "Games that read controllers see a paired one as an Xbox controller; keep the keys off for them. "
-                      : "Games get no controller from BCD, so the keys are the way to play with one. ")
-                     + "Settings › Controls changes it; it applies when BCD starts.")
+                      : "Games get no controller from syt, so the keys are the way to play with one. ")
+                     + "Settings › Controls changes it; it applies when syt starts.")
                     .font(BCDStyle.body(roomy ? 14 : 12))
                     .foregroundStyle(BCDStyle.textSoft)
                     .fixedSize(horizontal: false, vertical: true)
@@ -378,7 +378,7 @@ private struct BCDPadTesterCard: View {
                 lastPressed
             } else if !on {
                 BCDPadNotice(symbol: "pause.circle", title: "The tester is off", roomy: roomy,
-                             text: "It works while BCD reads controllers.")
+                             text: "It works while syt reads controllers.")
             } else {
                 BCDPadNotice(symbol: "hand.tap", title: "Nothing to test yet", roomy: roomy,
                              text: "Connect a controller, then press its buttons here.")
@@ -489,7 +489,7 @@ private struct BCDPadTableCard: View {
         VStack(alignment: .leading, spacing: 8) {
             BCDEyebrow(text: "What each control sends")
             Text(mapping
-                 ? "Keys reach a game while it runs and BCD's menu is closed. A stick held between two "
+                 ? "Keys reach a game while it runs and syt's menu is closed. A stick held between two "
                    + "directions holds both keys."
                  : "Sent only while the controller is a keyboard and mouse.")
                 .font(BCDStyle.body(roomy ? 14 : 12)).foregroundStyle(BCDStyle.textSoft)

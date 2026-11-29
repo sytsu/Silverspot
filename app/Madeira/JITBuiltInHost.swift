@@ -82,7 +82,7 @@ enum MadeiraBuiltInJIT {
             return
         }
         guard let identifier = helperIdentifier else {
-            fail(2, "This copy of BCD has no JIT helper. Install BCD again, and if your sideloader asks about app extensions, keep them.")
+            fail(2, "This copy of syt has no JIT helper. Install syt again, and if your sideloader asks about app extensions, keep them.")
             return
         }
         if NSClassFromString("NSExtension") == nil {
@@ -96,11 +96,11 @@ enum MadeiraBuiltInJIT {
         let found: AnyObject
         do { found = try factory.extension(withIdentifier: identifier) }
         catch {
-            fail(2, "iOS couldn't find BCD's JIT helper (\(identifier)): \(error.localizedDescription) Install BCD again to fix this.")
+            fail(2, "iOS couldn't find syt's JIT helper (\(identifier)): \(error.localizedDescription) Install syt again to fix this.")
             return
         }
         guard let data = try? JSONEncoder().encode(request) else {
-            fail(4, "BCD couldn't package the request for its JIT helper.")
+            fail(4, "syt couldn't package the request for its JIT helper.")
             return
         }
         start(request.operation, data: data, extension: found, identifier: identifier, started: started, completion: completion)
@@ -195,7 +195,7 @@ private final class HelperRequest {
             DispatchQueue.main.async { MainActor.assumeIsolated {
                 guard let self else { return }
                 guard let uuid else {
-                    self.end(.failure(Self.error(7, "The JIT helper couldn't be started. Install BCD again, and if your sideloader asks about app extensions, keep them.")))
+                    self.end(.failure(Self.error(7, "The JIT helper couldn't be started. Install syt again, and if your sideloader asks about app extensions, keep them.")))
                     return
                 }
                 // Inside LiveContainer the helper runs in a LiveProcess process and attaches to this one (host-pid).

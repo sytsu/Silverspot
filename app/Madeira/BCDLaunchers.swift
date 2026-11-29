@@ -315,8 +315,8 @@ enum BCDLauncherArguments {
 }
 
 enum BCDLauncherConfig {
-    static func opening(_ id: String) -> String { "# BCD launcher settings (\(id)); rewritten at every start" }
-    static let closing = "# end of BCD launcher settings"
+    static func opening(_ id: String) -> String { "# syt launcher settings (\(id)); rewritten at every start" }
+    static let closing = "# end of syt launcher settings"
 
     /// `text` with the launcher's block replaced by `lines`; nil when nothing is left to say.
     static func merged(_ text: String?, lines: [String], id: String) -> String? {

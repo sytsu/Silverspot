@@ -146,7 +146,7 @@ struct BCDGOGGalaxyTokens: GalaxyTokenSource {
 /// (`Application Support/BCD/GOG/galaxy/<id>.json`), so the install records stay as they are.
 enum BCDGOGGalaxyClients {
     /// The client name of the service's own requests to GOG (Playport sends "GOGGalaxyClient/2.0 Playport").
-    static let userAgent = "GOGGalaxyClient/2.0 BCD"
+    static let userAgent = "GOGGalaxyClient/2.0 syt"
 
     /// What is known of an installed build's Galaxy identity.
     enum Known: Equatable {

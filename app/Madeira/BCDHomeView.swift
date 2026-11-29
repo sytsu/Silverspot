@@ -227,7 +227,7 @@ struct BCDHomeView: View {
                     BCDEyebrow(text: "Start here")
                     Text("Pick a game to play").font(BCDStyle.title(28))
                     Text(steamNothingInstalled
-                         ? "Open a Steam game and tap Install: BCD downloads it itself. When it is done, tap Play."
+                         ? "Open a Steam game and tap Install: syt downloads it itself. When it is done, tap Play."
                          : "Your library shows every game you own, installed or not.")
                         .font(BCDStyle.body(15)).foregroundStyle(BCDStyle.textSoft)
                 }
@@ -372,7 +372,7 @@ struct BCDHomeView: View {
                         .disabled(!store.windowsRunning || store.windowsStarting || store.windowsClosing)
                         .bcdFocusable("home.windows.stop", enabled: store.windowsRunning && !store.windowsStarting && !store.windowsClosing, action: askToStopWindows)
                         .id("home.windows.stop")
-                    Button("Restart BCD") { store.restartWindows?() }
+                    Button("Restart syt") { store.restartWindows?() }
                         .disabled(store.windowsError == nil && (store.windowsRunning || !store.windowsNeedsRestart))
                         .bcdFocusable("home.windows.restart", enabled: store.windowsError != nil || (!store.windowsRunning && store.windowsNeedsRestart)) { store.restartWindows?() }
                         .id("home.windows.restart")
@@ -385,7 +385,7 @@ struct BCDHomeView: View {
                 }
                 .font(BCDStyle.label(14)).buttonStyle(.plain)
                 if store.windowsError != nil || store.windowsNeedsRestart {
-                    Text(store.windowsError ?? "Starting Windows again requires restarting BCD.")
+                    Text(store.windowsError ?? "Starting Windows again requires restarting syt.")
                         .font(BCDStyle.body(13)).foregroundStyle(BCDStyle.textSoft)
                 }
             }
@@ -494,7 +494,7 @@ struct BCDHomeView: View {
                     .bcdScrollTarget("home.add", if: desktopAsUtility)
                     // A new install: beside the "+", how games get in (the Library says it too).
                     if noGamesYet {
-                        Text("Copy a game's folder into BCD › wine › drive_c with the Files app, then tap + Add a game.")
+                        Text("Copy a game's folder into syt › wine › drive_c with the Files app, then tap + Add a game.")
                             .font(BCDStyle.body(layout == .pad ? 15 : 13)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(width: layout == .pad ? 340 : layout == .phonePortrait ? 220 : 250, alignment: .leading)

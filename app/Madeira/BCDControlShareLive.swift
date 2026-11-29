@@ -71,12 +71,12 @@ import UniformTypeIdentifiers
             let controls: [TouchControl]
             do { controls = try JSONDecoder().decode([TouchControl].self, from: parsed.controlsJSON) } catch {
                 LogStore.shared.log("[controls-share] a file was refused: the decoder said \(error.localizedDescription)")
-                return tell("The layout was not added.", detail: "It uses something this BCD does not know. A newer BCD may have made it.")
+                return tell("The layout was not added.", detail: "It uses something this syt does not know. A newer syt may have made it.")
             }
             let presets = ControlPresetsModel.shared
             let name = BCDControlShare.importName(parsed.name, taken: presets.store.all.map(\.name))
             guard presets.importLayout(name: name, controls: controls) != nil else {
-                return tell("The layout was not added.", detail: "BCD could not save its layout list.")
+                return tell("The layout was not added.", detail: "syt could not save its layout list.")
             }
             LogStore.shared.log("[controls-share] added a layout of \(controls.count) controls")
             tell("Layout added", detail: BCDControlShare.added(parsed, as: name))

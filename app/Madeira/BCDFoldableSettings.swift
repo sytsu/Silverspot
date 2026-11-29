@@ -21,7 +21,7 @@ struct BCDDuoEnhancementsSettingsRow: View {
     }
 
     private var note: String {
-        let base = "Liquid Glass, system tabs and a sidebar, and controller navigation for iPhone Duo. Off: the interface BCD had before."
+        let base = "Liquid Glass, system tabs and a sidebar, and controller navigation for iPhone Duo. Off: the interface syt had before."
         return on == BCDDuoFeatures.active ? base : base + " Applies the next time BCD starts."
     }
 }

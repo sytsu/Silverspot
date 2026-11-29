@@ -108,7 +108,7 @@ struct BCDRecommendedSettings: View {
         case .loading:
             note("Reading the list…")
         case .missing:
-            note("This copy of BCD has no recommended list.")
+            note("This copy of syt has no recommended list.")
         case .ready(let catalog):
             if let id = openRule, let rule = catalog.rule(id: id) {
                 RuleDetail(rule: rule, catalog: catalog, backend: backend, copied: $copied, back: { openRule = nil })
@@ -465,7 +465,7 @@ private struct RuleDetail: View {
         var rules: [BCDRecommendedRule] = []
         rules.append(BCDRecommendedRule(
             id: "standard", title: "games without a list of their own", version: 1,
-            lines: lines(["# BCD's recommended settings for a game without a list of its own.",
+            lines: lines(["# syt's recommended settings for a game without a list of its own.",
                           "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
                           "env.EC_HOOK_TRACE = 0"]),
             notes: ["Every other game: most games tried outside these lists closed at start until the reporter was off."]))
@@ -473,7 +473,7 @@ private struct RuleDetail: View {
             id: "rdr2-steam", title: "Red Dead Redemption 2 (Steam)", version: 16, steamAppIDs: [1174180],
             steamFolders: ["red dead redemption 2"],
             programs: [.init(name: "rdr2.exe", steam: true), .init(name: "playrdr2.exe", steam: true)],
-            lines: lines(["# BCD's recommended settings for Red Dead Redemption 2 (Steam).",
+            lines: lines(["# syt's recommended settings for Red Dead Redemption 2 (Steam).",
                           "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
                           "d3d12-caps-log = 2", "vram-mb = 4352", "swap-mb = 3072", "env.POOL_MORE = 1"])
                 + [BCDRecommendedLine(text: "env.BG_QOS_DELAY_S = 20", minBuild: 665),
@@ -487,7 +487,7 @@ private struct RuleDetail: View {
             id: "rdr2-other", title: "Red Dead Redemption 2 (not Steam)", version: 7,
             programs: [.init(name: "rdr2.exe", steam: false, beside: "playrdr2.exe"), .init(name: "playrdr2.exe", steam: false)],
             lines: lines(["d3d12-caps-log = 2", "env.STEAM_IDENTITY = none", "env.BCD_EPIC_HOST_START = 1"]),
-            notes: ["Epic's RDR2 starts through BCD Host."]))
+            notes: ["Epic's RDR2 starts through syt Host."]))
         rules.append(BCDRecommendedRule(
             id: "hollow-knight", title: "Hollow Knight", version: 3, steamAppIDs: [367520], steamFolders: ["hollow knight"],
             programs: [.init(name: "hollow_knight.exe")], lines: lines(["fastsync = 0", "env.REAL_SUSPEND = 1"]),
@@ -505,7 +505,7 @@ private struct RuleDetail: View {
         rules.append(BCDRecommendedRule(
             id: "cyberpunk-2077", title: "Cyberpunk 2077", version: 9, steamAppIDs: [1091500], steamFolders: ["cyberpunk 2077"],
             programs: [.init(name: "cyberpunk2077.exe")], lines: lines(["vram-mb = 4096", "swap-mb = 4096"]),
-            notes: ["Steam 1091500 through BCD Dock; a GOG copy."]))
+            notes: ["Steam 1091500 through syt Dock; a GOG copy."]))
         rules.append(BCDRecommendedRule(
             id: "dark-souls-iii", title: "DARK SOULS III", version: 4, steamAppIDs: [374320], steamFolders: ["dark souls iii"],
             programs: [.init(name: "darksoulsiii.exe")], lines: lines(["env.SRV_GETDESC_RESOLVE = 1"]),

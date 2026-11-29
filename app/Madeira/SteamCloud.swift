@@ -74,7 +74,7 @@ struct SteamCloudListing: Equatable, Sendable {
                     }
                 }
                 raw.append((file, prefixIndex))
-                if raw.count > 20_000 { throw SteamFileError.invalid("Steam Cloud lists more files than BCD can handle.") }
+                if raw.count > 20_000 { throw SteamFileError.invalid("Steam Cloud lists more files than syt can handle.") }
             default: try decoder.skip(wireType: tag.wireType)
             }
         }
@@ -473,7 +473,7 @@ enum SteamCloudTransfer {
     /// Fetches one cloud file's bytes and checks them against the SHA-1 the
     /// cloud's own list gives. Throws rather than return anything unverified.
     static func fetch(_ info: SteamCloudDownloadInfo, expectedSHA: Data) async throws -> Data {
-        guard !info.encrypted else { throw SteamFileError.invalid("BCD can't read encrypted Steam Cloud files.") }
+        guard !info.encrypted else { throw SteamFileError.invalid("syt can't read encrypted Steam Cloud files.") }
         guard let url = info.url, info.fileSize <= UInt64(maxFileBytes), info.rawSize <= UInt64(maxFileBytes) else {
             throw SteamFileError.invalid("Steam didn't give a usable download link for this Steam Cloud file.")
         }
@@ -858,7 +858,7 @@ struct SteamCloudUploadBlock: Sendable {
                     }
                 }
                 blocks.append(block)
-                if blocks.count > 4096 { throw SteamFileError.invalid("Steam split the upload into more parts than BCD allows.") }
+                if blocks.count > 4096 { throw SteamFileError.invalid("Steam split the upload into more parts than syt allows.") }
             default: try decoder.skip(wireType: tag.wireType)
             }
         }

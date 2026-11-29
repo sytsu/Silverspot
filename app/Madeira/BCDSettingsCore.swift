@@ -21,7 +21,7 @@ enum BCDSettingsSection: String, CaseIterable, Identifiable {
         switch self {
         case .accounts: return "Accounts"
         case .jit: return "JIT"
-        case .dock: return "BCD Dock"
+        case .dock: return "syt Dock"
         case .memory: return "Memory & performance"
         case .graphics: return "Graphics"
         case .appearance: return "Appearance"
@@ -44,22 +44,22 @@ enum BCDSettingsSection: String, CaseIterable, Identifiable {
     var summary: String {
         switch self {
         case .accounts: return "Steam, Epic Games and GOG"
-        case .jit: return "How BCD gets JIT on this device"
+        case .jit: return "How syt gets JIT on this device"
         case .dock: return "Valve's client for your Steam games"
         case .memory: return "Limits, the swap file, sync, eco mode and the background"
         case .graphics: return "Resolution, frame cap and the display"
         case .appearance: return "App colors and saved profiles"
         case .controls: return "Touch controls, pointer and controllers"
-        case .storage: return "What BCD keeps on this device"
+        case .storage: return "What syt keeps on this device"
         case .dotnet: return "Wine Mono for games made with .NET"
         case .vcruntime: return "Microsoft's runtime for Windows games"
         case .gecko: return "Wine Gecko, for installers that show web pages"
         case .logs: return "Send a log, export it, diagnostics"
         case .feedback: return "Say what is broken or could be better"
-        case .recommended: return "Every game BCD has a list for"
+        case .recommended: return "Every game syt has a list for"
         case .all: return "Every option, searchable"
         case .developer: return "The Windows desktop, the log, a controller check"
-        case .updates: return "Whether a newer BCD is out"
+        case .updates: return "Whether a newer syt is out"
         case .about: return "Version, credits and licenses"
         }
     }
@@ -250,11 +250,11 @@ enum BCDSettingsText {
     static func scrub(_ text: String) -> String {
         guard text.range(of: "madeira", options: .caseInsensitive) != nil else { return text }
         var out = text
-        for (old, new) in [("env.MADEIRA_", "env."), ("MADEIRA_", ""), ("_MADEIRA", ""), ("madeira-bcd", "BCD")] {
+        for (old, new) in [("env.MADEIRA_", "env."), ("MADEIRA_", ""), ("_MADEIRA", ""), ("madeira-bcd", "syt")] {
             out = out.replacingOccurrences(of: old, with: new)
         }
         for (pattern, new) in [("(?i)madeira[.]cfg", "bcd.cfg"), ("(?i)madeira[-_]", ""), ("Madeira(?=[A-Z])", ""),
-                               ("(?i)madeira", "BCD")] {
+                               ("(?i)madeira", "syt")] {
             out = out.replacingOccurrences(of: pattern, with: new, options: .regularExpression)
         }
         return out
@@ -279,8 +279,8 @@ enum BCDSettingsText {
     /// A log as the Logs section names it: BCD's own log by what it is, a game's by its file.
     static func logName(_ file: String) -> String {
         switch file {
-        case "bcd-log.txt": return "BCD's log, this run"
-        case "bcd-log.prev.txt": return "BCD's log, the run before"
+        case "bcd-log.txt": return "syt's log, this run"
+        case "bcd-log.prev.txt": return "syt's log, the run before"
         default: return scrub(file)
         }
     }

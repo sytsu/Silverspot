@@ -59,7 +59,7 @@ enum BCDGameFixRedist {
             }
         }
         if let found { return found }
-        if sawLZX { throw Failure(text: "\(source.lastPathComponent) holds a compression BCD cannot read (LZX)") }
+        if sawLZX { throw Failure(text: "\(source.lastPathComponent) holds a compression syt cannot read (LZX)") }
         throw Failure(text: "\(member) is not in \(source.lastPathComponent)")
     }
 

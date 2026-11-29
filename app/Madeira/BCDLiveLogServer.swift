@@ -99,7 +99,7 @@ final class BCDLiveLogServer: @unchecked Sendable {
     private func startListener(_ listener: NWListener, retryIfBusy: Bool, status: @escaping StatusHandler) {
         if let interface {
             // A new instance name avoids reusing another device's cached service record.
-            listener.service = NWListener.Service(name: "BCD Live Logs \(UUID().uuidString)", type: "_http._tcp", domain: "local.",
+            listener.service = NWListener.Service(name: "syt Live Logs \(UUID().uuidString)", type: "_http._tcp", domain: "local.",
                                                   txtRecord: NWTXTRecord(["path": "/api/log"]))
             listener.serviceRegistrationUpdateHandler = { [weak self, weak listener] change in
                 guard let self, self.listener === listener else { return }

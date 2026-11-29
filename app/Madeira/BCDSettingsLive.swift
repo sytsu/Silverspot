@@ -401,7 +401,7 @@ private enum BCDLiveKey {
     var pointerLockAvailable: Bool { HardwareInput.enabled && HardwareInput.pointerLockAvailable }
     var pointerLocked: Bool { mouse.pointerLocked }
     var pointerLockUsable: Bool { mouse.pointerLocked || mouse.mousePath != .uikit }
-    func togglePointerLock() { mouse.togglePointerLock(why: "BCD settings") }
+    func togglePointerLock() { mouse.togglePointerLock(why: "syt settings") }
     var mouseNeedsAssistiveTouch: Bool { HardwareInput.enabled && mouse.assistiveTouchHint }
     func dismissMouseHint() { mouse.dismissAssistiveTouchHint() }
 
@@ -1116,8 +1116,8 @@ struct BCDLiveSwitch {
         return LogStore.shared.exportableLogs.map { url in
             let name: String
             switch url.lastPathComponent {
-            case "bcd-log.txt": name = "BCD log.txt"
-            case "bcd-log.prev.txt": name = "BCD log (the run before).txt"
+            case "bcd-log.txt": name = "syt log.txt"
+            case "bcd-log.prev.txt": name = "syt log (the run before).txt"
             default: name = BCDSettingsText.scrub(url.lastPathComponent)
             }
             let link = folder.appendingPathComponent(name)
@@ -1387,7 +1387,7 @@ struct BCDLiveSwitch {
     func credits() -> AnyView { AnyView(BCDAboutCreditsLive()) }
 
     func text(of licence: BCDLicenceText) -> String {
-        (try? String(contentsOfFile: licence.id, encoding: .utf8)) ?? "BCD could not read this text."
+        (try? String(contentsOfFile: licence.id, encoding: .utf8)) ?? "syt could not read this text."
     }
 
     /// The licence texts in the app's licenses and legal folders, one entry per licence.
@@ -1472,7 +1472,7 @@ struct BCDAboutCreditsLive: View {
                 BCDCredit()
             }
             row(MadeiraCredit(name: "Will Faust", handle: "willfaust", role: "Created Madeira"))
-            row(MadeiraCredit(name: "Nick", handle: "125hz", role: "32-bit game support, the game library and Madeira Dock (BCD Dock in this app)"))
+            row(MadeiraCredit(name: "Nick", handle: "125hz", role: "32-bit game support, the game library and Madeira Dock (syt Dock in this app)"))
             row(MadeiraCredit(name: "Jfishin", handle: "Jfishin", role: "The original native Steam sign-in, library and downloads"))
             row(MadeiraCredit(name: "Jesse", handle: "JesseLovelace", role: "Steam Cloud saves, faster game launches, and fixes that let more games run"))
             row(MadeiraCredit(name: "Dan Perks", handle: "danperks", role: "In-app JIT without StikDebug, and pairing without a computer"))

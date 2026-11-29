@@ -1182,7 +1182,7 @@ enum BCDSettingsColor {
 }
 
 /// What Settings says about a change that applies from BCD's next start.
-let bcdSettingsRestartNote = "Applies after BCD restarts: close it in the app switcher, then open it again."
+let bcdSettingsRestartNote = "Applies after syt restarts: close it in the app switcher, then open it again."
 
 // MARK: - A question over Settings
 

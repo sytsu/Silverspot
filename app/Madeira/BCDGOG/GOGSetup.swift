@@ -104,17 +104,17 @@ enum GOGSetup {
                 continue
             }
             if d.id.caseInsensitiveCompare(directX) == .orderedSame {
-                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Not needed: BCD has its own DirectX"))
+                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Not needed: syt has its own DirectX"))
             } else if visualCpp2015Plus(d.id) {
-                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Not needed: BCD includes the Visual C++ 2015-2022 runtime"))
+                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Not needed: syt includes the Visual C++ 2015-2022 runtime"))
             } else if dotNetFramework.contains(d.id) {
-                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Skipped: .NET Framework installers do not run in BCD (Wine Mono stands in)"))
+                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Skipped: .NET Framework installers do not run in syt (Wine Mono stands in)"))
             } else if d.executable.isEmpty {
                 plan.download.append(d)   // files the game uses from its folder
             } else if !d.arguments.allSatisfy({ !"&|<>^".contains($0) }) {
                 // BCD: the arguments go into a batch file; a character cmd reads as a command ends them there.
                 plan.download.append(d)
-                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Skipped: its command line has a character BCD does not put into a batch file"))
+                plan.notes.append(GOGSetupNote(id: d.id, name: d.name, note: "Skipped: its command line has a character syt does not put into a batch file"))
             } else if d.isProgram || (d.isPackage && hasMsiexec) {
                 plan.download.append(d)
                 plan.run.append(GOGSetupProgram(id: d.id, name: d.name, executable: d.executable, arguments: d.arguments))

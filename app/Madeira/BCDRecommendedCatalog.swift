@@ -474,9 +474,9 @@ struct BCDRecommendedCatalog {
 
 enum BCDRecommendedWords {
     static let title = "Recommended settings"
-    static let summary = "Every game BCD has a list for"
+    static let summary = "Every game syt has a list for"
 
-    static let intro = "The settings BCD gives a game the first time you play it, and when you choose Reset to Recommended. Choose a game to see all its list holds. Nothing here can be changed."
+    static let intro = "The settings syt gives a game the first time you play it, and when you choose Reset to Recommended. Choose a game to see all its list holds. Nothing here can be changed."
 
     /// The list's version, its day and where it came from, one line.
     static func listLine(_ info: BCDRecommendedListInfo, rules: Int) -> String {

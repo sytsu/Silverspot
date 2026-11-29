@@ -49,7 +49,7 @@ enum SteamLANSetting {
     }
 
     /// The name this device shows under in the Steam account's device list (the player sees it in Steam on the PC).
-    static let deviceName = "BCD"
+    static let deviceName = "syt"
 
     static let lastHostKey = "madeira.steam.lanLastHost"
 

@@ -43,11 +43,11 @@ enum BCDEpicManifestError: Error, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notManifest, .truncated, .malformed, .badHash:
-            return "Epic's description of this game wasn't what BCD expects (it may have changed). Try again later."
+            return "Epic's description of this game wasn't what syt expects (it may have changed). Try again later."
         case .encrypted:
-            return "This build of the game is encrypted by Epic (a pre-release download). BCD can't read it."
+            return "This build of the game is encrypted by Epic (a pre-release download). syt can't read it."
         case .newer:
-            return "Epic describes this game in a newer format than this version of BCD reads. It's planned for a later update."
+            return "Epic describes this game in a newer format than this version of syt reads. It's planned for a later update."
         }
     }
 

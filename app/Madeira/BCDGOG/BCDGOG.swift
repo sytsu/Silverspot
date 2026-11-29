@@ -184,7 +184,7 @@ import Foundation
             resolveArt()
         } catch {
             if case BCDGOGError.signInRefused = error { signedIn = false; userName = nil }
-            let message = (error as? LocalizedError)?.errorDescription ?? "BCD couldn't read your GOG library. Try again later."
+            let message = (error as? LocalizedError)?.errorDescription ?? "syt couldn't read your GOG library. Try again later."
             self.error = message
             if force { tell(message) }   // asked for: say so; a refresh in the background stays quiet
             BCDContentLog.write("[gog-library] refresh failed reason=\(Self.reason(error))")
@@ -371,7 +371,7 @@ import Foundation
         guard var record = installs[id] else { return .failure(.init(message: "This GOG game isn't installed.")) }
         // An update puts its files in place in one short step at its end: not while the game starts.
         if let job = queue.job(key(id)), job.state == .active, job.progress.phase == .finishing {
-            return .failure(.init(message: "BCD is finishing this game's update. Try again in a moment."))
+            return .failure(.init(message: "syt is finishing this game's update. Try again in a moment."))
         }
         guard record.play != nil else { return .failure(.init(message: BCDGOGError.noPlayTask.errorDescription!)) }
         if record.entryID.flatMap({ id in LibraryModel.shared.entries.first { $0.id == id } }) == nil {
@@ -380,7 +380,7 @@ import Foundation
             installs[id] = record
         }
         guard let entry = record.entryID.flatMap({ id in LibraryModel.shared.entries.first { $0.id == id } }) else {
-            return .failure(.init(message: "BCD couldn't add this game to the library. Its folder is \(record.windowsFolder)."))
+            return .failure(.init(message: "syt couldn't add this game to the library. Its folder is \(record.windowsFolder)."))
         }
         BCDContentLog.write("[gog-install] play product=\(id)")
         return .success(entry)
@@ -430,7 +430,7 @@ import Foundation
         guard let record = installs[id], !record.dependencies.isEmpty else { return nil }
         if let setup = record.setup { return BCDGOGInstall.setupNote(setup: setup, notes: record.setupNotes ?? []) }
         let names = record.dependencies.prefix(6).map(Self.readable)
-        return "May need: " + names.joined(separator: ", ") + ". BCD doesn't install these from GOG yet."
+        return "May need: " + names.joined(separator: ", ") + ". syt doesn't install these from GOG yet."
     }
 
     static func readable(_ dependency: String) -> String {

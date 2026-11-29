@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# syt: every 6 hours, bring BCD's newest source into syt's main (tools/syt-sync.py), then build and release an IPA
+# (build-ipa.yml publishes syt.ipa as a GitHub release). A conflict the sync cannot settle opens an issue instead.
+name: syt sync with BCD
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: syt-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge BCD
+        id: sync
+        shell: bash
+        run: |
+          git config user.name "syt sync"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set +e
+          python3 tools/syt-sync.py > sync.txt 2>&1
+          rc=$?
+          cat sync.txt
+          grep -E '^(synced|bcd|conflicts)=' sync.txt >> "$GITHUB_OUTPUT"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Push to main
+        if: steps.sync.outputs.synced == '1'
+        run: git push origin HEAD:main
+
+      - name: Build and release the IPA
+        if: steps.sync.outputs.synced == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build-ipa.yml --ref main
+
+      - name: Report a conflict
+        if: steps.sync.outputs.rc == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="BCD ${{ steps.sync.outputs.bcd }} needs a hand merge"
+          gh issue list --state open --search "$title in:title" --json number --jq 'length' | grep -q '^0$' || exit 0
+          gh issue create --title "$title" --body "tools/syt-sync.py could not merge BCD's main (${{ steps.sync.outputs.bcd }}) on its own. Conflicting files: ${{ steps.sync.outputs.conflicts }}"

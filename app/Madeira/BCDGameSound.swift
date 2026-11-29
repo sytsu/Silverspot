@@ -43,13 +43,13 @@ enum BCDGameSound {
         return [
             BCDGameSetting(
                 id: latencyID, title: "Audio delay", kind: .choice(choices(latencyChoices, latency, suffix: " ms")), value: latency, defaultValue: "",
-                note: "How much sound BCD keeps ready for the game. More cushion helps when the sound crackles or drops out, and costs a little delay; \"Sooner\" answers faster and may crackle on a busy device. Takes effect from the game's next start."),
+                note: "How much sound syt keeps ready for the game. More cushion helps when the sound crackles or drops out, and costs a little delay; \"Sooner\" answers faster and may crackle on a busy device. Takes effect from the game's next start."),
             BCDGameSetting(
                 id: volumeID, title: "Game volume", kind: .choice(choices(volumeChoices, volume, suffix: "%")), value: volume, defaultValue: "",
                 note: "The game's own level at the output, for a game that is much louder or quieter than the rest of your sound. The phone's volume buttons still apply on top. 150% can distort. Takes effect from the game's next start."),
             BCDGameSetting(
                 id: resumeID, title: "Keep the sound after interruptions", kind: .toggle, value: resume == "1" ? "1" : "0", defaultValue: "0",
-                note: "Experimental. After a phone call, Siri, an alarm or a change of headphones, BCD starts the game's sound again and keeps its audio clock running meanwhile, so a game timed by its sound does not stall. Off: the sound can stay silent until the game restarts. Takes effect from the game's next start."),
+                note: "Experimental. After a phone call, Siri, an alarm or a change of headphones, syt starts the game's sound again and keeps its audio clock running meanwhile, so a game timed by its sound does not stall. Off: the sound can stay silent until the game restarts. Takes effect from the game's next start."),
         ]
     }
 

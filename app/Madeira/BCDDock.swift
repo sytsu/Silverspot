@@ -70,7 +70,7 @@ struct BCDDockComponents: Equatable {
          "September 2026: for games that ask for a newer Steam interface than the January client has, such as Grim Dawn, Hades II and "
             + "Enshrouded. Steam Friends are not available with it."),
         (202611, "November 2026", "Nov 2026",
-         "November 2026: Valve's current client, for games that ask for a Steam interface neither of the others has. New in BCD and less "
+         "November 2026: Valve's current client, for games that ask for a Steam interface neither of the others has. New in syt and less "
             + "tested: if a game no longer starts with it, switch back."),
     ]
     /// The build with that id; January 2026 for an id BCD does not install.
@@ -147,7 +147,7 @@ struct BCDDockSection<Backend: BCDDockBackend>: View {
     private var state: BCDDockSectionState { backend.state }
 
     var body: some View {
-        BCDSectionKit.Page(title: "BCD Dock", subtitle: "How BCD starts your Steam games.",
+        BCDSectionKit.Page(title: "syt Dock", subtitle: "How syt starts your Steam games.",
                            showsTitle: showsTitle, scrolls: scrolls, focusPrefix: Self.prefix) {
             BCDSectionKit.Columns {
                 aboutCard
@@ -189,7 +189,7 @@ struct BCDDockSection<Backend: BCDDockBackend>: View {
                 BCDSectionKit.ActionButton(title: "Sign in to Steam", symbol: "person.crop.circle.badge.plus", kind: .primary,
                                            fill: true, id: Self.prefix + "signin", action: signIn)
             }
-            Text("BCD Dock starts your installed Steam games with Valve's own Steam client, which runs out of sight inside BCD instead of opening its desktop window. The client signs in as you and checks that each game is yours, so Steam alone decides whether a game may start.")
+            Text("syt Dock starts your installed Steam games with Valve's own Steam client, which runs out of sight inside syt instead of opening its desktop window. The client signs in as you and checks that each game is yours, so Steam alone decides whether a game may start.")
                 .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -202,11 +202,11 @@ struct BCDDockSection<Backend: BCDDockBackend>: View {
 
     @ViewBuilder private var readiness: some View {
         if !state.inBuild {
-            BCDSectionKit.Headline(text: "Not in this copy of BCD", symbol: "shippingbox", tone: .soft,
-                                   detail: "This build of BCD came without BCD Dock.")
+            BCDSectionKit.Headline(text: "Not in this copy of syt", symbol: "shippingbox", tone: .soft,
+                                   detail: "This build of syt came without syt Dock.")
         } else if !state.switchedOn {
             BCDSectionKit.Headline(text: "Switched off", symbol: "pause.circle", tone: .soft,
-                                   detail: "BCD Dock is turned off in the advanced settings.")
+                                   detail: "syt Dock is turned off in the advanced settings.")
         } else if state.components.working {
             BCDSectionKit.Headline(text: "Getting Valve's client files", symbol: "arrow.down.circle", tone: .info,
                                    detail: "Dock is ready as soon as they're in place.")
@@ -249,9 +249,9 @@ struct BCDDockSection<Backend: BCDDockBackend>: View {
             BCDSectionKit.Card(eyebrow: "Valve's client files", symbol: "shippingbox") {
                 if parts.installed, let build = parts.unsupportedBuild, !parts.working {
                     // Night round 2026-11-11 (A1 S7): a Steam run on the Desktop can replace the client files; Dock refuses any build it has not checked.
-                    BCDSectionKit.Note(text: "These client files (build \(build)) are not a build BCD Dock supports, so Dock cannot start games.",
+                    BCDSectionKit.Note(text: "These client files (build \(build)) are not a build syt Dock supports, so Dock cannot start games.",
                                        symbol: "exclamationmark.triangle.fill", tone: .bad)
-                    Text("Replace them with the pinned build. BCD renames the old folder (nothing is deleted) and keeps your installed games.")
+                    Text("Replace them with the pinned build. syt renames the old folder (nothing is deleted) and keeps your installed games.")
                         .bcdFont(.body, 13).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
                     if let error = parts.error {
                         BCDSectionKit.Note(text: error, symbol: "exclamationmark.triangle.fill", tone: .bad)
@@ -267,7 +267,7 @@ struct BCDDockSection<Backend: BCDDockBackend>: View {
                     clientBuildChoice(parts)
                     if let installed = parts.installedBuild, installed != parts.chosenBuild {
                         // Round 660 (M139): the chosen build is not the one in the folder: the change is one tap, nothing is deleted.
-                        Text("BCD renames the current client folder (nothing is deleted) and moves your games, saves and settings into the new one.")
+                        Text("syt renames the current client folder (nothing is deleted) and moves your games, saves and settings into the new one.")
                             .bcdFont(.body, 13).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
                         if let error = parts.error {
                             BCDSectionKit.Note(text: error, symbol: "exclamationmark.triangle.fill", tone: .bad)
@@ -285,7 +285,7 @@ struct BCDDockSection<Backend: BCDDockBackend>: View {
                     Text("You can leave this page; the download carries on.")
                         .bcdFont(.body, 13).foregroundStyle(BCDStyle.textSoft)
                 } else {
-                    Text("About \(BCDFormat.bytes(parts.downloadBytes)) from Valve's own update servers, once. Every file is checked against a fixed SHA-256 before BCD uses it.")
+                    Text("About \(BCDFormat.bytes(parts.downloadBytes)) from Valve's own update servers, once. Every file is checked against a fixed SHA-256 before syt uses it.")
                         .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft)
                         .fixedSize(horizontal: false, vertical: true)
                     clientBuildChoice(parts)
@@ -314,7 +314,7 @@ struct BCDDockSection<Backend: BCDDockBackend>: View {
                 }
                 Divider().overlay(BCDStyle.stroke)
                 BCDSectionKit.SwitchRow(title: "Smaller JIT pool (512 MB)",
-                                        detail: "Dock starts until BCD closes use a 512 MB JIT pool instead of the usual one, which leaves more memory to the game.",
+                                        detail: "Dock starts until syt closes use a 512 MB JIT pool instead of the usual one, which leaves more memory to the game.",
                                         isOn: state.compactPool, id: Self.prefix + "pool") { backend.setCompactPool($0) }
             }
         }
@@ -412,7 +412,7 @@ struct BCDDockSection<Backend: BCDDockBackend>: View {
         let id = Self.prefix + "installs.\(game.id)."
         return BCDSectionKit.Confirm(
             title: "Record \(game.name)'s one-time installs as done?",
-            message: "For an installer that did its work but never closed its window, so BCD never saw it finish. At the next start BCD marks this game's install programs as done, as a finished run would, and they won't run again. Nothing is installed or removed.",
+            message: "For an installer that did its work but never closed its window, so syt never saw it finish. At the next start syt marks this game's install programs as done, as a finished run would, and they won't run again. Nothing is installed or removed.",
             choices: [
                 .init(title: "Record as done", kind: .outline, id: id + "yes") {
                     asking = nil
@@ -432,7 +432,7 @@ struct BCDDockSection<Backend: BCDDockBackend>: View {
         let id = Self.prefix + "installs.\(game.id)."
         return BCDSectionKit.Confirm(
             title: "Reset \(game.name)'s one-time installs?",
-            message: "At this game's next start through Dock, BCD moves what the one-time installs added to Windows (the Rockstar Games Launcher, Social Club, the Visual C++ 2015-2022 runtimes and the Vulkan runtime) into a backup folder in BCD's Documents, then runs only the installers, as on a new device. Restart BCD after that to play. Other games that share these installs set them up again at their next start. Your game files and saves stay.",
+            message: "At this game's next start through Dock, syt moves what the one-time installs added to Windows (the Rockstar Games Launcher, Social Club, the Visual C++ 2015-2022 runtimes and the Vulkan runtime) into a backup folder in syt's Documents, then runs only the installers, as on a new device. Restart syt after that to play. Other games that share these installs set them up again at their next start. Your game files and saves stay.",
             choices: [
                 .init(title: "Reset", kind: .danger, id: id + "yes") {
                     asking = nil

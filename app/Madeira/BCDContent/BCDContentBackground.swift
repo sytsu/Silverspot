@@ -74,7 +74,7 @@ import UserNotifications
 
     func jobStarted(title game: String, store: String) {
         title = "Downloading \(game)"
-        subtitle = "From \(store), in BCD"
+        subtitle = "From \(store), in syt"
         askPermission()
         if #available(iOS 26.0, *) {
             if SteamDownloadBackground.continuedEnabled { submit() }
@@ -93,7 +93,7 @@ import UserNotifications
     func jobEnded(title game: String, store: String, outcome: BCDContentQueue.Outcome, queueEmpty: Bool) {
         if inBackground {
             switch outcome {
-            case .completed: notify("\(game) is ready", "Finished downloading from \(store). Open BCD to play.")
+            case .completed: notify("\(game) is ready", "Finished downloading from \(store). Open syt to play.")
             case .failed(let reason): notify("Couldn't download \(game)", reason)
             case .paused: break
             }
@@ -137,7 +137,7 @@ import UserNotifications
                 guard let self else { return }
                 self.log("continued-processing expired; pausing")
                 self.queue?.pauseForBackground()
-                self.notify("Download paused", "Open BCD again to resume it.")
+                self.notify("Download paused", "Open syt again to resume it.")
                 self.complete(success: false)
             }
         }
@@ -163,7 +163,7 @@ import UserNotifications
                 if self.task == nil {
                     self.log("background time over; pausing")
                     self.queue?.pauseForBackground()
-                    self.notify("Download paused", "Open BCD again to resume it.")
+                    self.notify("Download paused", "Open syt again to resume it.")
                 }
                 self.endGrace()
             }

@@ -670,7 +670,7 @@ import os
                 // Steam's records changed under the card: BCD reads them again at once (the
                 // classic library's pull to refresh), so the card shows what is there now.
                 refreshLibrary()
-                library.error = "Steam no longer lists this game as installed. BCD is reading Steam's installs again; try once more in a moment."
+                library.error = "Steam no longer lists this game as installed. syt is reading Steam's installs again; try once more in a moment."
                 return
             }
             let title = SteamOwnedLibrary.enabled ? SteamOwnedLibrary.shared.game(appID)?.name ?? installed.name : installed.name
@@ -763,7 +763,7 @@ import os
         guard case .steam(let appID)? = BCDLiveID.parse(game.id) else { return }
         guard let installed = SteamGamesModel.shared.games.first(where: { $0.id == appID }),
               SteamOwnedLibrary.enabled, SteamInstallPaths.isManaged(library: installed.library) else {
-            settled { LibraryModel.shared.error = "BCD checks only the Steam games it downloaded itself." }
+            settled { LibraryModel.shared.error = "syt checks only the Steam games it downloaded itself." }
             return
         }
         SteamOwnedLibrary.shared.repair(appID)
@@ -782,7 +782,7 @@ import os
             settled {
                 guard let installed = SteamGamesModel.shared.games.first(where: { $0.id == appID }),
                       SteamInstallPaths.isManaged(library: installed.library) else {
-                    LibraryModel.shared.error = "BCD removes only the Steam games it downloaded itself."
+                    LibraryModel.shared.error = "syt removes only the Steam games it downloaded itself."
                     return
                 }
                 SteamOwnedLibrary.shared.uninstall(installed)

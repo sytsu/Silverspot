@@ -23,13 +23,13 @@ enum StikJITHelper {
         var errorDescription: String? {
             switch self {
             case .scriptMissing:
-                return "This copy of BCD is missing its JIT script. Install BCD again to restore it."
+                return "This copy of syt is missing its JIT script. Install syt again to restore it."
             case .invalidRequest:
-                return "BCD couldn't build the link that opens StikDebug."
+                return "syt couldn't build the link that opens StikDebug."
             case .unavailable:
                 return "StikDebug couldn't be opened. Install it, or set up Built-in StikJIT instead."
             case .timedOut:
-                return "After 90 seconds, StikDebug still hadn't attached to BCD. Make sure StikDebug has a pairing file and LocalDevVPN is connected, then try again."
+                return "After 90 seconds, StikDebug still hadn't attached to syt. Make sure StikDebug has a pairing file and LocalDevVPN is connected, then try again."
             case .attachedAndLeft:
                 return JITNoDebuggerPool.leftAdvice
             }
@@ -117,7 +117,7 @@ enum StikJITHelper {
                 timer.invalidate()
                 if traced { debuggerAttachedAt = ProcessInfo.processInfo.systemUptime }   // round 630 (G3 S1): the attach's age at the pool request
                 LogStore.shared.log(traced || !JITNoDebuggerPool.usable ? "JIT enabled and debugger attached."
-                                    : "JIT enabled: CS_DEBUGGED is set and BCD builds its JIT memory without a debugger "
+                                    : "JIT enabled: CS_DEBUGGED is set and syt builds its JIT memory without a debugger "
                                       + "(\(JITNoDebuggerPool.current.reason)).", level: .success)
                 completion(.success(()))
                 return
@@ -182,7 +182,7 @@ enum StikJITHelper {
     /// The same after a pool request found no debugger: BCD runs one Wine session per app
     /// run, so this run cannot start the game any more (ContentView.wineSequenceStarted).
     static var poolNoDebuggerMessage: String {
-        noDebuggerMessage + " This launch can't be repeated in the same run: quit BCD (swipe it away in the app "
+        noDebuggerMessage + " This launch can't be repeated in the same run: quit syt (swipe it away in the app "
             + "switcher) and open it again first."
     }
 
@@ -190,8 +190,8 @@ enum StikJITHelper {
     /// a debugger that was attached at the pool request and did not answer it. Over the archive, 14 of 27 requests made 45 s or more after
     /// an attach failed, against 4 of 331 under 30 s; the old words ("no debugger is attached") sent the player to the wrong setting.
     static func poolStaleDebuggerMessage(ageSeconds: Int) -> String {
-        "StikDebug was attached to BCD but did not answer when the game started (it had been attached for \(ageSeconds) seconds; "
-            + "an attach that old often goes quiet on iOS 26 and later). This launch can't be repeated in the same run: quit BCD "
+        "StikDebug was attached to syt but did not answer when the game started (it had been attached for \(ageSeconds) seconds; "
+            + "an attach that old often goes quiet on iOS 26 and later). This launch can't be repeated in the same run: quit syt "
             + "(swipe it away in the app switcher), open it, tap Enable JIT and start the game within half a minute."
     }
 
@@ -435,7 +435,7 @@ enum StikJITHelper {
     static func allocatePool(poolSize requestedPoolSize: Int = 128 * 1024 * 1024) -> (rx: UnsafeMutableRawPointer, rw: UnsafeMutableRawPointer, size: Int)? {
         var poolSize = requestedPoolSize      // ml1036: may shrink to fit, see the hole census below
         guard !taggedRestartRequired else {
-            poolFailure = "Tagged JIT preparation or cleanup failed. Quit BCD before trying again."
+            poolFailure = "Tagged JIT preparation or cleanup failed. Quit syt before trying again."
             return nil
         }
         poolFailure = nil
@@ -780,7 +780,7 @@ enum StikJITHelper {
                         + "the mapping at 0x%lx holds the rest)", widened, mb, Int(kr), Int(firstMapped)), level: .success)
                 } else {
                     LogStore.shared.log("[exe-window] could not widen the executable window to \(mb)MB (kr=\(kr)): something holds the range above it; the window stays 128MB. "
-                        + "A game whose program needs more than that stops with c0000018: quit BCD and open it again for a new memory layout", level: .error)
+                        + "A game whose program needs more than that stops with c0000018: quit syt and open it again for a new memory layout", level: .error)
                 }
             }
         }
@@ -1115,7 +1115,7 @@ enum StikJITHelper {
             // 10 s later, far from the tap that caused it, so it read as a random crash, and it
             // was also where an unanswered request ended while CS_DEBUGGED stood in for "attached".
             if noDebugger {
-                poolFailure = "BCD couldn't map its JIT memory. Quit BCD (swipe it away in the app switcher), open it "
+                poolFailure = "syt couldn't map its JIT memory. Quit syt (swipe it away in the app switcher), open it "
                     + "again, and start the game first."
                 LogStore.shared.log("[jit-pool] the pool could not be built without a debugger (see the [jit-nodebug] and "
                     + "BAD POOL lines above): the game is not started", level: .error)
@@ -1132,13 +1132,13 @@ enum StikJITHelper {
                                         + "source=\(age.source)", level: .error)
                 }
                 LogStore.shared.log("[jit-debugger] the pool request was not answered: no debugger is attached. "
-                    + "Enable JIT with BCD's Enable JIT button, so that StikDebug attaches with BCD's "
+                    + "Enable JIT with syt's Enable JIT button, so that StikDebug attaches with syt's "
                     + "script and stays attached until the game starts.", level: .error)
                 return nil
             }
             poolFailure = requestUnanswered
-                ? "The debugger couldn't reserve the JIT memory. Quit BCD (swipe it away in the app switcher), open it again, enable JIT, and give it another try."
-                : "The JIT memory ended up at an address BCD can't work with. Quit BCD (swipe it away in the app switcher), open it again, enable JIT, and give it another try."
+                ? "The debugger couldn't reserve the JIT memory. Quit syt (swipe it away in the app switcher), open it again, enable JIT, and give it another try."
+                : "The JIT memory ended up at an address syt can't work with. Quit syt (swipe it away in the app switcher), open it again, enable JIT, and give it another try."
             LogStore.shared.log("BAD POOL: no valid placement after retries. The game is not started; BCD stays open "
                 + "(quit it and open it again for another try).", level: .error)
             return nil
@@ -1529,7 +1529,7 @@ enum StikJITHelper {
 
         guard kr1 == KERN_SUCCESS else {
             LogStore.shared.log("vm_remap failed: \(kr1)", level: .error)
-            poolFailure = "Mapping the JIT memory failed (vm_remap error \(kr1)). Quit and reopen BCD to try again. "
+            poolFailure = "Mapping the JIT memory failed (vm_remap error \(kr1)). Quit and reopen syt to try again. "
                 + "If the problem comes back, please share the diagnostic log."
             return nil
         }
@@ -1549,7 +1549,7 @@ enum StikJITHelper {
         guard kr2 == KERN_SUCCESS else {
             LogStore.shared.log("vm_protect(RW) failed: \(kr2)", level: .error)
             if !taggedPool { _ = releasePoolMapping(rwAddr, vm_size_t(poolSize)) }
-            poolFailure = "The JIT memory couldn't be made writable (vm_protect error \(kr2)). Quit and reopen BCD to try again. "
+            poolFailure = "The JIT memory couldn't be made writable (vm_protect error \(kr2)). Quit and reopen syt to try again. "
                 + "If the problem comes back, please share the diagnostic log."
             return nil
         }
@@ -1600,9 +1600,9 @@ enum StikJITHelper {
         if !ok {
             if taggedPool { taggedRestartRequired = true }
             poolTaken = false
-            poolFailure = taggedPool ? "The tagged JIT memory failed its sharing check. Disable pool-tagged, quit BCD and try again."
-                : "BCD's JIT memory failed its check (pool-floor = 0). Remove pool-floor = 0 from this game's "
-                    + "settings, then quit BCD (swipe it away in the app switcher) and open it again."
+            poolFailure = taggedPool ? "The tagged JIT memory failed its sharing check. Disable pool-tagged, quit syt and try again."
+                : "syt's JIT memory failed its check (pool-floor = 0). Remove pool-floor = 0 from this game's "
+                    + "settings, then quit syt (swipe it away in the app switcher) and open it again."
         }
         return ok
     }
@@ -1987,7 +1987,7 @@ enum StikJITHelper {
             if regions[i].rx > gapLo {
                 let krHole = vm_protect(mach_task_self_, rw + (gapLo - first.rx), vm_size_t(regions[i].rx - gapLo), 1, VM_PROT_NONE)
                 if taggedPool && krHole != KERN_SUCCESS {
-                    poolFailure = "BCD couldn't protect a gap in tagged JIT memory. Quit BCD before trying again."
+                    poolFailure = "syt couldn't protect a gap in tagged JIT memory. Quit syt before trying again."
                     _ = releasePoolMapping(rw, vm_size_t(span))
                     return nil
                 }
@@ -2064,7 +2064,7 @@ enum StikJITHelper {
         guard taggedPool else { return true }
         func failed() -> Bool {
             taggedRestartRequired = true
-            poolFailure = "Tagged JIT preparation failed. Quit BCD before trying again."
+            poolFailure = "Tagged JIT preparation failed. Quit syt before trying again."
             return false
         }
         guard !taggedRestartRequired, poolFailure == nil, let first = regions.first,
@@ -2105,7 +2105,7 @@ enum StikJITHelper {
         let result = vm_deallocate(mach_task_self_, base, size)
         if taggedPool && result != KERN_SUCCESS {
             taggedRestartRequired = true
-            poolFailure = "BCD couldn't release tagged JIT memory (error \(result)). Quit BCD before trying again."
+            poolFailure = "syt couldn't release tagged JIT memory (error \(result)). Quit syt before trying again."
         }
         return result
     }
@@ -2133,7 +2133,7 @@ enum StikJITHelper {
                 let result = jit_tagged_region(size, &cleanup)
                 if cleanup != 0 {
                     taggedRestartRequired = true
-                    poolFailure = "BCD couldn't clean up tagged JIT memory (error \(cleanup)). Quit BCD before trying again."
+                    poolFailure = "syt couldn't clean up tagged JIT memory (error \(cleanup)). Quit syt before trying again."
                     return nil
                 }
                 return result
@@ -2476,23 +2476,23 @@ enum JITNoDebuggerPool {
     /// Enable JIT saw a debugger attach and leave without BCD's script.
     static var leftAdvice: String { leftAdvice(osMajor: osMajor) }
 
-    private static let builtInAdvice = " Built-in JIT works as well: it always runs BCD's script."
+    private static let builtInAdvice = " Built-in JIT works as well: it always runs syt's script."
 
     /// flaggedAdvice for one device (pure; tests/host/check-jit-no-debugger.py).
     static func flaggedAdvice(osMajor: Int, machine: String) -> String {
-        let appList = "JIT is on, but StikDebug isn't attached to BCD, so BCD can't set up the JIT memory. "
-            + "That happens when JIT is turned on from StikDebug's app list. Use Enable JIT in BCD instead: StikDebug "
-            + "then attaches with BCD's script and brings you back, ready for the game."
+        let appList = "JIT is on, but StikDebug isn't attached to syt, so syt can't set up the JIT memory. "
+            + "That happens when JIT is turned on from StikDebug's app list. Use Enable JIT in syt instead: StikDebug "
+            + "then attaches with syt's script and brings you back, ready for the game."
         if osMajor >= 27 { return appList }
         if stikDebugRunsScript(osMajor: osMajor, machine: machine) { return appList + builtInAdvice }
-        return "JIT is on, but StikDebug isn't attached to BCD, and BCD can't set up its JIT memory without it on this "
-            + "device. StikDebug ran without BCD's script: on this iOS version it runs scripts only with Settings › Always "
-            + "Run Scripts turned on. Turn that on in StikDebug, then use Enable JIT in BCD." + (osMajor >= 26 ? builtInAdvice : "")
+        return "JIT is on, but StikDebug isn't attached to syt, and syt can't set up its JIT memory without it on this "
+            + "device. StikDebug ran without syt's script: on this iOS version it runs scripts only with Settings › Always "
+            + "Run Scripts turned on. Turn that on in StikDebug, then use Enable JIT in syt." + (osMajor >= 26 ? builtInAdvice : "")
     }
 
     /// leftAdvice for one iOS version (pure).
     static func leftAdvice(osMajor: Int) -> String {
-        "The debugger attached to BCD and left again without running BCD's JIT script, so BCD can't set up its JIT "
+        "The debugger attached to syt and left again without running syt's JIT script, so syt can't set up its JIT "
             + "memory. In StikDebug, turn on Settings › Always Run Scripts, then tap Enable JIT again."
             + (osMajor >= 26 ? builtInAdvice : "")
     }
@@ -2547,9 +2547,9 @@ enum JITRequestRules {
     }
 
     /// The starting screen's line while the request waits (before it, on the risky path).
-    static let waitWords = "Waiting for StikDebug to hand over JIT memory. The screen can freeze for up to 30 seconds. Don't close BCD."
+    static let waitWords = "Waiting for StikDebug to hand over JIT memory. The screen can freeze for up to 30 seconds. Don't close syt."
     /// The starting screen's line when the request has not come back after `stallSeconds`.
-    static let stalledWords = "BCD has waited 30 seconds for JIT memory and StikDebug has not answered. Close BCD (swipe it away in the app "
+    static let stalledWords = "syt has waited 30 seconds for JIT memory and StikDebug has not answered. Close syt (swipe it away in the app "
         + "switcher), make sure LocalDevVPN is connected, tap Enable JIT and press Play again straight away."
 
     /// What `[jit-age]` gets after the age and the source.

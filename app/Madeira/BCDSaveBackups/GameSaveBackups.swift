@@ -189,7 +189,7 @@ enum GameSaveBackups {
                        into root: URL = GameSaveBackups.folder, timeZone: TimeZone = .current, maxFiles: Int = GameSaveRules.maxBackupFiles) throws -> GameSaveBackupResult {
         let collected = collect(roots: roots, drive: drive, maxFiles: maxFiles)
         guard !collected.tooBig else {
-            throw GameSaveError.message("The saves of this game are bigger than \(GameSaveRules.maxBackupBytes >> 20) MB or hold more than \(GameSaveRules.maxBackupFiles) files, more than BCD backs up on its own.")
+            throw GameSaveError.message("The saves of this game are bigger than \(GameSaveRules.maxBackupBytes >> 20) MB or hold more than \(GameSaveRules.maxBackupFiles) files, more than syt backs up on its own.")
         }
         guard !collected.files.isEmpty else { throw GameSaveError.message("There are no save files to back up yet.") }
         let fm = FileManager.default

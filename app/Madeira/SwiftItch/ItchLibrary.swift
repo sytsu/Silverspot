@@ -556,7 +556,7 @@ import UIKit
             entry = LibraryModel.shared.entries.first { $0.id == made.id }
         }
         guard let entry else {
-            return .failure(PlayRefusal(message: "BCD couldn't add this game to the library. Its folder is C:\\" + record.folder.replacingOccurrences(of: "/", with: "\\") + "."))
+            return .failure(PlayRefusal(message: "syt couldn't add this game to the library. Its folder is C:\\" + record.folder.replacingOccurrences(of: "/", with: "\\") + "."))
         }
         ItchLog.event("[itch-library] play id=\(id) installer=\(record.setup == nil ? 0 : 1)")
         return .success(entry)

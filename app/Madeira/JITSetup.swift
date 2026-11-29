@@ -97,7 +97,7 @@ enum JITPairingFileStore {
         guard status == errSecSuccess else {
             throw NSError(domain: "MadeiraJIT", code: 12,
                           userInfo: [NSLocalizedDescriptionKey:
-                            "BCD couldn't save the pairing file to the Keychain (error \(status)). Make sure this device is unlocked, then try again."])
+                            "syt couldn't save the pairing file to the Keychain (error \(status)). Make sure this device is unlocked, then try again."])
         }
         UserDefaults.standard.set(source.rawValue, forKey: sourceKey)
     }
@@ -137,7 +137,7 @@ final class JITCoordinator: ObservableObject {
             switch self {
             case .setupRequired(let message): return message
             case .pairingMissing: return "This device isn't paired yet. Pair it, or import its pairing file."
-            case .scriptMissing: return "This copy of BCD is missing its JIT script. Install BCD again to restore it."
+            case .scriptMissing: return "This copy of syt is missing its JIT script. Install syt again to restore it."
             }
         }
     }
@@ -168,7 +168,7 @@ final class JITCoordinator: ObservableObject {
             case .vpn:
                 return "There's no connection to this device. Connect LocalDevVPN and try again."
             case .pairing:
-                return "This device dropped the connection. Most often that means it has stopped accepting BCD's pairing. Pair again, and make sure LocalDevVPN is connected."
+                return "This device dropped the connection. Most often that means it has stopped accepting syt's pairing. Pair again, and make sure LocalDevVPN is connected."
             }
         }
     }
@@ -233,10 +233,10 @@ final class JITCoordinator: ObservableObject {
     var automaticDescription: String {
         if StikJITHelper.isAvailable {
             return automaticTakesBuiltIn
-                ? "BCD found StikDebug, but this device is paired with BCD, so it will enable JIT with the helper it ships with."
-                : "BCD found StikDebug and will open it to enable JIT."
+                ? "syt found StikDebug, but this device is paired with syt, so it will enable JIT with the helper it ships with."
+                : "syt found StikDebug and will open it to enable JIT."
         }
-        return "BCD didn't find StikDebug and will enable JIT with the helper it ships with."
+        return "syt didn't find StikDebug and will enable JIT with the helper it ships with."
     }
 
     func refreshPairingStatus() {
@@ -427,7 +427,7 @@ final class JITCoordinator: ObservableObject {
 
     private func enableStikDebug(completion: @escaping (Result<Void, Error>) -> Void) {
         guard StikJITHelper.isAvailable else {
-            let message = "BCD can't find StikDebug. Install it, or switch the method to Built-in StikJIT."
+            let message = "syt can't find StikDebug. Install it, or switch the method to Built-in StikJIT."
             error = message
             showSetup = true
             completion(.failure(CoordinatorError.setupRequired(message)))
@@ -476,7 +476,7 @@ final class JITCoordinator: ObservableObject {
         try JITPairingFileStore.store(data, source: .onDevice)
         refreshPairingStatus()
         method = .builtIn
-        status = "This device is now paired with BCD."
+        status = "This device is now paired with syt."
         error = nil
     }
 
@@ -534,14 +534,14 @@ final class JITCoordinator: ObservableObject {
 
         busy = true
         error = nil
-        status = "BCD's JIT helper is starting…"
+        status = "syt's JIT helper is starting…"
         var readinessTimer: Timer?
         var readinessFinished = false
         MadeiraBuiltInJIT.send(
             .enable(targetPID: getpid(), pairingData: pairing,
                     scriptBase64: script.base64EncodedString()),
             started: { [weak self] in
-                self?.status = "The JIT helper is attaching to BCD…"
+                self?.status = "The JIT helper is attaching to syt…"
                 readinessTimer = StikJITHelper.waitForDebugger { [weak self] result in
                     guard !readinessFinished else { return }
                     readinessFinished = true
@@ -614,7 +614,7 @@ final class JITCoordinator: ObservableObject {
 enum LocalDevVPN {
     static let appStore = URL(string: "https://apps.apple.com/us/app/localdevvpn/id6755608044")!
     /// `enable` connects the VPN; `scheme` has LocalDevVPN return to Madeira a second later.
-    static let connect = URL(string: "localdevvpn://enable?scheme=bcd")!
+    static let connect = URL(string: "localdevvpn://enable?scheme=syt")!
 
     static var isInstalled: Bool { UIApplication.shared.canOpenURL(URL(string: "localdevvpn://")!) }
     static var actionTitle: String { isInstalled ? "Connect LocalDevVPN" : "Get LocalDevVPN" }

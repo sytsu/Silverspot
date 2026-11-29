@@ -59,8 +59,8 @@ enum BCDBackgroundCPU {
 
     /// The row's title and the words under it.
     static let title = "CPU limit in the background"
-    static let note = "While BCD keeps a game or a download going in the background, it uses at most this much of one core. "
+    static let note = "While syt keeps a game or a download going in the background, it uses at most this much of one core. "
         + "At \(standardPercent)% a big download is slow; more is faster. iOS closes an app that averages above about 80% for a minute, "
-        + "so 100% and No limit can get BCD closed. Used only while Keep a game running or Keep downloads running is on, "
-        + "and it applies the next time you leave BCD."
+        + "so 100% and No limit can get syt closed. Used only while Keep a game running or Keep downloads running is on, "
+        + "and it applies the next time you leave syt."
 }

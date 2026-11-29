@@ -54,14 +54,14 @@ extension BCDGamePageLive {
         case BCDGameSaves.auto:
             let on = value == "1"
             GameSaveStore.update(key) { $0.automatic = on }
-            say(game, setting, on ? "On. After a session in which the game changed its saves, BCD makes an Automatic backup." : "Off.")
+            say(game, setting, on ? "On. After a session in which the game changed its saves, syt makes an Automatic backup." : "Off.")
         case BCDGameSaves.now:
             run(game, setting, working: "Packing the saves…") { [self] in try await manualBackup(entry) }
         case BCDGameSaves.find:
             run(game, setting, working: "Looking at the files the game changed…") { [self] in try await findSaves(entry) }
         case BCDGameSaves.forget:
             GameSaveStore.update(key) { $0.roots = []; $0.signature = nil }
-            say(game, setting, "Forgotten. BCD looks again after the game's next session.")
+            say(game, setting, "Forgotten. syt looks again after the game's next session.")
         case let id where BCDGameSaves.backupName(ofRestore: id) != nil:
             let name = BCDGameSaves.backupName(ofRestore: id) ?? ""
             run(game, setting, working: "Putting the saves back…") { [self] in try await restoreBackup(entry, name: name) }
@@ -117,7 +117,7 @@ extension BCDGamePageLive {
         let record = GameSaveStore.record(key)
         let roots = GameSaveRules.merge(record.roots, cloud)
         guard !roots.isEmpty else {
-            return "BCD does not know where this game keeps its saves yet. Play it, save in it and close it, then choose Find where it saves."
+            return "syt does not know where this game keeps its saves yet. Play it, save in it and close it, then choose Find where it saves."
         }
         let made = try await Task.detached(priority: .userInitiated) {
             try GameSaveBackups.backUp(title: title, roots: roots, drive: drive, kind: .manual)
@@ -129,7 +129,7 @@ extension BCDGamePageLive {
     private func findSaves(_ entry: LibraryEntry) async throws -> String {
         let key = GameSaveAuto.key(entry)
         guard let session = GameSaveStore.lastSession(key) else {
-            return "BCD has not seen this game run yet. Play it, save in it and close it, then try again."
+            return "syt has not seen this game run yet. Play it, save in it and close it, then try again."
         }
         let (drive, install, cloud) = context(entry)
         let found = await Task.detached(priority: .userInitiated) { () -> [GameSaveRoot] in
@@ -144,7 +144,7 @@ extension BCDGamePageLive {
         GameSaveStore.update(key) { $0.roots = roots }
         let added = roots.count - record.roots.count
         if roots.isEmpty {
-            return "BCD found no files this game changed in its last session. Save in the game before you close it, then try again."
+            return "syt found no files this game changed in its last session. Save in the game before you close it, then try again."
         }
         return "\(roots.count) place\(roots.count == 1 ? "" : "s") known" + (added > 0 ? ", \(added) new." : ".")
     }

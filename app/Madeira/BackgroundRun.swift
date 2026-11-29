@@ -137,7 +137,7 @@ import UserNotifications
         let id = nextID
         nextID += 1
         var hold = Hold(name: name, expiration: expiration, system: .invalid, since: inBackground ? Date() : nil)
-        hold.system = UIApplication.shared.beginBackgroundTask(withName: "BCD " + name) { [weak self] in
+        hold.system = UIApplication.shared.beginBackgroundTask(withName: "syt " + name) { [weak self] in
             MainActor.assumeIsolated { self?.systemExpired(id) }
         }
         holds[id] = hold
@@ -413,7 +413,7 @@ import UserNotifications
             guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
             let content = UNMutableNotificationContent()
             content.title = "Your game is paused"
-            content.body = "BCD kept it running for \(minutes) minutes in the background. Open BCD to carry on."
+            content.body = "syt kept it running for \(minutes) minutes in the background. Open syt to carry on."
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "bcd.background-run",
                                                                          content: content, trigger: nil))
         }

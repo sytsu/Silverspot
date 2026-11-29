@@ -166,7 +166,7 @@ enum BCDWorkshopRoute: Equatable, Identifiable {
 enum BCDWorkshop {
     /// The line under every page: what happens to the account and to the files.
     static let accountNote = "Items download from Steam with your account into Steam's Workshop folder beside the game, so the game finds them when it starts "
-        + "through BCD Dock. Subscribing and unsubscribing change your Steam account, the same as on a PC."
+        + "through syt Dock. Subscribing and unsubscribing change your Steam account, the same as on a PC."
 
     static let areaNote = "Your installed Steam games, those with a Workshop first. Items are your Steam account's: what you subscribe to here shows on your PC too."
 
@@ -216,7 +216,7 @@ enum BCDWorkshop {
         BCDGameQuestion(
             title: "Subscribe to this item?",
             message: "\"\(item.title)\" is added to your Steam account's subscriptions, as the Subscribe button on Steam's Workshop does, "
-                + "so it shows on your PC too. BCD then downloads it" + (item.bytes > 0 ? " (\(bytes(item.bytes)))" : "") + " beside the game.",
+                + "so it shows on your PC too. syt then downloads it" + (item.bytes > 0 ? " (\(bytes(item.bytes)))" : "") + " beside the game.",
             confirm: "Subscribe", destructive: false)
     }
 
@@ -225,12 +225,12 @@ enum BCDWorkshop {
         BCDGameQuestion(
             title: removeFiles ? "Unsubscribe and remove?" : "Unsubscribe and keep the files?",
             message: "\"\(item.title)\" leaves your Steam account's subscriptions, so it leaves your PC's too. "
-                + (removeFiles ? "BCD deletes its files from this device." : "Its files stay on this device."),
+                + (removeFiles ? "syt deletes its files from this device." : "Its files stay on this device."),
             confirm: "Unsubscribe", destructive: removeFiles)
     }
 
     static func removeQuestion(_ item: BCDWorkshopListing) -> BCDGameQuestion {
-        BCDGameQuestion(title: "Remove the files?", message: "BCD deletes \"\(item.title)\" from this device. Your Steam account's subscriptions stay as they are.",
+        BCDGameQuestion(title: "Remove the files?", message: "syt deletes \"\(item.title)\" from this device. Your Steam account's subscriptions stay as they are.",
                         confirm: "Remove", destructive: true)
     }
 

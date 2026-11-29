@@ -74,11 +74,11 @@ import SwiftUI
         // strings to the real ones). Milestone 2: an ownership-token game installs (BCD starts it signed in) with a note, a game that
         // must be online says BCD signs it in, and GTA V's BattlEye is an explicit exception with its reason.
         switch game.id {
-        case "epic.rally": d.installBlocker = "This game comes with anti-cheat software (Easy Anti-Cheat), which can't run in BCD."
-        case "epic.citadel": d.installWarning = "This game asks Epic to confirm you own it each time it starts. BCD does that when it starts the game signed in, so it needs an internet connection. Games like this often add copy protection of their own that may not run here."
-        case "epic.harbor": d.installBlocker = "This game starts through another company's launcher (Ubisoft), which BCD can't run yet."
-        case "epic.courier": d.installWarning = "Epic says this game must be online to start. BCD starts it signed in to your Epic account, so it needs an internet connection."
-        case "epic.gtav": d.installWarning = "This game's anti-cheat (BattlEye) guards only GTA Online. BCD starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off."
+        case "epic.rally": d.installBlocker = "This game comes with anti-cheat software (Easy Anti-Cheat), which can't run in syt."
+        case "epic.citadel": d.installWarning = "This game asks Epic to confirm you own it each time it starts. syt does that when it starts the game signed in, so it needs an internet connection. Games like this often add copy protection of their own that may not run here."
+        case "epic.harbor": d.installBlocker = "This game starts through another company's launcher (Ubisoft), which syt can't run yet."
+        case "epic.courier": d.installWarning = "Epic says this game must be online to start. syt starts it signed in to your Epic account, so it needs an internet connection."
+        case "epic.gtav": d.installWarning = "This game's anti-cheat (BattlEye) guards only GTA Online. syt starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off."
         default: break
         }
         if steam, case .notInstalled = game.state, let version = versionGroup(game) {
@@ -154,7 +154,7 @@ import SwiftUI
         d.groups += BCDInputPage.groups(inputProfile(game))   // round 604: turbo and macros, ...
         if steam {
             d.groups.append(BCDGameSettingGroup(id: "steam", title: "Steam", symbol: "arrow.down.app", settings: [
-                choice("startwith", "Start with", "", [("", "BCD Dock (Steam's client)"), ("game", "The game's own program")]),
+                choice("startwith", "Start with", "", [("", "syt Dock (Steam's client)"), ("game", "The game's own program")]),
                 toggle("smallpool", "Smaller JIT pool (512 MB)"),
                 BCDGameSetting(id: "installrequest", title: "At the next start", kind: .choice([
                     BCDGameChoice(value: "", label: "Nothing more"),
@@ -225,7 +225,7 @@ import SwiftUI
             setup.fixes = game.id == "wc3" ? [
                 BCDSetupFixItem(number: 1, enabled: true, summary: "In foo.ini, [Display] FullScreen = 1", problem: nil),
                 BCDSetupFixItem(number: 2, enabled: false, summary: "Move ShaderCache aside", problem: nil),
-                BCDSetupFixItem(number: 3, enabled: true, summary: "Write evil.dll", problem: "BCD does not write that place or a program"),
+                BCDSetupFixItem(number: 3, enabled: true, summary: "Write evil.dll", problem: "syt does not write that place or a program"),
             ] : []
             if game.id == "wc2" { setup.desktop = BCDSetupDesktopState(dpi: "144", theme: "dark", wallpaper: "C:\\bcd-wallpaper.bmp") }
             var start = BCDGameStartState()
@@ -267,7 +267,7 @@ import SwiftUI
         }
         if gog {
             d.storeNote = game.store == .epic ? "This game uses Epic Online Services. BCD starts it signed in to your Epic account. If it still asks you to sign in on a web page, that part isn't supported yet."
-                : "May need: Visual C++ 2017, DirectX (June 2010). BCD doesn't install these from GOG yet."
+                : "May need: Visual C++ 2017, DirectX (June 2010). syt doesn't install these from GOG yet."
             d.removal = .uninstall(frees: game.size)
         }
         if steam {
@@ -386,7 +386,7 @@ import SwiftUI
         values[game.id, default: [:]]["dxmt"] = "d3d9.deferSurfaceCreation=1"
     }
 
-    func tuningReport(for game: BCDGame) -> String? { "BCD auto-tune report: \(game.title)\nstatus: found\n" }
+    func tuningReport(for game: BCDGame) -> String? { "syt auto-tune report: \(game.title)\nstatus: found\n" }
 
     func shortcutLink(for game: BCDGame) -> String? { "bcd://play?exe=C:%5CGames%5C\(game.id)" }
 
@@ -418,7 +418,7 @@ import SwiftUI
     private var configs: [String: String] = [:]
 
     func configText(for game: BCDGame) -> String? {
-        configs[game.id] ?? "# BCD settings for this game\nmetalfx-upscale = 1.5\nfence-chain = 6\n"
+        configs[game.id] ?? "# syt settings for this game\nmetalfx-upscale = 1.5\nfence-chain = 6\n"
     }
 
     func saveConfig(_ text: String, for game: BCDGame) { configs[game.id] = text }

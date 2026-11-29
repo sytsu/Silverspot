@@ -59,20 +59,20 @@ enum BCDGameSaves {
     /// The question before a restore: what is replaced, and what keeps the way back.
     static func restoreQuestion(_ item: BCDSaveBackupItem) -> BCDGameQuestion {
         BCDGameQuestion(title: "Put back the saves from \(BCDFormat.dateTime(item.date))?",
-                        message: "The save files in this backup replace the files with the same names in the game's save places. Files the backup does not hold stay as they are. BCD first makes a \"Before restore\" backup of what is there now, so you can come back to it.",
+                        message: "The save files in this backup replace the files with the same names in the game's save places. Files the backup does not hold stay as they are. syt first makes a \"Before restore\" backup of what is there now, so you can come back to it.",
                         confirm: "Put back", destructive: true)
     }
 
     /// The question before the backup on close is turned on.
     static func autoQuestion(keep: Int, folder: String) -> BCDGameQuestion {
         BCDGameQuestion(title: "Back up this game's saves when it closes?",
-                        message: "After a session in which the game changed its saves, BCD makes an Automatic backup in Files › BCD › \(folder). It keeps the newest \(keep) automatic backups and replaces the oldest one when it makes the next. Backups you make yourself, and the ones made before a restore, are never removed. BCD makes none after the game ended with an error.",
+                        message: "After a session in which the game changed its saves, syt makes an Automatic backup in Files › syt › \(folder). It keeps the newest \(keep) automatic backups and replaces the oldest one when it makes the next. Backups you make yourself, and the ones made before a restore, are never removed. syt makes none after the game ended with an error.",
                         confirm: "Turn on", destructive: false)
     }
 
     static let forgetQuestion = BCDGameQuestion(
         title: "Forget where this game saves?",
-        message: "Only what BCD remembers goes: the backups stay. BCD learns the places again from the game's next session, or when you choose Find where it saves.",
+        message: "Only what syt remembers goes: the backups stay. syt learns the places again from the game's next session, or when you choose Find where it saves.",
         confirm: "Forget", destructive: true)
 
     static func headline(_ s: BCDSaveBackupsState) -> String {
@@ -89,7 +89,7 @@ enum BCDGameSaves {
         list.append(BCDGameSetting(
             id: now, title: "Back up now", kind: .action,
             note: note(now, s.busy.contains(now) ? "Packing the saves…"
-                       : s.places.isEmpty ? "BCD does not know where this game keeps its saves yet. Play it, save in it and close it, then choose Find where it saves."
+                       : s.places.isEmpty ? "syt does not know where this game keeps its saves yet. Play it, save in it and close it, then choose Find where it saves."
                        : "Copies the saves in \(s.places.count) place\(s.places.count == 1 ? "" : "s") into Files › BCD › \(s.folder).")))
         list.append(BCDGameSetting(
             id: auto, title: "Back up when the game closes",
@@ -101,7 +101,7 @@ enum BCDGameSaves {
             id: find, title: "Find where it saves", kind: .action,
             note: note(find, s.busy.contains(find) ? "Looking at the files the game changed…"
                        : s.sessionKnown ? "Looks for the files this game changed in its last session and remembers their folders."
-                       : "Play the game once, save in it and close it. Then BCD can see which files it wrote.")))
+                       : "Play the game once, save in it and close it. Then syt can see which files it wrote.")))
         list.append(BCDGameSetting(
             id: places, title: "Where it saves", kind: .info,
             value: s.places.isEmpty ? "Not known yet" : s.places.joined(separator: "\n"),
@@ -124,7 +124,7 @@ enum BCDGameSaves {
         }
         if s.older > 0 {
             list.append(BCDGameSetting(id: older, title: "Older backups", kind: .info, value: "\(s.older) more",
-                                       note: "They stay in Files › BCD › \(s.folder)."))
+                                       note: "They stay in Files › syt › \(s.folder)."))
         }
         return BCDGameSettingGroup(id: groupID, title: "Save backups", symbol: "clock.arrow.circlepath", settings: list,
                                    headline: headline(s))

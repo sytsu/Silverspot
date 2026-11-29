@@ -18,17 +18,17 @@ enum MemoryRights {
 
     /// Where a log is sent (Settings › Logs, a game's page).
     static let sendLogAdvice = "This install lacks the increased memory limit, the usual cause of crashes on it. "
-        + "Add it with GetMoreRam, or sign BCD with a paid developer account, before sending a log."
+        + "Add it with GetMoreRam, or sign syt with a paid developer account, before sending a log."
 
     /// The box at start.
     static let startNotice = "This install lacks the increased memory limit, so iOS closes large games early; "
-        + "small games can still run. Add it with GetMoreRam (with SideStore or LiveContainer), or sign BCD with "
-        + "a paid developer account. BCD's README explains how."
+        + "small games can still run. Add it with GetMoreRam (with SideStore or LiveContainer), or sign syt with "
+        + "a paid developer account. syt's README explains how."
 
     /// Where a game has just stopped on an install without the limit (the Dock's stopped screen, auto-tune's alert): round 624 (agent N S1;
     /// Q9NC0W/YNBVQ8 wrote "does not start on iPhone 15 Pro" and "Wine starts but not the game"); the install, not the game, is the usual reason.
     static let failureNote = "This install lacks the increased memory limit, the usual reason a game stops this early. "
-        + "Add it with GetMoreRam (with SideStore or LiveContainer), or sign BCD with a paid developer account."
+        + "Add it with GetMoreRam (with SideStore or LiveContainer), or sign syt with a paid developer account."
 
     /// The defaults key holding the build the box was last shown for.
     static let shownBuildKey = "bcd.memoryNotice.shownBuild"
@@ -60,7 +60,7 @@ enum MemoryRights {
     /// three requests) 9.4 % against 1.4 %; the built-in way answers the first request in 0.74 s, StikDebug in 1.8 s. Text only.
     /// Night round 2026-11-11 (A2 S1): the heat sentence (with StikDebug 5 of 22 starts stalled while the phone reported a serious heat state, none of
     /// 28 with the built-in way); the starting screen says the same before the request on that path (StikJITHelper.announceRiskyRequest).
-    static let poolStopWords = "Last time BCD stopped while JIT was being set up for the game: its JIT memory request did not come back. "
+    static let poolStopWords = "Last time syt stopped while JIT was being set up for the game: its JIT memory request did not come back. "
         + "Check in Settings › JIT that JIT turns on, that LocalDevVPN is connected and that the pairing file is set, then press Play again. "
         + "It happens more often when JIT turned on long before Play, and with games that ask for JIT memory several times (GTA V): press "
         + "Play soon after JIT turns on. StikDebug stops answering far more often when the phone is hot: let it cool down first. "

@@ -300,7 +300,7 @@ enum AutoTune {
                 return t.hasPrefix("#") || !raised.contains(AutoTuneRules.key(t))
             }.joined(separator: "\n")
         }
-        var text = "# BCD auto-tune, attempt \(s.attempts.count) for \(entry.title)\n"
+        var text = "# syt auto-tune, attempt \(s.attempts.count) for \(entry.title)\n"
         text += lines.joined(separator: "\n") + "\n"
         if !own.isEmpty {
             text += "# the game's own file (\(profile.url?.lastPathComponent ?? "")), after the lines above so it wins\n" + own
@@ -627,7 +627,7 @@ struct AutoTuneOffer: Equatable {
                 text += c.isEmpty ? "The next start runs the same settings once more: a first failure after an update often clears on its own."
                                  : "The next start tries: " + c.joined(separator: "; ") + "."
                 if let reason { text += " " + reason }
-                text += " Restart BCD and play again."
+                text += " Restart syt and play again."
             }
         }
         // Round 670 (owner 2026-11-18, I1): a game that played. A suggested line that did not help went back; a new suggestion is only asked.
@@ -638,7 +638,7 @@ struct AutoTuneOffer: Equatable {
             if state.asksSuggestion, let lines = state.suggestion {
                 text += "\n\nAuto-tune suggests a line for the next start: \(lines.joined(separator: "; "))."
                 if let reason { text += " " + reason }
-                text += "\n\nNothing changes until you choose Try it next start (then restart BCD). Not now keeps the game as it is, and its page keeps the suggestion. If the game does not play better with the line, auto-tune takes it back."
+                text += "\n\nNothing changes until you choose Try it next start (then restart syt). Not now keeps the game as it is, and its page keeps the suggestion. If the game does not play better with the line, auto-tune takes it back."
             }
         }
         return text
@@ -654,8 +654,8 @@ struct AutoTuneOffer: Equatable {
     /// Round 660 (M089): a memory kill whose last footprint line was at 95 % of the limit or more, in words; nil below that or without the numbers.
     static func memoryKillWords(peakMB: Int?, memoryPct: Int?) -> String? {
         guard let peak = peakMB, let pct = memoryPct, (95...110).contains(pct), peak > 0 else { return nil }
-        return "iOS ended the game because it used all the memory iOS gives BCD on this device (it reached \(peak) MB of about "
-            + "\(limitWords(peakMB: peak, memoryPct: pct))). BCD tries other memory settings on the next start."
+        return "iOS ended the game because it used all the memory iOS gives syt on this device (it reached \(peak) MB of about "
+            + "\(limitWords(peakMB: peak, memoryPct: pct))). syt tries other memory settings on the next start."
     }
 
     /// Night round 2026-11-11 (T1 S2): for a memory kill on a phone whose limit is about 6 GB (8 GB phones: 6143 MB), the class in words; nil for any

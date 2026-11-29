@@ -97,7 +97,7 @@ import os
                                kind: .page("mm.windows", value: nil)))
         rows.append(BCDMenuRow(id: "mm.tasks",
                                title: "Task Manager",
-                               detail: "The programs the game started, how long they ran, and how much memory BCD has left.",
+                               detail: "The programs the game started, how long they ran, and how much memory syt has left.",
                                symbol: "list.bullet.rectangle",
                                kind: .page("mm.tasks", value: nil)))
         return BCDMenuSection(id: "mm.session", rows: rows)
@@ -343,7 +343,7 @@ import os
         sections.append(BCDMenuSection(id: "mm.task.main", title: "This session", rows: [
             BCDMenuRow(id: "mm.task.game",
                        title: title,
-                       detail: "the program BCD started · running for " + BCDProgramsRules.duration(Date().timeIntervalSince(model.launchStartedAt)),
+                       detail: "the program syt started · running for " + BCDProgramsRules.duration(Date().timeIntervalSince(model.launchStartedAt)),
                        symbol: "gamecontroller",
                        kind: .note(.normal)),
         ]))
@@ -382,7 +382,7 @@ import os
         if swap > 0 {
             memory.append(BCDMenuRow(id: "mm.task.swap",
                                      title: String(format: "Swapped out: %d MB", Int(swap >> 20)),
-                                     detail: "Game data BCD moved to the device's storage to keep memory free.",
+                                     detail: "Game data syt moved to the device's storage to keep memory free.",
                                      symbol: "externaldrive",
                                      kind: .note(.normal)))
         }
@@ -395,7 +395,7 @@ import os
     private static func memoryWords() -> String {
         let free = os_proc_available_memory()
         guard free > 0 else { return "not known" }
-        return String(format: "%d MB left before iOS closes BCD", Int(free >> 20))
+        return String(format: "%d MB left before iOS closes syt", Int(free >> 20))
     }
 
     private static var gesturesPage: BCDMenuPage {

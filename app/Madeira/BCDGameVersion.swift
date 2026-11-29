@@ -73,7 +73,7 @@ enum BCDGameVersion {
 
     /// The words under the choice.
     static func choiceNote(_ state: BCDVersionState) -> String {
-        var note = "Which version of the game BCD downloads, as in the Betas tab of Steam. It applies to the next download, update or repair."
+        var note = "Which version of the game syt downloads, as in the Betas tab of Steam. It applies to the next download, update or repair."
         if state.installed != nil { note += " The files that match stay; only what differs is downloaded." }
         return note
     }
@@ -95,7 +95,7 @@ enum BCDGameVersion {
         let goingPublic = state.chosenIsPublic
         return BCDGameQuestion(
             title: goingPublic ? "Go back to the public build?" : "Switch to the \(target) version?",
-            message: "BCD compares the game's files with that version and downloads what differs; files that match stay."
+            message: "syt compares the game's files with that version and downloads what differs; files that match stay."
                 + (goingPublic ? "" : " A beta can be unstable, and its saves may not work on the public build.")
                 + " The install record then names this version, as Steam's own client writes it.",
             confirm: "Download", destructive: false)
@@ -103,7 +103,7 @@ enum BCDGameVersion {
 
     static func forgetQuestion() -> BCDGameQuestion {
         BCDGameQuestion(title: "Remove the beta code?",
-                        message: "BCD forgets the code, and the protected betas it opened leave the list. A game already installed from one stays as it is.",
+                        message: "syt forgets the code, and the protected betas it opened leave the list. A game already installed from one stays as it is.",
                         confirm: "Remove", destructive: true)
     }
 
@@ -133,7 +133,7 @@ enum BCDGameVersion {
             settings.append(BCDGameSetting(
                 id: codeID, title: state.codeKept ? "Enter another beta code" : "Enter a beta code",
                 kind: .text(prompt: "Beta code"), value: "",
-                note: "The code the game's developer gave for a private beta. BCD sends it to Steam, which checks it; the code stays on this device.",
+                note: "The code the game's developer gave for a private beta. syt sends it to Steam, which checks it; the code stays on this device.",
                 locked: codeLock, heading: "Beta code", blank: "Type it in"))
             if let note = state.codeNote ?? (state.codeKept ? "A beta code is kept for this game." : nil) {
                 settings.append(BCDGameSetting(id: codeNoteID, title: "Beta code", kind: .info, value: note))

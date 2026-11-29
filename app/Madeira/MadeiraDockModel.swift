@@ -105,7 +105,7 @@ final class MadeiraDockModel: ObservableObject {
     func watchReport() {
         watch?.cancel()
         let starting = DockInstallers.installsOnly ? "This game's one-time installs are running…"
-                                                   : "Starting BCD Dock. Valve's client will sign in and check the license."
+                                                   : "Starting syt Dock. Valve's client will sign in and check the license."
         let plan = DockInstallers.note
         status = plan.map { $0 + "\n" + starting } ?? starting
         if let plan { LogStore.shared.log("[dock-installers] " + plan) }
@@ -136,7 +136,7 @@ final class MadeiraDockModel: ObservableObject {
                         // round 630 (agent U S3): the client's own sign-in and connection lines when the licence list never came (34) or the sign-in failed (15)
                         if report.result == 34 || report.result == 15 { DockCEGService.logConnectionLog(drive: MadeiraDock.drive) }
                     } else {
-                        status = "BCD Dock ended without errors."
+                        status = "syt Dock ended without errors."
                         LogStore.shared.log("[madeira-dock] host finished (result 0)")
                     }
                     break
@@ -174,7 +174,7 @@ final class MadeiraDockModel: ObservableObject {
                         LogStore.shared.log("[dock-installers] the installs-only session ended; the game starts after BCD is restarted")
                         LibraryModel.shared.restartNotice = DockInstallers.restartNotice(DockInstallers.poll(drive: MadeiraDock.drive))
                     } else {
-                        status = "BCD Dock quit without reporting a result. Export the log to find out why."
+                        status = "syt Dock quit without reporting a result. Export the log to find out why."
                         LogStore.shared.log("[madeira-dock] session ended without a host result", level: .error)
                     }
                     break

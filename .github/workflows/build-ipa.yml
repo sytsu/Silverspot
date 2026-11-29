@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     # madeira-bcd: runs only in the owner's repository; a fork's run is skipped.
-    if: github.repository == 'thebcd69/madeira-bcd'
+    if: github.repository == 'thebcd69/madeira-bcd' || github.repository == 'sytsu/syt'   # syt: builds and releases here too
     runs-on: macos-15
     # contents: write only so the token can see DRAFT releases, which is where
     # the Metal Shader Converter installer is kept (drafts are not public).
@@ -6143,7 +6143,7 @@ jobs:
         run: |
           /usr/libexec/PlistBuddy \
             -c "Set :CFBundleShortVersionString 0.1.${{ steps.bn.outputs.n }}" \
-            -c "Set :CFBundleVersion ${{ steps.bn.outputs.n }}" \
+            -c "Set :CFBundleVersion ${{ github.repository == 'sytsu/syt' && github.run_number || steps.bn.outputs.n }}" \
             app/Madeira/Info.plist
           echo "::notice::version 0.1.${{ steps.bn.outputs.n }} (build ${{ steps.bn.outputs.n }})"
           # madeira-bcd: which commit and run this IPA is; the D3D12 shader
@@ -6287,7 +6287,22 @@ jobs:
       # owner's PRIVATE bucket, never in the repository) and put both signed IPAs
       # plus installation pages (7-day pre-signed links) in the same bucket.
       # A signing/upload failure is caught by the private-bucket gate below.
+      # syt: the IPA as a GitHub release, syt.ipa, tagged v0.1.<BCD build>.<run> (BCDUpdates.swift compares these numbers).
+      - name: syt release
+        if: github.repository == 'sytsu/syt'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=${{ steps.bn.outputs.n }}; r=${{ github.run_number }}
+          cp "build-out/Madeira-0.1.$n-unsigned.ipa" syt.ipa
+          pre=""; [ "$GITHUB_REF_NAME" = "main" ] || pre="--prerelease"
+          gh release create "v0.1.$n.$r" syt.ipa --target "$GITHUB_SHA" $pre \
+            --title "syt 0.1.$n ($r)" \
+            --notes "syt on BCD 0.1.$n, unsigned: sign it with SideStore, AltStore or LiveContainer. Built from $GITHUB_SHA on $GITHUB_REF_NAME."
+
       - name: Sign for OTA install (private bucket)
+        if: github.repository != 'sytsu/syt'
         id: ota
         continue-on-error: true
         env:
@@ -6311,7 +6326,7 @@ jobs:
       # private R2 bucket (the OTA step above). If that step did not succeed,
       # the build fails here instead of keeping the IPA somewhere public.
       - name: Check the IPA reached the private bucket
-        if: steps.ota.outcome != 'success'
+        if: steps.ota.outcome != 'success' && github.repository != 'sytsu/syt'
         run: |
           echo "::error::OTA signing/upload did not succeed: this build's IPA was not kept anywhere (no GitHub artifact by design)"
           exit 1

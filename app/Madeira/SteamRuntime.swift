@@ -84,9 +84,9 @@ enum SteamRuntimeFiles {
         var errorDescription: String? {
             switch self {
             case .invalidPackage: return "The downloaded client components didn't pass verification. Download them again."
-            case .conflict: return "Steam files already here conflict with this setup, so BCD left them alone. Set Steam up through the desktop option instead."
+            case .conflict: return "Steam files already here conflict with this setup, so syt left them alone. Set Steam up through the desktop option instead."
             case .activeSession: return "A session is still running. Close it, then set up the client components."
-            case .prefixMissing: return "BCD's Windows environment isn't ready, so the client components can't be added."
+            case .prefixMissing: return "syt's Windows environment isn't ready, so the client components can't be added."
             }
         }
     }
@@ -392,8 +392,8 @@ extension SteamRuntimeFiles {
 
     /// The words for the player when the client is a build the Dock host does not know.
     static func unsupportedClientWords(sha: String) -> String {
-        "The Steam client files in BCD's Windows folder (build \(sha.prefix(12))) are not a build BCD Dock supports; running Steam on the Desktop can "
-            + "replace them. Open Settings > BCD Dock and choose Replace client components, then play again."
+        "The Steam client files in syt's Windows folder (build \(sha.prefix(12))) are not a build syt Dock supports; running Steam on the Desktop can "
+            + "replace them. Open Settings > syt Dock and choose Replace client components, then play again."
     }
 }
 

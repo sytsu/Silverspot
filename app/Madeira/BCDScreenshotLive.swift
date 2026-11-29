@@ -67,7 +67,7 @@ import os
         }
         let black = !drawn || isBlack(image)
         let civil = BCDFormat.civil(Date())
-        let name = BCDScreenshotRules.fileName(game: model.activeEntry?.title ?? "BCD", year: civil.year, month: civil.month, day: civil.day,
+        let name = BCDScreenshotRules.fileName(game: model.activeEntry?.title ?? "syt", year: civil.year, month: civil.month, day: civil.day,
                                                hour: civil.hour, minute: civil.minute, second: civil.second)
         guard let folder else { say("The picture could not be saved."); return }
         let wantsPhotos = toPhotos
@@ -94,11 +94,11 @@ import os
                                     + "\(bytes >> 10) KB photos=\(wantsPhotos ? "asked" : "off") black=\(black ? 1 : 0)")
                 MainActor.assumeIsolated {
                     if black {
-                        say("The picture came out black, so it may show nothing. It is in Files › BCD › Screenshots.")
+                        say("The picture came out black, so it may show nothing. It is in Files › syt › Screenshots.")
                     } else if wantsPhotos {
                         addToPhotos(url)
                     } else {
-                        say("Screenshot saved in Files › BCD › Screenshots.")
+                        say("Screenshot saved in Files › syt › Screenshots.")
                     }
                 }
             }
@@ -129,7 +129,7 @@ import os
             guard status == .authorized || status == .limited else {
                 DispatchQueue.main.async {
                     LogStore.shared.log("[screenshot] Photos refused (status \(status.rawValue)); the picture stays in Files")
-                    MainActor.assumeIsolated { say("Saved in Files › BCD › Screenshots. Photos is off for BCD in Settings.") }
+                    MainActor.assumeIsolated { say("Saved in Files › syt › Screenshots. Photos is off for syt in Settings.") }
                 }
                 return
             }
@@ -138,7 +138,7 @@ import os
             }, completionHandler: { ok, error in
                 DispatchQueue.main.async {
                     LogStore.shared.log(ok ? "[screenshot] added to Photos" : "[screenshot] Photos did not take it: \(error?.localizedDescription ?? "unknown")")
-                    MainActor.assumeIsolated { say(ok ? "Screenshot saved to Photos and Files › BCD › Screenshots." : "Saved in Files › BCD › Screenshots. Photos did not take it.") }
+                    MainActor.assumeIsolated { say(ok ? "Screenshot saved to Photos and Files › syt › Screenshots." : "Saved in Files › syt › Screenshots. Photos did not take it.") }
                 }
             })
         }

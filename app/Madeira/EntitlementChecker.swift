@@ -99,8 +99,8 @@ struct SigningStatus {
         let known = jit_cs_status(&flags)
         return SigningStatus(known: known, flags: flags)
     }
-    static let notDebuggableMessage = "This copy of BCD can't use JIT. It was signed without get-task-allow (a distribution or "
-        + "enterprise certificate), which keeps any debugger from attaching. Reinstall BCD signed with a development "
+    static let notDebuggableMessage = "This copy of syt can't use JIT. It was signed without get-task-allow (a distribution or "
+        + "enterprise certificate), which keeps any debugger from attaching. Reinstall syt signed with a development "
         + "certificate, for example through SideStore, AltStore or Xcode, and then enable JIT."
 }
 
@@ -188,12 +188,12 @@ enum DeviceDiagnostics {
         log.log("[device] signing: \(signing()) \(profile()) \(BCDExternalPickerFix.shared.diagnosticSuffix)")
         if !SigningStatus.current.debuggable {
             log.log("[device] this copy is signed without get-task-allow: no debugger can attach to it, so JIT cannot be "
-                + "enabled. Reinstall BCD with a development certificate.", level: .error)
+                + "enabled. Reinstall syt with a development certificate.", level: .error)
         }
         log.log("[jit-nodebug] \(JITNoDebuggerPool.startupLine)")
         if StikJITHelper.flaggedWithoutDebugger {
             log.log("[jit-debugger] CS_DEBUGGED is set but no debugger is attached at start-up: JIT was enabled "
-                + "outside BCD (StikDebug's app list attaches and leaves). Enable JIT in BCD before playing.",
+                + "outside syt (StikDebug's app list attaches and leaves). Enable JIT in syt before playing.",
                 level: .error)
         }
         let screen = UIScreen.main

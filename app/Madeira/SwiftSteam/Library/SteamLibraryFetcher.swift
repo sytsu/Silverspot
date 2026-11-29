@@ -119,9 +119,9 @@ class SteamLibraryFetcher {
         while let (id, depotID) = pending.popLast() {
             try Task.checkCancellation()
             if !references.insert("\(id):\(depotID)").inserted { continue }
-            guard references.count <= 1024 else { throw SteamFileError.invalid("This game shares content in more places than BCD can follow.") }
+            guard references.count <= 1024 else { throw SteamFileError.invalid("This game shares content in more places than syt can follow.") }
             if visited.insert(id).inserted {
-                guard visited.count <= 32 else { throw SteamFileError.invalid("This game depends on more shared content than BCD can handle.") }
+                guard visited.count <= 32 else { throw SteamFileError.invalid("This game depends on more shared content than syt can handle.") }
                 owners[id] = try await fetchAppInfo(appID: id)
             }
             if let source = owners[id]?.depots.first(where: { $0.depotID == depotID }),

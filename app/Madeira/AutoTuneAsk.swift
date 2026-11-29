@@ -90,8 +90,8 @@ enum AutoTuneAsk {
     /// What the result says while a fix waits.
     static func message(_ offer: AutoTuneOffer) -> String {
         offer.message.replacingOccurrences(of: "The next start tries: ", with: "Auto-tune would try: ")
-            .replacingOccurrences(of: " Restart BCD and play again.", with: "")
-            + "\n\nNothing changes until you say so. Try it next start adds it to the next start (restart BCD first); Not now keeps the game as it is, and its page keeps the suggestion."
+            .replacingOccurrences(of: " Restart syt and play again.", with: "")
+            + "\n\nNothing changes until you say so. Try it next start adds it to the next start (restart syt first); Not now keeps the game as it is, and its page keeps the suggestion."
     }
 
     /// The game page's words for a waiting fix.

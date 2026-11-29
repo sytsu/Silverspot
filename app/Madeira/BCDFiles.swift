@@ -284,7 +284,7 @@ struct BCDTextFileEditor: View {
         for candidate in [String.Encoding.utf8, .utf16, .windowsCP1252, .isoLatin1] {
             if let s = String(data: data, encoding: candidate) { text = s; loaded = s; encoding = candidate; return }
         }
-        error = "This file isn't text BCD can edit."
+        error = "This file isn't text syt can edit."
     }
 
     private func save() {

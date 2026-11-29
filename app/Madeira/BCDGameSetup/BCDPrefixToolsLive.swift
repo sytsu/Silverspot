@@ -68,7 +68,7 @@ import Foundation
     func makeCopy() {
         run("Making a copy…") {
             let made = try BCDPrefixKit.makeCopy(prefix: Self.prefix, into: Self.copiesFolder, name: BCDPrefixKit.stamp(Date()))
-            return "Copy made: \(Self.plural(made.files, "file")), \(BCDFormat.bytes(made.bytes)), in Files › BCD › Prefix Copies › \(made.copy.name)."
+            return "Copy made: \(Self.plural(made.files, "file")), \(BCDFormat.bytes(made.bytes)), in Files › syt › Prefix Copies › \(made.copy.name)."
         }
     }
 
@@ -93,7 +93,7 @@ import Foundation
         run("Packing the prefix's own part…") {
             let url = Self.exportsFolder.appendingPathComponent(BCDPrefixKit.stamp(Date()) + " Prefix.zip")
             let made = try BCDPrefixKit.exportZip(prefix: Self.prefix, to: url)
-            return "Exported \(Self.plural(made.files, "file")) (\(BCDFormat.bytes(made.bytes))) to Files › BCD › Prefix Exports › \(url.lastPathComponent)."
+            return "Exported \(Self.plural(made.files, "file")) (\(BCDFormat.bytes(made.bytes))) to Files › syt › Prefix Exports › \(url.lastPathComponent)."
                 + (made.links > 0 ? " \(Self.plural(made.links, "save folder")) moved out of the prefix stay in Game Saves." : "")
         }
     }
@@ -101,7 +101,7 @@ import Foundation
     func describeImport(_ url: URL) -> String {
         let opened = url.startAccessingSecurityScopedResource()
         defer { if opened { url.stopAccessingSecurityScopedResource() } }
-        guard let info = try? BCDPrefixKit.inspect(zip: url) else { return "This zip was not made by BCD's prefix export, so BCD cannot import it." }
+        guard let info = try? BCDPrefixKit.inspect(zip: url) else { return "This zip was not made by syt's prefix export, so syt cannot import it." }
         return "Made \(info.made.replacingOccurrences(of: "T", with: " ").replacingOccurrences(of: "Z", with: " UTC")); \(Self.plural(info.files, "file")), "
             + "Windows user\(info.users.count == 1 ? "" : "s") \(info.users.isEmpty ? "none" : info.users.joined(separator: ", "))."
     }
@@ -115,7 +115,7 @@ import Foundation
         guard copied else { message = "The zip could not be read."; return }
         run("Importing…") {
             defer { try? FileManager.default.removeItem(at: local) }
-            guard (try? BCDPrefixKit.inspect(zip: local)) != nil else { throw BCDPrefixKit.Failure(text: "This zip was not made by BCD's prefix export.") }
+            guard (try? BCDPrefixKit.inspect(zip: local)) != nil else { throw BCDPrefixKit.Failure(text: "This zip was not made by syt's prefix export.") }
             try Self.before("Before import")
             let result = try BCDPrefixKit.importZip(local, prefix: Self.prefix)
             return "Imported \(Self.plural(result.written, "file"))" + (result.refused > 0 ? "; \(result.refused) entries outside the prefix's own part were left out" : "") + ". The next start uses them."
@@ -131,7 +131,7 @@ import Foundation
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         guard madeira_extract_prefix_tgz(archive, folder.path) == 0 else {
             try? FileManager.default.removeItem(at: folder)
-            throw BCDPrefixKit.Failure(text: "BCD's prefix template could not be unpacked.")
+            throw BCDPrefixKit.Failure(text: "syt's prefix template could not be unpacked.")
         }
         return folder
     }
@@ -141,12 +141,12 @@ import Foundation
             let template = try Self.extractTemplate()
             defer { try? FileManager.default.removeItem(at: template) }
             let user = BCDFixPaths.users(drive: template.appendingPathComponent("drive_c")).first ?? ""
-            guard !user.isEmpty else { throw BCDPrefixKit.Failure(text: "BCD's template has no Windows user.") }
+            guard !user.isEmpty else { throw BCDPrefixKit.Failure(text: "syt's template has no Windows user.") }
             // Refused, with the reason, before any copy is made, when the prefix's Windows user is another one.
             try BCDPrefixKit.requireUser(prefix: Self.prefix, templateUser: user)
             try Self.before("Before reconfigure")
             try BCDPrefixKit.reconfigure(prefix: Self.prefix, template: template, templateUser: user)
-            return "The registry is the one BCD ships. The next start uses it; the copy before it is in Prefix Copies."
+            return "The registry is the one syt ships. The next start uses it; the copy before it is in Prefix Copies."
         }
     }
 

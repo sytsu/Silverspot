@@ -102,12 +102,12 @@ struct BCDEpicPrompt: Equatable {
     static func make(for failure: BCDEpicPlayFailure, offlineAllowed: Bool, game: String) -> BCDEpicPrompt {
         let first: String
         switch failure {
-        case .offline: first = "BCD couldn't reach Epic to sign \(game) in. Check the internet connection."
+        case .offline: first = "syt couldn't reach Epic to sign \(game) in. Check the internet connection."
         case .signedOut: first = "Epic no longer accepts your sign-in. Sign in to Epic Games again in Settings › Accounts, then press Play."
-        case .corrective: first = "Epic wants you to finish a step on its website (an account or policy question) before it lets BCD sign you in. Do that, then press Play."
+        case .corrective: first = "Epic wants you to finish a step on its website (an account or policy question) before it lets syt sign you in. Do that, then press Play."
         case .notOwned: first = "Epic didn't confirm that you own \(game). Check that this is the account that has it, then try again."
         case .server(let status): first = "Epic's servers answered with an error (\(status)). Try again in a moment."
-        case .reply: first = "Epic's answer wasn't what BCD expects (it may have changed). Try again later."
+        case .reply: first = "Epic's answer wasn't what syt expects (it may have changed). Try again later."
         }
         let message = offlineAllowed ? first + " You can also start the game without signing in to Epic." : first
         return BCDEpicPrompt(title: title, message: message, offersRetry: failure.canRetry, offersOffline: offlineAllowed)

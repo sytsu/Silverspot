@@ -1155,7 +1155,7 @@ struct ContentView: View {
              * two-column selection behaviour. */
             NavigationStack {
                 appChrome(rootContent
-                    .navigationTitle("BCD")
+                    .navigationTitle("syt")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbarBackground(.regularMaterial, for: .navigationBar)
                     .toolbarBackground(!Self.systemScrollEdge ? .visible : .automatic, for: .navigationBar))
@@ -1183,9 +1183,9 @@ struct ContentView: View {
     private func appChrome<Root: View>(_ root: Root) -> some View {
         root
             // A second session cannot start in this process; offer to close Madeira.
-            .alert("BCD needs a restart", isPresented: Binding(get: { !BCDDuoFeatures.active && library.restartNotice != nil },
+            .alert("syt needs a restart", isPresented: Binding(get: { !BCDDuoFeatures.active && library.restartNotice != nil },
                                                                set: { if !$0 { library.restartNotice = nil } })) {
-                Button("Close BCD") {
+                Button("Close syt") {
                     LogStore.shared.log("[session-once] closed by the user for a restart")
                     BCDSessionRecorder.closingOnPurpose()   // madeira-bcd: a session still open when the player closes BCD for a restart is no crash to ask about
                     exit(0)
@@ -1253,7 +1253,7 @@ struct ContentView: View {
             // A Home Screen shortcut (madeira://play?exe=...) starts its library entry,
             // now or, from a cold start, once the library is up.
             .onReceive(ShortcutRouter.shared.$pendingExe) { _ in launchPendingShortcut() }
-            // syt: bcd://enable-jit (a Home Screen shortcut or a Shortcuts automation) runs Enable JIT.
+            // syt: syt://enable-jit (a Home Screen shortcut or a Shortcuts automation) runs Enable JIT.
             .onReceive(ShortcutRouter.shared.$pendingJIT) { wanted in
                 guard wanted else { return }
                 ShortcutRouter.shared.pendingJIT = false
@@ -1308,7 +1308,7 @@ struct ContentView: View {
         if !SigningStatus.current.debuggable, MadeiraConfig.flag("MADEIRA_JIT_SIGNING_CHECK") {
             jitStatus = .unavailable
             logStore.log(String(format: "[jit-signing] get-task-allow is missing (cs-flags=0x%x): no debugger can attach to this copy, "
-                                + "so JIT cannot be enabled. Reinstall BCD with a development certificate.",
+                                + "so JIT cannot be enabled. Reinstall syt with a development certificate.",
                                 SigningStatus.current.flags), level: .error)
             library.error = SigningStatus.notDebuggableMessage
             launchAfterJITEnded(started: false)
@@ -1324,7 +1324,7 @@ struct ContentView: View {
                 jitStatus = .available
                 // madeira-bcd ios18-jit: where BCD builds its pool without a debugger, JIT is on with none attached.
                 logStore.log(isDebuggerTraced() || !JITNoDebuggerPool.usable ? "JIT enabled! Debugger attached."
-                             : "JIT enabled: no debugger is attached; BCD builds its JIT memory without one.", level: .success)
+                             : "JIT enabled: no debugger is attached; syt builds its JIT memory without one.", level: .success)
                 launchAfterJITEnded(started: true)
             case .failure(let failure):
                 launchAfterJITEnded(started: false)
@@ -1374,7 +1374,7 @@ struct ContentView: View {
         }
         if StikJITHelper.flaggedWithoutDebugger {
             logStore.log("[jit-debugger] launch held: CS_DEBUGGED is set but no debugger is attached; "
-                         + "JIT has to be enabled again from BCD", level: .error)
+                         + "JIT has to be enabled again from syt", level: .error)
             library.jitNotice = StikJITHelper.noDebuggerMessage
         } else {
             logStore.log("JIT not enabled. Press 'Enable JIT' first.", level: .error)
@@ -1410,7 +1410,7 @@ struct ContentView: View {
                 ? " If no Steam game was started online on this device yet, Steam may also refuse to start this one offline: start it once online."
                 : ""
             return .init(appID: appID, kind: .unchecked, title: "Couldn't check Steam Cloud",
-                         message: "BCD can't tell whether the saves of \(name) on this device are the newest."
+                         message: "syt can't tell whether the saves of \(name) on this device are the newest."
                             + (why.map { " (\($0))" } ?? "") + " If another device has newer saves and you start now, you'll have to choose between them later."
                             + firstOnline)
         case .conflict(let count):
@@ -1470,8 +1470,8 @@ struct ContentView: View {
             if !ExternalDrives.reachable(entry) {
                 LogStore.shared.log("[external] play refused: the game's drive is not reachable (connected=\(ExternalDrives.isConnected(drive) ? 1 : 0))")
                 library.error = ExternalDrives.shared.folders.contains(where: { $0.name == drive })
-                    ? "This game is on \(drive), and BCD can't reach it. Plug the drive in and try again. If it still fails, open Settings › Storage › External drives, tap \(drive) and choose Reconnect: its games stay in the library."
-                    : "This game is on \(drive), and BCD can't reach it. Plug the drive in and try again. If it still fails, add it in Settings › Storage › External drives (choose the same folder): its games stay in the library."
+                    ? "This game is on \(drive), and syt can't reach it. Plug the drive in and try again. If it still fails, open Settings › Storage › External drives, tap \(drive) and choose Reconnect: its games stay in the library."
+                    : "This game is on \(drive), and syt can't reach it. Plug the drive in and try again. If it still fails, add it in Settings › Storage › External drives (choose the same folder): its games stay in the library."
                 return
             }
         }
@@ -1577,7 +1577,7 @@ struct ContentView: View {
         // launchArguments carries the whole ml1163 command (explorer's /desktop=, the quoted
         // program, its arguments); validate() and the bridge's tokenizer take 4 KB.
         guard entry.launchWindowsPath.utf8.count < 1024, entry.launchArguments.utf8.count < 4096 else {
-            library.error = "The program path or its launch arguments are longer than BCD allows."; return
+            library.error = "The program path or its launch arguments are longer than syt allows."; return
         }
         // madeira-bcd (GOG Galaxy features, per game and off by default: env.BCD_GOG_GALAXY; BCDGOG/Galaxy/BCDGOGGalaxy.swift): a GOG game BCD installed
         // whose switch is on gets BCD's answer on the Galaxy SDK's local port while it runs. The first such start of a build reads the game's
@@ -1669,12 +1669,12 @@ struct ContentView: View {
         if Self.wineSequenceStarted {
             logStore.log("A Wine session already ran in this launch, and the JIT pool can only "
                        + "be placed once -- a second one would abort and kill the app 10s later. "
-                       + "Quit BCD, relaunch it, enable JIT, and start this one first.",
+                       + "Quit syt, relaunch it, enable JIT, and start this one first.",
                          level: .error)
             // madeira-bcd ios18-jit: a failed pool request no longer ends the app, so a second Play can
             // land here; say so instead of leaving the library on its starting screen (no-op without one).
-            LibraryModel.shared.launchFailed("A game already started, or tried to start, in this run of BCD, and BCD "
-                + "runs one per run. Quit BCD (swipe it away in the app switcher), open it again, and start the game.")
+            LibraryModel.shared.launchFailed("A game already started, or tried to start, in this run of syt, and syt "
+                + "runs one per run. Quit syt (swipe it away in the app switcher), open it again, and start the game.")
             return
         }
         Self.wineSequenceStarted = true
@@ -2449,7 +2449,7 @@ struct ContentView: View {
                 logStore.uiPaused = false
                 DispatchQueue.main.async { ws_log_quiet = 0; heartbeat.invalidate() }
                 DispatchQueue.main.async {
-                    LibraryModel.shared.launchFailed("The Wine server could not start (" + (why.isEmpty ? "no reason given" : why) + "). Close BCD "
+                    LibraryModel.shared.launchFailed("The Wine server could not start (" + (why.isEmpty ? "no reason given" : why) + "). Close syt "
                         + "completely (swipe it away in the app switcher), open it again and start the game; if it happens again, send the log.")
                 }
                 return
@@ -2586,7 +2586,7 @@ struct ContentView: View {
         do {
             try MadeiraDock.validate(game, drive: MadeiraDock.drive)
             try profile?.validate()
-            guard SteamSignIn.isSignedIn else { throw DockError.message("BCD Dock needs a Steam sign-in. Sign in to Steam in BCD first.") }
+            guard SteamSignIn.isSignedIn else { throw DockError.message("syt Dock needs a Steam sign-in. Sign in to Steam in syt first.") }
         } catch { fail(error); return }
         // Only one sign-in of the account may be online: the app's own Steam connection
         // (library, playtime, downloads) logs off and its socket closes before the sign-in
@@ -2630,7 +2630,7 @@ struct ContentView: View {
                     throw DockError.message("Something changed while the launch was getting ready. Enable JIT, then try again.")
                 }
                 guard let signIn = SteamSignIn.credentialsForDock() else {
-                    throw DockError.message("BCD Dock needs a Steam sign-in. Sign in to Steam in BCD first.")
+                    throw DockError.message("syt Dock needs a Steam sign-in. Sign in to Steam in syt first.")
                 }
                 try MadeiraDock.writeHandoff(account: signIn.accountName, token: signIn.refreshToken, appID: game.id)
             } catch { fail(error); return }

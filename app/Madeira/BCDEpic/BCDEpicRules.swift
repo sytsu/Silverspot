@@ -44,15 +44,15 @@ enum BCDEpicRules {
             let name = provider == "yes" ? "" : sanitized(provider)
             let who = name.isEmpty ? "another company's launcher" : "another company's launcher (\(name))"
             return Refusal(code: "other-launcher",
-                           message: "This game starts through \(who), which BCD can't run yet.")
+                           message: "This game starts through \(who), which syt can't run yet.")
         }
         if item.accessControl == true {
             return Refusal(code: "access-control",
-                           message: "This game checks Epic's online access every time it starts (as Fortnite does). BCD can't run those.")
+                           message: "This game checks Epic's online access every time it starts (as Fortnite does). syt can't run those.")
         }
         if item.ownershipToken == true, !signedStart {
             return Refusal(code: "ownership-token",
-                           message: "This game asks Epic to confirm you own it each time it starts. BCD's Epic sign-in for games is switched off, so it wouldn't start.")
+                           message: "This game asks Epic to confirm you own it each time it starts. syt's Epic sign-in for games is switched off, so it wouldn't start.")
         }
         return nil
     }
@@ -64,9 +64,9 @@ enum BCDEpicRules {
         return nil
     }
 
-    static let offlineNote = "Epic says this game must be online to start. BCD's Epic sign-in for games is switched off, so it may stop at a sign-in or online check."
-    static let onlineNote = "Epic says this game must be online to start. BCD starts it signed in to your Epic account, so it needs an internet connection."
-    static let tokenNote = "This game asks Epic to confirm you own it each time it starts. BCD does that when it starts the game signed in, so it needs an internet connection. Games like this often add copy protection of their own that may not run here."
+    static let offlineNote = "Epic says this game must be online to start. syt's Epic sign-in for games is switched off, so it may stop at a sign-in or online check."
+    static let onlineNote = "Epic says this game must be online to start. syt starts it signed in to your Epic account, so it needs an internet connection."
+    static let tokenNote = "This game asks Epic to confirm you own it each time it starts. syt does that when it starts the game signed in, so it needs an internet connection. Games like this often add copy protection of their own that may not run here."
 
     /// What a game's page says before Install: why BCD cannot install it (the catalog's rules, then a refusal remembered from an
     /// earlier try, then what a look at the manifest found), or a word of warning when it can (it must be online; it uses Epic
@@ -134,7 +134,7 @@ enum BCDEpicRules {
         return rockstarLauncherPrograms.contains(name)
     }
 
-    static let gtaReason = "This game's anti-cheat (BattlEye) guards only GTA Online. BCD starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off."
+    static let gtaReason = "This game's anti-cheat (BattlEye) guards only GTA Online. syt starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off."
 
     /// The exception a build falls under: its launch program and the files beside it match an item, and BattlEye (or what that item allows)
     /// is the only anti-cheat in the files.
@@ -160,7 +160,7 @@ enum BCDEpicRules {
             return Refusal(code: "no-program", message: "The program Epic names for this game isn't among its files.")
         }
         if let name = antiCheat(in: files), antiCheatException(files: files, launchExe: launchExe) == nil {
-            return Refusal(code: "anti-cheat", message: "This game comes with anti-cheat software (\(name)), which can't run in BCD.")
+            return Refusal(code: "anti-cheat", message: "This game comes with anti-cheat software (\(name)), which can't run in syt.")
         }
         return nil
     }
@@ -176,8 +176,8 @@ enum BCDEpicRules {
     /// `signedStart`: BCD starts the game signed in to your Epic account. A first sign-in on a web page that a game's Epic
     /// Online Services may ask for is not supported yet.
     static func eosNote(signedStart: Bool) -> String {
-        signedStart ? "This game uses Epic Online Services. BCD starts it signed in to your Epic account. If it still asks you to sign in on a web page, that part isn't supported yet."
-                    : "This game uses Epic Online Services. It may ask you to sign in to Epic or show an online error: BCD's Epic sign-in for games is switched off."
+        signedStart ? "This game uses Epic Online Services. syt starts it signed in to your Epic account. If it still asks you to sign in on a web page, that part isn't supported yet."
+                    : "This game uses Epic Online Services. It may ask you to sign in to Epic or show an online error: syt's Epic sign-in for games is switched off."
     }
 
     /// The setup step the manifest lists for the game (not run by BCD yet), or nil when it is Unreal Engine's own
@@ -188,7 +188,7 @@ enum BCDEpicRules {
         guard !label.isEmpty || !path.isEmpty else { return nil }
         if lower.contains("prereqsetup") || lower.contains("ue4prereq") || lower.contains("ue5prereq") || lower.contains("ue prerequisites") { return nil }
         let shown = label.isEmpty ? "a setup program" : label
-        return "Epic lists a setup step for this game (\(shown)). BCD doesn't run it yet."
+        return "Epic lists a setup step for this game (\(shown)). syt doesn't run it yet."
     }
 
     /// Text from a server kept to letters, digits and a few marks, for a message or a log.

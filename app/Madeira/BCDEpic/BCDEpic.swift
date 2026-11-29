@@ -296,13 +296,13 @@ import Foundation
             let sites = Set(listed.flatMap { [$0.tall, $0.wide] }.compactMap { $0.flatMap(URL.init(string:))?.host })
             BCDEpicLog.write("[epic-library] art tall=\(listed.filter { $0.tall != nil }.count) wide=\(listed.filter { $0.wide != nil }.count) sites=\(sites.sorted().prefix(4).joined(separator: ","))")
             if listed.isEmpty && result.stats.records > 0 {
-                let message = "BCD read your Epic library (\(result.stats.records) items) but Epic's catalog gave no games to list. Try again later."
+                let message = "syt read your Epic library (\(result.stats.records) items) but Epic's catalog gave no games to list. Try again later."
                 error = message
                 if force { tell(message) }
             }
         } catch {
             if case BCDEpicError.signInRefused = error { clearAccount() }
-            let message = (error as? LocalizedError)?.errorDescription ?? "BCD couldn't read your Epic library. Try again later."
+            let message = (error as? LocalizedError)?.errorDescription ?? "syt couldn't read your Epic library. Try again later."
             self.error = message
             if force { tell(message) }   // asked for: say so; a refresh in the background stays quiet
             BCDEpicLog.write("[epic-library] refresh failed reason=\(BCDEpicLog.reason(error))")

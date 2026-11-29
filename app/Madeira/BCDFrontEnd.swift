@@ -394,8 +394,8 @@ private struct BCDDuoFrontEnd: View {
         .onChange(of: store.restartMessage) { _, message in
             guard let message else { return }
             store.restartMessage = nil
-            cardMenu.confirm(BCDGameQuestion(title: "Close BCD to restart?", message: message,
-                confirm: "Close BCD", destructive: false, defaultCancel: true)) { store.closeForRestart?() }
+            cardMenu.confirm(BCDGameQuestion(title: "Close syt to restart?", message: message,
+                confirm: "Close syt", destructive: false, defaultCancel: true)) { store.closeForRestart?() }
         }
         .simultaneousGesture(TapGesture().onEnded { focus.touched() })
         .onChange(of: store.inGame) { _, playing in

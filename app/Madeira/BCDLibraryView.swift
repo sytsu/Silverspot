@@ -55,7 +55,7 @@ struct BCDLibraryView: View {
                         Text("No game called \"\(query)\" here.").font(BCDStyle.body(15)).foregroundStyle(BCDStyle.textSoft)
                     }
                     if showsDriveHint {
-                        Label("To add a game of your own, copy its folder into BCD › wine › drive_c with the Files app, then choose Add a game.",
+                        Label("To add a game of your own, copy its folder into syt › wine › drive_c with the Files app, then choose Add a game.",
                               systemImage: "folder.badge.plus")
                             .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
@@ -217,7 +217,7 @@ struct BCDLibraryView: View {
                         .foregroundStyle(BCDStyle.lavender)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Sign in to Steam").font(BCDStyle.heading(17))
-                        Text("Your Steam games show up here, and BCD installs them itself.")
+                        Text("Your Steam games show up here, and syt installs them itself.")
                             .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -239,7 +239,7 @@ struct BCDLibraryView: View {
                   store.games.contains(where: { $0.store == .steam }),
                   !store.games.contains(where: { $0.store == .steam && $0.state.isInstalled }) {
             // round 624 (agent N S10, 2FJV7P): a Steam account with games, none installed: how a Steam game starts
-            Text("None of your Steam games is installed yet. Tap one, then Install; BCD downloads it from Steam and Play starts it with Valve's own Steam client.")
+            Text("None of your Steam games is installed yet. Tap one, then Install; syt downloads it from Steam and Play starts it with Valve's own Steam client.")
                 .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -463,7 +463,7 @@ struct BCDDuoLibraryView: View {
                         Text("No game called \"\(query)\" here.").font(BCDStyle.body(15)).foregroundStyle(BCDStyle.textSoft)
                     }
                     if showsDriveHint {
-                        Label("To add a game of your own, copy its folder into BCD › wine › drive_c with the Files app, then choose Add a game.",
+                        Label("To add a game of your own, copy its folder into syt › wine › drive_c with the Files app, then choose Add a game.",
                               systemImage: "folder.badge.plus")
                             .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
@@ -623,7 +623,7 @@ struct BCDDuoLibraryView: View {
                         .foregroundStyle(BCDStyle.lavender)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Sign in to Steam").font(BCDStyle.heading(17))
-                        Text("Your Steam games show up here, and BCD installs them itself.")
+                        Text("Your Steam games show up here, and syt installs them itself.")
                             .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -645,7 +645,7 @@ struct BCDDuoLibraryView: View {
                   store.games.contains(where: { $0.store == .steam }),
                   !store.games.contains(where: { $0.store == .steam && $0.state.isInstalled }) {
             // round 624 (agent N S10, 2FJV7P): a Steam account with games, none installed: how a Steam game starts
-            Text("None of your Steam games is installed yet. Tap one, then Install; BCD downloads it from Steam and Play starts it with Valve's own Steam client.")
+            Text("None of your Steam games is installed yet. Tap one, then Install; syt downloads it from Steam and Play starts it with Valve's own Steam client.")
                 .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }

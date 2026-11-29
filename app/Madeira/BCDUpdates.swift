@@ -22,7 +22,7 @@ enum BCDUpdateFailure: Error, Equatable {
 
     var line: String {
         switch self {
-        case .offline: return "BCD couldn't reach GitHub. Try again later."
+        case .offline: return "syt couldn't reach GitHub. Try again later."
         case .noRelease: return "No release is published yet."
         case .refused(let status): return "GitHub didn't answer this time (\(status))."
         case .unreadable: return "GitHub's answer couldn't be read."
@@ -79,7 +79,8 @@ enum BCDUpdateRules {
         return checker
     }()
     static let autoCheckKey = "bcd.updates.autoCheck"
-    static let endpoint = URL(string: "https://api.github.com/repos/thebcd69/bcd-games/releases/latest")!
+    /// syt (modified 2026-11-29): syt's own releases (each built from a BCD version by .github/workflows/syt-sync.yml), never BCD's.
+    static let endpoint = URL(string: "https://api.github.com/repos/sytsu/syt/releases/latest")!
 
     @Published private(set) var state = State.idle
     /// The newest release GitHub named, once a check succeeded.

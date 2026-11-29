@@ -125,7 +125,7 @@ extension DepotDownloader {
         for line in SteamDLC.resultLines(app: app.appID, request: request, depots: [], planned: [], refused: [], notRemoved: failedApps) {
             SteamLog.event(line)
         }
-        guard leftover.isEmpty else { throw SteamError.manifestFetchFailed("Steam didn't send what BCD needs to remove this DLC. Try again.") }
+        guard leftover.isEmpty else { throw SteamError.manifestFetchFailed("Steam didn't send what syt needs to remove this DLC. Try again.") }
         return installURL
     }
 }

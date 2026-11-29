@@ -14,7 +14,7 @@ struct BCDGeckoSettings<Backend: BCDGeckoBackend>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             BCDSettingsGroup(title: "Wine Gecko \(BCDGeckoPin.version)",
-                             footer: "Some installers show a web page, and Wine needs its HTML engine, Wine Gecko, for it. Without this download Wine fetches it inside the emulator, which takes many minutes. BCD downloads it straight from WineHQ, \(BCDFormat.bytes(BCDGeckoPin.totalBytes)) in two files for 32-bit and 64-bit programs, checks both against the checksums Wine pins, and keeps them outside the Wine prefix. Nothing changes for games that never need it.") {
+                             footer: "Some installers show a web page, and Wine needs its HTML engine, Wine Gecko, for it. Without this download Wine fetches it inside the emulator, which takes many minutes. syt downloads it straight from WineHQ, \(BCDFormat.bytes(BCDGeckoPin.totalBytes)) in two files for 32-bit and 64-bit programs, checks both against the checksums Wine pins, and keeps them outside the Wine prefix. Nothing changes for games that never need it.") {
                 BCDSettingsInfoRow(title: "On this device", value: stateText, valueColor: stateColor)
                 switch backend.state {
                 case .downloading(let received, let total, let arch):

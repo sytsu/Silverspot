@@ -326,7 +326,7 @@ extension BCDGamePageLive {
             }.value
             guard let self else { return }
             guard let made else {
-                self.setupNote(game, id, "This program has no icon BCD can read.")
+                self.setupNote(game, id, "This program has no icon syt can read.")
                 return
             }
             let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("bcd-icon-cover-\(UUID().uuidString).png")
@@ -389,7 +389,7 @@ extension BCDGamePageLive {
             let opened = file.startAccessingSecurityScopedResource()
             defer { if opened { file.stopAccessingSecurityScopedResource() } }
             guard let data = BCDWallpaper.bmp(from: file, width: size.width, height: size.height) else {
-                throw BCDGameError("BCD couldn't read this picture. Choose a JPEG, PNG or HEIC picture under 40 MB.")
+                throw BCDGameError("syt couldn't read this picture. Choose a JPEG, PNG or HEIC picture under 40 MB.")
             }
             try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: target, options: .atomic)

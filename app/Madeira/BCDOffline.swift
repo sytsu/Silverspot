@@ -79,7 +79,7 @@ struct BCDOfflineCard: View {
     }
 
     static let detail = "Installed games start right away: no Steam sign-in, no Steam Cloud check or sync, no store refresh. Epic games start without Epic's sign-in."
-    static let note = "A Steam game started through BCD Dock needs one online start on this device first, so Valve's client can sign in offline later. Your saves stay on this device; Steam Cloud compares them again once you're back online."
+    static let note = "A Steam game started through syt Dock needs one online start on this device first, so Valve's client can sign in offline later. Your saves stay on this device; Steam Cloud compares them again once you're back online."
 }
 
 /// The Offline button in the Liquid Glass interface's toolbar: an airplane that turns offline mode on or off.

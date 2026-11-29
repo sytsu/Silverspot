@@ -49,7 +49,7 @@ struct BCDAboutSettings<Backend: BCDAboutBackend>: View {
             .accessibilityElement(children: .combine)
             BCDSettingsGroup {
                 BCDSettingsActionRow(id: BCDSettingsID.control(.about, "updates"), title: "Updates",
-                                     note: "Whether a newer BCD is out, and checking by itself.", symbol: "arrow.down.circle") {
+                                     note: "Whether a newer syt is out, and checking by itself.", symbol: "arrow.down.circle") {
                     model.go(to: .updates)
                 }
             }
@@ -63,7 +63,7 @@ struct BCDAboutSettings<Backend: BCDAboutBackend>: View {
             if !backend.licences.isEmpty {
                 licenceTexts
             }
-            BCDSettingsGroup(footer: "Adds Developer to the list: the Windows desktop, BCD's log and a controller check.") {
+            BCDSettingsGroup(footer: "Adds Developer to the list: the Windows desktop, syt's log and a controller check.") {
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.about, "developer"), title: "Developer options",
                                      isOn: model.developerShown) { model.showDeveloper($0) }
             }
@@ -72,7 +72,7 @@ struct BCDAboutSettings<Backend: BCDAboutBackend>: View {
 
     private var licenceTexts: some View {
         BCDSettingsGroup(title: "License texts",
-                         footer: "The licenses of BCD and of the projects it is built on, as they ship inside the app.") {
+                         footer: "The licenses of syt and of the projects it is built on, as they ship inside the app.") {
             ForEach(backend.licences) { licence in
                 BCDSettingsActionRow(id: BCDSettingsID.control(.about, "licence.\(licence.id)"), title: licence.title,
                                      symbol: "doc.text") {

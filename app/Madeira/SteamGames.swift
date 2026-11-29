@@ -165,7 +165,7 @@ enum SteamGamesRules {
     static func blocker(installed: Bool, client: Bool, signedIn: Bool, updating: Bool = false) -> String? {
         if !installed { return "Steam still lists this game as partly installed." }
         if updating { return "This game is still downloading. You can play once it finishes." }
-        if !client { return "BCD Dock can't start games without Valve's client components. You can download them in Settings, under BCD Dock." }
+        if !client { return "syt Dock can't start games without Valve's client components. You can download them in Settings, under syt Dock." }
         if !signedIn { return "You're not signed in to Steam. Sign in to Steam in Settings, then play." }
         return nil
     }

@@ -28,7 +28,7 @@ private let speedSteps = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3
 /// Storage's words for the engine's items, by id.
 private let storageWords: [String: (String, String)] = [
     "capture": ("Captured frames", "Pictures saved by the performance overlay's capture button."),
-    "logs": ("Older session logs", "Earlier games' logs. BCD keeps the newest 40 by itself."),
+    "logs": ("Older session logs", "Earlier games' logs. syt keeps the newest 40 by itself."),
     "sc12": ("Direct3D 12 shader cache", "Shaders already converted for Metal. After a clear, games convert them again and start slower once."),
     "sc11": ("Direct3D 11 shader cache", "Compiled shaders of Direct3D 9, 10 and 11 games."),
     "drive": ("Drive C: (Windows)", "Your games, their saves and Windows' own files."),
@@ -119,8 +119,8 @@ struct BCDMemorySettings<Backend: BCDMemoryBackend>: View {
         let status = backend.status
         VStack(alignment: .leading, spacing: 18) {
             BCDSettingsGroup(title: "This device") {
-                BCDSettingsInfoRow(title: "BCD can use",
-                                   note: "Measured now. Past this, iOS closes BCD and the game with it.",
+                BCDSettingsInfoRow(title: "syt can use",
+                                   note: "Measured now. Past this, iOS closes syt and the game with it.",
                                    value: status.limitBytes.map(memoryText) ?? "Not measured")
                 // madeira-bcd (round 630): helper memory never raises iOS's limit above; it holds game data outside it.
                 if let poolMB = Int64(backend.value(.memoryPool)), poolMB > 0 {
@@ -130,8 +130,8 @@ struct BCDMemorySettings<Backend: BCDMemoryBackend>: View {
                 }
                 BCDSettingsInfoRow(title: "Increased memory limit",
                                    note: status.increasedLimit
-                                       ? "This copy of BCD carries Apple's increased-memory entitlement."
-                                       : "Missing: iOS closes large games early. Sign BCD with a profile that grants the increased-memory entitlement.",
+                                       ? "This copy of syt carries Apple's increased-memory entitlement."
+                                       : "Missing: iOS closes large games early. Sign syt with a profile that grants the increased-memory entitlement.",
                                    value: status.increasedLimit ? "On" : "Off",
                                    valueColor: status.increasedLimit ? BCDStyle.mint : BCDSettingsColor.amber)
                 BCDSettingsInfoRow(title: "Extended address space",
@@ -145,16 +145,16 @@ struct BCDMemorySettings<Backend: BCDMemoryBackend>: View {
             if backend.switchesShown {
                 BCDSettingsGroup(title: "Memory for games") {
                     row(.pool, "JIT pool",
-                        "Set aside when a game starts, for the x86 code BCD has translated. Below 512 MB, big games can run out of room.")
+                        "Set aside when a game starts, for the x86 code syt has translated. Below 512 MB, big games can run out of room.")
                     row(.videoMemory, "Video memory",
-                        "The graphics memory games are told they have. Automatic decides from what is free at the start. Too much and iOS may close BCD; too little and games keep reloading textures.")
+                        "The graphics memory games are told they have. Automatic decides from what is free at the start. Too much and iOS may close syt; too little and games keep reloading textures.")
                     row(.swap, "Swap file",
                         "When memory runs short, game data moves into a file on this device, up to this size. It costs some speed.")
                     row(.swapCoverage, "What can move",
                         "Which of a game's allocations may move into helper memory or the swap file. The wider, the more memory it saves and the more it can slow a game.",
                         enabled: backend.value(.swap) != "" || backend.value(.memoryPool) != "")
                     row(.memoryPool, "Helper memory",
-                        "Memory from BCD's helper extension, outside BCD's own limit, used first while the device has some to spare. Works without the swap file. On a device with 8 GB or less, keep it to a quarter of its memory. Inside LiveContainer only with its Helper Process Support and the setting \"Helper memory inside LiveContainer\" on. Experimental.")
+                        "Memory from syt's helper extension, outside syt's own limit, used first while the device has some to spare. Works without the swap file. On a device with 8 GB or less, keep it to a quarter of its memory. Inside LiveContainer only with its Helper Process Support and the setting \"Helper memory inside LiveContainer\" on. Experimental.")
                 }
                 BCDSettingsGroup(title: "Speed and power") {
                     row(.syncEngine, "Thread sync",
@@ -170,27 +170,27 @@ struct BCDMemorySettings<Backend: BCDMemoryBackend>: View {
                 if backend.restartNeeded { BCDSettingsNotice(text: bcdSettingsRestartNote) }
             }
             BCDSettingsGroup(title: "In the background",
-                             footer: "Off, BCD behaves as it always has: iOS pauses a game and a download within seconds of leaving BCD. On, BCD stays running with a silent audio session, so the phone may run warmer and use more battery meanwhile; it holds its own CPU use down so iOS does not end it (the CPU limit sets how far), and a game or a download goes slower than in front. iOS can still close BCD in the background when another app needs the memory.") {
+                             footer: "Off, syt behaves as it always has: iOS pauses a game and a download within seconds of leaving syt. On, syt stays running with a silent audio session, so the phone may run warmer and use more battery meanwhile; it holds its own CPU use down so iOS does not end it (the CPU limit sets how far), and a game or a download goes slower than in front. iOS can still close syt in the background when another app needs the memory.") {
                 BCDSettingsValueRow(id: BCDSettingsID.control(.memory, "background-game"), title: "Keep a game running",
-                                    note: "When you switch apps or lock the screen, a running game keeps loading for this long instead of being paused. It draws nothing until you are back, and its sound is muted. Then it pauses, and a notification says so if you allowed them. Applies the next time you leave BCD.",
+                                    note: "When you switch apps or lock the screen, a running game keeps loading for this long instead of being paused. It draws nothing until you are back, and its sound is muted. Then it pauses, and a notification says so if you allowed them. Applies the next time you leave syt.",
                                     choices: BCDBackgroundRows.choices(current: backend.backgroundGame, steps: BCDBackgroundRows.gameSteps),
                                     value: backend.backgroundGame) { backend.setBackgroundGame($0) }
                 BCDSettingsValueRow(id: BCDSettingsID.control(.memory, "background-download"), title: "Keep downloads running",
-                                    note: "A Steam, Epic, GOG, EA or itch.io download goes on for this long after you leave BCD, where iOS would otherwise stop it. iOS 26 and later often keeps a download going by itself.",
+                                    note: "A Steam, Epic, GOG, EA or itch.io download goes on for this long after you leave syt, where iOS would otherwise stop it. iOS 26 and later often keeps a download going by itself.",
                                     choices: BCDBackgroundRows.choices(current: backend.backgroundDownload, steps: BCDBackgroundRows.downloadSteps),
                                     value: backend.backgroundDownload) { backend.setBackgroundDownload($0) }
                 BCDSettingsValueRow(id: BCDSettingsID.control(.memory, "background-cpu"), title: BCDBackgroundCPU.title, note: BCDBackgroundCPU.note,
                                     choices: BCDBackgroundCPU.choices(current: backend.backgroundCPU).map { BCDSettingsChoice(value: $0.value, label: $0.label) },
                                     value: backend.backgroundCPU) { backend.setBackgroundCPU($0) }
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.memory, "background-sound"), title: "Hear the game meanwhile",
-                                     note: "Off: the game's sound is muted while BCD is in the background, and other apps' audio plays normally. On: you keep hearing the game.",
+                                     note: "Off: the game's sound is muted while syt is in the background, and other apps' audio plays normally. On: you keep hearing the game.",
                                      isOn: backend.backgroundSound, enabled: backend.backgroundGame != "") { backend.setBackgroundSound($0) }
             }
             if backend.extensionTestAvailable {
                 BCDSettingsGroup(title: "Experiments") {
                     BCDSettingsActionRow(id: BCDSettingsID.control(.memory, "extension-test"),
                                          title: backend.extensionTestRunning ? "Testing the helper's memory…" : "Test the helper's memory",
-                                         note: backend.extensionTestLine ?? "Checks whether memory made by BCD's helper extension stays outside BCD's own limit. The result goes to the log.",
+                                         note: backend.extensionTestLine ?? "Checks whether memory made by syt's helper extension stays outside syt's own limit. The result goes to the log.",
                                          symbol: "memorychip", enabled: !backend.extensionTestRunning) { backend.runExtensionTest() }
                 }
             }
@@ -309,7 +309,7 @@ struct BCDGraphicsSettings<Backend: BCDGraphicsBackend>: View {
             BCDSettingsGroup(title: "For every game",
                              footer: "A game's own choices, on its page, come first: its resolution, its FPS limit (60 unless you change it), its MetalFX, its screen orientation.") {
                 BCDSettingsValueRow(id: BCDSettingsID.control(.graphics, "resolution"), title: "Resolution",
-                                    note: "The size of the Windows desktop, and of Steam games started through BCD Dock that have none of their own.",
+                                    note: "The size of the Windows desktop, and of Steam games started through syt Dock that have none of their own.",
                                     choices: resolutionChoices, value: backend.resolution) { backend.setResolution($0) }
                 BCDSettingsValueRow(id: BCDSettingsID.control(.graphics, "frame-cap"), title: "Frame cap",
                                     note: "The most frames a second any game draws, below its own FPS limit. Saves heat and battery.",
@@ -558,7 +558,7 @@ struct BCDControlsSettings<Backend: BCDControlsBackend>: View {
                         }
                         if backend.canSaveLayouts {
                             BCDSettingsActionRow(id: id("import-layout"), title: "Add a layout from a file",
-                                                 note: "A layout someone shared with you, a .json file from Files. BCD checks it first and adds it as a new layout; yours stay as they are.",
+                                                 note: "A layout someone shared with you, a .json file from Files. syt checks it first and adds it as a new layout; yours stay as they are.",
                                                  symbol: "square.and.arrow.down") { backend.importLayoutFromFile() }
                         }
                     }
@@ -949,7 +949,7 @@ struct BCDStorageSettings<Backend: BCDStorageBackend>: View {
     private var externalGames: some View {
         let drives = backend.externalDrives
         return BCDSettingsGroup(title: "External drives",
-                                footer: "Choose a folder on a USB-C SSD or drive in Files, or the whole drive. Windows sees it as its own drive letter and as C:\\External\\<name>. Steam libraries on it (steamapps or SteamLibrary) appear in your library and start through BCD Dock; Find games adds its other games. A Steam game's page can install it on the drive (in <name>\\SteamLibrary), and Options › Location moves a game between this device and a drive. Use an exFAT or APFS drive; NTFS is read-only on iPhone and iPad. Keep the drive connected while playing. After you plug it in again BCD opens it by itself; if it does not, tap the drive and choose Reconnect.") {
+                                footer: "Choose a folder on a USB-C SSD or drive in Files, or the whole drive. Windows sees it as its own drive letter and as C:\\External\\<name>. Steam libraries on it (steamapps or SteamLibrary) appear in your library and start through syt Dock; Find games adds its other games. A Steam game's page can install it on the drive (in <name>\\SteamLibrary), and Options › Location moves a game between this device and a drive. Use an exFAT or APFS drive; NTFS is read-only on iPhone and iPad. Keep the drive connected while playing. After you plug it in again syt opens it by itself; if it does not, tap the drive and choose Reconnect.") {
             ForEach(drives) { drive in driveRow(drive) }
             BCDSettingsActionRow(id: BCDSettingsID.control(.storage, "external-add"),
                                  title: drives.isEmpty ? "Add a drive or folder" : "Add another drive or folder",
@@ -1013,7 +1013,7 @@ struct BCDStorageSettings<Backend: BCDStorageBackend>: View {
                 // A second question, after the first has closed and given the focus back to the drive's row.
                 DispatchQueue.main.async {
                     model.ask(BCDSettingsConfirm(title: "Remove \(drive.name)?",
-                                                 message: "BCD forgets this drive and removes its games from the library. The files on the drive are kept.",
+                                                 message: "syt forgets this drive and removes its games from the library. The files on the drive are kept.",
                                                  choices: [.init(title: "Remove", destructive: true) { backend.removeExternalDrive(drive.id) }]))
                 }
             })
@@ -1086,7 +1086,7 @@ struct BCDDotNetSettings<Backend: BCDDotNetBackend>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             BCDSettingsGroup(title: "Wine Mono",
-                             footer: "Games written for Microsoft's .NET Framework run on Wine Mono, the Wine project's open-source take on it. BCD downloads it from WineHQ: about \(BCDFormat.bytes(backend.downloadBytes)), about 130 MB once installed. Most games do not need it.") {
+                             footer: "Games written for Microsoft's .NET Framework run on Wine Mono, the Wine project's open-source take on it. syt downloads it from WineHQ: about \(BCDFormat.bytes(backend.downloadBytes)), about 130 MB once installed. Most games do not need it.") {
                 BCDSettingsInfoRow(title: "On this device", value: stateText, valueColor: stateColor)
                 switch backend.state {
                 case .downloading(let fraction), .installing(let fraction):
@@ -1168,7 +1168,7 @@ struct BCDVCRuntimeSettings<Backend: BCDVCRuntimeBackend>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             BCDSettingsGroup(title: "Visual C++ 2015–2022, 64-bit",
-                             footer: "Most Windows games are built with Microsoft's tools and need this runtime to start. BCD fetches it straight from Microsoft, about 25 MB, keeps only its DLLs exactly as Microsoft ships them, and runs nothing from the download.") {
+                             footer: "Most Windows games are built with Microsoft's tools and need this runtime to start. syt fetches it straight from Microsoft, about 25 MB, keeps only its DLLs exactly as Microsoft ships them, and runs nothing from the download.") {
                 BCDSettingsInfoRow(title: "On this device", note: versionNote, value: sourceText,
                                    valueColor: backend.source == .none ? BCDStyle.textSoft : BCDStyle.mint)
                 switch backend.state {
@@ -1248,7 +1248,7 @@ struct BCDMFC32Settings<Backend: BCDVCRuntimeBackend>: View {
 
     var body: some View {
         BCDSettingsGroup(title: "MFC, 32-bit",
-                         footer: "A few 32-bit games and their plug-ins need Microsoft's MFC (mfc140u.dll). BCD fetches Microsoft's 32-bit package, about 14 MB, keeps only its four MFC DLLs exactly as Microsoft ships them, and gives them to a game whose config says env.MADEIRA_MFC32 = 1 (auto-tune adds it after a start that fails for it).") {
+                         footer: "A few 32-bit games and their plug-ins need Microsoft's MFC (mfc140u.dll). syt fetches Microsoft's 32-bit package, about 14 MB, keeps only its four MFC DLLs exactly as Microsoft ships them, and gives them to a game whose config says env.MADEIRA_MFC32 = 1 (auto-tune adds it after a start that fails for it).") {
             BCDSettingsInfoRow(title: "On this device", note: versionNote, value: backend.source == .none ? "Not installed" : "Downloaded",
                                valueColor: backend.source == .none ? BCDStyle.textSoft : BCDStyle.mint)
             switch backend.state {
@@ -1434,9 +1434,9 @@ struct BCDLogsSettings<Backend: BCDLogsBackend>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             BCDSettingsGroup(title: "Live logs",
-                             footer: "The log is sent over unencrypted HTTP to devices on this Wi-Fi. Only the copied URL reads it: it carries a key that changes each time access turns on or BCD starts. Share it only with your own devices. BCD shows the .local hostname when Bonjour finds it.") {
+                             footer: "The log is sent over unencrypted HTTP to devices on this Wi-Fi. Only the copied URL reads it: it carries a key that changes each time access turns on or syt starts. Share it only with your own devices. syt shows the .local hostname when Bonjour finds it.") {
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.logs, "live"), title: "Allow live log access",
-                                     note: "Stream this run's log while BCD is running. This setting stays on after a restart.",
+                                     note: "Stream this run's log while syt is running. This setting stays on after a restart.",
                                      isOn: backend.liveLogState.isOn) { backend.setLiveLogAccess($0) }
                 preferredPortRow
                 BCDSettingsValueRow(id: BCDSettingsID.control(.logs, "live-history"), title: "Endpoint history size",
@@ -1467,7 +1467,7 @@ struct BCDLogsSettings<Backend: BCDLogsBackend>: View {
                 }
             }
             BCDSettingsGroup(title: "Send a log",
-                             footer: "Choose a log to send it. On this device BCD first takes out folder paths, user names, e-mail and IP addresses, then compresses it and sends it; the compressed copy is deleted right after. You get a code: quote it when you report a problem.") {
+                             footer: "Choose a log to send it. On this device syt first takes out folder paths, user names, e-mail and IP addresses, then compresses it and sends it; the compressed copy is deleted right after. You get a code: quote it when you report a problem.") {
                 if backend.recent.isEmpty {
                     BCDSettingsInfoRow(title: "No logs yet", note: "A log appears once a game has run.", value: "")
                 }
@@ -1495,7 +1495,7 @@ struct BCDLogsSettings<Backend: BCDLogsBackend>: View {
                 }
             }
             BCDSettingsGroup(title: "Export") {
-                BCDSettingsActionRow(id: BCDSettingsID.control(.logs, "export"), title: "Export BCD's log",
+                BCDSettingsActionRow(id: BCDSettingsID.control(.logs, "export"), title: "Export syt's log",
                                      note: "This run's log and the one before, to save or share.", symbol: "square.and.arrow.up") {
                     let urls = backend.exportable()
                     if !urls.isEmpty { sharing = BCDShareItems(urls: urls) }
@@ -1506,11 +1506,11 @@ struct BCDLogsSettings<Backend: BCDLogsBackend>: View {
                                      note: "More detail in each game's log. It slows games a little: turn it on to report a problem.",
                                      isOn: backend.extendedLogging) { backend.setExtendedLogging($0) }
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.logs, "perftrace"), title: "Performance trace",
-                                     note: "While a game runs, BCD writes one line a second (frame rate, the slowest frame, CPU, memory left, heat) to a small file, an hour at most. When you send that game's log, the trace goes with it, so a slowdown can be seen in time. Costs nothing while off.",
+                                     note: "While a game runs, syt writes one line a second (frame rate, the slowest frame, CPU, memory left, heat) to a small file, an hour at most. When you send that game's log, the trace goes with it, so a slowdown can be seen in time. Costs nothing while off.",
                                      isOn: backend.perfTrace) { backend.setPerfTrace($0) }
                 // madeira-bcd (Porthole port, item 11): off by default.
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.logs, "thinlogs"), title: "Make big logs smaller before sending",
-                                     note: "A log of 1.5 MB or more is sent without most of its repeated diagnostics: the first 150 lines of each kind and one in 40 after that, with BCD's own lines, its measurements and the start and end of the log kept whole. It sends faster; the log on this device stays complete. Off: logs are sent whole.",
+                                     note: "A log of 1.5 MB or more is sent without most of its repeated diagnostics: the first 150 lines of each kind and one in 40 after that, with syt's own lines, its measurements and the start and end of the log kept whole. It sends faster; the log on this device stays complete. Off: logs are sent whole.",
                                      isOn: backend.thinsLogs) { backend.setThinsLogs($0) }
                 ForEach(BCDDiagnostic.allCases) { item in
                     BCDSettingsToggleRow(id: BCDSettingsID.control(.logs, item.rawValue), title: item.title, note: item.note,
@@ -1523,7 +1523,7 @@ struct BCDLogsSettings<Backend: BCDLogsBackend>: View {
             }
             BCDSettingsGroup(title: "After a crash") {
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.logs, "autotune"), title: "Auto-tune",
-                                     note: "On by default for every game (each game's page has its own switch). When a game crashes, freezes or is closed by iOS, BCD looks through its log afterwards and tries one known fix at its next start, and keeps it if the game gets further. Your own settings always win.",
+                                     note: "On by default for every game (each game's page has its own switch). When a game crashes, freezes or is closed by iOS, syt looks through its log afterwards and tries one known fix at its next start, and keeps it if the game gets further. Your own settings always win.",
                                      isOn: backend.crashTuning) { backend.setCrashTuning($0) }
                 // madeira-bcd (Porthole port, item 10): off by default; auto-tune then waits for a yes before it tries a fix.
                 if backend.crashTuning {
@@ -1532,13 +1532,13 @@ struct BCDLogsSettings<Backend: BCDLogsBackend>: View {
                                          isOn: backend.asksBeforeFix) { backend.setAsksBeforeFix($0) }
                 }
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.logs, "crashprompt"), title: "Ask about a session that closed unexpectedly",
-                                     note: "When BCD was closed while a game was running (iOS ran out of memory, or it crashed), BCD asks once at the next start whether to send that session's log. It never asks twice about the same session.",
+                                     note: "When syt was closed while a game was running (iOS ran out of memory, or it crashed), syt asks once at the next start whether to send that session's log. It never asks twice about the same session.",
                                      isOn: backend.asksAfterUnexpectedClose) { backend.setAsksAfterUnexpectedClose($0) }
             }
             BCDSettingsGroup(title: "Screenshots",
-                             footer: "Take one from a game's menu under Tools. They are kept in Files › BCD › Screenshots. When you send a log, you can send the screenshot taken during that session too: a small copy of it (about 100 KB) goes as it is, because BCD cannot take anything out of a picture the way it does from a log. The picture kept in Files stays full size.") {
+                             footer: "Take one from a game's menu under Tools. They are kept in Files › syt › Screenshots. When you send a log, you can send the screenshot taken during that session too: a small copy of it (about 100 KB) goes as it is, because syt cannot take anything out of a picture the way it does from a log. The picture kept in Files stays full size.") {
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.logs, "shotphotos"), title: "Also add them to Photos",
-                                     note: "BCD only adds pictures and never reads your photos. The first screenshot asks iOS for permission.",
+                                     note: "syt only adds pictures and never reads your photos. The first screenshot asks iOS for permission.",
                                      isOn: backend.screenshotsToPhotos) { backend.setScreenshotsToPhotos($0) }
             }
             if backend.restartNeeded || backend.crashTuning != backend.crashTuningRunning {
@@ -1584,7 +1584,7 @@ struct BCDLogsSettings<Backend: BCDLogsBackend>: View {
         if !log.hasGame, items.first?.name == log.name, let i = BCDLogChoice.gameLogToOffer(items, now: Date()) {
             let game = backend.recent[i]
             model.ask(BCDSettingsConfirm(title: "Send \(BCDSettingsText.logName(log.name))?",
-                                         message: "This log holds only what BCD did since it was opened again; no game ran in it. The game you played "
+                                         message: "This log holds only what syt did since it was opened again; no game ran in it. The game you played "
                                             + "is in \u{201C}\(BCDSettingsText.logName(game.name))\u{201D} (\(BCDFormat.dateTime(game.date)))."
                                             + (backend.sendLogAdvice.map { "\n\n" + $0 } ?? ""),
                                          choices: [.init(title: "Send \(BCDSettingsText.logName(game.name))") {
@@ -1643,12 +1643,12 @@ struct BCDUpdatesSettings: View {
                 }
             }
             .bcdCard(padding: 18)
-            BCDSettingsGroup(footer: "BCD asks GitHub which release is the newest. It never downloads or installs anything by itself: an update is yours to install.") {
+            BCDSettingsGroup(footer: "syt asks GitHub which release is the newest. It never downloads or installs anything by itself: an update is yours to install.") {
                 BCDSettingsActionRow(id: BCDSettingsID.control(.updates, "check"),
                                      title: checker.state == .checking ? "Checking…" : "Check for updates",
                                      symbol: "arrow.clockwise", enabled: checker.state != .checking) { checker.checkNow() }
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.updates, "auto"), title: "Check automatically",
-                                     note: "Once each time BCD starts. When a newer BCD is out, the home screen says so.",
+                                     note: "Once each time syt starts. When a newer syt is out, the home screen says so.",
                                      isOn: checker.autoCheck) { checker.autoCheck = $0 }
             }
         }
@@ -1661,10 +1661,10 @@ struct BCDUpdatesSettings: View {
         case .checking:
             Text("Checking…").font(BCDStyle.body(15)).foregroundStyle(BCDStyle.lavender)
         case .upToDate:
-            Label("You have the newest BCD.", systemImage: "checkmark.circle.fill")
+            Label("You have the newest syt.", systemImage: "checkmark.circle.fill")
                 .font(BCDStyle.label(15)).foregroundStyle(BCDStyle.mint)
         case .updateAvailable:
-            Label("BCD \(checker.latest?.version ?? "") is out.", systemImage: "sparkles")
+            Label("syt \(checker.latest?.version ?? "") is out.", systemImage: "sparkles")
                 .font(BCDStyle.label(16)).foregroundStyle(BCDStyle.text)
         case .failed(let line):
             Text(line).font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
@@ -1699,10 +1699,10 @@ struct BCDDeveloperSettings<Backend: BCDDeveloperBackend>: View {
                                      note: "Explorer and Windows' own tools, full screen. Your library has it too.",
                                      symbol: "desktopcomputer") { model.startDesktop() }
             }
-            BCDSettingsGroup(title: "BCD's log") {
+            BCDSettingsGroup(title: "syt's log") {
                 BCDSettingsActionRow(id: BCDSettingsID.control(.developer, "read-log"), title: "Read the log",
                                      note: "The last lines of this run's log.", symbol: "text.alignleft") {
-                    model.read("BCD's log", text: backend.logTail())
+                    model.read("syt's log", text: backend.logTail())
                 }
                 BCDSettingsActionRow(id: BCDSettingsID.control(.developer, "clear-log"), title: "Clear the log",
                                      symbol: "trash", destructive: true) {
@@ -1764,7 +1764,7 @@ struct BCDSettingsPlaceholder: View {
                     ("Setup again", "Runs the first-start setup once more.")]
         case .dock:
             return [("Steam client files", "Download Valve's client files, check them, or start them over."),
-                    ("Your Steam games", "The installed Steam games BCD Dock starts, and how each starts."),
+                    ("Your Steam games", "The installed Steam games syt Dock starts, and how each starts."),
                     ("Offline play", "Whether Steam can start your games without a connection.")]
         default:
             return []

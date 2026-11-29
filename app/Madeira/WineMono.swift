@@ -83,7 +83,7 @@ enum WineMonoInstaller {
         var stream = compression_stream(dst_ptr: UnsafeMutablePointer<UInt8>(bitPattern: 1)!, dst_size: 0,
                                         src_ptr: UnsafePointer<UInt8>(bitPattern: 1)!, src_size: 0, state: nil)
         guard compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_LZMA) == COMPRESSION_STATUS_OK else {
-            throw WineMonoInstallError.message("BCD couldn't start the xz decoder.")
+            throw WineMonoInstallError.message("syt couldn't start the xz decoder.")
         }
         defer { compression_stream_destroy(&stream) }
 
@@ -118,7 +118,7 @@ enum WineMonoInstaller {
                 if inputDone && produced == 0 && stream.src_size == 0 {
                     throw WineMonoInstallError.message("The download is incomplete.")
                 }
-            default: throw WineMonoInstallError.message("The downloaded file isn't an xz archive BCD can read.")
+            default: throw WineMonoInstallError.message("The downloaded file isn't an xz archive syt can read.")
             }
         }
         try tar.finish()
@@ -138,7 +138,7 @@ enum WineMonoInstaller {
         }
         let off = WineMonoPin.patchOffset
         guard data.count >= off + 14, Array(data[(off - 6)..<(off + 14)]) == WineMonoPin.patchContext else {
-            throw WineMonoInstallError.message("mscorlib.dll doesn't have the bytes BCD expects to patch.")
+            throw WineMonoInstallError.message("mscorlib.dll doesn't have the bytes syt expects to patch.")
         }
         data.replaceSubrange(off..<(off + 4), with: WineMonoPin.patchBytes)
         guard digest(data) == WineMonoPin.mscorlibPatchedSHA256 else {
@@ -236,7 +236,7 @@ private struct TarReader {
                 let url = destination.appendingPathComponent(path)
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 guard FileManager.default.createFile(atPath: url.path, contents: nil) else {
-                    throw WineMonoInstallError.message("BCD couldn't write \(path).")
+                    throw WineMonoInstallError.message("syt couldn't write \(path).")
                 }
                 sink = try FileHandle(forWritingTo: url)
                 files += 1
@@ -309,7 +309,7 @@ private struct TarReader {
             return "\(Int((f * total).rounded())) of \(Int(total.rounded())) MB downloaded…"
         case .installing(let f): return "\(Int((f * 100).rounded()))% installed…"
         case .idle:
-            if Self.bundled { return "Built into this copy of BCD" }
+            if Self.bundled { return "Built into this copy of syt" }
             return installed ? "Version \(WineMonoPin.version) installed" : "Not downloaded yet"
         }
     }
@@ -330,7 +330,7 @@ private struct TarReader {
                 return
             }
         } catch {
-            fail("BCD couldn't set up the Wine Mono folder: \(error.localizedDescription)"); return
+            fail("syt couldn't set up the Wine Mono folder: \(error.localizedDescription)"); return
         }
         log("download \(WineMonoPin.url.absoluteString)")
         phase = .downloading(0)

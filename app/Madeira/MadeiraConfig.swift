@@ -106,7 +106,7 @@ enum MadeiraConfig {
             }
             if let text {
                 let merged = (text.hasSuffix("\n") ? text : text + "\n")
-                    + "# BCD: the game's own file (\(profileURL.lastPathComponent)), after the lines above so it wins\n"
+                    + "# syt: the game's own file (\(profileURL.lastPathComponent)), after the lines above so it wins\n"
                     + profileText
                 try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try (merged.hasSuffix("\n") ? merged : merged + "\n").write(to: u, atomically: true, encoding: .utf8)

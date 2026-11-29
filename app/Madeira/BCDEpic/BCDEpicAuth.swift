@@ -35,10 +35,10 @@ enum BCDEpicError: Error, Equatable, LocalizedError {
         switch self {
         case .signedOut: return "Sign in to Epic Games first (Settings › Accounts)."
         case .signInRefused: return "Epic no longer accepts this sign-in. Sign in to Epic Games again."
-        case .corrective: return "Epic wants you to finish a step on its website (an account or policy question) before it lets BCD in. Do that, then sign in again."
+        case .corrective: return "Epic wants you to finish a step on its website (an account or policy question) before it lets syt in. Do that, then sign in again."
         case .rejected(let status, _): return "Epic didn't accept the request (HTTP \(status)). Try again, or sign in again."
         case .http(let status): return "Epic's servers answered \(status). Try again later."
-        case .badReply: return "Epic's reply wasn't what BCD expects (Epic may have changed it). Try again later."
+        case .badReply: return "Epic's reply wasn't what syt expects (Epic may have changed it). Try again later."
         }
     }
 

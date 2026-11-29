@@ -1498,7 +1498,7 @@ struct AutoTuneState: Codable, Equatable {
             if let ran = knownBuild, ran >= fixed {
                 text += " Build \(fixed) fixed this crash, yet build \(ran) still showed it: export the report to send it."
             } else {
-                text += " Fixed in build \(fixed): update BCD."
+                text += " Fixed in build \(fixed): update syt."
             }
         }
         return text

@@ -64,11 +64,11 @@ enum SteamSignIn {
     /// -34018 (errSecMissingEntitlement) is an install that was not signed for the person (no Keychain access group).
     static func keychainFailureText(_ status: OSStatus) -> String {
         if status == -34018 {
-            return "Steam signed you in, but BCD couldn't store the sign-in: this install of BCD has no Keychain access (error -34018). That "
-                + "happens with an install that was not signed for you (TrollStore, for example). Install BCD with SideStore, AltStore or "
+            return "Steam signed you in, but syt couldn't store the sign-in: this install of syt has no Keychain access (error -34018). That "
+                + "happens with an install that was not signed for you (TrollStore, for example). Install syt with SideStore, AltStore or "
                 + "Sideloadly (your own Apple ID), then sign in again."
         }
-        return "Steam signed you in, but BCD couldn't store the sign-in in this device's Keychain (error \(status)). Make sure this device "
+        return "Steam signed you in, but syt couldn't store the sign-in in this device's Keychain (error \(status)). Make sure this device "
             + "is unlocked, then try again."
     }
 

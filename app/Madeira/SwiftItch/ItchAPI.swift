@@ -30,7 +30,7 @@ enum ItchAPIError: LocalizedError {
         case .signedOut: return "Sign in to itch.io in Settings › Accounts."
         case .badKey: return "itch.io did not accept this API key. Make a new one on itch.io (Settings › API keys) and paste it again."
         case .http(let code): return "itch.io answered with an error (HTTP \(code)). Try again later."
-        case .invalid(let what): return "itch.io sent something BCD could not read (\(what))."
+        case .invalid(let what): return "itch.io sent something syt could not read (\(what))."
         case .noWindowsUpload: return "This game has no Windows download on itch.io."
         }
     }
@@ -348,7 +348,7 @@ actor ItchAPI {
         guard let address = ItchFormat.dataURL(link) else { throw ItchAPIError.invalid("link") }
         func fetch(_ url: URL) async throws -> Data {
             var request = URLRequest(url: url, timeoutInterval: 30)
-            request.setValue("BCD", forHTTPHeaderField: "User-Agent")
+            request.setValue("syt", forHTTPHeaderField: "User-Agent")
             let (data, response) = try await URLSession.shared.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard (200..<300).contains(status) else { throw ItchAPIError.http(status) }
@@ -395,7 +395,7 @@ actor ItchAPI {
         components.queryItems = query.isEmpty ? nil : query
         var request = URLRequest(url: components.url!)
         request.setValue(key, forHTTPHeaderField: "Authorization")
-        request.setValue("BCD", forHTTPHeaderField: "User-Agent")
+        request.setValue("syt", forHTTPHeaderField: "User-Agent")
         return request
     }
 
@@ -410,7 +410,7 @@ actor ItchAPI {
         var request = URLRequest(url: components.url!, timeoutInterval: 30)
         request.setValue(key, forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.itch.v2", forHTTPHeaderField: "Accept")
-        request.setValue("BCD", forHTTPHeaderField: "User-Agent")
+        request.setValue("syt", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 401 || status == 403 { throw ItchAPIError.badKey }

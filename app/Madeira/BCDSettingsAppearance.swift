@@ -39,13 +39,13 @@ struct BCDAppearanceSettings: View {
             BCDSettingsGroup(title: "Artwork", footer: "syt asks Steam's public store for the cover of a game that has none. A cover you choose on a game's page always wins.") {
                 BCDArtworkSettingsRows(id: { id($0) })
             }
-            BCDSettingsGroup(title: "Color profile", footer: "Colors change immediately throughout BCD and are remembered on this device.") {
+            BCDSettingsGroup(title: "Color profile", footer: "Colors change immediately throughout syt and are remembered on this device.") {
                 BCDSettingsValueRow(id: id("profile"), title: "Profile",
                                     choices: themes.profiles.map { BCDSettingsChoice(value: $0.id, label: $0.name) },
                                     value: themes.current.id, set: { themes.select($0) })
                 preview.padding(14)
             }
-            BCDSettingsGroup(title: "Make it yours", footer: "Pick a main color to create a matching palette. BCD adjusts the surfaces and action colors to keep text readable. Save a copy to keep several color sets.") {
+            BCDSettingsGroup(title: "Make it yours", footer: "Pick a main color to create a matching palette. syt adjusts the surfaces and action colors to keep text readable. Save a copy to keep several color sets.") {
                 Button { choosingColor = true } label: {
                     BCDSettingsRowLabel(title: "Main color", note: nil) {
                         HStack(spacing: 8) {
@@ -63,7 +63,7 @@ struct BCDAppearanceSettings: View {
                     naming = true
                 }
             }
-            BCDSettingsGroup(title: "Your profiles", footer: "Import or share a BCD color profile using Files.") {
+            BCDSettingsGroup(title: "Your profiles", footer: "Import or share a syt color profile using Files.") {
                 BCDSettingsActionRow(id: id("import"), title: "Import a profile", symbol: "square.and.arrow.down") { importing = true }
                 BCDSettingsActionRow(id: id("export"), title: "Export this profile", symbol: "square.and.arrow.up") {
                     do { document = try BCDThemeDocument(profile: themes.current); exporting = true }
@@ -103,7 +103,7 @@ struct BCDAppearanceSettings: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do { try themes.importProfile(result.get()) } catch { errorMessage = error.localizedDescription }
         }
-        .fileExporter(isPresented: $exporting, document: document, contentType: .json, defaultFilename: "BCD-" + themes.current.id) { result in
+        .fileExporter(isPresented: $exporting, document: document, contentType: .json, defaultFilename: "syt-" + themes.current.id) { result in
             if case .failure(let error) = result { errorMessage = error.localizedDescription }
         }
         .alert("Color profile", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
@@ -114,7 +114,7 @@ struct BCDAppearanceSettings: View {
     private func id(_ name: String) -> String { BCDSettingsID.control(.appearance, name) }
 
     private var interfaceFooter: String {
-        let base = "Native: the system tab bar and navigation, Search, and the bar above the tabs for the game to continue. Classic: the interface BCD had before."
+        let base = "Native: the system tab bar and navigation, Search, and the bar above the tabs for the game to continue. Classic: the interface syt had before."
         return glassChoice == BCDDuoFeatures.active ? base : base + " Applies the next time the app starts."
     }
 

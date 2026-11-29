@@ -189,7 +189,7 @@ enum BCDWindowsVersion {
     }
 
     static let all: [Entry] = [
-        Entry(id: "", label: "Windows 10 (BCD's default)", wine: "win10"),
+        Entry(id: "", label: "Windows 10 (syt's default)", wine: "win10"),
         Entry(id: "win11", label: "Windows 11", wine: "win11"),
         Entry(id: "win81", label: "Windows 8.1", wine: "win81"),
         Entry(id: "win8", label: "Windows 8", wine: "win8"),

@@ -70,7 +70,7 @@ struct BCDPreviewSettingsSection: View {
         HStack(spacing: 0) {
             if layout != .phonePortrait {
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(["Accounts", "JIT", "BCD Dock", "Memory", "Storage"], id: \.self) { name in
+                    ForEach(["Accounts", "JIT", "syt Dock", "Memory", "Storage"], id: \.self) { name in
                         Text(name).font(BCDStyle.label(15)).padding(.horizontal, 12).padding(.vertical, 8)
                     }
                     Spacer()

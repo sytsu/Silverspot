@@ -383,7 +383,7 @@ enum AmazonInstall {
             if exes.count == 1 { command = exes[0]; LogStore.shared.log("[amazon] no fuel.json; using the only program in the folder") }
         }
         guard var program = command?.replacingOccurrences(of: "/", with: "\\"), safeRelativePath(program) != nil else {
-            throw AmazonError.invalid("The game installed, but BCD could not tell which program starts it. Add it with Add a game (folder C:\\Amazon\\\(folder)).")
+            throw AmazonError.invalid("The game installed, but syt could not tell which program starts it. Add it with Add a game (folder C:\\Amazon\\\(folder)).")
         }
         if let real = resolveCase(root: root, components: program.split(separator: "\\").map(String.init)) { program = real.joined(separator: "\\") }
         let windowsRoot = "C:\\Amazon\\\(folder)"

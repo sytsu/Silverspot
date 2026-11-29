@@ -562,7 +562,7 @@ enum DockReset {
             }
         }
 
-        var list = ["Backup of a BCD Dock reset, app \(appID), " + name, "",
+        var list = ["Backup of a syt Dock reset, app \(appID), " + name, "",
                     "Taken out of drive_c and kept here (to undo, move an item back):"]
         list += summary.moved.map { "  " + $0 }
         list += ["", "system.reg no longer lists these uninstall entries:"] + summary.entries.map { "  " + $0 }

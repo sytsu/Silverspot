@@ -145,7 +145,7 @@ extension GameRecommendations {
     static func question(_ rec: GameRecommendation?) -> String {
         guard let rec else { return "This game has no recommended setup yet. Clear its config?" }
         if rec.id == standardID { return "Swap this game's config for BCD's standard settings? Your own edits to it will be gone." }
-        return "Write BCD's recommended setup for \(rec.title) over this game's config and switches? Your own edits to them will be gone."
+        return "Write syt's recommended setup for \(rec.title) over this game's config and switches? Your own edits to them will be gone."
     }
 
     // MARK: -

@@ -814,7 +814,7 @@ final class SteamOwnedLibrary: ObservableObject {
         var done = 0, backedUp = 0
         var settled: [String: String] = [:]
         do {
-            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("BCD couldn't find this game's save folders.") }
+            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("syt couldn't find this game's save folders.") }
             for entry in wanted {
                 guard !inSession, Self.cloudEnabled else { throw CancellationError() }
                 guard let place = context.paths.location(cloudPath: entry.path) else { continue }
@@ -875,7 +875,7 @@ final class SteamOwnedLibrary: ObservableObject {
             _ = try? await session.callServiceMethod(method: .cloudCompleteAppUploadBatch, body: request.data, timeout: 30)
         }
         do {
-            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("BCD couldn't find this game's save folders.") }
+            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("syt couldn't find this game's save folders.") }
             // Steam keeps no copy of a cloud file an upload replaces: keep one here
             // first. If one cannot be fetched (or the cloud changed since the check),
             // nothing is uploaded.
@@ -895,7 +895,7 @@ final class SteamOwnedLibrary: ObservableObject {
             }
             var begin = ProtobufEncoder()
             begin.writeUInt32(fieldNumber: 1, value: UInt32(appID))          // appid
-            begin.writeString(fieldNumber: 2, value: "BCD")              // machine_name
+            begin.writeString(fieldNumber: 2, value: "syt")              // machine_name
             for entry in wanted { begin.writeString(fieldNumber: 3, value: entry.path) }   // files_to_upload
             begin.writeUInt64(fieldNumber: 5, value: Self.cloudClientID)     // client_id
             begin.writeUInt64(fieldNumber: 6, value: UInt64(context.info.buildID))   // app_build_id
@@ -924,7 +924,7 @@ final class SteamOwnedLibrary: ObservableObject {
                 request.writeUInt64(fieldNumber: 13, value: batchID)                 // upload_batch_id
                 let answer = try SteamCloudUploadBlock.parse(
                     try await session.callServiceMethod(method: .cloudClientBeginFileUpload, body: request.data, timeout: 30))
-                guard !answer.encrypt else { throw SteamFileError.invalid("Steam wants this upload encrypted, which BCD doesn't support.") }
+                guard !answer.encrypt else { throw SteamFileError.invalid("Steam wants this upload encrypted, which syt doesn't support.") }
                 var sent = true
                 var statuses: [Int] = []
                 do { statuses = try await SteamCloudTransfer.send(file, blocks: answer.blocks) } catch {
@@ -959,7 +959,7 @@ final class SteamOwnedLibrary: ObservableObject {
 
     // MARK: Before Play
 
-    private static let cloudNoFolders = "BCD couldn't find this game's save folders."
+    private static let cloudNoFolders = "syt couldn't find this game's save folders."
 
     /// Why a game should not start yet: its saves may not be the latest.
     /// `env.MADEIRA_STEAM_CLOUD_PLAY_CHECK = 0` starts games without asking.
@@ -1359,7 +1359,7 @@ final class SteamOwnedLibrary: ObservableObject {
         let code = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !code.isEmpty, code.utf8.count <= 256, appID > 0, appID <= Int(UInt32.max) else { return ([], nil) }
         guard Self.branchesEnabled, signedIn else { return ([], "Sign in to Steam to enter a beta code.") }
-        guard !inSession else { return ([], "Close the game first: Steam checks the code over BCD's own connection.") }
+        guard !inSession else { return ([], "Close the game first: Steam checks the code over syt's own connection.") }
         do {
             let opened = try await fetcher.checkBetaCode(appID: UInt32(appID), code: code).keys.sorted()
             if !opened.isEmpty {

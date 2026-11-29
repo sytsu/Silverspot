@@ -97,7 +97,7 @@ struct BCDLogoMark: View {
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous))
             .shadow(color: BCDStyle.fuchsia.opacity(0.45), radius: size * 0.25)
-            .accessibilityLabel("BCD")
+            .accessibilityLabel("syt")
     }
 }
 

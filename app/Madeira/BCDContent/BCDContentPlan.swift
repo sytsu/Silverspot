@@ -138,8 +138,8 @@ enum BCDContentError: Error, Equatable, LocalizedError {
         case .notEnoughSpace(let needed, let available):
             let f = { (v: Int64) in ByteCountFormatter.string(fromByteCount: v, countStyle: .file) }
             return "Not enough free space: this needs \(f(needed)) more and \(f(available)) is free. Free some space, then resume."
-        case .badPlan: return "The store's description of this game didn't make sense to BCD. Try again later."
-        case .unsafePath: return "The store listed a file BCD won't write (a name outside the game's folder)."
+        case .badPlan: return "The store's description of this game didn't make sense to syt. Try again later."
+        case .unsafePath: return "The store listed a file syt won't write (a name outside the game's folder)."
         case .pathClash: return "The store listed a file and a folder with the same name."
         case .driveUnavailable(let drive): return "Drive \(drive): isn't connected."
         case .http(let status): return "The download server answered \(status)."

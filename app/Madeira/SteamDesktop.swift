@@ -310,7 +310,7 @@ enum SteamDesktopManifest {
         var packages: [Package] = []
         for (name, node) in entries {
             guard case .block(let own) = node else { continue }
-            guard isName(name) else { throw Failure.malformed("a package name BCD does not take: \(name.prefix(40))") }
+            guard isName(name) else { throw Failure.malformed("a package name syt does not take: \(name.prefix(40))") }
             // The bootstrapper comes in one variant per realm, each a block of its own inside the package's.
             let variant = own.filter { $0.key == realm }
             var read: Package?
@@ -420,11 +420,11 @@ enum SteamDesktopInstaller {
             switch self {
             case .activeSession: return "A session is still running. Close it, then install Steam for Windows."
             case .alreadyInstalled: return "Steam for Windows is already installed."
-            case .manifest: return "BCD could not read Valve's list of client files, so nothing was installed. Try again in a little while."
-            case .download: return "The download from Valve's update server did not finish. Check the connection and try again: BCD goes on where it stopped."
+            case .manifest: return "syt could not read Valve's list of client files, so nothing was installed. Try again in a little while."
+            case .download: return "The download from Valve's update server did not finish. Check the connection and try again: syt goes on where it stopped."
             case .verification: return "A downloaded file did not pass verification, so it was not kept. Try again."
             case .notSteam: return "What came back is not Valve's steam.exe, so it was not kept. Try again in a little while."
-            case .conflict: return "Files already in the Steam for Windows folder conflict with the install, so BCD left them alone."
+            case .conflict: return "Files already in the Steam for Windows folder conflict with the install, so syt left them alone."
             }
         }
     }
@@ -856,8 +856,8 @@ enum SteamDesktopProfile {
     ]
 
     static let fileName = "bcd-steam-desktop.cfg"
-    static let opening = "# BCD's settings for a Steam for Windows session (docs/STEAM_DESKTOP.md); written again at every start"
-    static let ownOpening = "# this entry's own settings, after BCD's so that they win"
+    static let opening = "# syt's settings for a Steam for Windows session (docs/STEAM_DESKTOP.md); written again at every start"
+    static let ownOpening = "# this entry's own settings, after syt's so that they win"
 
     /// "key = value" lines as pairs, comments and blank lines left out; the last line of a key wins where they are looked up.
     static func pairs(_ text: String) -> [(key: String, value: String)] {
@@ -897,7 +897,7 @@ enum SteamDesktopProfile {
     static func effectiveLine(sessionFile text: String) -> String {
         let now = effective(sessionFile: text)
         return "[steam-desktop] settings in effect: " + now.values.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
-            + (now.changed.isEmpty ? " (all BCD's)" : " (the entry's own lines set: \(now.changed.joined(separator: ", ")))")
+            + (now.changed.isEmpty ? " (all syt's)" : " (the entry's own lines set: \(now.changed.joined(separator: ", ")))")
     }
 }
 
@@ -1250,7 +1250,7 @@ struct SteamDesktopWatch {
     /// and it dies again, which only a restart of BCD ends (the pool cannot grow while a session runs). Refusing that restart in the
     /// engine is milestone M2's; M1 says what happened.
     static let noCodeMemoryWords = "This session ran out of code memory, so Steam's window may keep restarting. "
-        + "Close Steam, or restart BCD and open Steam again."
+        + "Close Steam, or restart syt and open Steam again."
 
     private(set) var helperStarts = 0
     private(set) var helperEnds = 0

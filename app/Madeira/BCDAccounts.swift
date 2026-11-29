@@ -60,9 +60,9 @@ enum BCDSteamFriends {
     static func detail(_ status: Status) -> String {
         switch status {
         case .off:
-            return "Off. A game started through BCD Dock does not sign in to Steam Friends: no friends list or invites in the game, and nothing about Friends is sent to Steam."
+            return "Off. A game started through syt Dock does not sign in to Steam Friends: no friends list or invites in the game, and nothing about Friends is sent to Steam."
         case .online, .away, .invisible:
-            return "\(status.title). A game started through BCD Dock signs in to Steam Friends with this status, the way Steam's own Friends window does. "
+            return "\(status.title). A game started through syt Dock signs in to Steam Friends with this status, the way Steam's own Friends window does. "
                 + "While the game runs, the in-game menu has a Friends page: join a friend, accept or send an invite, change the status. "
                 + "It applies from the next start of a game."
         }
@@ -76,12 +76,12 @@ enum BCDSteamLAN {
     /// Under the switch, on or off: what it does and that it adds a device to the Steam account.
     static func detail(on: Bool) -> String {
         (on ? "On. A download asks a PC of your Steam account on this network first, and takes the rest from Steam's servers. " : "Off. Games download from Steam's servers. ")
-            + "Turning it on adds this device to your Steam account's devices as \"BCD\", which shows in Steam on your PC."
+            + "Turning it on adds this device to your Steam account's devices as \"syt\", which shows in Steam on your PC."
     }
 
     /// Under the address field, while the switch is on.
     static let note = "On the PC: the same Steam account, Steam's Settings › Downloads › Game file transfer over local network on, and no download or game running. "
-        + "Both devices must use the same router. PC address: only if BCD doesn't find the PC; its IP address on this network."
+        + "Both devices must use the same router. PC address: only if syt doesn't find the PC; its IP address on this network."
 
     /// An IPv4 address: four numbers from 0 to 255 with dots between (what the field takes).
     static func isAddress(_ text: String) -> Bool {
@@ -261,7 +261,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
     // MARK: First page
 
     private var main: some View {
-        BCDSectionKit.Page(title: "Accounts", subtitle: "The stores BCD signs in to for your games.",
+        BCDSectionKit.Page(title: "Accounts", subtitle: "The stores syt signs in to for your games.",
                            showsTitle: showsTitle, scrolls: scrolls, focusPrefix: Self.prefix) {
             BCDSectionKit.Columns {
                 BCDOfflineCard(prefix: Self.prefix)   // syt: offline mode (BCDOffline.swift)
@@ -279,7 +279,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
         BCDSectionKit.Card(eyebrow: "Steam", symbol: "person.crop.circle", accent: backend.steam.accountName == nil && backend.steam.available) {
             let steam = backend.steam
             if !steam.available {
-                BCDSectionKit.Note(text: "Steam sign-in is switched off in this copy of BCD.", symbol: "nosign")
+                BCDSectionKit.Note(text: "Steam sign-in is switched off in this copy of syt.", symbol: "nosign")
             } else if let name = steam.accountName {
                 signedIn(name: name, steam: steam)
             } else {
@@ -337,7 +337,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
         if !steam.cloudOn { return "Off. Saves stay on this device and Steam's copies are left alone." }
         return steam.accountName == nil
             ? "Starts working once you sign in."
-            : "Your saves sync with your Steam account when BCD starts and before a game starts."
+            : "Your saves sync with your Steam account when syt starts and before a game starts."
     }
 
     private func signedIn(name: String, steam: BCDSteamAccount) -> some View {
@@ -369,7 +369,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
     private var signOutQuestion: some View {
         BCDSectionKit.Confirm(
             title: "Sign out of Steam?",
-            message: "BCD removes your Steam sign-in from this \(BCDSectionKit.deviceWord), pauses Steam downloads and forgets the list of your Steam games. Installed games stay. To download Steam games or start them through BCD Dock, sign in again.",
+            message: "syt removes your Steam sign-in from this \(BCDSectionKit.deviceWord), pauses Steam downloads and forgets the list of your Steam games. Installed games stay. To download Steam games or start them through syt Dock, sign in again.",
             choices: [
                 .init(title: "Sign out", kind: .danger, id: Self.prefix + "steam.signout.confirm") {
                     confirmingSignOut = false
@@ -389,7 +389,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
                 avatar(nil, name: nil)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Not signed in").bcdFont(.heading, 19)
-                    Text("Sign in to see your Steam games, download them and play them through BCD Dock.")
+                    Text("Sign in to see your Steam games, download them and play them through syt Dock.")
                         .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -427,7 +427,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
         BCDSectionKit.Card(eyebrow: "GOG", symbol: "bag") {
             let gog = backend.gogAccount
             if !gog.available {
-                BCDSectionKit.Note(text: "GOG is switched off in this copy of BCD.", symbol: "nosign")
+                BCDSectionKit.Note(text: "GOG is switched off in this copy of syt.", symbol: "nosign")
             } else if let name = gog.name {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 14) {
@@ -456,14 +456,14 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
                         avatar(nil, name: nil)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Not signed in").bcdFont(.heading, 19)
-                            Text("Sign in to see your GOG games, download them and play them in BCD.")
+                            Text("Sign in to see your GOG games, download them and play them in syt.")
                                 .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     BCDSectionKit.ActionButton(title: "Sign in to GOG", symbol: "person.crop.circle.badge.plus", kind: .primary,
                                                fill: true, id: Self.prefix + "gog.signin") { backend.signInGOG() }
-                    BCDSectionKit.Note(text: "Signing in with Google? Google may turn the page away inside BCD; then tap Use Safari at the top of GOG's sign-in page.",
+                    BCDSectionKit.Note(text: "Signing in with Google? Google may turn the page away inside syt; then tap Use Safari at the top of GOG's sign-in page.",
                                        symbol: "safari")
                 }
             }
@@ -474,7 +474,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
     private var gogSignOutQuestion: some View {
         BCDSectionKit.Confirm(
             title: "Sign out of GOG?",
-            message: "BCD forgets your GOG sign-in. GOG has no way to end it from outside; it lapses by itself. Installed games stay.",
+            message: "syt forgets your GOG sign-in. GOG has no way to end it from outside; it lapses by itself. Installed games stay.",
             choices: [
                 .init(title: "Sign out", kind: .danger, id: Self.prefix + "gog.signout.confirm") {
                     confirmingGOGSignOut = false
@@ -494,7 +494,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
         BCDSectionKit.Card(eyebrow: "Epic Games", symbol: "gamecontroller") {
             let epic = backend.epicAccount
             if !epic.available {
-                BCDSectionKit.Note(text: "Epic Games is switched off in this copy of BCD.", symbol: "nosign")
+                BCDSectionKit.Note(text: "Epic Games is switched off in this copy of syt.", symbol: "nosign")
             } else if let name = epic.name {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 14) {
@@ -507,7 +507,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
                         BCDStatusChip(text: "Signed in", color: BCDStyle.mint)
                     }
                     .accessibilityElement(children: .combine)
-                    BCDSectionKit.Note(text: "Your Epic games are in the Library. BCD installs the ones it can run, and says why when it can't.", symbol: "info.circle")
+                    BCDSectionKit.Note(text: "Your Epic games are in the Library. syt installs the ones it can run, and says why when it can't.", symbol: "info.circle")
                     if confirmingEpicSignOut {
                         epicSignOutQuestion
                     } else {
@@ -531,7 +531,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
                     }
                     BCDSectionKit.ActionButton(title: "Sign in to Epic Games", symbol: "person.crop.circle.badge.plus", kind: .primary,
                                                fill: true, id: Self.prefix + "epic.signin") { backend.signInEpic() }
-                    BCDSectionKit.Note(text: "You sign in on Epic's own page: BCD never sees your password. Signing in with Google, Apple or a console account? Epic's page may turn it away inside BCD; then tap Use Safari at the top of Epic's sign-in page.",
+                    BCDSectionKit.Note(text: "You sign in on Epic's own page: syt never sees your password. Signing in with Google, Apple or a console account? Epic's page may turn it away inside syt; then tap Use Safari at the top of Epic's sign-in page.",
                                        symbol: "safari")
                 }
             }
@@ -542,7 +542,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
     private var epicSignOutQuestion: some View {
         BCDSectionKit.Confirm(
             title: "Sign out of Epic Games?",
-            message: "BCD ends its Epic sign-in on this \(BCDSectionKit.deviceWord) and forgets the list of your Epic games.",
+            message: "syt ends its Epic sign-in on this \(BCDSectionKit.deviceWord) and forgets the list of your Epic games.",
             choices: [
                 .init(title: "Sign out", kind: .danger, id: Self.prefix + "epic.signout.confirm") {
                     confirmingEpicSignOut = false
@@ -557,8 +557,8 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
     }
 
     private var keptNote: some View {
-        BCDSectionKit.Card(eyebrow: "What BCD keeps", symbol: "lock.fill") {
-            Text("Your password goes to Steam and nowhere else; BCD never saves it. Once you're in, BCD keeps Steam's sign-in token in this \(BCDSectionKit.deviceWord)'s Keychain until you sign out.")
+        BCDSectionKit.Card(eyebrow: "What syt keeps", symbol: "lock.fill") {
+            Text("Your password goes to Steam and nowhere else; syt never saves it. Once you're in, syt keeps Steam's sign-in token in this \(BCDSectionKit.deviceWord)'s Keychain until you sign out.")
                 .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -594,7 +594,7 @@ struct BCDSteamSignInPage<Backend: BCDAccountsBackend>: View {
 
     var body: some View {
         BCDSectionKit.Page(title: "Sign in to Steam",
-                           subtitle: "BCD talks to Steam directly. Pick the way that suits you.",
+                           subtitle: "syt talks to Steam directly. Pick the way that suits you.",
                            scrolls: scrolls, focusPrefix: "settings.accounts.", back: leave) {
             let progress = backend.signInProgress
             if let steamGuard = progress.steamGuard {
@@ -730,12 +730,12 @@ struct BCDSteamSignInPage<Backend: BCDAccountsBackend>: View {
                                            kind: .primary, fill: true, id: Self.prefix + "code.submit",
                                            enabled: codeReady && !busy, action: sendCode)
                 if steamGuard.canApprove {
-                    BCDSectionKit.Note(text: "Or approve the sign-in in the Steam app. BCD carries on by itself as soon as you do.",
+                    BCDSectionKit.Note(text: "Or approve the sign-in in the Steam app. syt carries on by itself as soon as you do.",
                                        symbol: "iphone")
                 }
             } else {
                 BCDSectionKit.Headline(text: "Approve it in the Steam app", symbol: "iphone", tone: .info,
-                                       detail: "Steam sent this sign-in to the Steam app on your phone. Approve it there and BCD carries on by itself.")
+                                       detail: "Steam sent this sign-in to the Steam app on your phone. Approve it there and syt carries on by itself.")
             }
             BCDSectionKit.ActionButton(title: "Start over", symbol: "arrow.uturn.backward", kind: .quiet,
                                        id: Self.prefix + "restart") {
@@ -780,7 +780,7 @@ struct BCDSteamSignInPage<Backend: BCDAccountsBackend>: View {
                         BCDSectionKit.Steps(steps: [
                             .init(id: 1, text: "Open the **Steam** app on your phone."),
                             .init(id: 2, text: "Tap **Steam Guard**, then scan this code."),
-                            .init(id: 3, text: "Approve the sign-in. BCD carries on by itself."),
+                            .init(id: 3, text: "Approve the sign-in. syt carries on by itself."),
                         ])
                         if let link = progress.qrLink {
                             BCDSectionKit.ActionButton(title: "Use the Steam app on this \(BCDSectionKit.deviceWord)",
@@ -810,8 +810,8 @@ struct BCDSteamSignInPage<Backend: BCDAccountsBackend>: View {
                 BCDSectionKit.Note(text: error, symbol: "exclamationmark.triangle.fill", tone: .bad)
             }
         }
-        BCDSectionKit.Card(eyebrow: "What BCD keeps", symbol: "lock.fill") {
-            Text("Your password goes to Steam and nowhere else; BCD never saves it. Once you're in, BCD keeps Steam's sign-in token in this \(BCDSectionKit.deviceWord)'s Keychain until you sign out.")
+        BCDSectionKit.Card(eyebrow: "What syt keeps", symbol: "lock.fill") {
+            Text("Your password goes to Steam and nowhere else; syt never saves it. Once you're in, syt keeps Steam's sign-in token in this \(BCDSectionKit.deviceWord)'s Keychain until you sign out.")
                 .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }

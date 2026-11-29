@@ -130,7 +130,7 @@ enum RecommendationsStore {
     /// A download, checked as at its arrival: signature, layout, this build's policy.
     static func check(json: Data, signature: Data) throws -> RecommendationsFile {
         guard RecommendationsSignature.isValid(signature, for: json, publicKey: publicKey) else {
-            throw RecommendationsError.signature("its signature is not BCD's")
+            throw RecommendationsError.signature("its signature is not syt's")
         }
         let file = try RecommendationsFile.parse(json)
         try file.checkPolicy(policy, build: build)

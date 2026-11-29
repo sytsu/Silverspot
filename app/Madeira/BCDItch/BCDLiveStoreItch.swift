@@ -196,7 +196,7 @@ extension BCDLiveStore {
         guard ItchLibrary.active, let game = Self.itchGame(id), let record = ItchLibrary.shared.installed[game] else { return nil }
         if record.setup != nil, ItchLibrary.shared.downloads[game] == nil {
             return "This game comes with an installer. Play runs it once in the Wine desktop, into C:\\" + record.folder.replacingOccurrences(of: "/", with: "\\")
-                + " (some installers ask a question or two). When it closes, leave the session: BCD finds the game it installed, and from then on Play starts the game."
+                + " (some installers ask a question or two). When it closes, leave the session: syt finds the game it installed, and from then on Play starts the game."
         }
         if !ItchLibrary.shared.signedIn { return "Sign in to itch.io in Settings › Accounts to update this game. It plays without a sign-in." }
         return nil

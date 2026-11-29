@@ -21,7 +21,7 @@ extension BCDGamePageLive {
         if !choices.contains(where: { $0.value == value }) { choices.append(BCDGameChoice(value: value, label: value)) }   // a value typed into the file by hand
         let setting = BCDGameSetting(
             id: Self.midiSettingID, title: "MIDI music", kind: .choice(choices), value: value, defaultValue: "",
-            note: "Many older games play their music as MIDI. BCD plays it through Apple's synthesizer and a General MIDI sound bank, which takes about 17 to 30 MB of memory while a game plays MIDI and nothing otherwise. Off: a game that plays its music as MIDI is silent, as it was before BCD could play it. Takes effect from the game's next start. The same switch for every game: Settings › All settings › Audio.")
+            note: "Many older games play their music as MIDI. syt plays it through Apple's synthesizer and a General MIDI sound bank, which takes about 17 to 30 MB of memory while a game plays MIDI and nothing otherwise. Off: a game that plays its music as MIDI is silent, as it was before syt could play it. Takes effect from the game's next start. The same switch for every game: Settings › All settings › Audio.")
         return BCDGameSettingGroup(id: "sound", title: "Sound", symbol: "speaker.wave.2", settings: [setting],
                                    headline: value == "0" ? "MIDI music off" : "MIDI music on")
     }

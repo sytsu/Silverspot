@@ -383,7 +383,7 @@ enum DockInstallScripts {
         var parts: [String] = []
         if !names(.pending).isEmpty { parts.append("To run: " + names(.pending)) }
         if !names(.done).isEmpty { parts.append("Done earlier: " + names(.done)) }
-        for by in ["Wine Mono", "BCD", "BCD (Capcom's codec notice)", launcherProvider] {
+        for by in ["Wine Mono", "syt", "syt (Capcom's codec notice)", launcherProvider] {
             var seen: [String] = []
             for item in items where item.status == .provided && provider(item.process) == by {
                 let text = label(item.process.run)
@@ -466,7 +466,7 @@ enum DockInstallScripts {
     /// "Wine Mono" for a .NET Framework, "the installed launcher" for a shared launcher's installer, "BCD (Capcom's codec notice)" for Capcom's notice.
     static func provider(_ process: SteamInstallProcess) -> String {
         if sharedLauncherInstallers[fileName(process.executable)] != nil { return launcherProvider }
-        return isDirectXSetup(process.executable) ? "BCD" : isCapcomCodecNotice(process.executable) ? "BCD (Capcom's codec notice)" : "Wine Mono"
+        return isDirectXSetup(process.executable) ? "syt" : isCapcomCodecNotice(process.executable) ? "syt (Capcom's codec notice)" : "Wine Mono"
     }
     static let launcherProvider = "the installed launcher"
 
@@ -555,7 +555,7 @@ enum DockInstallScripts {
     /// when it could not run) or records "services off".
     static func batch(_ processes: [SteamInstallProcess], resultFile: String, services: DockInstallServices) -> String {
         let result = " >>\"" + resultFile.replacingOccurrences(of: "\"", with: "") + "\""
-        var lines = ["@echo off", "rem BCD Dock: a game's one-time installs, before the host starts the game",
+        var lines = ["@echo off", "rem syt Dock: a game's one-time installs, before the host starts the game",
                      "echo begin \(processes.count)" + result.replacingOccurrences(of: " >>", with: " >")]
         switch services {
         case .off: lines.append("echo services off" + result)
@@ -818,10 +818,10 @@ enum DockInstallers {
     /// session of their own also leaves madsync on for the game. One session runs per app run,
     /// so the game starts after a restart of Madeira.
     private(set) static var installsOnly = false
-    nonisolated static let restartWords = "The game starts after a restart of BCD: swipe BCD away in the app switcher, open it again, then start the game."
+    nonisolated static let restartWords = "The game starts after a restart of syt: swipe syt away in the app switcher, open it again, then start the game."
     /// What the starting screen says once the installs ended, until the session has closed (the
     /// wineserver writes the registry to disk as it stops; Madeira asks for the restart then).
-    nonisolated static let closingWords = "This session is closing now. Wait until BCD asks you to restart it."
+    nonisolated static let closingWords = "This session is closing now. Wait until syt asks you to restart it."
     /// The seconds after the batch at which a session that is still open is offered the restart (MadeiraDockModel): one number for the offer
     /// and the countdown below.
     nonisolated static let restartOfferDelay = 45
@@ -832,7 +832,7 @@ enum DockInstallers {
         let left = restartOfferDelay - Int(now.timeIntervalSince(done))
         guard left > 0 else { return closingWords }
         return "The installs are finished. BCD is saving the setup and asks you to restart in about \(left) second\(left == 1 ? "" : "s"). "
-            + "Do not close BCD yet."
+            + "Do not close syt yet."
     }
     /// madeira-bcd: the game's lines a session of one-time installs runs without. Social Club's
     /// layout 2 (env.MADEIRA_SC_PA_POOLS) and RDR2's hold (env.MADEIRA_RDR2_VA_HOLD) take the
@@ -874,7 +874,7 @@ enum DockInstallers {
         guard !dropped.isEmpty || !adding.isEmpty else { return ([], []) }
         if !adding.isEmpty {
             if kept.last == "" { kept.removeLast() }
-            kept.append("# BCD (this session of one-time installs runs the EA app's installer): its lines from the EA app's entry")
+            kept.append("# syt (this session of one-time installs runs the EA app's installer): its lines from the EA app's entry")
             kept += adding + [""]
         }
         let copy = directory.appendingPathComponent("bcd-game-installs.cfg")
@@ -1217,7 +1217,7 @@ enum DockInstallers {
            let moved = DockReset.restoreStandIn(drive: drive, documents: prefix.deletingLastPathComponent(),
                                                 standIn: Bundle.main.resourceURL?.appendingPathComponent("arm64ec-windows/vulkan-1.dll")) {
             LogStore.shared.log("[dock-installers] C:\\" + moved.replacingOccurrences(of: "/", with: "\\") +
-                                " (an installer's Vulkan loader) moved to Documents/bcd-reset-backup; this session links BCD's stand-in")
+                                " (an installer's Vulkan loader) moved to Documents/bcd-reset-backup; this session links syt's stand-in")
         }
         // madeira-bcd (round 591): the values of the game's install script that the Windows client writes into the registry
         // and this feature's Run Process entries do not (env.MADEIRA_DOCK_SCRIPT_REGISTRY; off: this line does nothing).
@@ -1361,7 +1361,7 @@ enum DockInstallers {
                     : providedWritten > 0 ? "yes, \(providedWritten) values" : "no values written (the prefix's registry is not seeded yet)"
                 if skip.contains(DockInstallScripts.label(run).lowercased()) {
                     LogStore.shared.log("[dock-installers] app=\(app) program=\(DockInstallScripts.label(run)) skipped: the game's settings list it in " +
-                                        "env.MADEIRA_DOCK_INSTALL_SKIP (BCD provides what it installs); file=\(file); record: \(recorded)")
+                                        "env.MADEIRA_DOCK_INSTALL_SKIP (syt provides what it installs); file=\(file); record: \(recorded)")
                 } else if DockInstallScripts.provider(item.process) == DockInstallScripts.launcherProvider {
                     LogStore.shared.log("[dock-installers] app=\(app) program=\(DockInstallScripts.label(run)) skipped: the launcher it installs is already in the prefix " +
                                         "(file=\(file) is a shared launcher's installer, and every Dock game shares the prefix); record: \(recorded)")
@@ -1372,7 +1372,7 @@ enum DockInstallers {
                 } else if DockInstallScripts.provider(item.process) == "BCD" {
                     let why = failedBefore.contains(run.name) ? "it failed in this game before" : "env.MADEIRA_DOCK_DIRECTX_FIRST = 1 skips it at the first start"
                     LogStore.shared.log("[dock-installers] app=\(app) program=\(DockInstallScripts.label(run)) skipped: provided by BCD; " +
-                                        "file=\(file) is DirectX's runtime setup, \(why), and BCD ships what it installs " +
+                                        "file=\(file) is DirectX's runtime setup, \(why), and syt ships what it installs " +
                                         "(D3DX9/10/11, D3DCompiler, XAudio2, X3DAudio, XAPOFX, XInput) as Wine's builtin DLLs; record: \(recorded)")
                 } else {
                     LogStore.shared.log("[dock-installers] app=\(app) program=\(DockInstallScripts.label(run)) skipped: provided by Wine Mono; " +
@@ -1393,14 +1393,14 @@ enum DockInstallers {
         } else {
             note = DockInstallScripts.note(items)
             if installsOnly {
-                note = (note.map { $0 + " " } ?? "") + "This start runs only the installs. Restart BCD after them, then start the game again."
+                note = (note.map { $0 + " " } ?? "") + "This start runs only the installs. Restart syt after them, then start the game again."
             } else if serverSync && madsyncConfigured {
                 note = (note.map { $0 + " " } ?? "") + "For this start, Wine's standard synchronization replaces madsync; madsync is back at the next start."
             }
             // madeira-bcd: the last install session never started a program; they are offered once more (settleChoice).
             if offeredAgain && script != nil {
                 note = (offeredAfterBackgroundCut
-                        ? "The one-time installs were cut short last time (BCD went to the background), so they run again now. "
+                        ? "The one-time installs were cut short last time (syt went to the background), so they run again now. "
                         : "The one-time installs did not get to start last time, so they run now. ") + (note ?? "")
             }
         }
@@ -1575,13 +1575,13 @@ enum DockInstallers {
             }
             if installsOnly, seconds >= slowSeconds, seconds < stallSeconds {
                 text += " (\(seconds / 60) min \(seconds % 60) s)"
-                if skipsNextStart { text += "\nIf it does not finish, close BCD (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game." }
+                if skipsNextStart { text += "\nIf it does not finish, close syt (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game." }
             }
             if seconds >= stallSeconds {
                 var hint = "If its window has stopped changing, the installer may be done but still open. Closing the session now leaves it unrecorded; Record as done under One-time installs can record it afterwards."
                 // madeira-bcd: the way out of an installer that never finishes. This start turned the choice to Skip,
                 // so after a restart the game starts without the installs (Arkham City's .NET 3.5 setup, builds 574 and 576).
-                if skipsNextStart { hint += " If it never finishes, close BCD (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game." }
+                if skipsNextStart { hint += " If it never finishes, close syt (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game." }
                 text += " (\(seconds / 60) min)\n" + hint
                 if logged.insert("stall\(running)").inserted {
                     let line = "[dock-installers] still running \(running)/\(results.total) program=\(program) after \(seconds) s; the host waits for it (an installer window that never closes keeps the batch here)"
@@ -1608,7 +1608,7 @@ enum DockInstallers {
     /// owner's words (2026-10-12): all succeeded, or the count and the failed programs. `ended`
     /// is poll's text, nil when the batch never ended.
     static func restartNotice(_ ended: String?) -> String {
-        if allSucceeded { return "One-time installs completed successfully. Close BCD and open it again to play the game." }
+        if allSucceeded { return "One-time installs completed successfully. Close syt and open it again to play the game." }
         var text = ended ?? "The session for the one-time installs has ended."
         // madeira-bcd: a program that failed is not run again (the choice is Skip now): say so, and how to try it again.
         if skipsNextStart, text.contains("\nFailed: ") {
@@ -1616,9 +1616,9 @@ enum DockInstallers {
         }
         // madeira-bcd: DirectX's setup is not needed here: its record is written at the next start (MADEIRA_DOCK_DIRECTX_PROVIDED).
         if failedDirectX, flag("MADEIRA_DOCK_DIRECTX_PROVIDED"), text.contains("\nFailed: ") {
-            text += "\nDirectX's setup is not needed: BCD ships the DirectX runtime libraries (D3DX, XAudio2, XInput, D3DCompiler) itself. The game starts without it, and it is recorded as provided at this game's next start. Reset under One-time installs would run it again."
+            text += "\nDirectX's setup is not needed: syt ships the DirectX runtime libraries (D3DX, XAudio2, XInput, D3DCompiler) itself. The game starts without it, and it is recorded as provided at this game's next start. Reset under One-time installs would run it again."
         }
-        return text + "\nClose BCD and open it again to play the game."
+        return text + "\nClose syt and open it again to play the game."
     }
 }
 

@@ -138,7 +138,7 @@ struct BCDGameSettingGroup: Identifiable, Equatable {
     var summary: String {
         if let headline { return headline }
         let changed = settings.filter(\.changed)
-        guard !changed.isEmpty else { return "As BCD sets it" }
+        guard !changed.isEmpty else { return "As syt sets it" }
         let words = changed.prefix(2).map { $0.kind == .toggle ? "\($0.title) \($0.isOn ? "on" : "off")" : $0.summary }
         return words.joined(separator: " · ") + (changed.count > 2 ? " · \(changed.count - 2) more" : "")
     }
@@ -200,7 +200,7 @@ enum BCDCloudSaves: Equatable {
     func explanation(_ names: BCDCloudNames) -> String {
         switch self {
         case .signedOut: return "Cloud saves need a \(names.store) sign-in."
-        case .notChecked: return "BCD hasn't compared this game's saves with \(names.cloud) yet."
+        case .notChecked: return "syt hasn't compared this game's saves with \(names.cloud) yet."
         case .checking: return "Comparing the saves on this device with \(names.cloud)."
         case .moving(let up, let done, let total):
             return up ? "Sending saves to \(names.cloud): \(done) of \(total)." : "Bringing saves from \(names.cloud): \(done) of \(total)."
@@ -209,10 +209,10 @@ enum BCDCloudSaves: Equatable {
                 : "This device and \(names.cloud) hold the same \(BCDGameText.saves(matching))."
         case .waiting(let count): return "\(BCDGameText.saves(count).capitalizedFirst) on one side only go across at the next sync."
         case .differ(let count):
-            return "\(names.cloud) and this device disagree on \(BCDGameText.saves(count)). BCD changes neither until you pick the copies to keep."
+            return "\(names.cloud) and this device disagree on \(BCDGameText.saves(count)). syt changes neither until you pick the copies to keep."
         case .failed(let why): return why
         case .off:
-            return "BCD isn't syncing this game's saves with \(names.cloud). Turning it on writes to your \(names.store) account: this game's save files are sent to \(names.cloud) and newer ones come back."
+            return "syt isn't syncing this game's saves with \(names.cloud). Turning it on writes to your \(names.store) account: this game's save files are sent to \(names.cloud) and newer ones come back."
         case .unsupported: return "\(names.cloud) has no saves for this game."
         }
     }
@@ -355,7 +355,7 @@ struct BCDGameRecommendation: Equatable {
     var source: String {
         var line = version.map { "List \($0)" } ?? "The list"
         if let made { line += " of " + BCDFormat.fullDate(made) }
-        line += downloaded ? ", downloaded." : ", built into this version of BCD."
+        line += downloaded ? ", downloaded." : ", built into this version of syt."
         if let checked { line += " Checked online \(BCDFormat.ago(checked))." }
         return line
     }
@@ -384,7 +384,7 @@ enum BCDRecommendedRefresh: Equatable {
         case .available: return nil
         case .offline(let builtIn, let nothingOnline):
             return (nothingOnline ? "No list online yet" : "Offline") + ": using the \(builtIn ? "built-in" : "downloaded") list"
-        case .rejected: return "The list online didn't pass BCD's checks: the one in use stays"
+        case .rejected: return "The list online didn't pass syt's checks: the one in use stays"
         }
     }
 }
@@ -631,7 +631,7 @@ extension BCDGameAction {
                                        : "The files downloaded so far are deleted.",
                                    confirm: "Stop download", destructive: true)
         case .resetToRecommended:
-            let what = details.recommendation.map { $0.title.map { "BCD's tested settings for \($0)" } ?? "BCD's standard settings" }
+            let what = details.recommendation.map { $0.title.map { "syt's tested settings for \($0)" } ?? "syt's standard settings" }
             return BCDGameQuestion(title: "Go back to the recommended settings?",
                                    message: what.map { "\($0) replace this game's config and its switches. Your own changes to them are lost." }
                                        ?? "This game has no recommended settings yet, so its config is emptied.",
@@ -646,17 +646,17 @@ extension BCDGameAction {
             let keepsOlder = names.keepsOlder ? " \(names.cloud) keeps its older snapshots." : ""
             return fromCloud
                 ? BCDGameQuestion(title: "Use \(names.cloud)'s saves?",
-                                  message: "Where the copies differ, \(names.cloud)'s replace the ones on this device. BCD backs up this device's copies first, in Files › BCD › \(names.backups).",
+                                  message: "Where the copies differ, \(names.cloud)'s replace the ones on this device. syt backs up this device's copies first, in Files › syt › \(names.backups).",
                                   confirm: "Use \(names.cloud)'s", destructive: true)
                 : BCDGameQuestion(title: "Keep this device's saves?",
                                   message: names.keepsOlder
                                       ? "This device's saves are sent to \(names.cloud) as its newest snapshot, for every device you play on.\(keepsOlder)"
-                                      : "Where the copies differ, this device's replace Steam Cloud's, for every device you play on. BCD backs up the cloud's copies first, in Files › BCD › \(names.backups).",
+                                      : "Where the copies differ, this device's replace Steam Cloud's, for every device you play on. syt backs up the cloud's copies first, in Files › syt › \(names.backups).",
                                   confirm: "Keep this device's", destructive: true)
         case .turnOnCloud:
             let names = details.cloudNames
             return BCDGameQuestion(title: "Turn on \(names.cloud) for this game?",
-                                   message: "This writes to your \(names.store) account. When this page opens and when BCD starts, BCD compares this game's saves with \(names.cloud) and brings newer cloud saves here, after backing up the ones they replace (Files › BCD › \(names.backups)). This device's newer saves go up when you choose Sync now. \(names.cloud) keeps its older snapshots.",
+                                   message: "This writes to your \(names.store) account. When this page opens and when syt starts, syt compares this game's saves with \(names.cloud) and brings newer cloud saves here, after backing up the ones they replace (Files › syt › \(names.backups)). This device's newer saves go up when you choose Sync now. \(names.cloud) keeps its older snapshots.",
                                    confirm: "Turn on", destructive: false)
         case .undoTuning:
             return BCDGameQuestion(title: "Undo auto-tune for \(game.title)?",
@@ -1021,16 +1021,16 @@ struct BCDGamePagePlan: Equatable {
             // and the iOS version (iOS 18/26: 17 -> 63 GB, iOS 27: 454 -> 512 GB); extended virtual addressing changed
             // it on no iOS version in the logs (126 logs on iOS 27, 6 on iOS 18.3/26.6.1), so a missing VA+ gets no note.
             if let limit = system.memoryLimitBytes, !system.increasedMemoryLimit {
-                notes.append(Note(text: "iOS gives BCD only \(BCDFormat.bytes(limit)) here: this install lacks the increased memory limit, so large games close early. Add it with GetMoreRam, or sign BCD with a paid developer account.", warning: true))
+                notes.append(Note(text: "iOS gives syt only \(BCDFormat.bytes(limit)) here: this install lacks the increased memory limit, so large games close early. Add it with GetMoreRam, or sign syt with a paid developer account.", warning: true))
             } else if let limit = system.memoryLimitBytes, limit <= Self.tinyLimitBytes, game.size == nil || (game.size ?? 0) >= Self.largeGameBytes {
                 // Round 630 (agent U S9; SCP: Secret Laboratory 1CKN4G, The Alto Collection 2BQN2G and JD41AM): a 4 GB iPhone (11/12/13
                 // class) lets apps use about 2.3 GB even with the increased limit. A game started from its own folder has no size, so the
                 // note below never showed for it; on these devices it shows for such an entry too. Before Play, once; text only.
-                notes.append(Note(text: "iOS lets apps use about \(BCDFormat.bytes(limit)) on this device, which is little for most PC games. If iOS closes this one, BCD tries a swap file next (it needs about 3 GB of free storage); the lowest graphics settings in the game help most.", warning: false))
+                notes.append(Note(text: "iOS lets apps use about \(BCDFormat.bytes(limit)) on this device, which is little for most PC games. If iOS closes this one, syt tries a swap file next (it needs about 3 GB of free storage); the lowest graphics settings in the game help most.", warning: false))
             } else if let limit = system.memoryLimitBytes, limit <= Self.smallLimitBytes, (game.size ?? 0) >= Self.largeGameBytes {
                 // Round 625 (owner's item 19, agent D3 S5; Sekiro XJ8YM3/ZJYGS9, Cloudpunk F88RB4): even with the increased limit, a 6 GB iPhone
                 // lets apps use 4095 MB, and a large game may need more. Before Play, once on the page; text only.
-                notes.append(Note(text: "iOS lets apps use about \(BCDFormat.bytes(limit)) on this device, and large games can need more. If iOS closes this one, BCD tries a swap file next; it needs about 3 GB of free storage.", warning: false))
+                notes.append(Note(text: "iOS lets apps use about \(BCDFormat.bytes(limit)) on this device, and large games can need more. If iOS closes this one, syt tries a swap file next; it needs about 3 GB of free storage.", warning: false))
             }
             if case .differ(let count)? = details.cloud {
                 notes.append(Note(text: "\(details.cloudNames.cloud) and this device disagree on \(BCDGameText.saves(count)). Pick the copies to keep in Options.", warning: true))
@@ -1348,7 +1348,7 @@ struct BCDGamePending: Equatable {
             messages["tuning"] = "Written into this game's config."
         case .approveTuning:
             backend?.approveTuning(game)
-            messages["tuning"] = "The next start tries it. Restart BCD before you play."
+            messages["tuning"] = "The next start tries it. Restart syt before you play."
         case .restoreSaves(let file):
             work("restore") { backend in
                 let count = try await backend.restoreSaves(from: file)
@@ -2586,14 +2586,14 @@ private struct BCDGameOptionsList: View {
                                    run: { commands?.show(.cloud, nil) }))
         }
         if d.canReset {
-            let what = d.recommendation.map { rec in rec.title.map { "Tested for \($0)" } ?? "BCD's standard settings" }
+            let what = d.recommendation.map { rec in rec.title.map { "Tested for \($0)" } ?? "syt's standard settings" }
             rows.append(BCDGameRow(id: "recommended", title: "Recommended settings", symbol: "checkmark.seal",
                                    detail: message("recommended") ?? what ?? "No tested list for this game yet", chevron: true,
                                    run: { commands?.show(.recommended, nil) }))
             // Night round 2026-11-11 (A5 S14; MHG2T1: "a click that deletes the setting and resets ... the game, ... without need to delete and install
             // again"): the same confirmed reset as Recommended settings > Reset to Recommended, one page up and in the player's words.
-            rows.append(BCDGameRow(id: "startover", title: "Start over with BCD's settings", symbol: "arrow.counterclockwise",
-                                   detail: "Removes the lines and switches you or auto-tune changed and puts BCD's recommended ones back. Your saves and the game's own files stay.",
+            rows.append(BCDGameRow(id: "startover", title: "Start over with syt's settings", symbol: "arrow.counterclockwise",
+                                   detail: "Removes the lines and switches you or auto-tune changed and puts syt's recommended ones back. Your saves and the game's own files stay.",
                                    tone: .destructive, run: request(.resetToRecommended)))
         }
         if let tuning = d.tuning {
@@ -2613,7 +2613,7 @@ private struct BCDGameOptionsList: View {
         if d.shortcut {
             // syt (Madeira 0.2.0's Share Setup): the game's settings as one file to send, and a received one put over them.
             rows.append(BCDGameRow(id: "sharesetup", title: "Share setup", symbol: "square.and.arrow.up",
-                                   detail: message("setup") ?? "Sends this game's settings as a file another syt or BCD player can import.",
+                                   detail: message("setup") ?? "Sends this game's settings as a file another syt or syt player can import.",
                                    run: { commands?.shareSetup() }))
             rows.append(BCDGameRow(id: "importsetup", title: "Import setup", symbol: "square.and.arrow.down",
                                    detail: "Puts a shared setup file over this game's settings.", run: { commands?.importSetup() }))
@@ -2896,8 +2896,8 @@ private struct BCDGameOptionsList: View {
         }
         if d.cloudSent > 0 { history.append("Sent \(BCDGameText.saves(d.cloudSent)) to \(names.cloud).") }
         let footer = names.optIn
-            ? "BCD syncs this game's saves when BCD starts and when this page opens, never during play: a newer cloud save comes down, and this device's newer saves go up when you choose Sync now. Every save a sync replaces is kept in Files › BCD › \(names.backups). \(names.cloud) keeps its older snapshots."
-            : "BCD syncs a game's saves when BCD starts and when this page opens, never during play. After playing, choose Upload saves and close BCD in the game's menu, or they go up the next time BCD starts. Every save a sync replaces is kept in Files › BCD › \(names.backups)."
+            ? "syt syncs this game's saves when syt starts and when this page opens, never during play: a newer cloud save comes down, and this device's newer saves go up when you choose Sync now. Every save a sync replaces is kept in Files › syt › \(names.backups). \(names.cloud) keeps its older snapshots."
+            : "syt syncs a game's saves when syt starts and when this page opens, never during play. After playing, choose Upload saves and close syt in the game's menu, or they go up the next time syt starts. Every save a sync replaces is kept in Files › syt › \(names.backups)."
         return VStack(alignment: .leading, spacing: 10) {
             Text(cloud.explanation(names)).font(BCDStyle.body(15)).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4).padding(.bottom, 4)
@@ -2940,7 +2940,7 @@ private struct BCDGameOptionsList: View {
         let rec = d.recommendation
         var lines: [String] = []
         if let rec {
-            lines.append((rec.title.map { "BCD's tested settings for \($0)." } ?? "BCD's standard settings, as no list for this game exists yet."))
+            lines.append((rec.title.map { "syt's tested settings for \($0)." } ?? "syt's standard settings, as no list for this game exists yet."))
             lines.append(rec.inUse ? "This game uses them as they are." : "This game's settings differ: your own changes, or an older list.")
         } else {
             lines.append("There are no recommended settings for this game yet.")
@@ -2962,7 +2962,7 @@ private struct BCDGameOptionsList: View {
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4).padding(.bottom, 4)
             }
             ForEach(rows) { BCDGameRowView(row: $0) }
-            Text("Recommended settings are the config lines and switches this game ran with in BCD's tests. A game gets them the first time BCD sees it; after that, your own changes stay until you reset. A reset does not touch the game's own files: its saves and its in-game options.")
+            Text("Recommended settings are the config lines and switches this game ran with in syt's tests. A game gets them the first time syt sees it; after that, your own changes stay until you reset. A reset does not touch the game's own files: its saves and its in-game options.")
                 .font(BCDStyle.body(12)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4).padding(.top, 4)
         }
@@ -3001,7 +3001,7 @@ private struct BCDGameOptionsList: View {
                 BCDEyebrow(text: "What it tried").padding(.top, 10).padding(.leading, 4)
                 ForEach(history) { BCDGameRowView(row: $0) }
             }
-            Text("Off by default. After this game crashes, freezes or is closed by iOS, the next start tries one known fix line and keeps it only if the game gets further. Your own config always wins, and each try needs BCD to restart.")
+            Text("Off by default. After this game crashes, freezes or is closed by iOS, the next start tries one known fix line and keeps it only if the game gets further. Your own config always wins, and each try needs syt to restart.")
                 .font(BCDStyle.body(12)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4).padding(.top, 4)
         }
@@ -3149,7 +3149,7 @@ private struct BCDGameConfigPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Lines for this game alone, in the key = value form of BCD's own config. For this game they win over BCD's config, from its next start.")
+            Text("Lines for this game alone, in the key = value form of syt's own config. For this game they win over syt's config, from its next start.")
                 .font(BCDStyle.body(14)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
             // A phone on its side: the keyboard covers the lower half, so Save and Cancel go above the text (feedback AQF0EA).
             if buttonsOnTop { buttons }

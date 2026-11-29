@@ -211,7 +211,7 @@ enum MadeiraDock {
     /// Round 677 (agent A1 S5): a Steam component listed with the games (steamComponents) is refused with words before anything starts.
     static func validate(_ game: DockGame, drive: URL, bundled: Bool = MadeiraDock.bundled,
                          clientStatus: (URL) -> SteamRuntimeFiles.ClientStatus = SteamRuntimeFiles.clientStatus(drive:)) throws {
-        guard bundled else { throw DockError.message("This copy of BCD was built without BCD Dock. Build the Dock host with build/madeira-dock/build.sh.") }
+        guard bundled else { throw DockError.message("This copy of syt was built without syt Dock. Build the Dock host with build/madeira-dock/build.sh.") }
         guard validAppID(game.id), validFolderName(game.installDir) else {
             throw DockError.message("The Steam install record for this game has an invalid App ID or folder name.")
         }
@@ -247,7 +247,7 @@ enum MadeiraDock {
               secret.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || [45, 46, 95].contains($0) }),
               steamID >> 56 == 1, (steamID >> 52) & 15 == 1, (steamID >> 32) & 0xfffff == 1,
               steamID & 0xffffffff != 0, validAppID(appID) else {
-            throw DockError.message("This Steam sign-in can't be passed to BCD Dock. Sign in to Steam in BCD once more.")
+            throw DockError.message("This Steam sign-in can't be passed to syt Dock. Sign in to Steam in syt once more.")
         }
         var data = Data("MDOCK001".utf8)
         func append(_ value: UInt64, bytes: Int) {
@@ -297,9 +297,9 @@ enum MadeiraDock {
                 if fields["session-unsupported-client"] == "1" || fields["session-user-method-mismatch"] != nil {
                     // Night round 2026-11-11 (A1 S7): from build 652 the app refuses such a client before the start (validate); a host that
                     // still answers 30 names the way out too (Settings > BCD Dock > Replace client components).
-                    return "This build of the Steam client isn't one BCD Dock supports. Dock works only with client builds it has checked; the client's fingerprint and the check that failed are in the log. Open Settings > BCD Dock and choose Replace client components, then try again."
+                    return "This build of the Steam client isn't one syt Dock supports. Dock works only with client builds it has checked; the client's fingerprint and the check that failed are in the log. Open Settings > syt Dock and choose Replace client components, then try again."
                 }
-                return "BCD Dock couldn't set up the Steam session (code 30). Export the log to see which check failed."
+                return "syt Dock couldn't set up the Steam session (code 30). Export the log to see which check failed."
             }
             // The host waits 90 s after sign-in for Valve's client to count the game
             // among the account's subscriptions (madeira-dock src/session.c).
@@ -324,16 +324,16 @@ enum MadeiraDock {
             // Offline start (madeira-dock docs/OFFLINE.md): Valve's client decides.
             if result == 50 {
                 return fields["session-offline-abi"] == "0"
-                    ? "You're offline, and BCD Dock can't start this Steam client build without a connection. Connect to the internet, then try again."
+                    ? "You're offline, and syt Dock can't start this Steam client build without a connection. Connect to the internet, then try again."
                     : "You're offline, and Steam has no saved data yet that lets this account sign in offline. Start any game once while online; after that, Steam allows offline starts until its saved offline sign-in expires."
             }
             if result == 51 { return "You're offline, and Steam turned down the offline sign-in. Connect to the internet and start the game once. If this keeps happening, export the log." }
             if result == 52 { return "Steam signed in offline, but its saved data doesn't include this game. Play it once while online, and it will work offline after that." }
             if result == 37 {
                 if fields["session-native-handoff-app-mismatch"] == "1" {
-                    return "The sign-in transfer BCD Dock got was meant for another launch. Close the session, then try again."
+                    return "The sign-in transfer syt Dock got was meant for another launch. Close the session, then try again."
                 }
-                return "BCD Dock couldn't read the single-use Steam sign-in transfer, so Steam hasn't checked the login yet. Export the log, then try again."
+                return "syt Dock couldn't read the single-use Steam sign-in transfer, so Steam hasn't checked the login yet. Export the log, then try again."
             }
             // Valve's client could not prepare the game's per-user executable.
             if result == 49 {
@@ -342,17 +342,17 @@ enum MadeiraDock {
                 // Round 630 (agent A1 S14, FRKBN1): Valve's client accepted the request and said it started no job (ceg-request=0); the
                 // old words ("never began") read as a timeout. Build 632 starts such a game (the Dock reports ceg-already-prepared); this
                 // answer is left for an OK with no job after a request that had to be repeated (the files were not prepared).
-                case 0: return "Steam started no job to prepare this game's executable, so BCD did not start the game. Use Check and repair files in the game's options, then try again; if it keeps happening, export the log."
+                case 0: return "Steam started no job to prepare this game's executable, so syt did not start the game. Use Check and repair files in the game's options, then try again; if it keeps happening, export the log."
                 case 10: return "Steam is still busy with this game, updating or running it. Wait a moment, then try again."
                 case -4: return "Steam couldn't prepare this game's executable because the Windows service manager it needs didn't start."
-                case -5: return "Steam couldn't prepare this game's executable: its Windows service isn't installed in BCD's Windows setup."
+                case -5: return "Steam couldn't prepare this game's executable: its Windows service isn't installed in syt's Windows setup."
                 // Round 623 (Just Cause 2, feedback BEQD9Y): result 55 (Valve's "remote call failed") ends every CEG start whose service is
                 // registered (Call of Duty: Black Ops, Saints Row, Just Cause 2); the auto-tune rule dock-ceg-result-55 names it the same way.
                 // Round 714 (agent F1 S4; Mafia II 066P0C, CoD Black Ops CSP7E6 CT98X6, Sniper Elite V2 EYCX54, Hitman: Absolution PKTC7C): when the
                 // host's start of Valve's service failed (ceg-service-start=-1), the service ended at once in this start of BCD; another start may pass.
                 case 55 where fields["ceg-service-start"] == "-1":
-                    return "Steam's helper service could not start, so Steam could not get this game's executable ready (code 55). It does not happen in every start of BCD: quit BCD completely, then try again."
-                case 55: return "Steam's copy protection couldn't start the game: Steam couldn't get this game's executable ready for your account (code 55). This is a known stop: Steam's request to build it failed, and no BCD setting is known to change it."
+                    return "Steam's helper service could not start, so Steam could not get this game's executable ready (code 55). It does not happen in every start of syt: quit syt completely, then try again."
+                case 55: return "Steam's copy protection couldn't start the game: Steam couldn't get this game's executable ready for your account (code 55). This is a known stop: Steam's request to build it failed, and no syt setting is known to change it."
                 default: return "Steam's copy protection couldn't start the game: Steam couldn't get this game's executable ready for your account (code \(fields["ceg-result"] ?? "?"))."
                 }
             }
@@ -361,17 +361,17 @@ enum MadeiraDock {
             // offline start BCD tried instead ended there; a game's first start has to be online.
             if result == 41 {
                 if fields["session-offline-fallback"] == "1" {
-                    return "Steam couldn't reach its servers, and the offline start BCD tried instead couldn't find this game's folder (code 41). Check your connection (a VPN or a content filter can block Steam), then try again: a game's first start has to be online."
+                    return "Steam couldn't reach its servers, and the offline start syt tried instead couldn't find this game's folder (code 41). Check your connection (a VPN or a content filter can block Steam), then try again: a game's first start has to be online."
                 }
                 if fields["launch-install-directory-mismatch"] == "1" {
-                    return "Steam names a different folder for this game than BCD's record (code 41). Use Check and repair files in the game's options, then try again."
+                    return "Steam names a different folder for this game than syt's record (code 41). Use Check and repair files in the game's options, then try again."
                 }
             }
             // The host sets the Steam client's discovery entries in the Windows registry (HKCU Software\Valve\Steam\ActiveProcess and
             // HKLM Software\Valve\Steam) before it asks Steam to start the game; 42 is its answer when one of those cannot be
             // opened or written (madeira-dock src/launch.c). Steam was never asked, so no game ran (Firewatch GSDQM2, CEEP3E).
             if result == 42 {
-                return "BCD Dock couldn't open or write the Steam client entries it needs in BCD's Windows registry, so it never asked Steam to start this game (code 42). Export the log, then try again."
+                return "syt Dock couldn't open or write the Steam client entries it needs in syt's Windows registry, so it never asked Steam to start this game (code 42). Export the log, then try again."
             }
             if result == 45 || result == 48, fields["launch-option-missing"] != nil || fields["launch-option-invalid"] != nil {
                 return "Steam won't accept this game's launch option. Refresh the Steam library, then try again."
@@ -389,7 +389,7 @@ enum MadeiraDock {
                let reason = Self.launchRefusal(error, waited: result == 48, installLacksMemory: MemoryRights.lacking) {
                 return reason
             }
-            return "The Steam launch from BCD Dock failed (code \(result)). Export the log, then try again."
+            return "The Steam launch from syt Dock failed (code \(result)). Export the log, then try again."
         }
 
         /// Valve's own launch refusal (EAppUpdateError) in words. Numbers only
@@ -402,11 +402,11 @@ enum MadeiraDock {
             case 17, 19, 20:
                 return waited
                     ? "Content this game needs is still missing: Steam couldn't finish installing it. Try again later."
-                    : "Before this game can start, Steam has to install or update content it depends on. Start the game again and BCD Dock will wait for Steam."
+                    : "Before this game can start, Steam has to install or update content it depends on. Start the game again and syt Dock will wait for Steam."
             case 18: return "Steam doesn't consider this game installed."
             case 28: return "Steam can't find this game's executable."
             // Steam's CreateProcess for the game failed: Madeira could not load the program.
-            case 29: return "Steam launched this game's program, but BCD couldn't load it (Steam reports an invalid platform). The log says why, so export it."
+            case 29: return "Steam launched this game's program, but syt couldn't load it (Steam reports an invalid platform). The log says why, so export it."
             case 22, 23, 24: return "Steam hit a problem reading this game's configuration. Try again."
             case 25: return "Steam lists this game as not released yet."
             case 26: return "Steam lists this game as unavailable in your region."
@@ -421,8 +421,8 @@ enum MadeiraDock {
             // 58 of 61 logs with this error are installs without the limit. With the limit the generic words stay (other causes).
             case 46:
                 return installLacksMemory
-                    ? "BCD couldn't start this game's program: it needs more address space than this install has, because it lacks the increased "
-                        + "memory limit (32-bit games need the most). Add the limit with GetMoreRam (with SideStore or LiveContainer), or sign BCD with "
+                    ? "syt couldn't start this game's program: it needs more address space than this install has, because it lacks the increased "
+                        + "memory limit (32-bit games need the most). Add the limit with GetMoreRam (with SideStore or LiveContainer), or sign syt with "
                         + "a paid developer account."
                     : nil
             default: return nil
@@ -583,7 +583,7 @@ enum MadeiraDock {
         lastReport = Report()
         let report = drive.appendingPathComponent("madeira-dock.txt")
         if FileManager.default.fileExists(atPath: report.path) { try FileManager.default.removeItem(at: report) }
-        guard let url = transferURL else { throw DockError.message("BCD Dock can't reach its private transfer folder.") }
+        guard let url = transferURL else { throw DockError.message("syt Dock can't reach its private transfer folder.") }
         var data = try envelope(account: account, token: token, steamID: subject(token), appID: appID)
         defer { data.resetBytes(in: data.startIndex..<data.endIndex) }
         let fm = FileManager.default
@@ -591,12 +591,12 @@ enum MadeiraDock {
         try fm.createDirectory(at: folder, withIntermediateDirectories: true,
                                attributes: [.posixPermissions: 0o700, .protectionKey: FileProtectionType.complete])
         guard try folder.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
-            throw DockError.message("BCD Dock won't use its transfer folder: it isn't a plain folder.")
+            throw DockError.message("syt Dock won't use its transfer folder: it isn't a plain folder.")
         }
         var values = URLResourceValues(); values.isExcludedFromBackup = true
         try folder.setResourceValues(values)
         let descriptor = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
-        guard descriptor >= 0 else { throw DockError.message("BCD couldn't write the private sign-in transfer for Dock.") }
+        guard descriptor >= 0 else { throw DockError.message("syt couldn't write the private sign-in transfer for Dock.") }
         let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         do {
             try fm.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)

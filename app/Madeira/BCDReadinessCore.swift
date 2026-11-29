@@ -99,7 +99,7 @@ enum BCDReadiness {
                         // Microsoft's own copy has mfc140.dll and mfc140u.dll; the other MFC files (debug, language, mfcm) it does not.
                         if !provided.vcRuntimeX64 || !["mfc140.dll", "mfc140u.dll"].contains(name) {
                             add("mfc64", provided.vcRuntimeX64
-                                ? "\(m.file) wants \(name), which Microsoft's Visual C++ runtime does not have. BCD cannot supply it."
+                                ? "\(m.file) wants \(name), which Microsoft's Visual C++ runtime does not have. syt cannot supply it."
                                 : "\(m.file) wants \(name) (Microsoft's MFC). Download the Visual C++ runtime in Settings first.",
                                 fixable: !provided.vcRuntimeX64)
                         }
@@ -110,7 +110,7 @@ enum BCDReadiness {
                         if !provided.vcRuntimeX86 || !carried {
                             add("mfc32", carried
                                 ? "\(m.file) is a 32-bit program that wants \(name) (Microsoft's MFC). Download the 32-bit MFC in Settings › Visual C++ runtime first."
-                                : "\(m.file) is a 32-bit program that wants \(name), which Microsoft's 32-bit MFC does not have. BCD cannot supply it.",
+                                : "\(m.file) is a 32-bit program that wants \(name), which Microsoft's 32-bit MFC does not have. syt cannot supply it.",
                                 fixable: carried)
                         }
                     }
@@ -119,7 +119,7 @@ enum BCDReadiness {
                 case "mscoree.dll" where !provided.wineMono:
                     add("mono", "\(m.file) is a .NET program. Download Wine Mono in Settings › .NET Framework first.")
                 case "openal32.dll" where !provided.openAL && !files.contains(name):
-                    add("openal", "\(m.file) wants OpenAL. Install it from the Start menu: BCD Runtimes › OpenAL.")
+                    add("openal", "\(m.file) wants OpenAL. Install it from the Start menu: syt Runtimes › OpenAL.")
                 // Night round 2026-11-11 (G10 S12, X-Men Origins: Wolverine EWCBZQ, feedback RPPFA5 and HZDEKS): a PhysX 2.x game ships PhysXLoader.dll
                 // but the physics core (PhysXCore.dll) comes from NVIDIA's PhysX System Software; the loader finds it through the registry. A game
                 // that ships the loader and no core stops on the empty result (a NULL fault in the 32-bit code) without the software, so the loader
@@ -127,7 +127,7 @@ enum BCDReadiness {
                 // reached), gets no note from the shipped loader; a game that does not ship the loader is judged as before.
                 case "physxloader.dll" where !provided.physX
                     && (!files.contains(name) || (complete && !files.contains("physxcore.dll") && !files.contains("physxcore64.dll"))):
-                    add("physx", "\(m.file) wants NVIDIA PhysX. Install it from the Start menu: BCD Runtimes › PhysX (legacy).")
+                    add("physx", "\(m.file) wants NVIDIA PhysX. Install it from the Start menu: syt Runtimes › PhysX (legacy).")
                 // Round 660 (M111; Requiem: Avenging Angel's GOG 3DFX.exe F40PAW): a program that imports a Glide runtime the game's folder does not carry
                 // stops with c0000135 at once; the Steam copy ships a wrapper, the GOG copy's 3dfx program has none.
                 case "glide2x.dll" where complete && !files.contains(name), "glide3x.dll" where complete && !files.contains(name):   // a where binds one pattern
@@ -137,7 +137,7 @@ enum BCDReadiness {
                     break
                 }
                 if !provided.directX2010 && !files.contains(name) && (m.is64 ? missing64DirectX(name) : missing32DirectX.contains(name)) {
-                    add("dx2010", "\(m.file) wants \(name), an older DirectX file. Install it from the Start menu: BCD Runtimes › DirectX June 2010.")
+                    add("dx2010", "\(m.file) wants \(name), an older DirectX file. Install it from the Start menu: syt Runtimes › DirectX June 2010.")
                 }
             }
         }
@@ -146,21 +146,21 @@ enum BCDReadiness {
         if files.contains("unityplayer.dll") {
             if !provided.increasedMemory {
                 add("unity-no-rights", "This is a Unity game. Unity asks for several 512 MB blocks of address space when it starts, and an install without the "
-                    + "increased memory limit has too little of it, so most Unity games stop at once here. Add the limit with GetMoreRam, or sign BCD "
+                    + "increased memory limit has too little of it, so most Unity games stop at once here. Add the limit with GetMoreRam, or sign syt "
                     + "with a paid developer account.", fixable: false)
             } else if let gb = provided.mapGB, gb < 40 {
                 // Round 2026-11-17 (K2, N112): about 4 to 5 GB of that are free, the engine asks for 6 to 17 GB in 511 MB blocks. env.MADEIRA_UNITY_SMALL_VA
                 // (build 669; turned on after such a stop) fits at most 16 blocks: 22 % of the archive's Unity games ask for so few.
-                add("unity-small-map", "This is a Unity game, and this device gives BCD only \(gb) GB of address space, even with the memory limit "
-                    + "(about 4 to 5 GB of it free), so most Unity games cannot start on it. On some of these devices, BCD's automatic settings try a mode after "
+                add("unity-small-map", "This is a Unity game, and this device gives syt only \(gb) GB of address space, even with the memory limit "
+                    + "(about 4 to 5 GB of it free), so most Unity games cannot start on it. On some of these devices, syt's automatic settings try a mode after "
                     + "a stop that fits up to 16 of the game's 511 MB blocks of address space; most Unity games ask for more.", fixable: false)
             } else if let gb = provided.mapGB, gb > 400, gb < 500, !provided.extendedVA {
                 // Round 668 (K1, merge N051; Hollow Knight G3AFNB, Y5HR3K on 454 GB maps, iPhone SE 2020 / iPad 10th generation class): the map
                 // ends at 454 GB and, without extended VA, has no free 511 MB block left for Unity's engine (the archive's two such Unity sessions,
                 // 0 frames). The 454 GB maps that ran Unity were M-class iPads with extended VA; 63 GB and 512 GB maps are not flagged.
                 add("unity-small-map", "This is a Unity game, and this device's address space (\(gb) GB, without the Extended Virtual Addressing "
-                    + "entitlement) leaves BCD only about 5 GB free, too little for the game's engine, so most Unity games cannot start on it. After a stop, "
-                    + "BCD's automatic settings try a mode that fits up to 16 of the game's 511 MB blocks of address space; most Unity games ask for more.", fixable: false)
+                    + "entitlement) leaves syt only about 5 GB free, too little for the game's engine, so most Unity games cannot start on it. After a stop, "
+                    + "syt's automatic settings try a mode that fits up to 16 of the game's 511 MB blocks of address space; most Unity games ask for more.", fixable: false)
             }
         }
         // Round 624 (agent N S13): a 32-bit MAIN program needs a 4 GB block of address space of its own; an install without the limit and without
@@ -168,11 +168,11 @@ enum BCDReadiness {
         // helpers is never flagged.
         if !provided.increasedMemory && !provided.extendedVA, let main = mainFile, let m = modules.first(where: { $0.file.lowercased() == main }), !m.is64 {
             add("wow-window", "\(m.file) is a 32-bit game, and 32-bit games need a 4 GB block of address space that this install does not have. "
-                + "Add the increased memory limit with GetMoreRam, or sign BCD with a paid developer account.", fixable: false)
+                + "Add the increased memory limit with GetMoreRam, or sign syt with a paid developer account.", fixable: false)
         }
         // XNA is a set of .NET assemblies a game carries a reference to: the game's folder names them.
         if !provided.xna && files.contains("microsoft.xna.framework.dll") && !files.contains("xnafx40_redist.msi") {
-            add("xna", "This game uses Microsoft XNA. Install it from the Start menu: BCD Runtimes › XNA Framework 4.0.")
+            add("xna", "This game uses Microsoft XNA. Install it from the Start menu: syt Runtimes › XNA Framework 4.0.")
         }
         // Round 660 (M112): the program's path (relative to drive C) holds a character Windows' ANSI code page (1252) cannot hold: every ANSI-API
         // path of that folder reads "?" there, so a game that opens its files that way cannot find them (the player's retry was wasted).

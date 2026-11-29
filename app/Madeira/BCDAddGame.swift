@@ -196,7 +196,7 @@ struct BCDAddGame: View {
 
     @ViewBuilder private var listing: some View {
         if folder.isEmpty {
-            Text("Copy a game's folder into BCD › wine › drive_c with the Files app, then choose its program here: the .exe, .bat or .cmd that starts the game.")
+            Text("Copy a game's folder into syt › wine › drive_c with the Files app, then choose its program here: the .exe, .bat or .cmd that starts the game.")
                 .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4).padding(.bottom, 4)
             row(id: "add.every", symbol: "square.stack.3d.down.right", title: busy ? "Adding…" : "Add every game in drive_c",
@@ -209,7 +209,7 @@ struct BCDAddGame: View {
                 .font(BCDStyle.body(14)).foregroundStyle(BCDGameColors.amber)
                 .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
         } else if items.isEmpty {
-            Text("No folders or programs here. Use the Files app to copy games into BCD › wine › drive_c.")
+            Text("No folders or programs here. Use the Files app to copy games into syt › wine › drive_c.")
                 .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4).padding(.top, 4)
         }

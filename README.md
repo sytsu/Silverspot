@@ -74,7 +74,7 @@ syt is a fork of BCD (see [CHANGES-syt.md](CHANGES-syt.md)). On top of everythin
   switch, keeping the game's own files. It detects mod-loader DLLs and loads them from the game's
   folder with one tap.
 - **Share setup / Import setup** for a game's settings, **pinch-to-zoom** library grid, and
-  `bcd://enable-jit` to turn JIT on from a Home Screen shortcut.
+  `syt://enable-jit` to turn JIT on from a Home Screen shortcut.
 - **Speed profiles** (Accurate, Standard, Fast, Fastest, Battery) and a **Renderer** section on
   each game's Options: Direct3D 8 through d3d8to9, DirectDraw through cnc-ddraw, the 64-bit
   Direct3D 9 route, DXMT with later fixes, Unity texture compression, Metal call batching, and

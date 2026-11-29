@@ -287,7 +287,7 @@ enum DockStartStatus {
         }
         if hostStarted(fields) { return "Loading Valve's Steam client…" }
         // Before the host's first field: the one-time installs run first, then the host starts.
-        let starting = waited >= slowAfter ? "BCD Dock is still starting…" : "BCD Dock is starting…"
+        let starting = waited >= slowAfter ? "syt Dock is still starting…" : "syt Dock is starting…"
         guard installers else { return starting }
         guard installsFinished else { return installerProgress ?? "This game's one-time installs are running…" }
         if let restartHint { return (installerProgress ?? "Done with the one-time installs.") + "\n" + restartHint }
@@ -302,7 +302,7 @@ enum DockStartStatus {
     /// non-zero result is a failure too. nil when the start goes on.
     static func failure(result: Int?, words: String?, launching: Bool) -> String? {
         guard let result, launching || result != 0 else { return nil }
-        return words ?? "BCD Dock ended before any game window showed up. Export the diagnostic log to see why."
+        return words ?? "syt Dock ended before any game window showed up. Export the diagnostic log to see why."
     }
 }
 

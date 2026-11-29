@@ -36,7 +36,7 @@ enum BCDSchedHints {
 
     /// Settings > Memory & performance > Speed and power.
     static let title = "Tell iOS a game is running (experimental)"
-    static let note = "On: while a game runs, BCD asks iOS to treat it as what you are doing right now (an activity that must respond quickly, and the highest scheduling tiers for the app). It may keep a busy game on the fast cores for longer; it is a request, and iOS may ignore it. Log only gives no hint and writes the fast cores' clock to the log, [clamp] lines, to compare with. A game's own line sched-hints comes first."
+    static let note = "On: while a game runs, syt asks iOS to treat it as what you are doing right now (an activity that must respond quickly, and the highest scheduling tiers for the app). It may keep a busy game on the fast cores for longer; it is a request, and iOS may ignore it. Log only gives no hint and writes the fast cores' clock to the log, [clamp] lines, to compare with. A game's own line sched-hints comes first."
     static let choices = [("", "Off"), ("watch", "Log only"), ("1", "On")]
 
     /// The line a session's start writes to the log. latency / throughput: what the kernel answered for the two tiers (0 = taken).

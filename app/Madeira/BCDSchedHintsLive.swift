@@ -34,7 +34,7 @@ import Foundation
         if wanted.gives {
             var l: UInt32 = 0, t: UInt32 = 0
             before = madeira_sched_task_tiers(&l, &t) == 0 ? (l, t) : nil
-            activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical, .idleSystemSleepDisabled], reason: "BCD is running a game")
+            activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical, .idleSystemSleepDisabled], reason: "syt is running a game")
             madeira_sched_task_qos(madeira_sched_first_latency_tier(), madeira_sched_first_throughput_tier(), &latencyAnswer, &throughputAnswer)
             if madeira_sched_task_tiers(&l, &t) == 0 { tiers = (l, t) }
         }

@@ -191,7 +191,7 @@ extension BCDLiveStore {
         guard EALibrary.enabled, let game = Self.eaGame(id), EALibrary.shared.installed[game] != nil else { return nil }
         let signedIn = EALibrary.shared.signedIn
         return (signedIn ? "" : "Sign in to EA in Settings › Accounts to play or update this game: an EA game needs the sign-in to start. ")
-            + "BCD starts the game the way the EA app would: it fetches the game's license for your account and stands in for the EA app's local service while the game runs. There is no EA app here, so friends, the overlay and cloud saves are not available."
+            + "syt starts the game the way the EA app would: it fetches the game's license for your account and stands in for the EA app's local service while the game runs. There is no EA app here, so friends, the overlay and cloud saves are not available."
     }
 
     /// For the game's page, before Install: why BCD cannot install the game (nil: it can), and what to know first.
@@ -200,9 +200,9 @@ extension BCDLiveStore {
         let ea = EALibrary.shared
         guard ea.installed[game] == nil, ea.downloads[game] == nil else { return (nil, nil) }
         if let owned = ea.game(game), !owned.downloadable {
-            return ("EA does not offer a PC download of this game. It stays in the list, but BCD cannot install it.", nil)
+            return ("EA does not offer a PC download of this game. It stays in the list, but syt cannot install it.", nil)
         }
-        var note = "Games with EA's kernel anti-cheat (Battlefield 2042 and later, EA SPORTS FC, Madden) cannot run in BCD."
+        var note = "Games with EA's kernel anti-cheat (Battlefield 2042 and later, EA SPORTS FC, Madden) cannot run in syt."
         if case .unavailable(let reason)? = ea.sizes[game] { note += " EA did not say how large this game is: \(reason)" }
         return (nil, note)
     }

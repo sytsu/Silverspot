@@ -50,7 +50,7 @@ extension BCDSettingsBackends {
     func setBackgroundGame(_ minutes: String) { backgroundGame = minutes }
     func setBackgroundDownload(_ minutes: String) { backgroundDownload = minutes }
     func setBackgroundSound(_ on: Bool) { backgroundSound = on }
-    func runExtensionTest() { extensionTestLine = "The helper's memory stayed outside BCD's limit (sample)." }
+    func runExtensionTest() { extensionTestLine = "The helper's memory stayed outside syt's limit (sample)." }
     func refresh() {}
 }
 
@@ -287,7 +287,7 @@ extension BCDSettingsBackends {
 @MainActor final class BCDPreviewPrefix: BCDPrefixBackend {
     static let shared = BCDPreviewPrefix()
     var busy: Bool { false }
-    @Published private(set) var message: String? = "Copy made: 312 files, 14.2 MB, in Files › BCD › Prefix Copies › 2026-10-25 14.32.07."
+    @Published private(set) var message: String? = "Copy made: 312 files, 14.2 MB, in Files › syt › Prefix Copies › 2026-10-25 14.32.07."
     @Published private(set) var copies = [BCDPrefixCopyItem(id: "2026-10-25 14.32.07", made: Date() - 3600),
                                           BCDPrefixCopyItem(id: "2026-10-24 21.05.41 Before reconfigure", made: Date() - 86_400)]
     var blocked: String? { nil }
@@ -295,7 +295,7 @@ extension BCDSettingsBackends {
     func makeCopy() {}
     func putBack(_ id: String) {}
     func deleteCopy(_ id: String) { copies.removeAll { $0.id == id } }
-    func exportKit() { message = "Exported 312 files (14.2 MB) to Files › BCD › Prefix Exports › 2026-10-25 15.00.00 Prefix.zip." }
+    func exportKit() { message = "Exported 312 files (14.2 MB) to Files › syt › Prefix Exports › 2026-10-25 15.00.00 Prefix.zip." }
     func describeImport(_ url: URL) -> String { "Made 2026-10-25 15:00:00 UTC; 312 files, Windows user mythic." }
     func importKit(from url: URL) {}
     func reconfigure() {}
@@ -305,7 +305,7 @@ extension BCDSettingsBackends {
 @MainActor final class BCDPreviewDeveloper: BCDDeveloperBackend {
     func startDesktop() { print("[preview] start the Windows desktop") }
     func logTail() -> String {
-        (1...120).map { "[sample] line \($0) of BCD's log" }.joined(separator: "\n")
+        (1...120).map { "[sample] line \($0) of syt's log" }.joined(separator: "\n")
     }
     func clearLog() {}
     var controllerName: String? { "DualSense" }
@@ -422,7 +422,7 @@ extension BCDSettingsBackends {
 @MainActor final class BCDPreviewAllSettings: BCDAllSettingsBackend {
     let entries: [BCDConfigEntry] = [
         BCDConfigEntry(key: "desktop-size", title: "Virtual desktop size (WxH)", kind: .text, defaultValue: "", category: "App & front end",
-                       note: "The Wine desktop's size. BCD Dock sessions without a game's Resolution use it too. Applies at the next app start.", choices: []),
+                       note: "The Wine desktop's size. syt Dock sessions without a game's Resolution use it too. Applies at the next app start.", choices: []),
         BCDConfigEntry(key: "env.MADEIRA_PROMOTE", title: "Hold the display at its maximum rate", kind: .toggle, defaultValue: "0",
                        category: "App & front end", note: "The opt-in above; read when a session's pacing is applied.", choices: []),
         BCDConfigEntry(key: "env.MADEIRA_LIQUID_METAL", title: "", kind: .toggle, defaultValue: "0", category: "App & front end",
@@ -469,7 +469,7 @@ extension BCDSettingsBackends {
                     BCDLicenceText(id: "wine", title: "Wine · GNU LGPL 2.1")]
     func credits() -> AnyView { AnyView(BCDPreviewCredits()) }
     func text(of licence: BCDLicenceText) -> String {
-        "In the app this page shows \(licence.title) exactly as it ships inside BCD.\n\nThe preview app carries no license files."
+        "In the app this page shows \(licence.title) exactly as it ships inside syt.\n\nThe preview app carries no license files."
     }
 }
 
@@ -478,7 +478,7 @@ extension BCDSettingsBackends {
 private struct BCDPreviewCredits: View {
     private let people: [(String, String, String)] = [
         ("Will Faust", "willfaust", "Created Madeira"),
-        ("Nick", "125hz", "32-bit game support, the game library and Madeira Dock (BCD Dock in this app)"),
+        ("Nick", "125hz", "32-bit game support, the game library and Madeira Dock (syt Dock in this app)"),
         ("Jfishin", "Jfishin", "The original native Steam sign-in, library and downloads"),
         ("Jesse", "JesseLovelace", "Steam Cloud saves, faster game launches, and fixes that let more games run"),
         ("Dan Perks", "danperks", "In-app JIT without StikDebug, and pairing without a computer"),

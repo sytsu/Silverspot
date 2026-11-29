@@ -33,7 +33,7 @@ import UserNotifications
     static let shared = OnDevicePairing()
 
     /// Shown on the iPhone as "Pair with Madeira"; the host identifier is derived from it.
-    static let hostName = "BCD"
+    static let hostName = "syt"
     static let timeout: TimeInterval = 300
 
     enum Phase: Equatable {
@@ -81,7 +81,7 @@ import UserNotifications
         guard Self.isSupported, !active, session == nil else { return }
         var error: UnsafeMutablePointer<CChar>?
         guard let session = madeira_rppairing_new(Self.hostName, &error) else {
-            fail(Self.take(error) ?? "BCD couldn't open a network port for pairing.")
+            fail(Self.take(error) ?? "syt couldn't open a network port for pairing.")
             return
         }
         self.session = session
@@ -133,11 +133,11 @@ import UserNotifications
         phase = .pin(pin)
         log("code shown")
         if #available(iOS 26.0, *), let task = continued as? BGContinuedProcessingTask {
-            task.updateTitle("Your BCD pairing code: \(pin)", subtitle: "Type it in when Settings on this \(Self.deviceKind) asks for it")
+            task.updateTitle("Your syt pairing code: \(pin)", subtitle: "Type it in when Settings on this \(Self.deviceKind) asks for it")
             task.progress.completedUnitCount = 1
         }
         if UIApplication.shared.applicationState != .active {
-            notify("\(pin) is your BCD pairing code", body: "Type it into Settings on your \(Self.deviceKind) to complete the pairing.")
+            notify("\(pin) is your syt pairing code", body: "Type it into Settings on your \(Self.deviceKind) to complete the pairing.")
         }
     }
 
@@ -155,11 +155,11 @@ import UserNotifications
                 phase = .paired(device: device ?? "this \(Self.deviceKind)")
                 log("paired")
                 if UIApplication.shared.applicationState != .active {
-                    notify("Pairing complete", body: "Switch back to BCD to complete the JIT setup.")
+                    notify("Pairing complete", body: "Switch back to syt to complete the JIT setup.")
                 }
                 endBackground(success: true)
             } catch {
-                fail("The pairing went through, but BCD couldn't store the pairing file.")
+                fail("The pairing went through, but syt couldn't store the pairing file.")
             }
         case 2:
             endBackground(success: false)
@@ -218,8 +218,8 @@ import UserNotifications
         guard active else { return }
         log("advertising failed error=\(error)")
         fail(error == DNSServiceErrorType(kDNSServiceErr_PolicyDenied)
-             ? "Pairing needs Local Network access. Turn it on in Settings › Apps › BCD, then try again."
-             : "BCD couldn't make itself visible on the local network. Turn on Wi-Fi if it's off, and try again.")
+             ? "Pairing needs Local Network access. Turn it on in Settings › Apps › syt, then try again."
+             : "syt couldn't make itself visible on the local network. Turn on Wi-Fi if it's off, and try again.")
     }
 
     private func stopAdvertising() {
@@ -237,11 +237,11 @@ import UserNotifications
     }
 
     private func beginBackground() {
-        grace = UIApplication.shared.beginBackgroundTask(withName: "BCD pairing") {
+        grace = UIApplication.shared.beginBackgroundTask(withName: "syt pairing") {
             MainActor.assumeIsolated {
                 let pairing = OnDevicePairing.shared
                 if pairing.continued == nil && pairing.active {
-                    pairing.cancel(reason: "iOS suspended BCD in the background before pairing was done. Start again, then head to Settings right away.")
+                    pairing.cancel(reason: "iOS suspended syt in the background before pairing was done. Start again, then head to Settings right away.")
                 }
                 pairing.endGrace()
             }
@@ -260,7 +260,7 @@ import UserNotifications
             guard ok else { log("register refused"); backgroundLimited = true; return }
             registered = identifier
         }
-        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Waiting to pair with BCD",
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Waiting to pair with syt",
                                                        subtitle: "Settings › Privacy & Security › Developer Mode")
         request.strategy = .fail
         do {
@@ -278,13 +278,13 @@ import UserNotifications
         continued = task
         task.progress.totalUnitCount = 2
         if case .pin(let pin) = phase {
-            task.updateTitle("Your BCD pairing code: \(pin)", subtitle: "Type it in when Settings on this \(Self.deviceKind) asks for it")
+            task.updateTitle("Your syt pairing code: \(pin)", subtitle: "Type it in when Settings on this \(Self.deviceKind) asks for it")
             task.progress.completedUnitCount = 1
         }
         task.expirationHandler = {
             DispatchQueue.main.async {
                 OnDevicePairing.shared.continued = nil
-                OnDevicePairing.shared.cancel(reason: "iOS ended the pairing while BCD was in the background. Please start it again.")
+                OnDevicePairing.shared.cancel(reason: "iOS ended the pairing while syt was in the background. Please start it again.")
             }
         }
         log("continued-processing running")
