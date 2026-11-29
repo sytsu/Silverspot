@@ -426,7 +426,7 @@ require(lc_look[lc_look.index('{') + 1:].lstrip().startswith('guard getenv("LC_H
 pairing = (app / 'JITPairing.swift').read_text()
 network = (app / 'JITNetwork.swift').read_text()
 require('majorVersion: 27' in block(pairing, 'static var isSupported: Bool') and 'static let hostName = "syt"' in pairing,
-        'JIT rules mirror the app: pairing on the device needs iOS 27, and Settings calls it "Pair with BCD" (JITPairing.swift)')
+        'JIT rules mirror the app: pairing on the device needs iOS 27, and Settings calls it "Pair with syt" (JITPairing.swift)')
 require('majorVersion: 27' in block(network, 'static var supported: Bool'),
         'JIT rules mirror the app: the JIT shortcut needs iOS 27 (JITNetwork.swift)')
 jit = code['BCDJIT.swift']

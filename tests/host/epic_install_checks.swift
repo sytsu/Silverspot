@@ -416,13 +416,13 @@ func rulesPhase() {
           && BCDEpicRules.manifestRefusal(files: ["a.exe"], launchExe: "start.bat")?.code == "no-program"
           && BCDEpicRules.manifestRefusal(files: ["a.exe", "EasyAntiCheat/x.dll"], launchExe: "a.exe")?.code == "anti-cheat", "a build with no Windows program, or with anti-cheat, is refused")
     check(BCDEpicRules.manifestRefusal(files: ["Game/Game.exe", "Game/EasyAntiCheat/x.dll"], launchExe: "Game/Game.exe")?.message == "This game comes with anti-cheat software (Easy Anti-Cheat), which can't run in syt."
-          && BCDEpicRules.manifestRefusal(files: ["Game/Game.exe", "BattlEye/BEClient.dll"], launchExe: "Game/Game.exe")?.message == "This game comes with anti-cheat software (BattlEye), which can't run in BCD.",
+          && BCDEpicRules.manifestRefusal(files: ["Game/Game.exe", "BattlEye/BEClient.dll"], launchExe: "Game/Game.exe")?.message == "This game comes with anti-cheat software (BattlEye), which can't run in syt.",
           "the anti-cheat refusal names the software once")
     check(BCDEpicRules.usesEOS(["Game/Binaries/Win64/EOSSDK-Win64-Shipping.dll"]) && BCDEpicRules.usesEOS(["x\\eossdk-win32-shipping.dll"]) && !BCDEpicRules.usesEOS(["Game/EOSSDK-readme.txt", "Game/Game.exe"]),
           "Epic Online Services' SDK is found by its DLL")
     check(BCDEpicRules.prerequisiteNote(name: "", path: "") == nil && BCDEpicRules.prerequisiteNote(name: "UE Prerequisites (x64)", path: "Engine/Extras/Redist/en-us/UEPrereqSetup_x64.exe") == nil
           && BCDEpicRules.prerequisiteNote(name: "", path: "Engine/Extras/Redist/UE4PrereqSetup_x64.exe") == nil
-          && BCDEpicRules.prerequisiteNote(name: "Game Runtime Setup", path: "redist/setup.exe") == "Epic lists a setup step for this game (Game Runtime Setup). BCD doesn't run it yet.",
+          && BCDEpicRules.prerequisiteNote(name: "Game Runtime Setup", path: "redist/setup.exe") == "Epic lists a setup step for this game (Game Runtime Setup). syt doesn't run it yet.",
           "a setup step is mentioned unless it is Unreal Engine's own")
 
     // What the page says before Install: the order of the reasons, and that a warning never sits beside a refusal.
@@ -485,7 +485,7 @@ func rulesPhase() {
 func refusalsPhase() throws {
     var store = BCDEpicRefusals()
     let now = Date(timeIntervalSince1970: 1_800_000_000)
-    let refusal = BCDEpicRules.Refusal(code: "anti-cheat", message: "This game comes with BattlEye anti-cheat, which can't run in BCD.")
+    let refusal = BCDEpicRules.Refusal(code: "anti-cheat", message: "This game comes with BattlEye anti-cheat, which can't run in syt.")
     store.record(refusal, app: "Fixture", now: now, build: "583")
     check(store.refusal("Fixture", now: now.addingTimeInterval(3600), build: "583") == refusal && store.refusal("Other", now: now, build: "583") == nil, "a refused game is remembered, and only that game")
     check(store.refusal("Fixture", now: now.addingTimeInterval(3 * 86_400 + 1), build: "583") == nil && store.refusal("Fixture", now: now.addingTimeInterval(3 * 86_400 - 5), build: "583") == refusal,

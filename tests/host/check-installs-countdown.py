@@ -5,7 +5,7 @@
 """A session of one-time installs that succeeded counts down to its restart (round 624, agent R S25/S26; 1EXE6P; text and log only).
 
 1EXE6P: Social Club and the Rockstar Launcher installed fine ([dock-installers] end succeeded=2 failed=0); the starting screen then said
-only "This session is closing now. Wait until BCD asks you to restart it." while the session idled with its services, and the player left
+only "This session is closing now. Wait until syt asks you to restart it." while the session idled with its services, and the player left
 35 s later thinking BCD had crashed (the restart is offered 45 s after the batch, MadeiraDockModel). Now the screen counts down to that
 offer (DockInstallers.closingCountdown, one number restartOfferDelay for the offer and the text), and the wait for child processes
 names them at 10 s and 30 s as well as every 60 s (WineProcessBridge.m).

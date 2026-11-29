@@ -482,6 +482,14 @@ struct BCDGameDetails: Equatable {
     }
 }
 
+/// syt: what the live side lends the page: turning on "load these DLLs from the game's folder first" for a mod loader.
+struct BCDModHooks {
+    /// The DLLs the game's config already loads from its folder first (WINEDLLOVERRIDES n,b).
+    var nativeFirst: () -> Set<String> = { [] }
+    /// Adds DLLs to that list.
+    var loadNativeFirst: ([String]) -> Void = { _ in }
+}
+
 /// The game page's data and actions beyond BCDStore and BCDActions.
 @MainActor protocol BCDGameDetailBackend: AnyObject {
     /// Set by the open page: anything it shows may have changed (a sync moved on, a setting was

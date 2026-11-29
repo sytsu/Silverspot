@@ -255,7 +255,7 @@ struct BCDCoverCard: View {
                     // The hairline fading down the card's edge, drawn by layers: a gradient-filled
                     // SwiftUI stroke made every card in the grid a card-sized bitmap (7 MB of the
                     // Library's 8 on an iPhone 13 Pro; tools/ui-memory.py).
-                    .overlay(BCDHairline(radius: radius, top: lit ? 0.6 : (glass ? 0.16 : 0.32), bottom: glass ? 0.02 : 0.04).allowsHitTesting(false))
+                    .overlay(BCDHairline(radius: radius, top: lit ? 0.6 : 0.32, bottom: 0.04).allowsHitTesting(false))
                 if showText {
                     VStack(alignment: .leading, spacing: glass ? 2 : 3) {
                         Text(game.title)

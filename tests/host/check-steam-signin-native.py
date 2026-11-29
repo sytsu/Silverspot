@@ -316,7 +316,7 @@ func expectError(_ expected: SteamError, _ label: String, _ run: () async throws
         let missing = SteamSignIn.keychainFailureText(-34018), other = SteamSignIn.keychainFailureText(-25308)
         require(missing.contains("error -34018") && missing.contains("TrollStore") && missing.contains("SideStore, AltStore or Sideloadly")
                 && other.contains("(error -25308)") && other.contains("unlocked") && !other.contains("TrollStore"),
-                "a Keychain refusal names its error, and -34018 says how to install BCD instead")
+                "a Keychain refusal names its error, and -34018 says how to install syt instead")
         require(!SteamSignIn.isSignedIn && SteamSignIn.credentialsForDock() == nil, "signed out at start")
         require(SteamSignIn.store(accountName: "a", refreshToken: live, accessToken: "x") && SteamSignIn.lastStoreStatus == 0,
                 "store reports a kept sign-in, and the Keychain's answer")

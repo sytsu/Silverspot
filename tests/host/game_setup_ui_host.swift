@@ -181,7 +181,7 @@ do {
     check(f4.note?.hasPrefix("Cannot run:") == true, "a fix that cannot run says why", f4.note ?? "")
     check(BCDGameSetupPage.fixNumber("setup.fix.12") == 12 && BCDGameSetupPage.fixNumber("setup.fix-add") == nil && BCDGameSetupPage.fixNumber("setup.fix-problem.0") == nil && BCDGameSetupPage.fixNumber("setup.dll.vcrt") == nil,
           "row ids and fix numbers")
-    check(fixes.settings.contains { $0.id == "setup.fix-problem.0" && $0.kind == .info }, "a line BCD cannot read is listed")
+    check(fixes.settings.contains { $0.id == "setup.fix-problem.0" && $0.kind == .info }, "a line syt cannot read is listed")
     if case .text = find(fixes, "setup.fix-add")!.kind { check(true, "the add row is a text row") } else { check(false, "the add row is a text row") }
     check(BCDGameSetupPage.addQuestionNote.contains("never changes a program"), "the help says no program is changed")
 

@@ -222,7 +222,10 @@ import os
 
     // MARK: - Games, downloads, accounts
 
-    func rebuild() {   // syt: not private, for the artwork lookup (BCDArtworkMatcherLive.swift)
+    /// syt: the artwork lookup and the player's own pictures ask for a rebuild (BCDArtworkMatcherLive.swift, BCDCustomArt.swift).
+    func rebuildForArtwork() { rebuild() }
+
+    private func rebuild() {
         guard !store.inGame else { return }
         let library = LibraryModel.shared, account = SteamOwnedLibrary.shared
         var games: [BCDGame] = []

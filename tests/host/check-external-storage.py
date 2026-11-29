@@ -155,7 +155,7 @@ check("a move takes the game's Workshop items and record, its working folder and
 check("a removed drive's download places are forgotten; a stop while its drive is unplugged forgets its place",
       "SteamOwnedLibrary.shared.forgetTargets(onDrive: folder.name)" in drives and "} catch ExternalStorageError.unavailable {" in owned
       and "func forgetTargets(onDrive name: String) {" in owned and "|| !SteamWorkshopModel.shared.jobs.isEmpty" in owned)
-check("a folder in or around BCD's Windows drive, and iOS's temporary copy, are refused",
+check("a folder in or around syt's Windows drive, and iOS's temporary copy, are refused",
       "guard chosen != local, !chosen.hasPrefix(local + \"/\"), !local.hasPrefix(chosen + \"/\") else {" in drives
       and '$0.hasSuffix("-Inbox")' in drives)
 check("a drive without an identity file is reopened by name only on a read-only volume",

@@ -594,7 +594,7 @@ func dateChecks() {
               && BCDGameAction.keepCloud(fromCloud: true).question(for: epicInstalled, details: epicCloudDetails)?.message.contains("Epic Cloud Backups") == true)
         check("Steam's questions are the ones they were",
               BCDGameAction.keepCloud(fromCloud: true).question(for: BCDGame(id: "steam.1", title: "S", store: .steam, state: .ready, size: nil), details: BCDGameDetails())?.message
-              == "Where the copies differ, Steam Cloud's replace the ones on this device. BCD backs up this device's copies first, in Files › BCD › Steam Cloud Backups.")
+              == "Where the copies differ, Steam Cloud's replace the ones on this device. syt backs up this device's copies first, in Files › syt › Steam Cloud Backups.")
         let epicConflict = BCDCloudConflict(name: "slot1.sav", cloudDate: Date(timeIntervalSince1970: 100), cloudBytes: 2048, deviceDate: Date(timeIntervalSince1970: 50), deviceBytes: 1024)
         check("a differing save names the store's cloud", epicConflict.lines("Epic Cloud").cloud.hasPrefix("Epic Cloud: ") && epicConflict.lines.cloud.hasPrefix("Steam Cloud: "))
         var epicDiffer = epicCloudDetails
@@ -606,7 +606,7 @@ func dateChecks() {
         // Install; with neither, the page is what it was.
         let epicGame = BCDGame(id: "epic.Fixture", title: "Fixture", store: .epic, state: .notInstalled, size: 4_000_000_000)
         var epicBlocked = BCDGameDetails()
-        epicBlocked.installBlocker = "This game comes with Easy Anti-Cheat anti-cheat, which can't run in BCD."
+        epicBlocked.installBlocker = "This game comes with Easy Anti-Cheat anti-cheat, which can't run in syt."
         let blockedPlan = BCDGamePagePlan(game: epicGame, download: nil, system: system, otherDownloads: false, details: epicBlocked)
         check("Epic: a game BCD cannot install has no Install, no size line and its reason as a warning",
               blockedPlan.main == nil && blockedPlan.others.isEmpty && blockedPlan.installLine == nil && blockedPlan.progress == nil

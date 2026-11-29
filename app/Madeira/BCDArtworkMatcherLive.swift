@@ -12,7 +12,7 @@ extension BCDLiveStore {
     /// Part of the rebuild: cached matches dress their games; the rest are looked up in the background.
     func fillArtwork(_ games: inout [BCDGame]) {
         // The player's own banner and logo (BCDCustomArt.swift) go in front of whatever the store or the matcher found.
-        SytCustomArt.onChange = { [weak self] in self?.rebuild() }
+        SytCustomArt.onChange = { [weak self] in self?.rebuildForArtwork() }
         if BCDGameArtHook.set == nil { SytCustomArt.lendHook() }
         defer { SytCustomArt.apply(&games) }
         guard BCDArtworkMatcher.enabled else { return }
@@ -24,7 +24,7 @@ extension BCDLiveStore {
                 wanted.append(games[i].title)
             }
         }
-        if !wanted.isEmpty { BCDArtworkLookup.shared.lookUp(wanted) { [weak self] in self?.rebuild() } }
+        if !wanted.isEmpty { BCDArtworkLookup.shared.lookUp(wanted) { [weak self] in self?.rebuildForArtwork() } }
     }
 }
 

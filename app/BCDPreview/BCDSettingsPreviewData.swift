@@ -478,7 +478,7 @@ extension BCDSettingsBackends {
 private struct BCDPreviewCredits: View {
     private let people: [(String, String, String)] = [
         ("Will Faust", "willfaust", "Created Madeira"),
-        ("Nick", "125hz", "32-bit game support, the game library and Madeira Dock (syt Dock in this app)"),
+        ("Nick", "125hz", "32-bit game support, the game library and Madeira Dock (BCD Dock in this app)"),
         ("Jfishin", "Jfishin", "The original native Steam sign-in, library and downloads"),
         ("Jesse", "JesseLovelace", "Steam Cloud saves, faster game launches, and fixes that let more games run"),
         ("Dan Perks", "danperks", "In-app JIT without StikDebug, and pairing without a computer"),

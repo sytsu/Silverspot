@@ -73,7 +73,7 @@ enum GameSaveAuto {
         // syt: local saves (BCDLocalSaves.swift, read here by its keys): on for every game unless Local saves or the game's switch is off.
         let defaults = UserDefaults.standard
         let local = (defaults.object(forKey: "syt.saves.local") as? Bool ?? true) && !(defaults.stringArray(forKey: "syt.saves.localOff") ?? []).contains(key)
-        guard GameSaveStore.record(key).automatic || local else { return }
+        if !local { guard GameSaveStore.record(key).automatic else { return } }
         var status: UInt32 = 0
         let crashed = wine_crash_exit_status(&status) != 0
         MainActor.assumeIsolated { startAutomatic(entry, started: started, crashed: crashed) }

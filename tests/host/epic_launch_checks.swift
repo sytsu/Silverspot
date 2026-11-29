@@ -237,7 +237,7 @@ func argumentsPhase() {
 
     // What the player is told.
     let offline = BCDEpicPrompt.make(for: .offline, offlineAllowed: true, game: "Sugar")
-    check(offline.title == "Epic sign-in" && offline.offersRetry && offline.offersOffline && offline.message == "BCD couldn't reach Epic to sign Sugar in. Check the internet connection. You can also start the game without signing in to Epic.",
+    check(offline.title == "Epic sign-in" && offline.offersRetry && offline.offersOffline && offline.message == "syt couldn't reach Epic to sign Sugar in. Check the internet connection. You can also start the game without signing in to Epic.",
           "no connection: Try again and Play offline, in plain words")
     let token = BCDEpicPrompt.make(for: .notOwned, offlineAllowed: false, game: "Sugar")
     check(token.offersRetry && !token.offersOffline && !token.message.contains("without signing in") && token.message.hasPrefix("Epic didn't confirm that you own Sugar."), "a game that must be online has no Play offline")
@@ -507,7 +507,7 @@ func rulesPhase() {
     check(BCDEpicRules.antiCheatException(files: legacy, launchExe: "GTA5.exe") == nil && BCDEpicRules.manifestRefusal(files: legacy, launchExe: "GTA5.exe")?.code == "anti-cheat",
           "the exception is for the program the game starts with (PlayGTAV.exe): GTA5.exe as the launch program is refused as before")
     check(BCDEpicRules.manifestRefusal(files: ["PlayGTAV.exe", "BattlEye/BEClient.dll"], launchExe: "PlayGTAV.exe")?.code == "anti-cheat", "PlayGTAV.exe with no GTA5.exe beside it is not GTA V: refused")
-    check(BCDEpicRules.manifestRefusal(files: legacy + ["EasyAntiCheat/EasyAntiCheat.exe"], launchExe: "PlayGTAV.exe")?.message == "This game comes with anti-cheat software (BattlEye), which can't run in BCD.",
+    check(BCDEpicRules.manifestRefusal(files: legacy + ["EasyAntiCheat/EasyAntiCheat.exe"], launchExe: "PlayGTAV.exe")?.message == "This game comes with anti-cheat software (BattlEye), which can't run in syt.",
           "GTA V with another anti-cheat as well is refused (the first one found is named)")
     check(BCDEpicRules.manifestRefusal(files: ["Game.exe", "BattlEye/BEClient.dll"], launchExe: "Game.exe")?.code == "anti-cheat" && BCDEpicRules.manifestRefusal(files: ["Game.exe", "EasyAntiCheat/x.dll"], launchExe: "Game.exe")?.code == "anti-cheat",
           "any other game with BattlEye or Easy Anti-Cheat is refused, as in milestone 1")

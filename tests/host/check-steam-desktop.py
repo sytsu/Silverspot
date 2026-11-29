@@ -715,7 +715,7 @@ check("the card says it is not for playing games, under the switch, whether it i
 # BCD Dock's DLC choices in the client (2026-11-22).
 dlc_service = (app / 'BCDSteamDLC' / 'BCDSteamDLCService.swift').read_text()
 pre_dlc = block(live, 'static func preLaunch(_ entry: inout LibraryEntry')
-check("before a session the owned DLC of BCD Dock's games are asked while BCD's own connection may still connect, then written after the share",
+check("before a session the owned DLC of BCD Dock's games are asked while syt's own connection may still connect, then written after the share",
       pre_dlc.index('let dockGames = SteamDesktopLibraries.sharesDock')
       < pre_dlc.index('owned = await SteamOwnedLibrary.shared.dlc.ownedWithContent(dockGames.map(\\.id), seconds: SteamDesktopDLC.lookupSeconds)')
       < pre_dlc.index('await SteamOwnedLibrary.shared.prepareDesktopClient()')

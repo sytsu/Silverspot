@@ -93,7 +93,7 @@ func end(_ path: String, _ status: UInt32) -> D.End { D.End(number: 0, status: s
         require(D.menuTitle == "Close the Windows desktop" && D.menuAnswer == "Close desktop"
                 && D.menuConfirmTitle == "Close the Windows desktop?"
                 && D.menuDetail == "Programs on it are closed; what they haven't saved is lost."
-                && D.menuConfirmMessage == "BCD asks the programs on the desktop to close and ends this session. What you haven't saved is lost.",
+                && D.menuConfirmMessage == "syt asks the programs on the desktop to close and ends this session. What you haven't saved is lost.",
                 "the menu row's words")
         exit(failures == 0 ? 0 : 1)
     }

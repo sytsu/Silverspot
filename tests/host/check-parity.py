@@ -19,7 +19,7 @@ Source checks (every host):
   4. Downloads tab: every download has buttons (Pause, Resume or Try again, and Cancel, which
      asks first, in the row, so a controller can answer), all reachable by the controller; a
      failed download's main button asks for it again; the note on leaving BCD follows the iOS
-     version (no "Keep BCD open").
+     version (no "Keep syt open").
   5. Links: the bcd scheme, Home Screen links built with it, the JIT shortcut's callbacks.
   6. Messages the engine shows in BCD's interface name no place only the classic interface
      has (Settings › Steam, Game details ›).
@@ -229,16 +229,16 @@ check("if #available(iOS 26.0, *) { return BCDDownloadNotes.background(continues
 
 # ---- 5. links ------------------------------------------------------------------------------
 schemes = [s for t in info.get("CFBundleURLTypes", []) for s in t.get("CFBundleURLSchemes", [])]
-check(schemes == ["bcd"], "the app answers bcd:// links", str(schemes))
+check(schemes[:1] == ["syt"] and set(schemes) <= {"syt", "bcd"}, "the app answers syt:// links (and bcd:// ones, as before)", str(schemes))   # syt
 shortcuts = (APP / "SavesAndShortcuts.swift").read_text()
-check('c.scheme = "bcd"' in block(shortcuts, "static func link(for windowsPath: String) -> String"),
-      "Home Screen links are bcd://play links")
+check('c.scheme = "syt"' in block(shortcuts, "static func link(for windowsPath: String) -> String"),
+      "Home Screen links are syt://play links")   # syt
 app = (APP / "MadeiraApp.swift").read_text()
 check(".onOpenURL { url in if !JITNetworkShortcut.shared.handle(url) { ShortcutRouter.shared.handle(url) } }" in app,
       "links reach the JIT shortcut's callback first, then Home Screen shortcuts")
 net = (APP / "JITNetwork.swift").read_text()
-check(all(f'"bcd://jit-network/{w}"' in net for w in ("success", "error", "cancel")),
-      "the JIT shortcut comes back through bcd://jit-network")
+check(all(f'"syt://jit-network/{w}"' in net for w in ("success", "error", "cancel")),
+      "the JIT shortcut comes back through syt://jit-network")   # syt
 
 # ---- 6. messages shown in BCD's interface name no classic-only place -----------------------
 shown = {"SteamGamesRules.blocker": block(games, "static func blocker(installed: Bool, client: Bool"),
@@ -309,7 +309,7 @@ expect(BCDDownloadButton(paused: false, failed: true) == .tryAgain && BCDDownloa
 expect(BCDDownloadButton.pause.title == "Pause" && BCDDownloadButton.resume.title == "Resume"
        && BCDDownloadButton.tryAgain.title == "Try again", "the buttons say Pause, Resume and Try again")
 let on = BCDDownloadNotes.background(continues: true), off = BCDDownloadNotes.background(continues: false)
-expect(on.contains("in the background") && on.contains("iOS shows its progress") && !on.contains("Keep BCD open"),
+expect(on.contains("in the background") && on.contains("iOS shows its progress") && !on.contains("Keep syt open"),
        "iOS 26+: a download goes on in the background")
 expect(off.contains("pauses") && off.contains("picks up again") && !off.contains("in the background"),
        "before iOS 26: a download pauses after BCD leaves, and picks up again")

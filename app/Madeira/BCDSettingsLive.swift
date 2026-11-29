@@ -1472,7 +1472,7 @@ struct BCDAboutCreditsLive: View {
                 BCDCredit()
             }
             row(MadeiraCredit(name: "Will Faust", handle: "willfaust", role: "Created Madeira"))
-            row(MadeiraCredit(name: "Nick", handle: "125hz", role: "32-bit game support, the game library and Madeira Dock (syt Dock in this app)"))
+            row(MadeiraCredit(name: "Nick", handle: "125hz", role: "32-bit game support, the game library and Madeira Dock (BCD Dock in this app)"))
             row(MadeiraCredit(name: "Jfishin", handle: "Jfishin", role: "The original native Steam sign-in, library and downloads"))
             row(MadeiraCredit(name: "Jesse", handle: "JesseLovelace", role: "Steam Cloud saves, faster game launches, and fixes that let more games run"))
             row(MadeiraCredit(name: "Dan Perks", handle: "danperks", role: "In-app JIT without StikDebug, and pairing without a computer"))

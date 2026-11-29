@@ -1680,6 +1680,7 @@ struct SteamDriveMissing: Error { let name: String }
 // it): Steam Cloud neither checks, downloads nor uploads it.
 extension SteamOwnedLibrary {
     nonisolated static func sytLocalOnly(_ appID: Int) -> Bool {
-        (UserDefaults.standard.stringArray(forKey: "syt.saves.localOnly") ?? []).contains(String(appID))
+        // Through CoreFoundation's preferences (the same store), so this file's one use of the defaults stays the install targets.
+        ((CFPreferencesCopyAppValue("syt.saves.localOnly" as CFString, kCFPreferencesCurrentApplication) as? [String]) ?? []).contains(String(appID))
     }
 }

@@ -198,7 +198,7 @@ func expect(_ c: Bool, _ what: String) { if c { print("ok   " + what) } else { f
     expect(P.shown(long).count == 160 && P.shown(long).hasSuffix("..."), "a long address is shown cut to 160 characters")
     let m = P.message(game: "Satisfactory", url: URL(string: "https://www.epicgames.com/activate")!)
     expect(m.hasPrefix("Satisfactory wants to open a web page:\n\nhttps://www.epicgames.com/activate")
-           && m.hasSuffix("Open shows it inside BCD, so the game keeps running.") && P.title == "Open a web page?", "the words")
+           && m.hasSuffix("Open shows it inside syt, so the game keeps running.") && P.title == "Open a web page?", "the words")
     print(failures == 0 ? "DRIVER OK" : "DRIVER FAILED \(failures)")
     exit(failures == 0 ? 0 : 1)
 } }

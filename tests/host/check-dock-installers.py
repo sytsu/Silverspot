@@ -448,9 +448,9 @@ func pe(_ url: URL, machine: UInt16) throws {
         let failedWords = "Done with the one-time installs: 0 of 1 succeeded.\nFailed: tool (exit -1073741701)"
         require(DockInstallers.skipsNextStart && DockInstallers.restartNotice(failedWords).hasPrefix(failedWords) &&
                 DockInstallers.restartNotice(failedWords).contains("A program that failed is not run again: the game starts without it at the next start. To try it again, pick Run at next start under One-time installs.") &&
-                DockInstallers.restartNotice(failedWords).hasSuffix("\nClose BCD and open it again to play the game."), "the restart alert after a failed install")
+                DockInstallers.restartNotice(failedWords).hasSuffix("\nClose syt and open it again to play the game."), "the restart alert after a failed install")
         require(!DockInstallers.restartNotice("Done with the one-time installs: 2 of 2 succeeded.").contains("not run again") &&
-                DockInstallers.restartNotice(nil) == "The session for the one-time installs has ended.\nClose BCD and open it again to play the game.",
+                DockInstallers.restartNotice(nil) == "The session for the one-time installs has ended.\nClose syt and open it again to play the game.",
                 "no such sentence without a failure")
         try write(drive.appendingPathComponent("bcd-dock-installers.result"), finished)
 
@@ -507,7 +507,7 @@ func pe(_ url: URL, machine: UInt16) throws {
         require(!DockInstallers.serverSync && ((try? String(contentsOf: drive.appendingPathComponent("bcd-dock-installers.cmd"), encoding: .utf8)) ?? "").contains("--start-services")
                 && !(DockInstallers.note ?? "").contains("standard synchronization"),
                 "no inproc-sync (fastsync, the default engine): the service step runs, no madsync note")
-        require((DockInstallers.note ?? "").contains("This start runs only the installs. Restart BCD after them, then start the game again.")
+        require((DockInstallers.note ?? "").contains("This start runs only the installs. Restart syt after them, then start the game again.")
                 && logged("this session runs only the one-time installs"),
                 "MADEIRA_DOCK_INSTALL_SEPARATE (on by default): a start that runs installers runs only them")
         unsetenv("MADEIRA_DOCK_INSTALL_SERVER_SYNC")
@@ -731,7 +731,7 @@ func pe(_ url: URL, machine: UInt16) throws {
         let tNet = Date()
         _ = DockInstallers.poll(drive: drive, now: tNet)
         let stalledNet = DockInstallers.poll(drive: drive, now: tNet.addingTimeInterval(601)) ?? ""
-        require(stalledNet.contains("If it never finishes, close BCD (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game."),
+        require(stalledNet.contains("If it never finishes, close syt (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game."),
                 "a stalled installer: the text names the way out")
         unsetenv("MADEIRA_DOCK_DOTNET_MONO")
         // An entry an earlier build left "unfinished" is cleared once it is recorded as provided.
@@ -1032,7 +1032,7 @@ func pe(_ url: URL, machine: UInt16) throws {
         out = since(mark)
         require(out.contains("statuses=240240=unfinished,101093031=not-started") && out.contains("app=7091 the last session went to the background 14 s after its start")
                 && out.contains("app=7091 choice=run again") && DockInstallers.script != nil
-                && (DockInstallers.note ?? "").hasPrefix("The one-time installs were cut short last time (BCD went to the background), so they run again now. ")
+                && (DockInstallers.note ?? "").hasPrefix("The one-time installs were cut short last time (syt went to the background), so they run again now. ")
                 && !(DockInstallers.note ?? "").contains("Not finished last time"),
                 "a batch cut short in the background within 30 s: offered once more with its own words (\(DockInstallers.note ?? "-"))")
         let cut45 = try dxGame(7092, "Cut45", rockEntries)
@@ -1164,8 +1164,8 @@ func pe(_ url: URL, machine: UInt16) throws {
         let dxWords = DockInstallers.restartNotice(dxEnded)
         require(dxEnded == "Done with the one-time installs: 1 of 2 succeeded.\nFailed: directx (exit 6)" && DockInstallers.failedDirectX &&
                 dxWords.contains("A program that failed is not run again") &&
-                dxWords.contains("\nDirectX's setup is not needed: BCD ships the DirectX runtime libraries (D3DX, XAudio2, XInput, D3DCompiler) itself. The game starts without it, and it is recorded as provided at this game's next start.") &&
-                dxWords.hasSuffix("\nClose BCD and open it again to play the game."), "the restart alert says BCD provides DirectX (\(dxWords))")
+                dxWords.contains("\nDirectX's setup is not needed: syt ships the DirectX runtime libraries (D3DX, XAudio2, XInput, D3DCompiler) itself. The game starts without it, and it is recorded as provided at this game's next start.") &&
+                dxWords.hasSuffix("\nClose syt and open it again to play the game."), "the restart alert says BCD provides DirectX (\(dxWords))")
         let otherAlert = try dxGame(7037, "OtherAlert", [("other", "other.exe", 0x8664)])
         start(otherAlert)
         try putResult("begin 1 \r\nservices started\r\nstart 1 other \r\nexit 1 5 \r\nend \r\n")

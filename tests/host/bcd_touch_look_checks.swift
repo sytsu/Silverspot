@@ -14,7 +14,7 @@ func require(_ ok: @autoclosure () -> Bool, _ what: String) {
 func look(_ lines: [String: String]) -> BCDTouchLook { BCDTouchLook.parse { lines[$0] } }
 
 require(look([:]) == BCDTouchLook() && look([:]).isStandard, "no lines: BCD's own look")
-require(BCDTouchLook().body == .night && BCDTouchLook().accent == .violet && BCDTouchLook().icons == .xbox && BCDTouchLook().press == .glow, "... Night, BCD violet, Xbox letters, BCD light")
+require(BCDTouchLook().body == .night && BCDTouchLook().accent == .violet && BCDTouchLook().icons == .xbox && BCDTouchLook().press == .glow, "... Night, BCD violet, Xbox letters, syt light")
 require(look(["look-body": "Graphite"]).body == .graphite && look(["look-body": " light "]).body == .light && look(["look-body": "clear"]).body == .clear, "body: any case, spaces around")
 require(look(["look-accent": "green"]).accent == .green && look(["look-accent": "AMBER"]).accent == .amber, "accent")
 require(look(["look-icons": "playstation"]).icons == .playstation && look(["look-icons": "PlayStation"]).icons == .playstation, "symbols")

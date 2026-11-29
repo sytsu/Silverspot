@@ -19,7 +19,7 @@ struct AutoTuneOffer {
     var state: AutoTuneState
     var ask = false
     var message: String {
-        "Game crashed.\n\nThe next start tries: " + (state.candidate ?? []).joined(separator: "; ") + ". It helps. Restart BCD and play again."
+        "Game crashed.\n\nThe next start tries: " + (state.candidate ?? []).joined(separator: "; ") + ". It helps. Restart syt and play again."
     }
 }
 

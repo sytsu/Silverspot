@@ -55,7 +55,7 @@ import Foundation
     /// and a Steam game (`appID`) gets the choice between Steam Cloud and this device only.
     static func extend(_ group: BCDGameSettingGroup, appID: Int?, cloudAvailable: Bool) -> BCDGameSettingGroup {
         var group = group
-        if let index = group.settings.firstIndex(where: { $0.id == BCDGameSaves.auto }) {
+        if let index = group.settings.firstIndex(where: { $0.id == "savebackups.auto" }) {
             group.settings[index].defaultValue = byDefault ? "1" : "0"
         }
         guard let appID, cloudAvailable else { return group }
@@ -67,7 +67,7 @@ import Foundation
             value: only ? "local" : "cloud", defaultValue: "cloud",
             note: only ? "Steam Cloud leaves this game alone. Its saves stay on this device, backed up when it closes."
                        : "Steam Cloud keeps the saves in step with your other devices. syt also backs them up here.")
-        let at = (group.settings.firstIndex(where: { $0.id == BCDGameSaves.auto }) ?? -1) + 1
+        let at = (group.settings.firstIndex(where: { $0.id == "savebackups.auto" }) ?? -1) + 1
         group.settings.insert(row, at: at)
         return group
     }

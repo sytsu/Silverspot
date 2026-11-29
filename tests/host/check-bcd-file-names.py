@@ -205,7 +205,7 @@ NEW = [
     ("app/Madeira/ContentView.swift", 'appendingPathComponent("bcd-d3d12-canary.log")', 1),
     ("app/Madeira/DockReset.swift", 'documents.appendingPathComponent("bcd-reset-backup", isDirectory: true)', 2),
     ("app/Madeira/DockReset.swift", 'summary.backup = "bcd-reset-backup/" + name', 1),
-    # (The classic Dock sheet's Reset question named the folder; BCD's, in BCDDock.swift, says "a backup folder in BCD's Documents".)
+    # (The classic Dock sheet's Reset question named the folder; BCD's, in BCDDock.swift, says "a backup folder in syt's Documents".)
     ("app/Madeira/DockInstallers.swift", 'moved to Documents/bcd-reset-backup;', 1),
     ("app/Madeira/DockInstallers.swift", 'static let fileName = "bcd-dock-installs.json"', 1),
     ("app/Madeira/DockInstallers.swift", 'static let scriptName = "bcd-dock-installers.cmd"', 1),

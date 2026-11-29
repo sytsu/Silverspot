@@ -314,13 +314,7 @@ struct BCDActivitySheet: UIViewControllerRepresentable {
 
 // MARK: - A game's files and mods
 
-/// What the live side lends the page: turning on "load these DLLs from the game's folder first" for a mod loader.
-struct BCDModHooks {
-    /// The DLLs the game's config already loads from its folder first (WINEDLLOVERRIDES n,b).
-    var nativeFirst: () -> Set<String> = { [] }
-    /// Adds DLLs to that list.
-    var loadNativeFirst: ([String]) -> Void = { _ in }
-}
+// BCDModHooks (what the live side lends the page) is in BCDGamePage.swift, beside the backend that hands it out.
 
 @MainActor final class BCDModsModel: ObservableObject {
     let store: BCDModStore

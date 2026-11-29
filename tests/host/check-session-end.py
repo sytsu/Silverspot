@@ -130,7 +130,7 @@ func require(_ condition: @autoclosure () -> Bool, _ label: String) {
         require(X.fixedProgramMiB(inTail: hog) == 452 && X.windowMB(inTail: hog) == 448, "Hogwarts Legacy (GBQRKH): a 452 MB program, a 448 MB window")
         require(X.windowTooSmall(programMiB: 452, windowMB: 448) == "The game quit with Windows error 0xC0000018 (conflicting addresses). The "
                 + "game's program is 452 MB and needs that much room at its fixed address, but its settings keep 448 MB for it. Set exe-window-mb "
-                + "to 512 in the game's settings, or tap Reset to Recommended after updating BCD.", "...and the words say so, with 512")
+                + "to 512 in the game's settings, or tap Reset to Recommended after updating syt.", "...and the words say so, with 512")
         require(X.windowTooSmall(programMiB: 419, windowMB: 128)?.contains("Set exe-window-mb to 448") == true, "Dead Space (2023): 448")
         require(X.windowTooSmall(programMiB: 300, windowMB: 448) == nil, "a program that fits: no such words (the conflict is something else)")
         require(X.fixedProgramMiB(inTail: "ml985: map_image_view size=0x1c3ad000 base=0x180000000 info_base=0x180000000\n") == nil,

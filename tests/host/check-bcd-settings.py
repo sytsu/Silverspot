@@ -289,7 +289,7 @@ do {
           && BCDLogChoice.gameLogToOffer([], now: now) == nil,
           "round 624: a newest log with no game offers the newest game log of the last day (none when the newest has a game, or no game log is that recent)")
 }
-check(BCDSettingsText.logName("bcd-log.txt") == "BCD's log, this run" && BCDSettingsText.logName("bcd-log.prev.txt") == "BCD's log, the run before",
+check(BCDSettingsText.logName("bcd-log.txt") == "syt's log, this run" && BCDSettingsText.logName("bcd-log.prev.txt") == "syt's log, the run before",
       "BCD's own logs (bcd-log.txt, bcd-log.prev.txt) are named by what they are")
 let data = try! Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
 let options = try! JSONSerialization.jsonObject(with: data) as! [[String: Any]]
@@ -507,7 +507,7 @@ updates = read(APP / "BCDUpdates.swift")
 updates_view = block(views["BCDSettingsSections.swift"], "struct BCDUpdatesSettings: View")
 front = read(APP / "BCDFrontEnd.swift")
 chip = block(updates, "struct BCDUpdateChip: View")
-check('static let endpoint = URL(string: "https://api.github.com/repos/thebcd69/bcd-games/releases/latest")!' in updates
+check('static let endpoint = URL(string: "https://api.github.com/repos/sytsu/syt/releases/latest")!' in updates
       and "Authorization" not in updates and "token" not in code(updates).lower(),
       "updates: GitHub's public API for thebcd69/bcd-games, no token")
 check(not re.search(r"\.alert\(|\.sheet\(|fullScreenCover|download\(|downloadTask", code(updates) + code(updates_view)),
