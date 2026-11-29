@@ -32,7 +32,7 @@ jobs:
       - name: The tree to check
         shell: bash
         run: |
-          cp tools/syt-run-checks.py "$RUNNER_TEMP/syt-run-checks.py"
+          cp tools/syt-run-checks.py tools/syt-fetch-bases.sh "$RUNNER_TEMP/"
           if [ "${{ matrix.tree }}" = bcd ]; then
             git fetch --quiet https://github.com/thebcd69/bcd-games main
             base=$(git merge-base HEAD FETCH_HEAD)
@@ -40,6 +40,7 @@ jobs:
             git checkout --quiet "$base"
           fi
           git submodule update --init --recursive --depth 1 || git submodule update --init --recursive
+          bash "$RUNNER_TEMP/syt-fetch-bases.sh" || true
 
       - name: Select newest Xcode
         shell: bash
