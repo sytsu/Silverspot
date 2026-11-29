@@ -87,6 +87,12 @@ detail.
 - New `SytFastLoad.swift`, called in `ContentView.swift` before the Wine server starts: BCD's directory-lookup cache
   (`MADEIRA_DIRCACHE`, off in BCD) is on by default. `env.MADEIRA_DIRCACHE = 0` in bcd.cfg turns it off.
 
+### Steam Deck interface
+- `SteamDesktop.swift`, `BCDSteamDesktop.swift`: the Steam for Windows session opens in Steam's own Steam Deck interface
+  (`-gamepadui`, the gamepad UI SteamOS shows) unless its switch is off; only with BCD's default arguments.
+  `tests/host/steam_desktop_checks.swift` checks both.
+- `Assets.xcassets`: syt's app icon (a simplified protein) and logo.
+
 ### Tooling
 - **New:** `.github/workflows/syt-preview.yml`, `tools/syt-typecheck.py` and
   `tools/syt-add-sources.py`.

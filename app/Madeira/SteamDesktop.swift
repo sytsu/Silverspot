@@ -67,8 +67,16 @@ enum SteamDesktop {
     /// The arguments a start uses: BCD's when the entry has none or an earlier default of BCD's, else the player's own text.
     static func arguments(entry current: String) -> String {
         let own = current.trimmingCharacters(in: .whitespaces)
-        return own.isEmpty || earlierArguments.contains(own) ? defaultArguments : own
+        // syt: BCD's defaults (also as the entry stores them) take the Steam Deck interface while it is on; the player's own text stays.
+        guard own.isEmpty || earlierArguments.contains(own) || own == defaultArguments else { return own }
+        return deckInterface ? defaultArguments + " " + deckArgument : defaultArguments
     }
+
+    /// syt: Steam's own Steam Deck interface (the gamepad UI SteamOS shows), on unless Settings › syt Dock › Steam for Windows turns
+    /// it off. Only with BCD's default arguments.
+    static let deckInterfaceKey = "syt.steamDesktop.deckUI"
+    static let deckArgument = "-gamepadui"
+    static var deckInterface: Bool { UserDefaults.standard.object(forKey: deckInterfaceKey) as? Bool ?? true }
 
     /// Steam's own options a log may name: BCD's defaults and the ones the plan's measurement tries.
     static let knownArguments: Set<String> = Set(defaultArguments.split(separator: " ").map(String.init)).union(
@@ -78,6 +86,7 @@ enum SteamDesktop {
     /// typed is never written out (a log must not carry a word that could be an account's).
     static func argumentsForLog(_ arguments: String) -> String {
         if arguments == defaultArguments { return "default" }
+        if arguments == defaultArguments + " " + deckArgument { return "default+deck" }   // syt
         let words = arguments.split(whereSeparator: { $0 == " " || $0 == "\t" }).map { $0.lowercased() }
         let known = words.filter(knownArguments.contains)
         return "own(" + (known.isEmpty ? "-" : known.joined(separator: " ")) + "; \(words.count - known.count) other)"

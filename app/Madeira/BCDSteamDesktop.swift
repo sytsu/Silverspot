@@ -101,6 +101,8 @@ enum BCDSteamDesktopWords {
 /// B button take them in.
 struct BCDSteamDesktopCard<Backend: BCDSteamDesktopBackend>: View {
     @ObservedObject var backend: Backend
+    /// syt: the Steam Deck interface (SteamDesktop.deckInterfaceKey).
+    @AppStorage("syt.steamDesktop.deckUI") private var deckInterface = true
 
     static var prefix: String { "settings.dock.steam-desktop." }
     private var state: BCDSteamDesktopState { backend.state }
@@ -129,6 +131,10 @@ struct BCDSteamDesktopCard<Backend: BCDSteamDesktopBackend>: View {
                     if let error = state.error {
                         BCDSectionKit.Note(text: error, symbol: "exclamationmark.triangle.fill", tone: .bad)
                     }
+                    BCDSectionKit.SwitchRow(title: "Steam Deck interface",
+                                            detail: deckInterface ? "Steam opens in the interface the Steam Deck shows: big tiles, made for a controller and touch."
+                                                                  : "Steam opens in its usual desktop window.",
+                                            isOn: deckInterface, id: Self.prefix + "deck") { deckInterface = $0 }
                     BCDSectionKit.ActionButton(title: state.starting ? "Starting…" : "Open Steam for Windows", symbol: "play.fill",
                                                kind: .primary, fill: true, id: Self.prefix + "open",
                                                enabled: !state.starting) { backend.open() }

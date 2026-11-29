@@ -86,6 +86,11 @@ if mode == "rules" {
     // The command line.
     let flags = "-nofriendsui -noverifyfiles -cef-disable-gpu -cef-disable-gpu-compositing -cef-disable-breakpad -cef-disable-hang-timeouts -noshaders -vrdisable"
     check("the default arguments are the plan's eight", SteamDesktop.defaultArguments == flags)
+    UserDefaults.standard.set(true, forKey: SteamDesktop.deckInterfaceKey)   // syt: the Steam Deck interface, on by default
+    check("syt: BCD's defaults take the Steam Deck interface while it is on",
+          SteamDesktop.arguments(entry: "") == flags + " -gamepadui" && SteamDesktop.arguments(entry: flags) == flags + " -gamepadui"
+          && SteamDesktop.arguments(entry: "-silent") == "-silent")
+    UserDefaults.standard.set(false, forKey: SteamDesktop.deckInterfaceKey)
     check("an entry without arguments takes them; the player's own text stays",
           SteamDesktop.arguments(entry: "") == flags && SteamDesktop.arguments(entry: "   ") == flags
           && SteamDesktop.arguments(entry: flags + " -no-dwrite") == flags + " -no-dwrite"
