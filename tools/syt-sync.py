@@ -79,6 +79,9 @@ def main():
             sys.exit(2)
     for path in KEEP_WHOLE:
         git("checkout", ours, "--", path, check=False)
+    # BCD's own README, as BCD publishes it, is README-BCD.md here (its checks read it under that name).
+    (ROOT / "README-BCD.md").write_text(git("show", f"{bcd}:README.md").stdout)
+    git("add", "--", "README-BCD.md")
     git("commit", "--no-edit", "-m", f"Merge BCD {bcd[:7]} into syt")
     subprocess.run([sys.executable, str(ROOT / "tools" / "syt-brand.py")], cwd=ROOT, check=True)
     if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
