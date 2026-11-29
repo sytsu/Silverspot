@@ -55,6 +55,8 @@ enum BCDGameScreen: Equatable {
     case wallpaperPicture
     /// The game's Steam Workshop page (BCDWorkshopView.swift), full screen over the page.
     case workshop
+    /// syt: a picture from Files as the game's banner or logo (BCDCustomArt.swift; the kind's raw value).
+    case artPicture(String)
 }
 
 /// One setting of a game, as a row of Options.
@@ -584,6 +586,8 @@ enum BCDGameAction: Hashable {
     case useStoreMatch(BCDStoreMatch)
     case setCover(URL)
     case setWallpaper(URL)
+    /// syt: a banner or logo picture (BCDCustomArt.swift).
+    case setArt(String, URL)
     /// Install after the question about the game's owned DLC (BCDGameDLC.swift), with exactly the DLC chosen (none: the game alone).
     case installChoosingDLC(BCDInstallPlace, chosen: [UInt32])
     /// The question's "Choose DLC…": opens the chooser for the game's owned DLC.
@@ -1380,6 +1384,12 @@ struct BCDGamePending: Equatable {
             work("setup.desktop-wallpaper") { backend in
                 try await backend.setWallpaper(from: file, for: game)
                 return "Your picture is the wallpaper from the next start."
+            }
+        case .setArt(let raw, let file):
+            guard let kind = SytCustomArt.Kind(rawValue: raw) else { break }
+            work(SytCustomArt.rowPrefix + raw) { _ in
+                try await SytCustomArt.set(kind, from: file, gameID: game.id)
+                return "Your picture is the \(kind.title) now."
             }
         }
         reload()
@@ -2342,7 +2352,7 @@ private struct BCDGameOptionsList: View {
     /// syt: Files & Mods is open over the page (BCDFiles.swift).
     @State private var filesOpen = false
 
-    enum ImportKind { case saves, cover, wallpaper, setup }
+    enum ImportKind: Equatable { case saves, cover, wallpaper, setup, art(String) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -2386,6 +2396,7 @@ private struct BCDGameOptionsList: View {
             case .saves: model.request(.restoreSaves(file))
             case .cover: model.request(.setCover(file))
             case .wallpaper: model.request(.setWallpaper(file))
+            case .art(let kind): model.request(.setArt(kind, file))
             }
         }
     }
@@ -2683,7 +2694,7 @@ private struct BCDGameOptionsList: View {
         switch setting.kind {
         case .opens(let screen):
             row.value = setting.summary.isEmpty ? nil : setting.summary
-            row.chevron = screen != .coverPicture && screen != .wallpaperPicture
+            row.chevron = screen != .coverPicture && screen != .wallpaperPicture && !screen.isArtPicture
             row.enabled = !model.busy.contains(id)
             switch screen {
             case .section(let group): row.run = { show(.group(group), nil) }
@@ -2691,6 +2702,7 @@ private struct BCDGameOptionsList: View {
             case .coverPicture: row.run = { importFile(.cover) }
             case .wallpaperPicture: row.run = { importFile(.wallpaper) }
             case .workshop: row.run = { openWorkshop() }
+            case .artPicture(let kind): row.run = { importFile(.art(kind)) }
             }
         case .choice:
             row.value = setting.summary

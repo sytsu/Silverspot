@@ -78,6 +78,11 @@ detail.
 - `ContentView.swift`: touch is the default pointer mode, and a finger acts as on the Steam Deck's screen: the cursor
   jumps to the finger, a press clicks and a drag drags (`deckTouch`).
 
+### Game pictures
+- New `BCDCustomArt.swift`: a game's own **banner** and **logo** from Files (beside BCD's cover picture), with Remove.
+  Hooks: `BCDGamePage.swift` (`artPicture` screen, `setArt` request), `BCDGamePageLive.swift` (Library rows),
+  `BCDArtworkMatcherLive.swift` (applied on every library rebuild).
+
 ### Tooling
 - **New:** `.github/workflows/syt-preview.yml`, `tools/syt-typecheck.py` and
   `tools/syt-add-sources.py`.

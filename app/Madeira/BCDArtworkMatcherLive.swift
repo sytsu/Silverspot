@@ -11,6 +11,9 @@ import Foundation
 extension BCDLiveStore {
     /// Part of the rebuild: cached matches dress their games; the rest are looked up in the background.
     func fillArtwork(_ games: inout [BCDGame]) {
+        // The player's own banner and logo (BCDCustomArt.swift) go in front of whatever the store or the matcher found.
+        SytCustomArt.onChange = { [weak self] in self?.rebuild() }
+        defer { SytCustomArt.apply(&games) }
         guard BCDArtworkMatcher.enabled else { return }
         var wanted: [String] = []
         for i in games.indices where BCDArtworkMatcher.wantsArtwork(games[i]) {

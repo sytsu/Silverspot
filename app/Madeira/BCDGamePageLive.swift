@@ -162,6 +162,11 @@ import UniformTypeIdentifiers
             // An itch.io or EA game's name and pictures are the store's too: its Library group is GOG's and Epic's (no Name or Find on Steam row).
             if !desktop, game.store == .itch || game.store == .ea || game.store == .amazon,
                let at = d.groups.lastIndex(where: { $0.id == "library" }) { d.groups[at] = libraryGroup(entry, gog: true) }
+            if !desktop, let at = d.groups.lastIndex(where: { $0.id == "library" }) {   // syt: banner and logo pictures (BCDCustomArt.swift)
+                let rows = d.groups[at].settings
+                let after = (rows.lastIndex { $0.id == "storeart" || $0.id == "cover" } ?? rows.count - 1) + 1
+                d.groups[at].settings.insert(contentsOf: SytCustomArt.rows(game.id), at: min(after, rows.count))
+            }
             if !desktop, let location = locationGroup(game, entry) { d.groups.append(location) }   // external drives: where the game is, Move to
         }
         if let id {
@@ -1099,6 +1104,7 @@ import UniformTypeIdentifiers
         if soundSet(setting, to: value, for: game) { return }   // round 604: the Sound section's audio delay, volume and resume rows (BCDGamePageLiveSound.swift)
         if dlcSet(setting, to: value, for: game) { return }
         if versionSet(setting, to: value, for: game) { return }   // the Version section's rows (BCDSteamBranches/BCDGamePageLiveVersion.swift)
+        if SytCustomArt.handle(setting, gameID: game.id) { return }   // syt: Remove your banner / logo picture
         if saveBackupsSet(setting, to: value, for: game) { return }   // round 603: the "Save backups" section's rows
         if midiSet(setting, to: value, for: game) { return }   // round 603: the Sound section's MIDI music row
         if inputSet(setting, to: value, for: game) { return }   // round 604: BCDInputPage.swift's rows (turbo and macros, ...)

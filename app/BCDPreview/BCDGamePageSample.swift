@@ -186,6 +186,7 @@ import SwiftUI
         }
         library.append(BCDGameSetting(id: "cover", title: "Choose a cover picture", kind: .opens(.coverPicture),
                                       note: "A picture from Files, shown in place of the store's."))
+        library += SytCustomArt.rows(game.id)   // syt
         library.append(BCDGameSetting(id: "path", title: "Program", kind: .info, value: "C:\\Games\\\(game.title)\\game.exe"))
         d.groups.append(BCDGameSettingGroup(id: "library", title: "Library", symbol: "books.vertical", settings: library, headline: game.title))
         if steam, game.state.isInstalled, let version = versionGroup(game), let at = d.groups.firstIndex(where: { $0.id == "library" }) {
