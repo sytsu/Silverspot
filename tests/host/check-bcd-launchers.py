@@ -533,9 +533,9 @@ func touch(_ url: URL, _ data: Data = Data("x".utf8)) {
         await waitIdle(model)
         check(engine.calls == ["blocker", "installer-download", "start-installer:battlenet"], "Battle.net never downloads the HTML engine", engine.calls.joined(separator: ","))
         engine.calls = []
-        engine.blocker = "Restart BCD."
+        engine.blocker = "Restart syt."
         model.install(bn)
-        check(model.status(bn).message == "Restart BCD." && !model.busy && engine.calls == ["blocker"], "a blocked session says why and downloads nothing")
+        check(model.status(bn).message == "Restart syt." && !model.busy && engine.calls == ["blocker"], "a blocked session says why and downloads nothing")
         engine.blocker = nil
         engine.installerError = BCDLauncherError.http(503, company: "Blizzard")
         engine.calls = []

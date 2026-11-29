@@ -21,7 +21,7 @@ KEEP_LINE = re.compile(
     r"forResource|Bundle\.main|forHTTPHeaderField: \"X-|Text\(\"(BCD|syt)\"\)\.font\(\.body\.weight"
     # Windows and drive paths (C:\\ProgramData\\BCD\\...), lines written into config files ("# BCD ..."), and the Dock installers'
     # provider labels, which other code compares: data, not words on screen.
-    r"|ProgramData|\"# |#\"# |isDirectXSetup|for by in \[|Madeira Dock \(BCD Dock|\"rem ")
+    r"|ProgramData|\"# |#\"# |isDirectXSetup|for by in \[|Madeira Dock \(BCD Dock|\"rem |As BCD does by default")
 
 
 def brand_line(line: str) -> str:

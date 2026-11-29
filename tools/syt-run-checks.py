@@ -47,11 +47,14 @@ def main():
             rc, text = "timeout", ""
         except (ValueError, OSError) as e:   # a command that does not parse or start is a failure, not the end of the run
             rc, text = "error", str(e)
-        results.append({"cmd": c, "rc": rc, "tail": text[-2500:], "s": round(time.time() - t0, 1)})
+        fails = [l for l in text.splitlines() if "FAIL" in l or "Assertion failed" in l or "error:" in l][:40]
+        results.append({"cmd": c, "rc": rc, "fails": fails, "tail": text[-2500:], "s": round(time.time() - t0, 1)})
         print(f"RESULT {'ok  ' if rc == 0 else 'FAIL'} {c}", flush=True)
     failed = [r for r in results if r["rc"] != 0]
     for r in failed:
         print(f"\n===== {r['cmd']} (rc {r['rc']})")
+        for l in r.get("fails", []):
+            print("  ! " + l[:400])
         print("\n".join(l for l in r["tail"].splitlines() if l.strip())[-(6000 if "--only" in args else 1200):])
     print(f"\nsyt-run-checks: shard {shard}/{of}: {len(results) - len(failed)} passed, {len(failed)} failed")
     if out:

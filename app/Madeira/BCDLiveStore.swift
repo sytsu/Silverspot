@@ -186,7 +186,7 @@ import os
     /// BCD came back to the front.
     func becameActive() {
         SteamGamesModel.shared.refresh()
-        if SteamOwnedLibrary.enabled { SteamOwnedLibrary.shared.reconcileSession(); SteamOwnedLibrary.shared.refreshAfterForeground() }
+        if SteamOwnedLibrary.enabled { SteamOwnedLibrary.shared.reconcileSession(); if !DockOffline.offlineMode { SteamOwnedLibrary.shared.refreshAfterForeground() } }   // syt: no refresh in offline mode
         itchBecameActive()
         eaBecameActive()
         amazonBecameActive()

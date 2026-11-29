@@ -391,11 +391,10 @@ final class SteamOwnedLibrary: ObservableObject {
         signedIn = SteamSignIn.isSignedIn
         if signedIn { loadCaches(); restorePartialDownloads() }
         SteamLog.event("[steam-library] start signed-in=\(signedIn ? 1 : 0) cached=\(owned.count)")
-        if signedIn { refreshIfStale() }
+        if signedIn, !Self.sytOffline { refreshIfStale() }   // syt: no refresh in offline mode
     }
 
     private func refreshIfStale() {
-        guard !Self.sytOffline else { return }   // syt: offline mode
         if Date().timeIntervalSince(libraryUpdated ?? .distantPast) > 6 * 3600 {
             refreshAfterForeground()
         } else {
@@ -407,7 +406,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// hours, is fetched again, at most once a minute. The attempt is reserved before it is scheduled, so repeated activation
     /// callbacks cannot queue more requests while the first task is waiting to run.
     func refreshAfterForeground() {
-        guard Self.enabled, signedIn, !refreshing, !inSession, !Self.sytOffline else { return }   // syt: not in offline mode
+        guard Self.enabled, signedIn, !refreshing, !inSession else { return }
         let now = Date()
         guard now.timeIntervalSince(libraryUpdated ?? .distantPast) > 6 * 3600,
               now.timeIntervalSince(lastLibraryRefreshAttempt ?? .distantPast) >= 60 else { return }
@@ -787,7 +786,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// The user's choice for the saves that differ: the cloud's replace the
     /// device's (which are backed up first), or the device's replace the cloud's.
     func resolveCloud(_ appID: Int, useCloud: Bool) async {
-        guard Self.cloudEnabled, !Self.sytLocalOnly(appID), !cloudBusy.contains(appID), let state = cloud[appID], state.phase == .ready, !state.conflicts.isEmpty else { return }
+        guard Self.cloudEnabled, !cloudBusy.contains(appID), let state = cloud[appID], state.phase == .ready, !state.conflicts.isEmpty else { return }
         guard !deleting.contains(appID), GameMover.shared.moving == nil else { return }
         cloudBusy.insert(appID)
         defer { cloudBusy.remove(appID) }
@@ -809,7 +808,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// against Steam's checksum before anything is written, and a file it
     /// replaces is backed up first. Returns whether any file arrived.
     private func download(_ appID: Int, _ wanted: [SteamCloudEntry]) async -> Bool {
-        guard Self.cloudEnabled, !Self.sytLocalOnly(appID), signedIn, !inSession, var state = cloud[appID], !wanted.isEmpty else { return false }
+        guard Self.cloudEnabled, signedIn, !inSession, var state = cloud[appID], !wanted.isEmpty else { return false }
         state.phase = .downloading(done: 0, of: wanted.count); state.problem = nil; cloud[appID] = state
         let backup = Self.cloudBackup(appID).appendingPathComponent("device", isDirectory: true)
         var done = 0, backedUp = 0
@@ -863,7 +862,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// whether Steam accepted any file; the comparison that follows is what
     /// confirms the cloud now holds them.
     private func upload(_ appID: Int, _ wanted: [SteamCloudEntry]) async -> Bool {
-        guard Self.cloudEnabled, !Self.sytLocalOnly(appID), signedIn, !cloudBlocked, var state = cloud[appID], !wanted.isEmpty else { return false }
+        guard Self.cloudEnabled, signedIn, !cloudBlocked, var state = cloud[appID], !wanted.isEmpty else { return false }
         state.phase = .uploading(done: 0, of: wanted.count); state.problem = nil; cloud[appID] = state
         var done = 0
         var batchID: UInt64 = 0
@@ -983,7 +982,8 @@ final class SteamOwnedLibrary: ObservableObject {
 
     func cloudHold(_ appID: Int) -> CloudHold? {
         guard Self.cloudEnabled else { noteCloudOff(); return nil }
-        guard Self.cloudPlayCheck, signedIn, !inSession, !Self.sytLocalOnly(appID) else { return nil }
+        guard !Self.sytLocalOnly(appID) else { return nil }   // syt: saves kept on this device only
+        guard Self.cloudPlayCheck, signedIn, !inSession else { return nil }
         if cloudBusy.contains(appID) { return .syncing }
         guard let state = cloud[appID] else { return .stale }
         switch state.phase {

@@ -169,7 +169,7 @@ upload = block(lib_menu, "private func uploadAndClose(replace: Bool) {")
 cloud = block(lib_menu, "private var cloudSection: BCDMenuSection? {")
 check("await steam.uploadForQuit(appID, replaceCloud: replace)" in upload and "guard case .done(let count) = steam.cloudQuit" in upload
       and "exit(0)" in upload and "SteamOwnedLibrary.cloudQuitEnabled, steam.signedIn" in cloud
-      and '"Upload saves and close BCD"' in cloud, "Upload saves and close BCD: SteamCloudQuitRow's upload, then BCD closes")
+      and '"Upload saves and close syt"' in cloud, "Upload saves and close BCD: SteamCloudQuitRow's upload, then BCD closes")
 check('case "cloud.upload": uploadAndClose(replace: false)' in act and 'case ("cloud.replace", "replace"): uploadAndClose(replace: true)' in answer
       and 'id: "cloud.replace"' in cloud and "confirm: BCDConfirm(" in cloud[cloud.index('id: "cloud.replace"'):],
       "replacing the cloud's saves is asked first")

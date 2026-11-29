@@ -260,7 +260,7 @@ func argumentsPhase() {
     let words = [BCDEpicPlayFailure.offline, .signedOut, .corrective, .notOwned, .server(500), .reply].map(\.logReason)
     check(words == ["offline", "signed-out", "corrective", "not-owned", "http-500", "reply"], "each failure has a short log reason")
     let allMessages = ([BCDEpicPlayFailure.offline, .signedOut, .corrective, .notOwned, .server(500), .reply].map { BCDEpicPrompt.make(for: $0, offlineAllowed: true, game: "G").message } + [BCDEpicPrompt.needsSignIn(game: "G").message]).joined()
-    check(!allMessages.contains("Madeira") && allMessages.contains("BCD") && !allMessages.contains("exchange") && !allMessages.contains("token"), "the words say BCD, never Madeira, and none is jargon")
+    check(!allMessages.contains("Madeira") && allMessages.contains("syt") && !allMessages.contains("exchange") && !allMessages.contains("token"), "the words say BCD, never Madeira, and none is jargon")
 }
 
 // MARK: Epic's side, for the calls of a start

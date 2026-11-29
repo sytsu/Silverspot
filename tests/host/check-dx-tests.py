@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright 2026 thebcd69 (BCD)
 # BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
-"""BCD's Direct3D 9, 10, 11 and 12 test programs (tests/dxtests, the Start menu's "DirectX N test" entries).
+"""syt's Direct3D 9, 10, 11 and 12 test programs (tests/dxtests, the Start menu's "DirectX N test" entries).
 
 Four x86-64 Windows programs, each a window with a spinning textured cube that ends cleanly when the
 window is closed: d3d9-cube-x64.exe, d3d10-cube-x64.exe and d3d11-cube-x64.exe (tests/dxtests, plain C,

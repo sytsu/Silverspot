@@ -880,7 +880,7 @@ struct AutoTuneEngineChecks {
             expect(c.status == "known" && c.known == ceg && c.knownNoFix == true && c.knownFixedIn == nil && c.candidate == nil && !c.retried && c.tried.isEmpty,
                    "a Dock failure no build is known to change: known at once, no retry")
             expect(c.knownLead == "No setting changes this" && c.knownAdvice.hasPrefix("No setting changes this: ")
-                   && !c.knownAdvice.contains("Fixed in build") && !c.knownAdvice.contains("update BCD") && !c.knownAdvice.contains("A crash in BCD"),
+                   && !c.knownAdvice.contains("Fixed in build") && !c.knownAdvice.contains("update syt") && !c.knownAdvice.contains("A crash in BCD"),
                    "its advice names no build and no crash of BCD's (\(c.knownAdvice))")
             c = AutoTuneEngine.advance(AutoTuneState(), report: report("killed", stage: 3, matched: [mina, "swap-8gb-memory-kill"]), rules: rules,
                                        userKeys: [], fingerprint: "c2", log: nil)
@@ -898,7 +898,7 @@ struct AutoTuneEngineChecks {
             }
             let oldKnown = AutoTuneEngine.advance(AutoTuneState(), report: report("crashed", stage: 2, matched: ["metal-layer-format"]), rules: rules,
                                                   userKeys: [], fingerprint: "c3", log: nil)
-            expect(oldKnown.knownNoFix == nil && oldKnown.knownLead == "A crash in BCD itself, not a setting" && oldKnown.knownAdvice.contains("Fixed in build 560"),
+            expect(oldKnown.knownNoFix == nil && oldKnown.knownLead == "A crash in syt itself, not a setting" && oldKnown.knownAdvice.contains("Fixed in build 560"),
                    "a fixedIn rule keeps its words")
             if let d = try? JSONEncoder().encode(c), let back = try? JSONDecoder().decode(AutoTuneState.self, from: d) {
                 expect(back == c && back.knownNoFix == true, "a noFix state round-trips through JSON")

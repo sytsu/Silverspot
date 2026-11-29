@@ -76,7 +76,7 @@ enum BCDGPUCards {
     static func card(_ id: String) -> BCDGPUCard? { cards.first { $0.id == id } }
 
     /// The picker: "" (no choice) and the cards, as (value, label).
-    static var choices: [(String, String)] { [("", "As syt does by default")] + cards.map { ($0.id, $0.title) } }
+    static var choices: [(String, String)] { [("", "As BCD does by default")] + cards.map { ($0.id, $0.title) } }
 
     /// The ids of the registry adapters win32u may have left in a saved prefix (every card's pair, once each):
     /// the ones a launch does not report are removed (sysparams_ios.c, ios_forget_virtual_gpu).

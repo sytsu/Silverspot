@@ -5,7 +5,7 @@
 """A fault a system call's own __TRY answers is never counted as a livelock (round 630, agent O2 S2).
 
 Mighty No. 9 (DT9961, build 626), Outlast (92JTXE 614, KT2K8F 623) and Satisfactory (GEZ8HT 614) call ReadProcessMemory on a bad
-source again and again; NtReadVirtualMemory's __TRY makes each call fail (STATUS_PARTIAL_COPY, as on Windows), but BCD's two loop
+source again and again; NtReadVirtualMemory's __TRY makes each call fail (STATUS_PARTIAL_COPY, as on Windows), but syt's two loop
 guards counted the repeats: the Mach thread's "[fault-stuck] BREAKING LOOP" (50 repeats) diverted the game's thread to abort_thread,
 and segv_handler's "SEGV LOOP FATAL" (5 repeats) skipped the instruction and returned 0xDEAD0001, a corrupted success.
 
