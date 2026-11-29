@@ -157,7 +157,7 @@ if mode == "rules" {
           effective.changed == ["pool", "avail-phys-cef-mb"]
           && SteamDesktopProfile.effectiveLine(sessionFile: merged).contains("pool=896 pool-split=1")
           && SteamDesktopProfile.effectiveLine(sessionFile: merged).hasSuffix("(the entry's own lines set: pool, avail-phys-cef-mb)")
-          && SteamDesktopProfile.effectiveLine(sessionFile: plain).hasSuffix("(all BCD's)")
+          && SteamDesktopProfile.effectiveLine(sessionFile: plain).hasSuffix("(all syt's)")
           && SteamDesktopProfile.effectiveLine(sessionFile: plain).hasPrefix("[steam-desktop] settings in effect: pool=1152 "))
     exit(failures == 0 ? 0 : 1)
 }

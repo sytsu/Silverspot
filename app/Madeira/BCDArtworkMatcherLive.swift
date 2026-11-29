@@ -13,6 +13,7 @@ extension BCDLiveStore {
     func fillArtwork(_ games: inout [BCDGame]) {
         // The player's own banner and logo (BCDCustomArt.swift) go in front of whatever the store or the matcher found.
         SytCustomArt.onChange = { [weak self] in self?.rebuild() }
+        if BCDGameArtHook.set == nil { SytCustomArt.lendHook() }
         defer { SytCustomArt.apply(&games) }
         guard BCDArtworkMatcher.enabled else { return }
         var wanted: [String] = []

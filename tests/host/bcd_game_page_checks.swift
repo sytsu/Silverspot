@@ -292,7 +292,7 @@ func dateChecks() {
         let sekiro = BCDGame(id: "steam.814380", title: "Sekiro", store: .steam, state: .ready, size: 15_000_000_000)
         p = plan(sekiro, nil, fourGB)
         check("a 4 GB-limit device and a large game: the note before Play (not a warning)",
-              p.notes.count == 1 && p.notes[0].text.hasPrefix("iOS lets apps use about ") && p.notes[0].text.contains("BCD tries a swap file next")
+              p.notes.count == 1 && p.notes[0].text.hasPrefix("iOS lets apps use about ") && p.notes[0].text.contains("syt tries a swap file next")
               && !p.notes[0].warning, p)
         let small = BCDGame(id: "steam.105600", title: "Terraria", store: .steam, state: .ready, size: 500_000_000)
         p = plan(small, nil, fourGB)
@@ -307,7 +307,7 @@ func dateChecks() {
         p = plan(folderGame, nil, tiny)
         check("a 2.3 GB-limit device and an entry of unknown size: the note before Play, with the graphics hint (not a warning)",
               p.notes.count == 1 && p.notes[0].text.hasPrefix("iOS lets apps use about ") && p.notes[0].text.contains("which is little for most PC games")
-              && p.notes[0].text.contains("BCD tries a swap file next") && p.notes[0].text.contains("lowest graphics settings") && !p.notes[0].warning, p)
+              && p.notes[0].text.contains("syt tries a swap file next") && p.notes[0].text.contains("lowest graphics settings") && !p.notes[0].warning, p)
         p = plan(sekiro, nil, tiny)
         check("a large game on the 2.3 GB device: the same note, once", p.notes.count == 1 && p.notes[0].text.contains("which is little for most PC games"), p)
         p = plan(small, nil, tiny)

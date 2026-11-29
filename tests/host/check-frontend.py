@@ -638,7 +638,7 @@ check('id: "start"' in page and 'case "start": change(game) { $0.launchMode = va
       and 'entry.workingDirectory = ' in page.replace('$0.workingDirectory = ', 'entry.workingDirectory = ') and 'Self.toggle("services", "Start Windows services first"' in page,
       'game page: start mode, working folder and services')
 check('settings.append(BCDGameSetting(id: "command", title: "What starts", kind: .info,\n'
-      '                                       value: dock ? "Steam starts the game (BCD Dock)" + (entry.arguments.isEmpty ? "" : " with " + entry.arguments) : entry.commandPreview))' in page,
+      '                                       value: dock ? "Steam starts the game (syt Dock)" + (entry.arguments.isEmpty ? "" : " with " + entry.arguments) : entry.commandPreview))' in page,
       'game page: the command line shows what the next start runs, launch mode included (2026-11-20: a Dock start says Steam starts it, with its arguments)')
 check('programExtensions: Set<String> = ["exe", "bat", "cmd"]' in model and 'programExtensions.contains(url.pathExtension.lowercased())' in lib,
       'the launch check accepts .bat and .cmd')

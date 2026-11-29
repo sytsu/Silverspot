@@ -59,6 +59,13 @@ enum BCDGameScreen: Equatable {
     case artPicture(String)
 }
 
+/// syt: what BCDCustomArt.swift lends the page, so this file builds without it.
+enum BCDGameArtHook {
+    /// Makes the picture at the URL the game's banner or logo (kind, file, game id) and says so.
+    nonisolated(unsafe) static var set: ((String, URL, String) async throws -> String)?
+    static func isArt(_ screen: BCDGameScreen) -> Bool { if case .artPicture = screen { return true } else { return false } }
+}
+
 /// One setting of a game, as a row of Options.
 struct BCDGameSetting: Identifiable, Equatable {
     enum Kind: Equatable {
@@ -1386,11 +1393,9 @@ struct BCDGamePending: Equatable {
                 return "Your picture is the wallpaper from the next start."
             }
         case .setArt(let raw, let file):
-            guard let kind = SytCustomArt.Kind(rawValue: raw) else { break }
-            work(SytCustomArt.rowPrefix + raw) { _ in
-                try await SytCustomArt.set(kind, from: file, gameID: game.id)
-                return "Your picture is the \(kind.title) now."
-            }
+            // syt (BCDCustomArt.swift sets the hook): a banner or logo picture.
+            guard let set = BCDGameArtHook.set else { messages["syt.art." + raw] = "Pictures can't be chosen here."; break }
+            work("syt.art." + raw) { _ in try await set(raw, file, game.id) }
         }
         reload()
     }
@@ -2694,7 +2699,7 @@ private struct BCDGameOptionsList: View {
         switch setting.kind {
         case .opens(let screen):
             row.value = setting.summary.isEmpty ? nil : setting.summary
-            row.chevron = screen != .coverPicture && screen != .wallpaperPicture && !screen.isArtPicture
+            row.chevron = screen != .coverPicture && screen != .wallpaperPicture && !BCDGameArtHook.isArt(screen)
             row.enabled = !model.busy.contains(id)
             switch screen {
             case .section(let group): row.run = { show(.group(group), nil) }

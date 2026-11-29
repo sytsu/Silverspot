@@ -27,6 +27,15 @@ enum SytCustomArt {
     /// The library reads the pictures again (set by the live store).
     @MainActor static var onChange: (() -> Void)?
 
+    /// Lends the game page its picture step (BCDGameArtHook in BCDGamePage.swift); the live store calls it.
+    @MainActor static func lendHook() {
+        BCDGameArtHook.set = { raw, file, gameID in
+            guard let kind = Kind(rawValue: raw) else { return "" }
+            try await set(kind, from: file, gameID: gameID)
+            return "Your picture is the \(kind.title) now."
+        }
+    }
+
     static var folder: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("bcd-art", isDirectory: true)
     }
@@ -126,8 +135,4 @@ enum SytCustomArt {
         reset(kind, gameID: gameID)
         return true
     }
-}
-
-extension BCDGameScreen {
-    var isArtPicture: Bool { if case .artPicture = self { return true } else { return false } }
 }

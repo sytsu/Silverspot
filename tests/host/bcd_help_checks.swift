@@ -57,7 +57,7 @@ func debugRuns() {
     check("a finished run is offered", BCDDebugRules.offerable(run, appJustStarted: false, now: 2000))
     check("the question says what is sent and that nothing is sent without Send",
           BCDDebugRules.offerMessage(run, closed: false).contains("Nothing is sent unless you choose Send")
-          && BCDDebugRules.offerMessage(run, closed: true).contains("closed during the debug run") && BCDDebugRules.offerTitle(run, closed: true) == "The debug run closed BCD")
+          && BCDDebugRules.offerMessage(run, closed: true).contains("closed during the debug run") && BCDDebugRules.offerTitle(run, closed: true) == "The debug run closed syt")
 
     let suite = UserDefaults(suiteName: "bcd-help-check-\(UUID().uuidString)")!
     BCDDebugRules.save(run, suite)
@@ -113,7 +113,7 @@ func section() {
     check("Start a debug run asks first and says nothing is sent unless the player chooses Send",
           g0.settings.first { $0.id == "help.start" }!.question?.message.contains("nothing is sent unless you choose Send") == true)
     check("the log toggle is locked without a log", g0.settings.first { $0.id == "help.fb.log" }!.locked != nil)
-    check("the first row of each block starts a heading", g0.settings[0].heading == "Before you play" && g0.settings[1].heading == "Debug run" && g0.settings[4].heading == "Tell BCD how it ran")
+    check("the first row of each block starts a heading", g0.settings[0].heading == "Before you play" && g0.settings[1].heading == "Debug run" && g0.settings[4].heading == "Tell syt how it ran")
     check("the problem choice starts at 'Not said' and lists the seven problems after it",
           g0.settings[1].choices.count == 8 && g0.settings[1].choices.first?.label == "Not said" && g0.settings[1].value == "" && g0.settings[1].isDefault)
     check("the section has no warning-coloured note of its own (the rows say it)", g0.note == nil)

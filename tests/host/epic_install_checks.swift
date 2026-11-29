@@ -415,7 +415,7 @@ func rulesPhase() {
     check(BCDEpicRules.manifestRefusal(files: ["a.exe"], launchExe: "a.exe") == nil && BCDEpicRules.manifestRefusal(files: ["a.exe"], launchExe: "")?.code == "no-program"
           && BCDEpicRules.manifestRefusal(files: ["a.exe"], launchExe: "start.bat")?.code == "no-program"
           && BCDEpicRules.manifestRefusal(files: ["a.exe", "EasyAntiCheat/x.dll"], launchExe: "a.exe")?.code == "anti-cheat", "a build with no Windows program, or with anti-cheat, is refused")
-    check(BCDEpicRules.manifestRefusal(files: ["Game/Game.exe", "Game/EasyAntiCheat/x.dll"], launchExe: "Game/Game.exe")?.message == "This game comes with anti-cheat software (Easy Anti-Cheat), which can't run in BCD."
+    check(BCDEpicRules.manifestRefusal(files: ["Game/Game.exe", "Game/EasyAntiCheat/x.dll"], launchExe: "Game/Game.exe")?.message == "This game comes with anti-cheat software (Easy Anti-Cheat), which can't run in syt."
           && BCDEpicRules.manifestRefusal(files: ["Game/Game.exe", "BattlEye/BEClient.dll"], launchExe: "Game/Game.exe")?.message == "This game comes with anti-cheat software (BattlEye), which can't run in BCD.",
           "the anti-cheat refusal names the software once")
     check(BCDEpicRules.usesEOS(["Game/Binaries/Win64/EOSSDK-Win64-Shipping.dll"]) && BCDEpicRules.usesEOS(["x\\eossdk-win32-shipping.dll"]) && !BCDEpicRules.usesEOS(["Game/EOSSDK-readme.txt", "Game/Game.exe"]),

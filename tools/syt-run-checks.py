@@ -32,6 +32,9 @@ def main():
     of = int(args[args.index("--of") + 1]) if "--of" in args else 1
     out = args[args.index("--out") + 1] if "--out" in args else None
     mine = [c for i, c in enumerate(cmds) if i % of == shard]
+    if "--only" in args:   # names of check scripts (check-foo or check-foo.py), space separated
+        want = {w.removesuffix(".py") for w in args[args.index("--only") + 1].split()}
+        mine = [c for c in cmds if c.split()[1].rsplit("/", 1)[-1].removesuffix(".py") in want]
     results = []
     for c in mine:
         t0 = time.time()
@@ -46,7 +49,7 @@ def main():
     failed = [r for r in results if r["rc"] != 0]
     for r in failed:
         print(f"\n===== {r['cmd']} (rc {r['rc']})")
-        print("\n".join(l for l in r["tail"].splitlines() if l.strip())[-1200:])
+        print("\n".join(l for l in r["tail"].splitlines() if l.strip())[-(6000 if "--only" in args else 1200):])
     print(f"\nsyt-run-checks: shard {shard}/{of}: {len(results) - len(failed)} passed, {len(failed)} failed")
     if out:
         pathlib.Path(out).write_text(json.dumps(results))

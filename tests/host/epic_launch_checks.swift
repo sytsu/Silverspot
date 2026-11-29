@@ -108,7 +108,7 @@ func requestPhase() {
     check(BCDEpicHostReport.parse("stage=5\nerror=24\nlast-error=5\n")?.failedBeforeStart == true && BCDEpicHostReport.parse("stage=7\nerror=0\n")?.failedBeforeStart == false
           && BCDEpicHostReport.parse("stage=6\nerror=0\n")?.failedBeforeStart == false, "failedBeforeStart: an error below stage 6 only")
     // round 624 (Discord forum item 7): the words of that case are about BCD Host, not about signing in to Epic
-    check(BCDEpicHostFiles.notStartedWords.hasPrefix("BCD Host stopped before the game started; your Epic sign-in is fine.")
+    check(BCDEpicHostFiles.notStartedWords.hasPrefix("syt Host stopped before the game started; your Epic sign-in is fine.")
           && !BCDEpicHostFiles.notStartedWords.contains("signed in to Epic") && BCDEpicHostFiles.notStartedWords.contains("Settings › Logs"),
           "a host that stopped before the game: BCD Host's words, the sign-in is fine, send the log")
 }
@@ -515,7 +515,7 @@ func rulesPhase() {
           "a game with no anti-cheat has no exception (nothing to except)")
     check(BCDEpicRules.antiCheatExceptions.count == 2 && BCDEpicRules.antiCheatExceptions.allSatisfy { $0.antiCheat == "BattlEye" && $0.argument == "-nobattleye" && $0.program == "playgtav.exe" && $0.reason.contains("-nobattleye") && $0.reason.contains("GTA Online") },
           "the list is short and explicit: two GTA V items, BattlEye only, -nobattleye, with the reason in words")
-    check(BCDEpicRules.gtaReason == "This game's anti-cheat (BattlEye) guards only GTA Online. BCD starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off.", "the reason shown")
+    check(BCDEpicRules.gtaReason == "This game's anti-cheat (BattlEye) guards only GTA Online. syt starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off.", "the reason shown")
 
     // The arguments of a game with an exception.
     let withArg = BCDEpicLaunch.arguments(app: "Sugar", manifestCommand: "-a", extraCommand: "", deploymentID: nil, preferredLanguages: ["en"], exceptionArgument: "-nobattleye")

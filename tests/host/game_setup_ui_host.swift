@@ -171,7 +171,7 @@ do {
     check(fixes.headline == "None" && find(fixes, "setup.fix-none") != nil && find(fixes, "setup.fix-add") != nil, "no fixes: None, and a way to add one")
     s.fixes = [BCDSetupFixItem(number: 1, enabled: true, summary: "In foo.ini, [Display] FullScreen = 1", problem: nil),
                BCDSetupFixItem(number: 3, enabled: false, summary: "Move Cache aside", problem: nil),
-               BCDSetupFixItem(number: 4, enabled: true, summary: "Write x.dll", problem: "BCD does not write that place or a program")]
+               BCDSetupFixItem(number: 4, enabled: true, summary: "Write x.dll", problem: "syt does not write that place or a program")]
     s.fixProblems = ["fix.9: \"wibble\" is not a fix this build knows"]
     fixes = BCDGameSetupPage.fixesSection(s)
     check(fixes.headline == "2 of 3 on", "headline", fixes.headline ?? "")
@@ -281,7 +281,7 @@ do {
     // the section
     var st = BCDGameStartState()
     var g = BCDGameStartPage.group(st)
-    check(g.headline == "As BCD starts it" && g.settings.map(\.id) == ["setup.start-delay", "setup.start-second", "setup.start-rule-add", "setup.start-swap"] && g.settings.allSatisfy { !$0.changed || $0.kind == .info }, "nothing set: four rows, none marked")
+    check(g.headline == "As syt starts it" && g.settings.map(\.id) == ["setup.start-delay", "setup.start-second", "setup.start-rule-add", "setup.start-swap"] && g.settings.allSatisfy { !$0.changed || $0.kind == .info }, "nothing set: four rows, none marked")
     st.plan = plan; st.swap = "launcher.exe=game.exe"
     g = BCDGameStartPage.group(st)
     check(g.headline == "wait 5 s · second program · 2 window rules · swap", "headline", g.headline ?? "")

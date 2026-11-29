@@ -107,7 +107,7 @@ func sample() -> BCDSessionSummary {
         check("... after 40 s it is, with the words of a start that was left",
               left40?.seconds == 40
               && left40?.message.hasPrefix("BCD went to the background 40 seconds after you pressed Play, while Hollow Knight was still starting.") == true
-              && left40?.message.contains("Stay in BCD until the game's picture shows.") == true
+              && left40?.message.contains("Stay in syt until the game's picture shows.") == true
               && left40?.message.contains("takes out folder paths, user names, e-mail and IP addresses") == true, left40?.message ?? "nil")
         let front3 = BCDCrashRules.offer(marker: marker(startedAgo: 100, changedAgo: 97), endedAt: now - 97, now: now, enabled: true)
         check("a 3-second session that closed in front is asked about, with the words it had",
@@ -119,14 +119,14 @@ func sample() -> BCDSessionSummary {
               && left90?.seconds == 90 && left90?.message.hasPrefix("BCD was closed while it was in the background and Hollow Knight was running after about 1 minute.") == true,
               "\(left20?.message ?? "nil") | \(left90?.message ?? "nil")")
         // Night round 2026-11-11 (T2 S-BG1; Dying Light C1EWZY, WF4EHP, QKR2WP, J7AK88, T92QFA): a game that ran 90 s or more and was left says to stay in BCD.
-        let stay = " Stay in BCD while the game runs: iOS closes a large app that goes to the background."
+        let stay = " Stay in syt while the game runs: iOS closes a large app that goes to the background."
         check("a game that ran 90 s or more and went to the background: the words it had, then the advice; a game left earlier or in front gets none",
               left90?.message.contains("closes a large app that goes to the background") == true
               && left90?.message.contains("looks the same." + stay) == true
               && BCDCrashOffer(title: "Dying Light", minutes: 18, background: true, seconds: 1100).message.contains("looks the same." + stay)
-              && BCDCrashOffer(title: "Dying Light", minutes: 18, background: false, seconds: 1100).message.contains("Stay in BCD while the game runs") == false
-              && left20?.message.contains("Stay in BCD while the game runs") == false
-              && BCDCrashOffer(title: "X", minutes: 0, background: true).message.contains("Stay in BCD while the game runs") == false,
+              && BCDCrashOffer(title: "Dying Light", minutes: 18, background: false, seconds: 1100).message.contains("Stay in syt while the game runs") == false
+              && left20?.message.contains("Stay in syt while the game runs") == false
+              && BCDCrashOffer(title: "X", minutes: 0, background: true).message.contains("Stay in syt while the game runs") == false,
               left90?.message ?? "nil")
         check("an offer made without its seconds keeps the words it had",
               BCDCrashOffer(title: "X", minutes: 0, background: true).message.hasPrefix("BCD was closed while it was in the background and X was running."))

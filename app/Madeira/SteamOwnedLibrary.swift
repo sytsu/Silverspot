@@ -717,7 +717,7 @@ final class SteamOwnedLibrary: ObservableObject {
     @discardableResult
     func checkCloud(_ appID: Int) async -> SteamCloudPlan? {
         guard Self.cloudEnabled, signedIn, !cloudBlocked else { return nil }
-        guard !SytLocalSaves.localOnly(appID) else { return nil }   // syt: saves kept on this device only
+        guard !Self.sytLocalOnly(appID) else { return nil }   // syt: saves kept on this device only
         guard !deleting.contains(appID), GameMover.shared.moving == nil else { return nil }
         var state = cloud[appID] ?? SteamCloudState()
         state.phase = .checking
@@ -787,7 +787,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// The user's choice for the saves that differ: the cloud's replace the
     /// device's (which are backed up first), or the device's replace the cloud's.
     func resolveCloud(_ appID: Int, useCloud: Bool) async {
-        guard Self.cloudEnabled, !SytLocalSaves.localOnly(appID), !cloudBusy.contains(appID), let state = cloud[appID], state.phase == .ready, !state.conflicts.isEmpty else { return }
+        guard Self.cloudEnabled, !Self.sytLocalOnly(appID), !cloudBusy.contains(appID), let state = cloud[appID], state.phase == .ready, !state.conflicts.isEmpty else { return }
         guard !deleting.contains(appID), GameMover.shared.moving == nil else { return }
         cloudBusy.insert(appID)
         defer { cloudBusy.remove(appID) }
@@ -809,7 +809,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// against Steam's checksum before anything is written, and a file it
     /// replaces is backed up first. Returns whether any file arrived.
     private func download(_ appID: Int, _ wanted: [SteamCloudEntry]) async -> Bool {
-        guard Self.cloudEnabled, !SytLocalSaves.localOnly(appID), signedIn, !inSession, var state = cloud[appID], !wanted.isEmpty else { return false }
+        guard Self.cloudEnabled, !Self.sytLocalOnly(appID), signedIn, !inSession, var state = cloud[appID], !wanted.isEmpty else { return false }
         state.phase = .downloading(done: 0, of: wanted.count); state.problem = nil; cloud[appID] = state
         let backup = Self.cloudBackup(appID).appendingPathComponent("device", isDirectory: true)
         var done = 0, backedUp = 0
@@ -863,7 +863,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// whether Steam accepted any file; the comparison that follows is what
     /// confirms the cloud now holds them.
     private func upload(_ appID: Int, _ wanted: [SteamCloudEntry]) async -> Bool {
-        guard Self.cloudEnabled, !SytLocalSaves.localOnly(appID), signedIn, !cloudBlocked, var state = cloud[appID], !wanted.isEmpty else { return false }
+        guard Self.cloudEnabled, !Self.sytLocalOnly(appID), signedIn, !cloudBlocked, var state = cloud[appID], !wanted.isEmpty else { return false }
         state.phase = .uploading(done: 0, of: wanted.count); state.problem = nil; cloud[appID] = state
         var done = 0
         var batchID: UInt64 = 0
@@ -983,7 +983,7 @@ final class SteamOwnedLibrary: ObservableObject {
 
     func cloudHold(_ appID: Int) -> CloudHold? {
         guard Self.cloudEnabled else { noteCloudOff(); return nil }
-        guard Self.cloudPlayCheck, signedIn, !inSession, !SytLocalSaves.localOnly(appID) else { return nil }
+        guard Self.cloudPlayCheck, signedIn, !inSession, !Self.sytLocalOnly(appID) else { return nil }
         if cloudBusy.contains(appID) { return .syncing }
         guard let state = cloud[appID] else { return .stale }
         switch state.phase {
@@ -1675,3 +1675,11 @@ final class SteamOwnedLibrary: ObservableObject {
 
 /// The external drive Steam downloads go to is not connected.
 struct SteamDriveMissing: Error { let name: String }
+
+// syt: a Steam game whose saves stay on this device (BCDLocalSaves.swift's list, read here by its key so this file builds without
+// it): Steam Cloud neither checks, downloads nor uploads it.
+extension SteamOwnedLibrary {
+    nonisolated static func sytLocalOnly(_ appID: Int) -> Bool {
+        (UserDefaults.standard.stringArray(forKey: "syt.saves.localOnly") ?? []).contains(String(appID))
+    }
+}

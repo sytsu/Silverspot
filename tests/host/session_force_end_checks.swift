@@ -45,7 +45,7 @@ check(F.applies(desktop: false, launching: false) && !F.applies(desktop: true, l
 check(F.offerWords == "The game did not close. Open the menu and choose End the game now. Unsaved progress is lost.", "the session line says what to do", F.offerWords)
 check(F.menuTitle == "End the game now" && F.answerTitle == F.menuTitle && F.confirmTitle == "End the game now?" && F.endingWords == "Ending the game…",
       "the menu's row, its question and its answer are called End the game now")
-check(F.stuckWords == "The game could not be ended. Restart BCD to recover.", "the last words are the Windows desktop's own wording")
+check(F.stuckWords == "The game could not be ended. Restart syt to recover.", "the last words are the Windows desktop's own wording")
 check(F.confirmMessage.contains("without waiting") && F.confirmMessage.contains("haven't saved") && F.menuDetail.contains("haven't saved"), "both say that what is not saved is lost")
 check(F.logLine(secondsAfterClose: 47, running: 0, names: "") == "[force-end] player ended the game 47 s after Close: no process of its own was left"
       && F.logLine(secondsAfterClose: 61, running: 2, names: "hollow_knight.exe steam.exe") == "[force-end] player ended the game 61 s after Close: 2 process(es) still run (hollow_knight.exe steam.exe)",
