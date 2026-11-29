@@ -124,7 +124,7 @@ extension GameRecommendations {
         guard let rec else { return "There is no recommended setup for this game yet. Resetting clears its config." }
         let lines = GameProfile.parse(rec.fileText).count
         if rec.id == standardID {
-            return "There is no list for this game yet, so BCD suggests its standard settings: \(lines) config line\(lines == 1 ? "" : "s"). "
+            return "There is no list for this game yet, so syt suggests its standard settings: \(lines) config line\(lines == 1 ? "" : "s"). "
                 + "They switch off the emulator's code-patch report, which makes many games close at start. Resetting puts them in place of this game's config."
         }
         let summary = rec.summary(home: home)
@@ -144,7 +144,7 @@ extension GameRecommendations {
     /// The question before a reset.
     static func question(_ rec: GameRecommendation?) -> String {
         guard let rec else { return "This game has no recommended setup yet. Clear its config?" }
-        if rec.id == standardID { return "Swap this game's config for BCD's standard settings? Your own edits to it will be gone." }
+        if rec.id == standardID { return "Swap this game's config for syt's standard settings? Your own edits to it will be gone." }
         return "Write syt's recommended setup for \(rec.title) over this game's config and switches? Your own edits to them will be gone."
     }
 

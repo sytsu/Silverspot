@@ -99,7 +99,7 @@ enum BCDInputPage {
         let settings = BCDGesture.allCases.enumerated().map { i, gesture in
             BCDGameSetting(id: gesture.line, title: gesture.title, kind: .choice(actionList(first: none)),
                            value: map.bindings[gesture]?.id ?? "", defaultValue: "",
-                           note: i == 0 ? "Taps, swipes and pinches with several fingers, each running one thing: a key, Alt+Tab, a click, the wheel, BCD's menu, the key bar. They work wherever the game takes touches; with the touch controls on, a finger on a control is that control's. A game that also takes the first finger as a click may see it; the usual pointer setting decides." : nil,
+                           note: i == 0 ? "Taps, swipes and pinches with several fingers, each running one thing: a key, Alt+Tab, a click, the wheel, syt's menu, the key bar. They work wherever the game takes touches; with the touch controls on, a finger on a control is that control's. A game that also takes the first finger as a click may see it; the usual pointer setting decides." : nil,
                            heading: i == 0 ? "Fingers on the game" : nil)
         }
         return BCDGameSettingGroup(id: "gestures", title: "Touch gestures", symbol: "hand.draw", settings: settings,

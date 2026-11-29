@@ -502,7 +502,7 @@ struct BCDSessionLiveLayer: View {
             BCDMenuRow(id: "quit", title: BCDDuoFeatures.active && model.activeEntry?.desktop == true ? "Close Windows" : "Quit game", detail: "Progress you haven't saved is lost.", symbol: "stop.circle",
                        kind: .action(destructive: true),
                        confirm: BCDConfirm(title: "Quit the game?",
-                                           message: BCDDuoFeatures.active && model.activeEntry?.desktop == true ? "Close all Windows programs and return to BCD Home. Save your work first; unsaved changes will be lost." : "BCD asks the game to close, as Alt+F4 does. What you haven't saved is lost, and the game may ask you to confirm.",
+                                           message: BCDDuoFeatures.active && model.activeEntry?.desktop == true ? "Close all Windows programs and return to syt Home. Save your work first; unsaved changes will be lost." : "syt asks the game to close, as Alt+F4 does. What you haven't saved is lost, and the game may ask you to confirm.",
                                            answers: [.init(id: "quit", title: BCDDuoFeatures.active && model.activeEntry?.desktop == true ? "Close Windows" : "Quit game", destructive: true)])),
         ]))
         return out
@@ -520,8 +520,8 @@ struct BCDSessionLiveLayer: View {
             rows.append(BCDMenuRow(id: "cloud.status", title: text, symbol: "arrow.up.circle", kind: .note(.soft)))
         case .done(let count)?:
             working = true
-            rows.append(BCDMenuRow(id: "cloud.status", title: count == 0 ? "Nothing new to upload. BCD is closing…"
-                                    : "\(count) save\(count == 1 ? "" : "s") sent to Steam Cloud. BCD is closing…",
+            rows.append(BCDMenuRow(id: "cloud.status", title: count == 0 ? "Nothing new to upload. syt is closing…"
+                                    : "\(count) save\(count == 1 ? "" : "s") sent to Steam Cloud. syt is closing…",
                                    symbol: "checkmark.circle.fill", kind: .note(.good)))
         case .failed(let message)?:
             rows.append(BCDMenuRow(id: "cloud.status", title: "The upload didn't go through, so syt stays open. " + message,

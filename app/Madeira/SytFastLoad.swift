@@ -17,7 +17,7 @@ enum SytFastLoad {
     static func apply() {
         for item in defaults where getenv(item.name) == nil {
             setenv(item.name, item.value, 0)
-            LogStore.shared.log("[syt] fast load: \(item.name)=\(item.value) (bcd.cfg env.\(item.name) = 0 turns it off)")
+            LogStore.shared.log("[fast-load] syt: \(item.name)=\(item.value) (bcd.cfg env.\(item.name) = 0 turns it off)")
         }
     }
 }

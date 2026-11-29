@@ -624,7 +624,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
         switch guide {
         case .pairHere:
             return [
-                .init(id: 1, text: "Tap **Pair this \(device)** above and let BCD use the local network.", done: state.pairingFile == .pairedHere),
+                .init(id: 1, text: "Tap **Pair this \(device)** above and let syt use the local network.", done: state.pairingFile == .pairedHere),
                 .init(id: 2, text: "In **Settings › Privacy & Security › Developer Mode**, scroll down and tap **Pair with syt**.",
                       done: state.pairingFile == .pairedHere),
                 .init(id: 3, text: "Type the code syt shows. It's also in a notification and at the top of the screen.",

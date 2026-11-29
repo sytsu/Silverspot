@@ -358,7 +358,7 @@ extension BCDGamePageLive {
                 do {
                     if value == "files" {
                         let moved = try BCDSaveRedirect.redirect(root, game: key, title: title, drive: drive, folder: folder)
-                        return "Moved \(moved.files) file\(moved.files == 1 ? "" : "s") (\(BCDFormat.bytes(moved.bytes))) to Files › BCD › Game Saves › \(moved.place.replacingOccurrences(of: "/", with: " › "))."
+                        return "Moved \(moved.files) file\(moved.files == 1 ? "" : "s") (\(BCDFormat.bytes(moved.bytes))) to Files › syt › Game Saves › \(moved.place.replacingOccurrences(of: "/", with: " › "))."
                     }
                     try BCDSaveRedirect.restore(root, game: key, drive: drive, folder: folder)
                     return "The folder is back in the prefix."

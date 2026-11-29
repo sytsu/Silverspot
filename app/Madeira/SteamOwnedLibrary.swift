@@ -395,7 +395,7 @@ final class SteamOwnedLibrary: ObservableObject {
     }
 
     private func refreshIfStale() {
-        guard !DockOffline.offlineMode else { SteamLog.event("[steam-library] offline mode: no refresh"); return }   // syt
+        guard !Self.sytOffline else { return }   // syt: offline mode
         if Date().timeIntervalSince(libraryUpdated ?? .distantPast) > 6 * 3600 {
             refreshAfterForeground()
         } else {
@@ -407,7 +407,7 @@ final class SteamOwnedLibrary: ObservableObject {
     /// hours, is fetched again, at most once a minute. The attempt is reserved before it is scheduled, so repeated activation
     /// callbacks cannot queue more requests while the first task is waiting to run.
     func refreshAfterForeground() {
-        guard Self.enabled, signedIn, !refreshing, !inSession, !DockOffline.offlineMode else { return }   // syt: not in offline mode
+        guard Self.enabled, signedIn, !refreshing, !inSession, !Self.sytOffline else { return }   // syt: not in offline mode
         let now = Date()
         guard now.timeIntervalSince(libraryUpdated ?? .distantPast) > 6 * 3600,
               now.timeIntervalSince(lastLibraryRefreshAttempt ?? .distantPast) >= 60 else { return }
@@ -546,8 +546,8 @@ final class SteamOwnedLibrary: ObservableObject {
 
     /// Steam Cloud is on unless Settings › Accounts › Steam Cloud saves turns it off, kept in
     /// bcd.cfg as `env.MADEIRA_STEAM_CLOUD = 0` (SteamCloudSetting). Off: no checks, no section.
-    /// syt: offline mode (DockOffline.offlineMode) stands Steam Cloud aside: no check before a game, no sync, no upload at the end.
-    static var cloudEnabled: Bool { enabled && SteamSignIn.flag("MADEIRA_STEAM_CLOUD", default: true) && !DockOffline.offlineMode }
+    /// syt: offline mode (sytOffline, BCDOffline.swift) stands Steam Cloud aside: no check before a game, no sync, no upload at the end.
+    static var cloudEnabled: Bool { enabled && SteamSignIn.flag("MADEIRA_STEAM_CLOUD", default: true) && !sytOffline }
     /// `env.MADEIRA_STEAM_CLOUD_AUTO = 0`: compare only; nothing is copied
     /// either way without the user asking on the game's page.
     static var cloudAutomatic: Bool { SteamSignIn.flag("MADEIRA_STEAM_CLOUD_AUTO", default: true) }
@@ -1679,6 +1679,14 @@ struct SteamDriveMissing: Error { let name: String }
 // syt: a Steam game whose saves stay on this device (BCDLocalSaves.swift's list, read here by its key so this file builds without
 // it): Steam Cloud neither checks, downloads nor uploads it.
 extension SteamOwnedLibrary {
+    /// syt: offline mode as BCDOffline.swift decides it (by hand, or with no network path while the automatic switch is on). The
+    /// network path is the Dock's monitor; read here through MadeiraDock's offlineMode when the app runs, so this file needs no
+    /// other type for BCD's checks that build it alone.
+    nonisolated(unsafe) static var sytOfflineProbe: () -> Bool = {
+        (CFPreferencesCopyAppValue("syt.offline.manual" as CFString, kCFPreferencesCurrentApplication) as? Bool) ?? false
+    }
+    nonisolated static var sytOffline: Bool { sytOfflineProbe() }
+
     nonisolated static func sytLocalOnly(_ appID: Int) -> Bool {
         // Through CoreFoundation's preferences (the same store), so this file's one use of the defaults stays the install targets.
         ((CFPreferencesCopyAppValue("syt.saves.localOnly" as CFString, kCFPreferencesCurrentApplication) as? [String]) ?? []).contains(String(appID))

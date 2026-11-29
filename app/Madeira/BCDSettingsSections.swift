@@ -1629,7 +1629,7 @@ struct BCDUpdatesSettings: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 12) {
                 BCDEyebrow(text: "This copy")
-                Text("BCD \(checker.version) (\(checker.build))").font(BCDStyle.heading(layout == .pad ? 24 : 20)).monospacedDigit()
+                Text("syt \(checker.version) (\(checker.build))").font(BCDStyle.heading(layout == .pad ? 24 : 20)).monospacedDigit()
                 status
                 if checker.state == .updateAvailable, let latest = checker.latest {
                     Button { checker.openReleasePage() } label: {

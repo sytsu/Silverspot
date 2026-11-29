@@ -43,7 +43,7 @@ final class BCDKeychain: BCDSecretStore, @unchecked Sendable {
         if status == errSecItemNotFound {
             status = SecItemAdd(query(name).merging(attributes) { $1 } as CFDictionary, nil)
         }
-        guard status == errSecSuccess else { throw BCDContentError.refused("BCD couldn't save the sign-in in the Keychain (\(status)).") }
+        guard status == errSecSuccess else { throw BCDContentError.refused("syt couldn't save the sign-in in the Keychain (\(status)).") }
     }
 
     func delete(_ name: String) {

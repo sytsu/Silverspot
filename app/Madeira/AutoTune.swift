@@ -565,7 +565,7 @@ struct AutoTuneOffer: Equatable {
         case "known":
             // Night round 2026-11-11 (agent G10 S4): a rule's own lead ("Choose another OpenGL backend") says what to do instead.
             if let lead = state.knownLeadText, let first = lead.first { return "\(title): \(first.lowercased())\(lead.dropFirst())" }
-            return state.knownNoFix == true ? "\(title): no setting changes this failure" : "\(title): a crash in BCD, not a setting"
+            return state.knownNoFix == true ? "\(title): no setting changes this failure" : "\(title): a crash in syt, not a setting"
         default: return "\(title) \(AutoTuneOffer.outcomeText(report.outcome))"
         }
     }

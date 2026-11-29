@@ -831,7 +831,7 @@ enum DockInstallers {
         guard let done = finishedAt else { return closingWords }
         let left = restartOfferDelay - Int(now.timeIntervalSince(done))
         guard left > 0 else { return closingWords }
-        return "The installs are finished. BCD is saving the setup and asks you to restart in about \(left) second\(left == 1 ? "" : "s"). "
+        return "The installs are finished. syt is saving the setup and asks you to restart in about \(left) second\(left == 1 ? "" : "s"). "
             + "Do not close syt yet."
     }
     /// madeira-bcd: the game's lines a session of one-time installs runs without. Social Club's

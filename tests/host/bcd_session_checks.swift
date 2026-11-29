@@ -148,7 +148,7 @@ func sample() -> BCDSessionSummary {
               BCDScreenshotRules.fileName(game: "Hollow Knight", year: 2026, month: 10, day: 25, hour: 21, minute: 5, second: 3) == "Hollow Knight 2026-10-25 21.05.03.jpg")
         check("... cleaned of anything a file name should not hold, and short",
               BCDScreenshotRules.fileName(game: "../../etc/pass:wd\\*?", year: 2026, month: 1, day: 2, hour: 3, minute: 4, second: 5) == "etc pass wd 2026-01-02 03.04.05.jpg"
-              && BCDScreenshotRules.fileName(game: "", year: 2026, month: 1, day: 2, hour: 3, minute: 4, second: 5) == "BCD 2026-01-02 03.04.05.jpg"
+              && BCDScreenshotRules.fileName(game: "", year: 2026, month: 1, day: 2, hour: 3, minute: 4, second: 5) == "syt 2026-01-02 03.04.05.jpg"
               && BCDScreenshotRules.fileName(game: String(repeating: "A", count: 90), year: 2026, month: 1, day: 2, hour: 3, minute: 4, second: 5).count == 40 + 1 + 19 + 4)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 3 * 3600)!   // UTC+3, no daylight saving

@@ -73,7 +73,7 @@ enum BCDGameFixRedist {
                 guard size > 0, size <= maxMember else { throw Failure(text: "\(want) is too big") }
                 var payload = Data(count: size)
                 let rc = payload.withUnsafeMutableBytes { bcd_cab_extract(cab, index, $0.baseAddress, $0.count) }
-                if rc == BCD_CAB_ERR_UNSUPPORTED { throw Failure(text: "the cabinet holds a compression BCD cannot read (LZX)") }
+                if rc == BCD_CAB_ERR_UNSUPPORTED { throw Failure(text: "the cabinet holds a compression syt cannot read (LZX)") }
                 guard rc == BCD_CAB_OK else { throw Failure(text: "the cabinet is damaged (\(String(cString: bcd_cab_error(rc))))") }
                 return payload
             }

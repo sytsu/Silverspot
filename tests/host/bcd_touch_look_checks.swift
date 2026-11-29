@@ -40,7 +40,7 @@ for press in BCDTouchLook.Press.allCases { require(look(["look-press": press.raw
 require(BCDTouchLook().bodyColors == nil && BCDTouchLook().accent.ends == nil, "BCD's own look has no colours of its own: the views use BCDStyle's")
 require(BCDTouchLook().fillStrength == 0.46 && BCDTouchLook().stickFillStrength == 0.36, "a button's fill 0.46 and a stick's 0.36, as before")
 require(BCDTouchLook().glyph(pad: "A") == nil && BCDTouchLook().glyph(pad: "LB") == nil && BCDTouchLook().faceTint(pad: "A") == nil, "the Xbox set changes no face")
-require(BCDTouchLook().summary == "BCD's own", "the summary says so")
+require(BCDTouchLook().summary == "syt's own", "the summary says so")
 
 // Other looks.
 func unit(_ c: BCDTouchRGB) -> Bool { (0...1).contains(c.r) && (0...1).contains(c.g) && (0...1).contains(c.b) }

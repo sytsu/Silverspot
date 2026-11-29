@@ -25,7 +25,7 @@ import SwiftUI
 
     func inspect(_ path: String) throws -> BCDProgramInfo {
         let name = (path as NSString).lastPathComponent
-        if name == "setup.exe" { throw BCDGameError("BCD runs x86 and x64 programs only.") }
+        if name == "setup.exe" { throw BCDGameError("syt runs x86 and x64 programs only.") }
         let title = (name as NSString).deletingPathExtension.replacingOccurrences(of: "_", with: " ")
         let windows = "C:\\" + path.replacingOccurrences(of: "/", with: "\\")
         if name.hasSuffix(".bat") || name.hasSuffix(".cmd") { return BCDProgramInfo(title: title, windowsPath: windows, bits: 0) }

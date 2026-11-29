@@ -228,7 +228,7 @@ enum AmazonInstall {
         var seen = Set<String>(), jobs: [Job] = []
         for file in manifest.files {
             guard let relative = safeRelativePath(file.path) else { throw AmazonError.invalid("Amazon's file list holds an unsafe path, so nothing was installed.") }
-            guard file.hashAlgorithm == "sha256", file.hash.count == 32 else { throw AmazonError.invalid("This game's files use a checksum this version of BCD does not know.") }
+            guard file.hashAlgorithm == "sha256", file.hash.count == 32 else { throw AmazonError.invalid("This game's files use a checksum this version of syt does not know.") }
             guard seen.insert(relative.lowercased()).inserted else { continue }
             jobs.append(Job(index: jobs.count, file: file, target: root.appendingPathComponent(relative)))
         }

@@ -22,7 +22,7 @@ struct BCDDuoEnhancementsSettingsRow: View {
 
     private var note: String {
         let base = "Liquid Glass, system tabs and a sidebar, and controller navigation for iPhone Duo. Off: the interface syt had before."
-        return on == BCDDuoFeatures.active ? base : base + " Applies the next time BCD starts."
+        return on == BCDDuoFeatures.active ? base : base + " Applies the next time syt starts."
     }
 }
 
@@ -46,7 +46,7 @@ struct BCDFoldableSettingsRow: View {
     private var note: String {
         let base = "While a game runs, the touch controls and the picture follow the screen when the phone is folded or "
             + "unfolded, and new games start with the inner screen's shape. It has not been tried on a real device yet."
-        return on == BCDFoldable.active ? base : base + " Applies the next time BCD starts."
+        return on == BCDFoldable.active ? base : base + " Applies the next time syt starts."
     }
 }
 

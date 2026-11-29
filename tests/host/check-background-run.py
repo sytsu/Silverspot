@@ -947,7 +947,7 @@ MainActor.assumeIsolated {
         RunLoop.main.run(until: Date().addingTimeInterval(16))
         check(audioCalls.last == [0, 1, 1] && capCalls.last == 0, "on, minutes used up: cap off, endpoint halted")
         check(UNUserNotificationCenter.shared.posted == ["Your game is paused"], "on: a notification says the game is paused")
-        check(UNUserNotificationCenter.shared.bodies.first?.contains("BCD") == true && UNUserNotificationCenter.shared.bodies.first?.contains("Madeira") == false,
+        check(UNUserNotificationCenter.shared.bodies.first?.contains("syt") == true && UNUserNotificationCenter.shared.bodies.first?.contains("Madeira") == false,
               "on: ...and says BCD")
         post(UIApplication.didBecomeActiveNotification)
         check(audioCalls.last == [0, 0, 0], "on: back: halt lifted")

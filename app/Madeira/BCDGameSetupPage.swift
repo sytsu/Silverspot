@@ -188,7 +188,7 @@ enum BCDGameSetupPage {
                            note: "The emulator checks a program's code before every run to see whether the program changed it itself. Slow. For a game that patches its own code in memory; most do not."),
         ]
         return BCDGameSettingGroup(id: fexGroup, title: "CPU translation", symbol: "cpu", settings: list,
-                                   headline: s.smcFull ? (preset?.title ?? "BCD's own choice") + " · self-modifying code" : (preset?.title ?? (s.fexPreset == "custom" ? "Custom" : "BCD's own choice")))
+                                   headline: s.smcFull ? (preset?.title ?? "syt's own choice") + " · self-modifying code" : (preset?.title ?? (s.fexPreset == "custom" ? "Custom" : "syt's own choice")))
     }
 
     // MARK: Saves outside the prefix
@@ -210,7 +210,7 @@ enum BCDGameSetupPage {
         var list: [BCDGameSetting] = []
         for (index, item) in s.saves.enumerated() {
             let id = savePrefix + item.path
-            let heading = index == 0 ? "Save folders BCD found" : nil
+            let heading = index == 0 ? "Save folders syt found" : nil
             if item.place == .missing {
                 list.append(BCDGameSetting(id: id, title: item.label, kind: .info, value: "Not in the prefix yet",
                                            note: s.notes[id] ?? "The folder is not there now; the game makes it when it saves.", heading: heading))

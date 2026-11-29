@@ -6148,7 +6148,7 @@ jobs:
         run: |
           /usr/libexec/PlistBuddy \
             -c "Set :CFBundleShortVersionString 0.1.${{ steps.bn.outputs.n }}" \
-            -c "Set :CFBundleVersion ${{ github.repository == 'sytsu/syt' && github.run_number || steps.bn.outputs.n }}" \
+            -c "Set :CFBundleVersion ${{ github.repository == 'sytsu/syt' && '$GITHUB_RUN_NUMBER' || steps.bn.outputs.n }}" \
             app/Madeira/Info.plist
           echo "::notice::version 0.1.${{ steps.bn.outputs.n }} (build ${{ steps.bn.outputs.n }})"
           # madeira-bcd: which commit and run this IPA is; the D3D12 shader
@@ -6299,7 +6299,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          n=${{ steps.bn.outputs.n }}; r=${{ github.run_number }}
+          n=${{ steps.bn.outputs.n }}; r=$GITHUB_RUN_NUMBER
           cp "build-out/Madeira-0.1.$n-unsigned.ipa" syt.ipa
           pre=""; [ "$GITHUB_REF_NAME" = "main" ] || pre="--prerelease"
           gh release create "v0.1.$n.$r" syt.ipa --target "$GITHUB_SHA" $pre \

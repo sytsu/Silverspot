@@ -200,10 +200,10 @@ struct OnboardingView: View {
             if OnboardingModel.debuggable {
                 let pages = model.steps
                 let offered: [LocalizedStringKey] =
-                    (pages.contains(.localDevVPN) ? ["Get LocalDevVPN, the free app BCD uses to turn on JIT"] : [])
+                    (pages.contains(.localDevVPN) ? ["Get LocalDevVPN, the free app syt uses to turn on JIT"] : [])
                     + (pages.contains(.jit) ? ["Pick how this device turns on JIT"] : [])
                     + (pages.contains(.signIn) ? ["Connect your Steam account"] : [])
-                    + (pages.contains(.dockClient) ? ["Fetch the Steam client files that BCD Dock needs"] : [])
+                    + (pages.contains(.dockClient) ? ["Fetch the Steam client files that syt Dock needs"] : [])
                     + (pages.contains(.wineMono) ? ["Add Wine Mono for games made with .NET"] : [])
                     + (pages.contains(.vcRuntime) ? ["Get Microsoft's Visual C++ runtime, which most games need"] : [])
                 VStack(alignment: .leading, spacing: 14) {

@@ -80,7 +80,7 @@ struct BCDPreviewSettingsSection: View {
             }
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(section == "jit" ? "JIT" : section == "dock" ? "BCD Dock" : "Accounts")
+                    Text(section == "jit" ? "JIT" : section == "dock" ? "syt Dock" : "Accounts")
                         .font(BCDStyle.title(layout == .pad ? 32 : 24))
                     content(scrolls: false)
                 }

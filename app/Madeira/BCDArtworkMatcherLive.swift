@@ -14,6 +14,9 @@ extension BCDLiveStore {
         // The player's own banner and logo (BCDCustomArt.swift) go in front of whatever the store or the matcher found.
         SytCustomArt.onChange = { [weak self] in self?.rebuildForArtwork() }
         if BCDGameArtHook.set == nil { SytCustomArt.lendHook() }
+        // syt: offline mode for the files that read it through a hook (BCD's checks build them alone).
+        SteamOwnedLibrary.sytOfflineProbe = { DockOffline.offlineMode }
+        BCDEpicSytOffline.isOn = { DockOffline.offlineMode }
         defer { SytCustomArt.apply(&games) }
         guard BCDArtworkMatcher.enabled else { return }
         var wanted: [String] = []

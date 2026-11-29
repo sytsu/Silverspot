@@ -320,7 +320,7 @@ struct AutoTuneEngineChecks {
         expect(k.status == "known" && k.candidate == nil && k.candidateRule == nil && !k.retried && k.tried.isEmpty
                && k.known == layer && k.knownFixedIn == 560 && k.knownBuild == 559 && k.layerLines.isEmpty,
                "the best match is a known crash: auto-tune stops, no retry, no line (\(k.status))")
-        expect(k.knownAdvice.contains("Fixed in build 560: update BCD."), "on an older build it says to update")
+        expect(k.knownAdvice.contains("Fixed in build 560: update syt."), "on an older build it says to update")
         var newer = old
         newer.build = 561
         let k2 = AutoTuneEngine.advance(AutoTuneState(), report: newer, rules: rules, userKeys: [], fingerprint: "p", log: nil)

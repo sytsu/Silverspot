@@ -64,8 +64,8 @@ func syncChecks() {
 
     // ---- the page's line ----------------------------------------------------------------------------
     let note = BCDGOGInstall.setupNote(setup: plan.run.map { GOGSetupProgram(id: $0.id, name: $0.name, executable: $0.executable, arguments: $0.arguments) }, notes: plan.notes)
-    check(note?.hasPrefix("Redistributables BCD installs once, at the game's first start: Open AL (2.0.7.0), Visual C++ 2010 (x86).") == true
-          && note?.contains("Left out: DirectX (not needed: BCD has its own DirectX); VC 2017 (not needed: BCD includes the Visual C++ 2015-2022 runtime)") == true
+    check(note?.hasPrefix("Redistributables syt installs once, at the game's first start: Open AL (2.0.7.0), Visual C++ 2010 (x86).") == true
+          && note?.contains("Left out: DirectX (not needed: syt has its own DirectX); VC 2017 (not needed: syt includes the Visual C++ 2015-2022 runtime)") == true
           && (note?.count ?? 0) <= 600, "the line on the game's page: what runs, what is left out and why: \(note ?? "nil")")
     check(BCDGOGInstall.setupNote(setup: [], notes: []) == nil, "nothing to say: no line")
 }
@@ -208,7 +208,7 @@ func runPlan(_ net: Net, redist: Bool, msiexec: Bool = false) async throws -> (p
             let info = BCDGOGPlanInfo(productID: "1234567890", title: "T", buildID: "77", version: "1.0", language: "en-US", depots: [], dependencies: ["openAL"],
                                       supportFiles: 0, links: 0, containers: false,
                                       setup: [GOGSetupProgram(id: "openAL", name: "Open AL", executable: "__redist/openAL/oalinst.exe", arguments: "/s")],
-                                      setupNotes: [GOGSetupNote(id: "DirectX", name: "DirectX", note: "Not needed: BCD has its own DirectX")])
+                                      setupNotes: [GOGSetupNote(id: "DirectX", name: "DirectX", note: "Not needed: syt has its own DirectX")])
             let record = try BCDGOGInstall.finish(made, info: info, stage: stage, root: BCDInstallRoot(drive: "C", folder: "GOG Games"))
             check(record.setup?.map(\.id) == ["openAL"] && record.setupNotes?.count == 1 && record.scripts == true, "the install record keeps the installers, the notes and the script mark")
             try BCDGOGInstall.save(record, base: root.appendingPathComponent("base"))

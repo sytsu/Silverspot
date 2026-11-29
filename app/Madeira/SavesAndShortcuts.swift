@@ -208,7 +208,7 @@ struct SaveZipReader {
                     return compression_decode_buffer(d, e.size, sp, s.count, nil, COMPRESSION_ZLIB)
                 }
             }
-            guard written == e.size else { throw LibraryError.message("BCD couldn't unpack \(e.name).") }
+            guard written == e.size else { throw LibraryError.message("syt couldn't unpack \(e.name).") }
             return out
         default:
             throw LibraryError.message("\(e.name) is compressed with zip method \(e.method), which syt can't read.")

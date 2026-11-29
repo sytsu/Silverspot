@@ -483,7 +483,7 @@ import UniformTypeIdentifiers
             if entry.controllerMode == "keys" {
                 let changed = (entry.controllerBinds ?? [:]).count + (entry.padMouseVertical == nil ? 0 : 1)
                 settings.append(BCDGameSetting(id: "binds", title: "Controller binds", kind: .opens(.section("binds")),
-                                               value: changed == 0 ? "BCD's layout" : "\(changed) changed", defaultValue: "BCD's layout",
+                                               value: changed == 0 ? "syt's layout" : "\(changed) changed", defaultValue: "syt's layout",
                                                note: "What each stick and button presses in keyboard-and-mouse mode."))
             }
             // madeira-bcd (Porthole port, item 8): the game's own line `pad-auto` (BCDPadAuto.swift); off unless switched on.
@@ -577,7 +577,7 @@ import UniformTypeIdentifiers
                                            destructive: true))
         }
         return BCDGameSettingGroup(id: "binds", title: "Controller binds", symbol: "keyboard", settings: settings,
-                                   headline: changed == 0 ? "BCD's layout" : "\(changed) changed", parent: "controls")
+                                   headline: changed == 0 ? "syt's layout" : "\(changed) changed", parent: "controls")
     }
 
     /// A bind as the page's value ("key.32") and back.

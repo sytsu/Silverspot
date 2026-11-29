@@ -1424,7 +1424,7 @@ struct BCDLiveSwitch {
         let upper = name.uppercased()
         if upper == "LICENSE" || (upper.contains("GPL-3.0") && !upper.contains("LGPL")) { return "GNU General Public License, version 3" }
         if upper.contains("EXCEPTION") && !upper.contains("APACHE") { return "The Metal Shader Converter exception" }
-        if upper.hasPrefix("LICENSE-BCD") { return "BCD's additional terms (GPL-3.0 section 7)" }
+        if upper.hasPrefix("LICENSE-BCD") { return "syt's additional terms (GPL-3.0 section 7)" }
         return titles[name] ?? BCDSettingsText.scrub(name)
     }
 

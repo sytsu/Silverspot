@@ -55,10 +55,10 @@ if swiftc:
         if r.returncode == 0:
             out = subprocess.run([str(t / 'c')], capture_output=True, text=True).stdout.splitlines()
             want = [closing,
-                    'The installs are finished. BCD is saving the setup and asks you to restart in about 45 seconds. Do not close BCD yet.',
-                    'The installs are finished. BCD is saving the setup and asks you to restart in about 42 seconds. Do not close BCD yet.',
-                    'The installs are finished. BCD is saving the setup and asks you to restart in about 1 second. Do not close BCD yet.',
-                    'The installs are finished. BCD is saving the setup and asks you to restart in about 1 second. Do not close BCD yet.',
+                    'The installs are finished. syt is saving the setup and asks you to restart in about 45 seconds. Do not close syt yet.',
+                    'The installs are finished. syt is saving the setup and asks you to restart in about 42 seconds. Do not close syt yet.',
+                    'The installs are finished. syt is saving the setup and asks you to restart in about 1 second. Do not close syt yet.',
+                    'The installs are finished. syt is saving the setup and asks you to restart in about 1 second. Do not close syt yet.',
                     closing, closing]
             check('no batch end: the closing words; then 45, 42, 1, 1 seconds; at 45 s and after: the closing words', out == want, out)
 else:

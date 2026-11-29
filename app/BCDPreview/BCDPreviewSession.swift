@@ -394,7 +394,7 @@ enum BCDPreviewSessionSamples {
                     ], selected: padMode)),
                     BCDMenuRow(id: "binds", title: "Controller binds", symbol: "gamecontroller", kind: .page("binds", value: "2 changed")),
                     BCDMenuRow(id: "pad.api", title: "Controller API", kind: .choice(BCDPadModel.choices().map { .init(id: $0 == .xbox ? "xinput" : $0.line, title: $0.title) }, selected: padAPI)),
-                    BCDMenuRow(id: "pad.api.status", title: padAPI == "xinput" ? "Live in this session" : "Needs a restart: quit BCD, then start this game again",
+                    BCDMenuRow(id: "pad.api.status", title: padAPI == "xinput" ? "Live in this session" : "Needs a restart: quit syt, then start this game again",
                                symbol: padAPI == "xinput" ? "checkmark.circle" : "arrow.clockwise.circle", kind: .note(padAPI == "xinput" ? .good : .warm)),
                 ]))
             }

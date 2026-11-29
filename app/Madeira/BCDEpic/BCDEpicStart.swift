@@ -89,7 +89,7 @@ extension BCDEpic {
         if let held = ticket, held.entry == entry.id, held.credentials.valid(now: Date()) { return true }
         if starting != nil { return false }
         // syt: offline mode starts every Epic game as "Play offline" does, without asking Epic first.
-        switch BCDEpicSignedLaunch.decide(startFacts(entry, record: record, offlineChosen: offlineOnce == entry.id || DockOffline.offlineMode)) {
+        switch BCDEpicSignedLaunch.decide(startFacts(entry, record: record, offlineChosen: offlineOnce == entry.id || BCDEpicSytOffline.isOn())) {
         case .publicOnly:
             return true
         case .needsSignIn:
@@ -305,4 +305,9 @@ struct BCDEpicPromptAlert: ViewModifier {
     func body(content: Content) -> some View {
         content.bcdAsk($model.ask) { BCDEpic.shared.answer($0) }
     }
+}
+
+/// syt: offline mode (BCDOffline.swift), lent by the live store (BCDArtworkMatcherLive.swift) so this file needs no other type.
+enum BCDEpicSytOffline {
+    nonisolated(unsafe) static var isOn: () -> Bool = { false }
 }

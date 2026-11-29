@@ -191,7 +191,7 @@ enum BCDGameFixRunner {
             guard let d = parts(destination), BCDFixPaths.mayPlaceLibrary(d, ctx) else { return "a DLL goes only into the game's own folder" }
             return nil
         case .registry(let key, _, _), .registryDelete(let key, _):
-            return BCDRegKey.parse(key) == nil ? "the registry key is not one BCD changes" : nil
+            return BCDRegKey.parse(key) == nil ? "the registry key is not one syt changes" : nil
         }
     }
 

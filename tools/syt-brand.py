@@ -17,11 +17,11 @@ WORD = re.compile(r"\bBCD\b")
 KEEP_LINE = re.compile(
     r"LogStore\.shared\.log|logStore\.log|\blog\(|fputs|os_log|NSLog|SteamLog|BCDEpicLog|print\(|LOG\("
     r"|thebcd69|Includes work from BCD|BCDCredit|UserDefaults|setenv|getenv|MadeiraConfig|Notification\.Name"
-    r"|accessibilityIdentifier|appendingPathComponent|hasPrefix|hasSuffix|==|\.contains\(|URL\(string|"
+    r"|accessibilityIdentifier|appendingPathComponent|URL\(string|"
     r"forResource|Bundle\.main|forHTTPHeaderField: \"X-|Text\(\"(BCD|syt)\"\)\.font\(\.body\.weight"
     # Windows and drive paths (C:\\ProgramData\\BCD\\...), lines written into config files ("# BCD ..."), and the Dock installers'
     # provider labels, which other code compares: data, not words on screen.
-    r"|ProgramData|\"# |#\"# |isDirectXSetup|for by in \[|Madeira Dock \(BCD Dock")
+    r"|ProgramData|\"# |#\"# |isDirectXSetup|for by in \[|Madeira Dock \(BCD Dock|\"rem ")
 
 
 def brand_line(line: str) -> str:
@@ -51,10 +51,23 @@ def kept_lines(text: str):
     return out
 
 
+# A literal another value is compared with, or looked for, is data: `== "BCD"`, `"BCD" ==`, `.contains("BCD")`, `hasPrefix("...")`.
+COMPARED_BEFORE = re.compile(r'(==|!=|\.contains\(|hasPrefix\(|hasSuffix\(|\bcase|range\(of:|firstRange\(of:|replacingOccurrences\(of:)\s*$')
+COMPARED_AFTER = re.compile(r'^\s*(==|!=)')
+
+
+def brand_literals(line: str) -> str:
+    def one(m):
+        if COMPARED_BEFORE.search(line[:m.start()]) or COMPARED_AFTER.match(line[m.end():]):
+            return m.group(0)
+        return WORD.sub("syt", m.group(0))
+    return LITERAL.sub(one, line)
+
+
 def brand_text(text: str) -> str:
     lines = text.split("\n")
     keep = kept_lines(text)
-    return "\n".join(l if k else LITERAL.sub(lambda m: WORD.sub("syt", m.group(0)), l) for l, k in zip(lines, keep))
+    return "\n".join(l if k else brand_literals(l) for l, k in zip(lines, keep))
 
 
 def files():

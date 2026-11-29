@@ -145,7 +145,7 @@ import SwiftUI
                     BCDGameChoice(value: "keys", label: "Keyboard and mouse")]),
                                value: value(game, "controller", game.store == .local ? "keys" : ""), defaultValue: ""),
             ] + (keys ? [BCDGameSetting(id: "binds", title: "Controller binds", kind: .opens(.section("binds")),
-                                        value: bindsChanged == 0 ? "BCD's layout" : "\(bindsChanged) changed", defaultValue: "BCD's layout",
+                                        value: bindsChanged == 0 ? "syt's layout" : "\(bindsChanged) changed", defaultValue: "syt's layout",
                                         note: "What each stick and button presses in keyboard-and-mouse mode.")] : [])
               + [choice("hud", "Performance HUD", "off", BCDHUDLayout.allCases.map { ($0.rawValue, $0.title) },
                         note: "What shows over the game while you play: 1 the frame rate, 2 one line, 3 adds the load and a graph, 4 everything for a bug report, Custom your own readings. Its position and the Custom readings are set in the in-game menu, under Display. Settings has the choice for every game.")]),
@@ -165,7 +165,7 @@ import SwiftUI
                 BCDGameSetting(id: "workshop", title: "Steam Workshop", kind: .opens(.workshop), value: "2 items installed", defaultValue: "2 items installed",
                                note: "Items for this game from Steam's Workshop. Opening it asks Steam for the items your account subscribes to; nothing is subscribed to or downloaded until you press it."),
                 BCDGameSetting(id: "appid", title: "App ID", kind: .info, value: game.id),
-            ], headline: value(game, "startwith", "") == "game" ? "The game's own program" : "Through BCD Dock"))
+            ], headline: value(game, "startwith", "") == "game" ? "The game's own program" : "Through syt Dock"))
         } else {
             d.groups.append(BCDGameSettingGroup(id: "launch", title: "Launch", symbol: "play.rectangle", settings: [
                 choice("start", "Start", "direct", [("direct", "On its own"), ("desktop", "In a Wine desktop")]),
@@ -203,7 +203,7 @@ import SwiftUI
             var help = BCDHelpState()
             help.hasLog = true
             help.readinessChecked = true
-            if game.id == "271590" { help.readiness = "muv-luv_pf.exe is a 32-bit program that wants mfc140u.dll (Microsoft's MFC). BCD does not carry the 32-bit one yet." }
+            if game.id == "271590" { help.readiness = "muv-luv_pf.exe is a 32-bit program that wants mfc140u.dll (Microsoft's MFC). syt does not carry the 32-bit one yet." }
             if let result = values[game.id]?["help.fb.result"] { help.feedback.result = BCDFeedbackResult(rawValue: result) }
             help.message = help.feedback.result.flatMap { _ in BCDGameFeedbackCore.text(game: game.title, draft: help.feedback, numbers: nil) }
             d.groups.insert(BCDGameHelp.group(help), at: at)
@@ -267,7 +267,7 @@ import SwiftUI
             d.settings = changed ? "Your own" : "Standard"
         }
         if gog {
-            d.storeNote = game.store == .epic ? "This game uses Epic Online Services. BCD starts it signed in to your Epic account. If it still asks you to sign in on a web page, that part isn't supported yet."
+            d.storeNote = game.store == .epic ? "This game uses Epic Online Services. syt starts it signed in to your Epic account. If it still asks you to sign in on a web page, that part isn't supported yet."
                 : "May need: Visual C++ 2017, DirectX (June 2010). syt doesn't install these from GOG yet."
             d.removal = .uninstall(frees: game.size)
         }
