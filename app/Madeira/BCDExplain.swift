@@ -45,7 +45,7 @@ enum BCDExplain {
         ("not enough free space", BCDExplanation(
             id: "free-space", title: "Not enough room on the device",
             text: "A download needs room for the game's files and a little more while they are checked. Delete something you do not need (a game you no longer play, photos or videos), then try again. Files already downloaded are kept.")),
-        ("longer than bcd allows", BCDExplanation(
+        ("launch arguments are longer than", BCDExplanation(   // syt: not the app's name, which syt renames
             id: "command-line", title: "The start line is too long",
             text: "Windows limits how long a program's path and its launch arguments may be together. Shorten the arguments in Game details, or move the game to a folder with a shorter path.")),
     ]

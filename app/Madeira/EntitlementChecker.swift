@@ -188,12 +188,12 @@ enum DeviceDiagnostics {
         log.log("[device] signing: \(signing()) \(profile()) \(BCDExternalPickerFix.shared.diagnosticSuffix)")
         if !SigningStatus.current.debuggable {
             log.log("[device] this copy is signed without get-task-allow: no debugger can attach to it, so JIT cannot be "
-                + "enabled. Reinstall syt with a development certificate.", level: .error)
+                + "enabled. Reinstall BCD with a development certificate.", level: .error)
         }
         log.log("[jit-nodebug] \(JITNoDebuggerPool.startupLine)")
         if StikJITHelper.flaggedWithoutDebugger {
             log.log("[jit-debugger] CS_DEBUGGED is set but no debugger is attached at start-up: JIT was enabled "
-                + "outside syt (StikDebug's app list attaches and leaves). Enable JIT in syt before playing.",
+                + "outside BCD (StikDebug's app list attaches and leaves). Enable JIT in BCD before playing.",
                 level: .error)
         }
         let screen = UIScreen.main

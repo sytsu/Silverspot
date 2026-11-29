@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 // app can show the group from a sample backend.
 //
 // What every row says it does is what it does: nothing here touches a game, and nothing runs while a game does. Every action that
-// replaces something asks first, and makes a copy of what it replaces first ("Before ...") that stays in Files › BCD › Prefix Copies.
+// replaces something asks first, and makes a copy of what it replaces first ("Before ...") that stays in Files › syt › Prefix Copies.
 
 struct BCDPrefixCopyItem: Identifiable, Equatable {
     var id: String

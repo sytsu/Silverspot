@@ -108,7 +108,7 @@ check("the build setting turns BCD_SDK_IOS27_1 on only for an iPhone OS 27 SDK (
 check("the scene follower stays on the shared session content and native navigation is Duo-only",
       content.count(".modifier(BCDFoldableWatch())") == 1
       and "if BCDDuoFeatures.active {\n            appChrome(rootContent)" in content
-      and 'NavigationStack {\n                appChrome(rootContent\n                    .navigationTitle("BCD")' in content)
+      and 'NavigationStack {\n                appChrome(rootContent\n                    .navigationTitle("syt")' in content)
 display = (APP / "GuestDisplay.swift").read_text()
 check("the Resolution screen's hook is the first line of its UIKit branch, nil off the gate, and the old reading follows it untouched",
       re.search(r"#if canImport\(UIKit\)\n        if let inner = BCDFoldable\.innerScreen \{ return Screen\(points: inner\.points, pixels: inner\.pixels\) \}[^\n]*\n"

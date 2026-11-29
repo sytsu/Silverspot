@@ -465,7 +465,7 @@ private struct RuleDetail: View {
         var rules: [BCDRecommendedRule] = []
         rules.append(BCDRecommendedRule(
             id: "standard", title: "games without a list of their own", version: 1,
-            lines: lines(["# syt's recommended settings for a game without a list of its own.",
+            lines: lines(["# BCD's recommended settings for a game without a list of its own.",
                           "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
                           "env.EC_HOOK_TRACE = 0"]),
             notes: ["Every other game: most games tried outside these lists closed at start until the reporter was off."]))
@@ -473,7 +473,7 @@ private struct RuleDetail: View {
             id: "rdr2-steam", title: "Red Dead Redemption 2 (Steam)", version: 16, steamAppIDs: [1174180],
             steamFolders: ["red dead redemption 2"],
             programs: [.init(name: "rdr2.exe", steam: true), .init(name: "playrdr2.exe", steam: true)],
-            lines: lines(["# syt's recommended settings for Red Dead Redemption 2 (Steam).",
+            lines: lines(["# BCD's recommended settings for Red Dead Redemption 2 (Steam).",
                           "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
                           "d3d12-caps-log = 2", "vram-mb = 4352", "swap-mb = 3072", "env.POOL_MORE = 1"])
                 + [BCDRecommendedLine(text: "env.BG_QOS_DELAY_S = 20", minBuild: 665),

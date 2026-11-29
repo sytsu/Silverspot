@@ -246,8 +246,8 @@ enum BCDLossless {
     static let qualityKey = "lossless-quality"
 
     /// Where the engine finds its files inside the game (the prefix's C: drive), and the same folder below drive_c.
-    static let windowsFolder = #"C:\ProgramData\syt"#
-    static let folder = "ProgramData/syt"
+    static let windowsFolder = #"C:\ProgramData\BCD"#
+    static let folder = "ProgramData/BCD"
     static let shaderFile = "lsfg.bin", controlFile = "lsfg.ctl", statusFile = "lsfg.ctl.status"
     static var windowsControlPath: String { windowsFolder + "\\" + controlFile }
     static var windowsShaderPath: String { windowsFolder + "\\" + shaderFile }

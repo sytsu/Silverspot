@@ -74,7 +74,7 @@ pbx = (R / "app/Madeira.xcodeproj/project.pbxproj").read_text()
 check(text["EpicFormats.swift"].startswith("// SPDX-License-Identifier: GPL-3.0-or-later\n// Copyright 2026 Akshay CM\n// Madeira Converter Exception: see LICENSE-EXCEPTION.md\n"),
       "EpicFormats.swift: upstream Madeira's file as it came (its licence header and its author's line)")
 check("// Modified by BCD (thebcd69), 2026-11-05: the one message a person reads says BCD." in text["EpicFormats.swift"]
-      and "a format BCD cannot read yet" in text["EpicFormats.swift"] and "Madeira cannot" not in text["EpicFormats.swift"],
+      and "a format syt cannot read yet" in text["EpicFormats.swift"] and "Madeira cannot" not in text["EpicFormats.swift"],
       "EpicFormats.swift: BCD's one change (the message a person reads) is marked in its header")
 saves = text["EpicCloudSaves.swift"]
 check(saves.startswith("// SPDX-License-Identifier: GPL-3.0-or-later\n// Madeira Converter Exception: see LICENSE-EXCEPTION.md\n// Modified by BCD (build 632):")

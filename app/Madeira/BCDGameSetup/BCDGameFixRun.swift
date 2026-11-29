@@ -185,7 +185,7 @@ enum BCDGameFixRunner {
             return BCDFixPaths.mayWriteFile(p, ctx) ? nil : "syt does not write that place or a program"
         case .delete(let path):
             guard let p = parts(path) else { return "the place is not one syt can find" }
-            return BCDFixPaths.mayDelete(p, ctx) ? nil : "syt takes aside only a file or folder inside the game's folder, a user's folders, ProgramData or Program Files"
+            return BCDFixPaths.mayDelete(p, ctx) ? nil : "BCD takes aside only a file or folder inside the game's folder, a user's folders, ProgramData or Program Files"
         case .redist(let source, _, let destination, _):
             guard let s = parts(source), BCDFixPaths.zone(s, ctx) != nil else { return "the redistributable's place is not one syt can find" }
             guard let d = parts(destination), BCDFixPaths.mayPlaceLibrary(d, ctx) else { return "a DLL goes only into the game's own folder" }

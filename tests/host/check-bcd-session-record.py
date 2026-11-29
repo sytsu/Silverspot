@@ -136,7 +136,7 @@ check("BCDCrashRules.offer(marker: found" in recover and "enabled: Self.asks" in
 check("BCDCrashRules.notAsking(marker: found, now: Date().timeIntervalSince1970, enabled: Self.asks)" in recover,
       "round 624 (N S14): the [session] line names the rules' reason for not asking (turned off, too old, a start left within 20 s)")
 starting = block((APP / "BCDSessionLive.swift").read_text(), "private func startingInfo() -> BCDStartingInfo {")
-check('if dock.failure == nil && info.seconds < BCDCrashRules.shortStart {' in starting and 'BCDStartNote(id: "stay-in-front", text: "Stay in BCD until the game\'s picture shows.' in starting,
+check('if dock.failure == nil && info.seconds < BCDCrashRules.shortStart {' in starting and 'BCDStartNote(id: "stay-in-front", text: "Stay in syt until the game\'s picture shows.' in starting,
       "round 624 (N S14): the starting screen says to stay in BCD for the first 90 s of a start that has not stopped")
 _sl = (APP / "BCDSessionLive.swift").read_text()
 _ls = (APP / "BCDLiveStore.swift").read_text()

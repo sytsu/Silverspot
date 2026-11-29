@@ -115,9 +115,9 @@ check(re.search(r"\.animation\(|withAnimation\(|repeatForever|TimelineView|\.blu
 cases = re.search(r"enum BCDSettingsSection: String, CaseIterable, Identifiable \{\s*case (.*?)\n", settings_core).group(1).split(", ")
 check(cases.index("recommended") == cases.index("feedback") + 1 and cases.index("all") == cases.index("recommended") + 1,
       "Settings: Recommended settings sits between Feedback and All settings", str(cases))
-check('case .recommended: return "Recommended settings"' in settings_core and 'case .recommended: return "Every game BCD has a list for"' in settings_core
+check('case .recommended: return "Recommended settings"' in settings_core and 'case .recommended: return "Every game syt has a list for"' in settings_core
       and 'case .recommended: return "checklist"' in settings_core, "Settings: a title, a summary and a symbol (literals: BCDSettingsCore.swift compiles on its own)")
-check('static let title = "Recommended settings"' in src[CORE] and 'static let summary = "Every game BCD has a list for"' in src[CORE],
+check('static let title = "Recommended settings"' in src[CORE] and 'static let summary = "Every game syt has a list for"' in src[CORE],
       "the section is called Recommended settings")
 check("var recommended: (any BCDRecommendedBackend)? = nil" in settings and "case .recommended: BCDRecommendedSettings(backend: model.backends.recommendedBackend)" in settings,
       "Settings: the backend member (nil by default, so the preview's make() is untouched) and the page")

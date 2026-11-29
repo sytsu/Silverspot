@@ -138,7 +138,7 @@ check("BCDGameStart.swift and BCDGameStartLaunch.swift: licence header, Xcode pr
       and project.count("/* BCDGameStart.swift in Sources */") == 2 and project.count("/* BCDGameSetup/BCDGameStartLaunch.swift in Sources */") == 2
       and set(re.findall(r"^import (\w+)", start_page, re.M)) == {"Foundation"})
 check("the start wrapper changes the session's start only for the game's own start with a plan (never a Steam Dock start, the desktop, or another program's start)",
-      "guard !plan.isEmpty, entry.usesLaunchOptions, entry.desktop != true else { return lines }" in start_launch and "another program's (BCD Host); left as it is" in start_launch
+      "guard !plan.isEmpty, entry.usesLaunchOptions, entry.desktop != true else { return lines }" in start_launch and "another program's (syt Host); left as it is" in start_launch
       and start_launch.count('setenv("MADEIRA_EXE"') == 2)
 check("the wrapper runs from prepare, after the game's own lines", "wrapStart(entry, values: values)" in launch)
 check("no new read of an engine variable by a literal name (the settings catalog lists where each is read): getenv gets a variable, not a string",

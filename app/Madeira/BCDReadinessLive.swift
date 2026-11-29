@@ -71,7 +71,7 @@ import Foundation
         let drive = LibraryModel.drive
         let fm = FileManager.default
         func has(_ path: String) -> Bool { fm.fileExists(atPath: drive.appendingPathComponent(path).path) }
-        let runtimes = "ProgramData/syt/Runtimes/"
+        let runtimes = "ProgramData/BCD/Runtimes/"
         p.openAL = has("windows/syswow64/OpenAL32.dll") || has("windows/system32/OpenAL32.dll") || has(runtimes + "openal.txt")
         p.physX = has("Program Files (x86)/NVIDIA Corporation/PhysX/Common/PhysXLoader.dll") || has(runtimes + "physx.txt")
         p.xna = has(runtimes + "xna.txt") || has("windows/Microsoft.NET/assembly/GAC_32/Microsoft.Xna.Framework")

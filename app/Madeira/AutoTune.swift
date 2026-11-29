@@ -300,7 +300,7 @@ enum AutoTune {
                 return t.hasPrefix("#") || !raised.contains(AutoTuneRules.key(t))
             }.joined(separator: "\n")
         }
-        var text = "# syt auto-tune, attempt \(s.attempts.count) for \(entry.title)\n"
+        var text = "# BCD auto-tune, attempt \(s.attempts.count) for \(entry.title)\n"
         text += lines.joined(separator: "\n") + "\n"
         if !own.isEmpty {
             text += "# the game's own file (\(profile.url?.lastPathComponent ?? "")), after the lines above so it wins\n" + own

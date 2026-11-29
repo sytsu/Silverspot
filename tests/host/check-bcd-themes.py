@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright 2026 creeper4004
 # BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
+# syt (modified 2026-11-29): the first-start profile is the first bundled one (Slate), as BCDTheme.swift now picks.
 """Exercise the real palette and profile store on the host without the game engine."""
 import subprocess
 import tempfile
@@ -19,7 +20,7 @@ let suite = "bcd-theme-test-" + UUID().uuidString
 let defaults = UserDefaults(suiteName: suite)!
 defer { defaults.removePersistentDomain(forName: suite) }
 let store = BCDThemeStore(defaults: defaults, presets: presets)
-require(store.current == .original, "existing look on first start")
+require(store.current == presets[0], "syt: the first bundled profile (Slate) on first start")
 var updates = 0
 withObservationTracking { _ = store.current.rgb("accent").hex } onChange: { updates += 1 }
 store.select("ocean")
@@ -45,7 +46,7 @@ try presets[0].encoded().write(to: temp)
 try store.importProfile(temp)
 require(store.current.id != presets[0].id && store.current.name == presets[0].name, "import does not overwrite bundled ID")
 store.deleteCurrent()
-require(store.current == .original && store.saved.count == 1, "delete preserves other profiles")
+require(store.current == presets[0] && store.saved.count == 1, "delete preserves other profiles")
 let old = store.current
 for invalid in [Data("{}".utf8), Data(repeating: 32,count:65_537), Data("not json".utf8)] {
  do { _ = try BCDThemeProfile.decode(invalid); fatalError("bad input accepted") } catch {}
@@ -62,7 +63,7 @@ try Data("{}".utf8).write(to:temp)
 do { try store.importProfile(temp); fatalError("invalid import accepted") } catch {}
 require(store.current == old, "failed import leaves current palette intact")
 defaults.set(Data("corrupted".utf8),forKey:"bcd.appearance.v1")
-require(BCDThemeStore(defaults:defaults,presets:presets).current == .original, "corrupt preferences recover")
+require(BCDThemeStore(defaults:defaults,presets:presets).current == presets[0], "corrupt preferences recover")
 print("PASS: presets, 125 generated palettes, observation, persistence, import isolation and invalid input")
 '''
 with tempfile.TemporaryDirectory(prefix="bcd-themes-") as directory:

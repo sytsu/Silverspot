@@ -127,14 +127,14 @@ check("Library: signed out of Steam, a card offers the sign-in",
 # Round 624 (agent N S10, 2FJV7P "How do i start my game with steam"; N S11, H0TBAZ with 1 GB free): how a Steam game starts, and low storage
 home = (APP / "BCDHomeView.swift").read_text() if "APP" in globals() else (app / "BCDHomeView.swift").read_text()
 check("Library and Home: a signed-in Steam account with games, none installed, is told to tap Install and then Play; Home warns under 3 GB free",
-      'Text("None of your Steam games is installed yet. Tap one, then Install; BCD downloads it from Steam and Play starts it with Valve\'s own Steam client.")' in library
-      and '"Open a Steam game and tap Install: BCD downloads it itself. When it is done, tap Play."' in home
+      'Text("None of your Steam games is installed yet. Tap one, then Install; syt downloads it from Steam and Play starts it with Valve\'s own Steam client.")' in library
+      and '"Open a Steam game and tap Install: syt downloads it itself. When it is done, tap Play."' in home
       and "private var steamNothingInstalled: Bool {" in home
       and 'if free < Int64(3) << 30 {' in home and '"Very little space is left. iOS closes apps in the background when it needs room, and games need space to start. "' in home)
 check("Library: a Steam account with no Windows games says so",
       "steam.name != nil, store.count(.steam) == 0" in library and "There are no Windows games on this Steam account" in library)
 check("Library: with no game added by hand, how games get into drive_c",
-      "store.count(.local) <= 1" in library and "BCD › wine › drive_c with the Files app" in library)
+      "store.count(.local) <= 1" in library and "syt › wine › drive_c with the Files app" in library)
 check("Library: the filter and the order are kept across games and launches (the old name-or-recent switch still counts until a sort is chosen)",
       '@AppStorage("bcd.library.filter") private var filterKey' in library
       and '@AppStorage("bcd.library.sort") private var sortKey = ""' in library
@@ -157,7 +157,7 @@ check("a game carries its place in the library's list, which Recently added sort
       and "game.added = steamPositions[item.id]" in (APP / "BCDLiveStore.swift").read_text())
 check("Home: a new install says how games get in, beside the Add a game tile",
       "private var noGamesYet: Bool { store.games.allSatisfy { $0.store == .local } && store.count(.local) <= 1 }" in home
-      and "if noGamesYet {" in home and "BCD › wine › drive_c with the Files app, then tap + Add a game." in home)
+      and "if noGamesYet {" in home and "syt › wine › drive_c with the Files app, then tap + Add a game." in home)
 check("Library: Add a game is the store's action", "store.actions?.addGameFromFiles()" in library)
 check("Library: games whose Steam Cloud saves differ from the device's get a line each, opening the game's page",
       "store.savesDiffer.compactMap { id in store.games.first { $0.id == id } }" in library
@@ -191,7 +191,7 @@ check("Add a game: its own focus layer, A and B (back a folder, then out)",
       and 'BCDHint(button: .a, title: "Select")' in add
       and 'BCDHint(button: .b, title: picked != nil || !folder.isEmpty ? "Back" : "Close")' in add)
 check("Add a game: Add every game in drive_c, and where games come from",
-      'title: busy ? "Adding…" : "Add every game in drive_c"' in add and "BCD › wine › drive_c with the Files app" in add)
+      'title: busy ? "Adding…" : "Add every game in drive_c"' in add and "syt › wine › drive_c with the Files app" in add)
 check("Add a game: the game's page opens once the store lists the game",
       "if let waiting, ids.contains(waiting) { finish(waiting) }" in add
       and "if store.games.contains(where: { $0.id == id }) { finish(id) }" in add)

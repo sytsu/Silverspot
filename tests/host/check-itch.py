@@ -110,7 +110,7 @@ require('kSecAttrAccessibleWhenUnlockedThisDeviceOnly' in api and 'kSecAttrSynch
 require('private static let service = "bcd.itch.key"' in api, 'the Keychain item is bcd.itch.key')
 require('https://api.itch.io' in api and 'api_key' not in api, 'the key goes in the Authorization header, never in an address')
 require('downloadKey == 0 ? []' in api, 'a free game is asked for without a key')
-require('"Madeira"' not in api and api.count('"BCD", forHTTPHeaderField: "User-Agent"') == 3, 'the User-Agent is BCD\'s')
+require('"Madeira"' not in api and api.count('"syt", forHTTPHeaderField: "User-Agent"') == 3, 'the User-Agent is BCD\'s')
 for path in derived + written + [app / 'BCDLiveStore.swift']:
     if path.suffix != '.swift':
         continue

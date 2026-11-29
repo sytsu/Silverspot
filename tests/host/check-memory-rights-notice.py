@@ -57,7 +57,7 @@ autotune_ui = (app / "AutoTune.swift").read_text()
 _sc = autotune_ui.index('        case "stuck", "gave-up":')
 stuck_case = autotune_ui[_sc:autotune_ui.index('        case "known":', _sc)]
 check('static let failureNote = "This install lacks the increased memory limit, the usual reason a game stops this early. "' in rights
-      and '+ "Add it with GetMoreRam (with SideStore or LiveContainer), or sign BCD with a paid developer account."' in rights
+      and '+ "Add it with GetMoreRam (with SideStore or LiveContainer), or sign syt with a paid developer account."' in rights
       and 'failure = current.failure == nil && MemoryRights.lacking ? words + "\\n\\n" + MemoryRights.failureNote : words' in dock_screen
       and 'if MemoryRights.lacking { text += MemoryRights.failureNote + "\\n\\n" }' in stuck_case
       and stuck_case.index("MemoryRights.failureNote") < stuck_case.index('"Export the auto-tune report'),
@@ -71,7 +71,7 @@ stopped = stopped[:stopped.index("\n    }\n") + 7]
 recover = (app / "BCDSessionRecorderLive.swift").read_text()
 recover = recover[recover.index("    func recoverUnfinished() {"):]
 check('static let poolStopTitle = "The last start stopped early"' in notice
-      and 'static let poolStopWords = "Last time BCD stopped while JIT was being set up for the game: its JIT memory request did not come back. "' in notice
+      and 'static let poolStopWords = "Last time syt stopped while JIT was being set up for the game: its JIT memory request did not come back. "' in notice
       and "if let words = poolStop {" in start and start.index("if let words = poolStop {") < start.index("MemoryRights.due(")
       and "title = Self.poolStopTitle" in start and start.index('title = "Memory limit"') < start.index("MemoryRights.due(")
       and "if message == nil { title = Self.poolStopTitle; message = Self.poolStopWords }" in stopped,

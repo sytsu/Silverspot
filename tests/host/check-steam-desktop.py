@@ -708,7 +708,7 @@ check('the three files are in the Xcode project',
           for name in ('SteamDesktop.swift', 'BCDSteamDesktop.swift', 'BCDSteamDesktopLive.swift')))
 
 check("the card says it is not for playing games, under the switch, whether it is on or off (owner, 2026-11-22)",
-      'static let notForPlaying = "Not for playing games.' in card and 'Play your games through BCD Dock."' in card
+      'static let notForPlaying = "Not for playing games.' in card and 'Play your games through syt Dock."' in card
       and card.index('BCDSectionKit.Note(text: BCDSteamDesktopWords.notForPlaying') < card.index('            if state.on {\n')
       and card.index('BCDSectionKit.SwitchRow(title: BCDSteamDesktopWords.switchTitle') < card.index('BCDSteamDesktopWords.notForPlaying, symbol'))
 
@@ -733,9 +733,9 @@ check("the other way for games: BCD Dock's own list gets the client's library be
       'return head + " list=written " + writeDockList(share: share)' in live and 'writeDockList(share: share)' in block(live, 'nonisolated static func shareLibraries()')
       and 'if !Self.sessionRunning, Self.installed {' in block(live, 'func setSharesDock(') and 'Self.writeDockList(share: on)' in live
       and 'SteamDesktopLibraries.dockList(existing, share: share)' in block(live, 'nonisolated static func writeDockList('))
-check("the share switch says both ways", 'static let shareTitle = "Share games with BCD Dock"' in card
-      and 'Games you install in Steam for Windows show in your library and start through BCD Dock.' in card
-      and "Steam downloads no DLC you didn't choose in BCD, and BCD keeps the DLC you add or remove in" in card)
+check("the share switch says both ways", 'static let shareTitle = "Share games with syt Dock"' in card
+      and 'Games you install in Steam for Windows show in your library and start through syt Dock.' in card
+      and "Steam downloads no DLC you didn't choose in syt, and syt keeps the DLC you add or remove in" in card)
 keep = block(live, 'nonisolated static func keepDockDLC(')
 check("the records get only the DisabledDLC value: through SteamDesktopDLC.record, written atomically, one log line",
       'SteamDesktopDLC.record(data, disabled: want)' in keep and 'next.write(to: record.url, options: .atomic)' in keep

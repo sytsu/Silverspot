@@ -104,7 +104,7 @@ require('static let lowPower = "Low Power Mode is on, so this device slows its p
         'A5 S12: the words live in BCDStartHints (the preview shows the same), the live starting screen adds the note only with Low Power Mode on, one log line a start')
 
 # ------------------------------------------------------------------ A5 S14
-require('rows.append(BCDGameRow(id: "startover", title: "Start over with BCD\'s settings", symbol: "arrow.counterclockwise",' in page
+require('rows.append(BCDGameRow(id: "startover", title: "Start over with syt\'s settings", symbol: "arrow.counterclockwise",' in page
         and 'tone: .destructive, run: request(.resetToRecommended)))' in page[page.index('id: "startover"'):][:600]
         and page.index('id: "recommended", title: "Recommended settings"') < page.index('id: "startover"') < page.index('if let tuning = d.tuning {'),
         'A5 S14: the row asks the same confirmed request as Reset to Recommended (.resetToRecommended), right after Recommended settings, only where that row is')

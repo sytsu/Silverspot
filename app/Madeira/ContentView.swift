@@ -1315,7 +1315,7 @@ struct ContentView: View {
         if !SigningStatus.current.debuggable, MadeiraConfig.flag("MADEIRA_JIT_SIGNING_CHECK") {
             jitStatus = .unavailable
             logStore.log(String(format: "[jit-signing] get-task-allow is missing (cs-flags=0x%x): no debugger can attach to this copy, "
-                                + "so JIT cannot be enabled. Reinstall syt with a development certificate.",
+                                + "so JIT cannot be enabled. Reinstall BCD with a development certificate.",
                                 SigningStatus.current.flags), level: .error)
             library.error = SigningStatus.notDebuggableMessage
             launchAfterJITEnded(started: false)
@@ -1331,7 +1331,7 @@ struct ContentView: View {
                 jitStatus = .available
                 // madeira-bcd ios18-jit: where BCD builds its pool without a debugger, JIT is on with none attached.
                 logStore.log(isDebuggerTraced() || !JITNoDebuggerPool.usable ? "JIT enabled! Debugger attached."
-                             : "JIT enabled: no debugger is attached; syt builds its JIT memory without one.", level: .success)
+                             : "JIT enabled: no debugger is attached; BCD builds its JIT memory without one.", level: .success)
                 launchAfterJITEnded(started: true)
             case .failure(let failure):
                 launchAfterJITEnded(started: false)
@@ -1381,7 +1381,7 @@ struct ContentView: View {
         }
         if StikJITHelper.flaggedWithoutDebugger {
             logStore.log("[jit-debugger] launch held: CS_DEBUGGED is set but no debugger is attached; "
-                         + "JIT has to be enabled again from syt", level: .error)
+                         + "JIT has to be enabled again from BCD", level: .error)
             library.jitNotice = StikJITHelper.noDebuggerMessage
         } else {
             logStore.log("JIT not enabled. Press 'Enable JIT' first.", level: .error)
@@ -1676,7 +1676,7 @@ struct ContentView: View {
         if Self.wineSequenceStarted {
             logStore.log("A Wine session already ran in this launch, and the JIT pool can only "
                        + "be placed once -- a second one would abort and kill the app 10s later. "
-                       + "Quit syt, relaunch it, enable JIT, and start this one first.",
+                       + "Quit BCD, relaunch it, enable JIT, and start this one first.",
                          level: .error)
             // madeira-bcd ios18-jit: a failed pool request no longer ends the app, so a second Play can
             // land here; say so instead of leaving the library on its starting screen (no-op without one).

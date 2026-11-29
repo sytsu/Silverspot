@@ -681,7 +681,7 @@ check(not any(n in about.lower() for n in private) and 'NO WARRANTY' in about an
       'Settings credits: no private name; the GPL notice says there is no warranty and where the licence is')
 # Credit where it is due, never renamed by a BCD sweep (legal audit, 2026-10-18): Madeira is
 # Will Faust's, Madeira Dock is 125hz's, and the app says it is a fork of Madeira.
-for words in ('role: "Created Madeira"', 'the game library and Madeira Dock (BCD Dock in this app)',
+for words in ('role: "Created Madeira"', 'the game library and Madeira Dock (syt Dock in this app)',
               'Madeira Dock starts for games whose Steam launch entries', 'BCD and Madeira are built on Wine',
               'A fork of Madeira by Will Faust and its contributors'):
     check(words in lib + live_settings, 'Settings credits keep the original names: ' + words)

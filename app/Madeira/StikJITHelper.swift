@@ -117,7 +117,7 @@ enum StikJITHelper {
                 timer.invalidate()
                 if traced { debuggerAttachedAt = ProcessInfo.processInfo.systemUptime }   // round 630 (G3 S1): the attach's age at the pool request
                 LogStore.shared.log(traced || !JITNoDebuggerPool.usable ? "JIT enabled and debugger attached."
-                                    : "JIT enabled: CS_DEBUGGED is set and syt builds its JIT memory without a debugger "
+                                    : "JIT enabled: CS_DEBUGGED is set and BCD builds its JIT memory without a debugger "
                                       + "(\(JITNoDebuggerPool.current.reason)).", level: .success)
                 completion(.success(()))
                 return
@@ -780,7 +780,7 @@ enum StikJITHelper {
                         + "the mapping at 0x%lx holds the rest)", widened, mb, Int(kr), Int(firstMapped)), level: .success)
                 } else {
                     LogStore.shared.log("[exe-window] could not widen the executable window to \(mb)MB (kr=\(kr)): something holds the range above it; the window stays 128MB. "
-                        + "A game whose program needs more than that stops with c0000018: quit syt and open it again for a new memory layout", level: .error)
+                        + "A game whose program needs more than that stops with c0000018: quit BCD and open it again for a new memory layout", level: .error)
                 }
             }
         }
@@ -1132,7 +1132,7 @@ enum StikJITHelper {
                                         + "source=\(age.source)", level: .error)
                 }
                 LogStore.shared.log("[jit-debugger] the pool request was not answered: no debugger is attached. "
-                    + "Enable JIT with syt's Enable JIT button, so that StikDebug attaches with syt's "
+                    + "Enable JIT with BCD's Enable JIT button, so that StikDebug attaches with BCD's "
                     + "script and stays attached until the game starts.", level: .error)
                 return nil
             }

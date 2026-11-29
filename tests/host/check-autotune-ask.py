@@ -72,7 +72,7 @@ check("a result about a fix the player put off is held back (logged), before the
       post.index("if AutoTuneAsk.quiet(offer) {") < post.index("AutoTuneOffers.shared.offer = offer") and "result not shown, the fix it would try waits" in post)
 alert = views[views.index("struct AutoTuneAlert: ViewModifier {"):]
 check("the alert's own branches stay: the What happened? question first, then the ask, then the result as always",
-      alert.index("if offer.ask {") < alert.index("} else if AutoTuneAsk.asks(offer) {") < alert.index('Button("Close BCD")'))
+      alert.index("if offer.ask {") < alert.index("} else if AutoTuneAsk.asks(offer) {") < alert.index('Button("Close syt")'))   # syt: the app's name
 check("the ask: Try it next start, Stop for this game, Not now (no restart from it)",
       'Button("Try it next start") { AutoTuneAsk.approve(offer.state, offer.windowsPath); offers.offer = nil }' in alert
       and 'Button("Not now", role: .cancel) { AutoTuneAsk.decline(offer.state, offer.windowsPath); offers.offer = nil }' in alert

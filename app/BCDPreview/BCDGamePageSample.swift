@@ -419,7 +419,7 @@ import SwiftUI
     private var configs: [String: String] = [:]
 
     func configText(for game: BCDGame) -> String? {
-        configs[game.id] ?? "# syt settings for this game\nmetalfx-upscale = 1.5\nfence-chain = 6\n"
+        configs[game.id] ?? "# BCD settings for this game\nmetalfx-upscale = 1.5\nfence-chain = 6\n"
     }
 
     func saveConfig(_ text: String, for game: BCDGame) { configs[game.id] = text }

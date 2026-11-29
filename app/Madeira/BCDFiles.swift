@@ -248,6 +248,7 @@ struct BCDTextFileEditor: View {
     let url: URL
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @FocusState private var typing: Bool
     @State private var loaded = ""
     @State private var error: String?
     @State private var encoding: String.Encoding = .utf8
@@ -265,7 +266,9 @@ struct BCDTextFileEditor: View {
                 .scrollContentBackground(.hidden)
                 .background(BCDStyle.panel)
                 .bcdSmartPunctuationOff()
+                .focused($typing)
         }
+        .bcdKeyboardDone { typing = false }
         .background(BCDStyle.ground)
         .navigationTitle(url.lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)

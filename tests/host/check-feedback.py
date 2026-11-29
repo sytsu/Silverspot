@@ -191,7 +191,7 @@ check('case .feedback: return "Feedback"' in settings_core and 'case .feedback: 
 check("var feedback: any BCDFeedbackBackend" in settings and "case .feedback: Self.feedback(model.backends.feedback)" in settings
       and "feedback: BCDFeedbackLive()" in live and "feedback: BCDPreviewFeedback()" in sample,
       "Settings: the backend protocol, the live backend and the preview's sample are wired in")
-check("let privacy = \"BCD sends what you write, the BCD build, the iOS version and the device model. No name or account.\"" in view
+check("let privacy = \"syt sends what you write, the syt build, the iOS version and the device model. No name or account.\"" in view
       and "Text(BCDFeedbackRules.privacy)" in view,
       "Feedback: the privacy line, word for word")
 check(all(w in view for w in ('title: BCDFeedbackAttach.title', 'Label(sending ? "Sending…" : "Send"', "TextEditor(text: $draft.text)",

@@ -383,7 +383,7 @@ enum DockInstallScripts {
         var parts: [String] = []
         if !names(.pending).isEmpty { parts.append("To run: " + names(.pending)) }
         if !names(.done).isEmpty { parts.append("Done earlier: " + names(.done)) }
-        for by in ["Wine Mono", "syt", "syt (Capcom's codec notice)", launcherProvider] {
+        for by in ["Wine Mono", "BCD", "BCD (Capcom's codec notice)", launcherProvider] {
             var seen: [String] = []
             for item in items where item.status == .provided && provider(item.process) == by {
                 let text = label(item.process.run)
@@ -466,7 +466,7 @@ enum DockInstallScripts {
     /// "Wine Mono" for a .NET Framework, "the installed launcher" for a shared launcher's installer, "BCD (Capcom's codec notice)" for Capcom's notice.
     static func provider(_ process: SteamInstallProcess) -> String {
         if sharedLauncherInstallers[fileName(process.executable)] != nil { return launcherProvider }
-        return isDirectXSetup(process.executable) ? "syt" : isCapcomCodecNotice(process.executable) ? "syt (Capcom's codec notice)" : "Wine Mono"
+        return isDirectXSetup(process.executable) ? "BCD" : isCapcomCodecNotice(process.executable) ? "BCD (Capcom's codec notice)" : "Wine Mono"
     }
     static let launcherProvider = "the installed launcher"
 
@@ -874,7 +874,7 @@ enum DockInstallers {
         guard !dropped.isEmpty || !adding.isEmpty else { return ([], []) }
         if !adding.isEmpty {
             if kept.last == "" { kept.removeLast() }
-            kept.append("# syt (this session of one-time installs runs the EA app's installer): its lines from the EA app's entry")
+            kept.append("# BCD (this session of one-time installs runs the EA app's installer): its lines from the EA app's entry")
             kept += adding + [""]
         }
         let copy = directory.appendingPathComponent("bcd-game-installs.cfg")
@@ -1217,7 +1217,7 @@ enum DockInstallers {
            let moved = DockReset.restoreStandIn(drive: drive, documents: prefix.deletingLastPathComponent(),
                                                 standIn: Bundle.main.resourceURL?.appendingPathComponent("arm64ec-windows/vulkan-1.dll")) {
             LogStore.shared.log("[dock-installers] C:\\" + moved.replacingOccurrences(of: "/", with: "\\") +
-                                " (an installer's Vulkan loader) moved to Documents/bcd-reset-backup; this session links syt's stand-in")
+                                " (an installer's Vulkan loader) moved to Documents/bcd-reset-backup; this session links BCD's stand-in")
         }
         // madeira-bcd (round 591): the values of the game's install script that the Windows client writes into the registry
         // and this feature's Run Process entries do not (env.MADEIRA_DOCK_SCRIPT_REGISTRY; off: this line does nothing).
@@ -1361,7 +1361,7 @@ enum DockInstallers {
                     : providedWritten > 0 ? "yes, \(providedWritten) values" : "no values written (the prefix's registry is not seeded yet)"
                 if skip.contains(DockInstallScripts.label(run).lowercased()) {
                     LogStore.shared.log("[dock-installers] app=\(app) program=\(DockInstallScripts.label(run)) skipped: the game's settings list it in " +
-                                        "env.MADEIRA_DOCK_INSTALL_SKIP (syt provides what it installs); file=\(file); record: \(recorded)")
+                                        "env.MADEIRA_DOCK_INSTALL_SKIP (BCD provides what it installs); file=\(file); record: \(recorded)")
                 } else if DockInstallScripts.provider(item.process) == DockInstallScripts.launcherProvider {
                     LogStore.shared.log("[dock-installers] app=\(app) program=\(DockInstallScripts.label(run)) skipped: the launcher it installs is already in the prefix " +
                                         "(file=\(file) is a shared launcher's installer, and every Dock game shares the prefix); record: \(recorded)")
@@ -1372,7 +1372,7 @@ enum DockInstallers {
                 } else if DockInstallScripts.provider(item.process) == "BCD" {
                     let why = failedBefore.contains(run.name) ? "it failed in this game before" : "env.MADEIRA_DOCK_DIRECTX_FIRST = 1 skips it at the first start"
                     LogStore.shared.log("[dock-installers] app=\(app) program=\(DockInstallScripts.label(run)) skipped: provided by BCD; " +
-                                        "file=\(file) is DirectX's runtime setup, \(why), and syt ships what it installs " +
+                                        "file=\(file) is DirectX's runtime setup, \(why), and BCD ships what it installs " +
                                         "(D3DX9/10/11, D3DCompiler, XAudio2, X3DAudio, XAPOFX, XInput) as Wine's builtin DLLs; record: \(recorded)")
                 } else {
                     LogStore.shared.log("[dock-installers] app=\(app) program=\(DockInstallScripts.label(run)) skipped: provided by Wine Mono; " +

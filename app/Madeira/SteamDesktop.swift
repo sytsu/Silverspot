@@ -865,8 +865,8 @@ enum SteamDesktopProfile {
     ]
 
     static let fileName = "bcd-steam-desktop.cfg"
-    static let opening = "# syt's settings for a Steam for Windows session (docs/STEAM_DESKTOP.md); written again at every start"
-    static let ownOpening = "# this entry's own settings, after syt's so that they win"
+    static let opening = "# BCD's settings for a Steam for Windows session (docs/STEAM_DESKTOP.md); written again at every start"
+    static let ownOpening = "# this entry's own settings, after BCD's so that they win"
 
     /// "key = value" lines as pairs, comments and blank lines left out; the last line of a key wins where they are looked up.
     static func pairs(_ text: String) -> [(key: String, value: String)] {

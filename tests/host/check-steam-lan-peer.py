@@ -59,7 +59,7 @@ require(lines[:3] == ['// SPDX-License-Identifier: GPL-3.0-or-later', '// Copyri
 require('Modified by BCD (thebcd69), 2026-11-05' in '\n'.join(lines[:6]), 'SteamLANPeer.swift: marked as modified by BCD, with the date')
 require(project.count('/* SwiftSteam/Content/SteamLANPeer.swift in Sources */') == 2 and project.count('/* SteamLANPeer.swift */') >= 3, 'SteamLANPeer.swift is built by the Xcode project')
 require('static var enabled: Bool {\n        get { UserDefaults.standard.bool(forKey: enabledKey) }' in peer_src, 'the transfer is off until the player turns it on (no value is the same as off)')
-require('static let deviceName = "BCD"' in peer_src and 'hostname: SteamLANSetting.deviceName' in dd and 'name: SteamLANSetting.deviceName' in dd
+require('static let deviceName = "syt"' in peer_src and 'hostname: SteamLANSetting.deviceName' in dd and 'name: SteamLANSetting.deviceName' in dd
         and 'Madeira' not in dd.split('lanPeerSource')[1].split('private nonisolated static func dotted')[0],
         "this device is called BCD in the account's device list")
 # Build 635 (Madeira #464): what is left to fetch is what the check of the files already on disk left (`work`), as Madeira's own LAN code has it.
@@ -86,7 +86,7 @@ require('Settings › Accounts › Steam' in peer_src and 'BCD uses the local ne
         and 'download Steam games from a PC on this network' in plist and 'if you turn it on' in plist, 'the Local Network permission text names this use, and that it is opt-in')
 require('lanAvailable' in accounts and 'lanOn' in accounts and 'backend.setLAN(' in accounts and 'func setLAN(' in live and 'SteamLANSetting.enabled = ' in live,
         "Settings › Accounts › Steam has the switch, and the live backend carries it out")
-require('adds this device to your Steam account\'s devices as \\"BCD\\"' in accounts.replace('\n', ' ') and 'which shows in Steam on your PC' in accounts,
+require('adds this device to your Steam account\'s devices as \\"syt\\"' in accounts.replace('\n', ' ') and 'which shows in Steam on your PC' in accounts,
         "the Settings row says the device is added to the Steam account's devices as BCD")
 require('run: python3 tests/host/check-steam-lan-peer.py' in ci, 'CI runs this check')
 

@@ -97,7 +97,7 @@ check('others: MadeiraDock.games(drive: MadeiraDock.drive)' in content, 'the Doc
 check('.init(title: "Reset and sign out of Rockstar", kind: .danger, id: id + "signout")' in bcd_dock
       and 'backend.setRequest(game.id, .resetAndSignOut)' in bcd_dock and 'case .resetAndSignOut: return .resetSignOut' in bcd_dock_live,
       'the Reset dialog offers sign-out (BCD\'s, mapped to the engine\'s resetSignOut)')
-check("a backup folder in BCD's Documents" in bcd_dock and 'bcd-reset-backup' in reset and 'madeira-reset-backup' not in bcd_dock + reset,
+check("a backup folder in syt's Documents" in bcd_dock and 'bcd-reset-backup' in reset and 'madeira-reset-backup' not in bcd_dock + reset,
       'the dialog names the backup folder (BCD\'s Documents; the folder is bcd-reset-backup)')
 check('installsOnly = flag("MADEIRA_DOCK_INSTALL_SEPARATE")' in installers, 'only a start that writes a batch runs installs only')
 check('host: !DockInstallers.installsOnly' in content, 'the session command line follows installsOnly')
@@ -109,7 +109,7 @@ check(re.search(r'if DockInstallers\.installsOnly \{\s*// No host runs in this s
 check('LibraryModel.shared.restartNotice = DockInstallers.restartNotice(DockInstallers.poll(drive: MadeiraDock.drive))' in view and
       'LibraryModel.shared.restartNotice = DockInstallers.restartNotice(ended)' in view,
       'the end of an installs-only session asks for a restart')
-check('if allSucceeded { return "One-time installs completed successfully. Close BCD and open it again to play the game." }' in installers and
+check('if allSucceeded { return "One-time installs completed successfully. Close syt and open it again to play the game." }' in installers and
       'allSucceeded = total > 0 && succeeded == total' in installers and 'allSucceeded = false' in installers,
       'the alert in the owner\'s words when every install succeeded; otherwise the count and the failed ones')
 check(re.search(r'if DockInstallers\.installsOnly, running, !offered, let finished = DockInstallers\.finishedAt,\s*'

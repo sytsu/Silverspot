@@ -13,7 +13,7 @@ import Foundation
 // is in Library.swift (watchOpenURL); tests/host/check-open-url.py compiles this file alone.
 enum BCDOpenURL {
     /// The folder under drive_c the program writes into.
-    static let folder = "ProgramData/syt/OpenURL"
+    static let folder = "ProgramData/BCD/OpenURL"
     /// The longest address taken, as the program's limit (OU_MAX_URL).
     static let maxLength = 2048
     /// A request file is read only this far.

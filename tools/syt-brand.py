@@ -18,7 +18,10 @@ KEEP_LINE = re.compile(
     r"LogStore\.shared\.log|logStore\.log|\blog\(|fputs|os_log|NSLog|SteamLog|BCDEpicLog|print\(|LOG\("
     r"|thebcd69|Includes work from BCD|BCDCredit|UserDefaults|setenv|getenv|MadeiraConfig|Notification\.Name"
     r"|accessibilityIdentifier|appendingPathComponent|hasPrefix|hasSuffix|==|\.contains\(|URL\(string|"
-    r"forResource|Bundle\.main|forHTTPHeaderField: \"X-|Text\(\"(BCD|syt)\"\)\.font\(\.body\.weight")
+    r"forResource|Bundle\.main|forHTTPHeaderField: \"X-|Text\(\"(BCD|syt)\"\)\.font\(\.body\.weight"
+    # Windows and drive paths (C:\\ProgramData\\BCD\\...), lines written into config files ("# BCD ..."), and the Dock installers'
+    # provider labels, which other code compares: data, not words on screen.
+    r"|ProgramData|\"# |#\"# |isDirectXSetup|for by in \[")
 
 
 def brand_line(line: str) -> str:
@@ -28,8 +31,30 @@ def brand_line(line: str) -> str:
     return LITERAL.sub(lambda m: WORD.sub("syt", m.group(0)), line)
 
 
+# Calls whose text never reaches the screen; their arguments may run over several lines.
+LOG_CALL = re.compile(r"LogStore\.shared\.log\(|logStore\.log\(|\blog\(|fputs\(|os_log\(|NSLog\(|SteamLog\.\w+\(|BCDEpicLog\.\w+\(|print\(|LOG\(")
+
+
+def kept_lines(text: str):
+    """Per line, whether it is left alone: a KEEP_LINE match, a comment, or the rest of a kept statement (a log call whose
+    text runs over several lines (LOG_CALL): until its parentheses close, or while a line ends in +)."""
+    depth, cont, out = 0, False, []
+    for line in text.split("\n"):
+        code = LITERAL.sub('""', line).split("//")[0]
+        kept = depth > 0 or cont or bool(KEEP_LINE.search(line))
+        if depth > 0 or cont or LOG_CALL.search(line):
+            depth = max(0, depth + code.count("(") - code.count(")"))
+            cont = code.rstrip().endswith("+")
+        else:
+            depth, cont = 0, False
+        out.append(kept or line.lstrip().startswith("//"))
+    return out
+
+
 def brand_text(text: str) -> str:
-    return "\n".join(brand_line(l) for l in text.split("\n"))
+    lines = text.split("\n")
+    keep = kept_lines(text)
+    return "\n".join(l if k else LITERAL.sub(lambda m: WORD.sub("syt", m.group(0)), l) for l, k in zip(lines, keep))
 
 
 def files():

@@ -127,7 +127,7 @@ enum BCDEpicHostFiles {
 
     // MARK: The ownership-token file
 
-    static let windowsFolder = "C:\\ProgramData\\syt\\Epic"
+    static let windowsFolder = "C:\\ProgramData\\BCD\\Epic"
 
     /// An identifier that is safe in a file name: letters, digits, '-' and '_'.
     static func plain(_ text: String, max: Int = 80) -> Bool {

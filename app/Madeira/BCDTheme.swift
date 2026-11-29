@@ -26,7 +26,7 @@ import Observation
             .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([BCDThemeProfile].self, from: $0) }
         self.presets = (presets ?? bundled ?? [.original]).compactMap { try? $0.validated() }
         if self.presets.isEmpty { self.presets = [.original] }
-        // syt (modified 2026-11-28): with no profile chosen yet, the first bundled one (Midnight Glass) is the colours, not BCD Violet.
+        // syt (modified 2026-11-28): with no profile chosen yet, the first bundled one (Slate) is the colours, not BCD Violet.
         current = self.presets[0]
         if let data = defaults.data(forKey: Self.storageKey), let state = try? JSONDecoder().decode(State.self, from: data), state.version == 1 {
             var ids = Set(self.presets.map(\.id) + ["custom"])

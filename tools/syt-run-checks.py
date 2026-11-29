@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+# syt: runs the host checks that .github/workflows/build-ipa.yml runs (every "python3 tests/host/..." command in it), one shard of
+# them, and prints one RESULT line per check, then the end of the output of each failed one. .github/workflows/syt-checks.yml
+# runs it on syt and on the BCD commit syt is built on, so a check that fails on syt alone is syt's to fix, and one that fails on
+# BCD too is BCD's (BCD's public source lacks some of the files its checks read: docs, the log intake, local tools).
+#   tools/syt-run-checks.py --list                  the commands
+#   tools/syt-run-checks.py --shard 2 --of 6 [--out results.json]
+import json, os, pathlib, re, shlex, subprocess, sys, time
+
+ROOT = pathlib.Path.cwd()
+WORKFLOW = ROOT / ".github" / "workflows" / "build-ipa.yml"   # the checked-out tree's own list
+COMMAND = re.compile(r"^\s*(?:run: )?(python3 tests/host/[^\n#|&;]+?)\s*$", re.M)
+
+
+def commands():
+    seen = []
+    for m in COMMAND.finditer(WORKFLOW.read_text()):
+        c = m.group(1).strip()
+        if c not in seen:
+            seen.append(c)
+    return seen
+
+
+def main():
+    args = sys.argv[1:]
+    cmds = commands()
+    if "--list" in args:
+        print("\n".join(cmds))
+        return
+    shard = int(args[args.index("--shard") + 1]) if "--shard" in args else 0
+    of = int(args[args.index("--of") + 1]) if "--of" in args else 1
+    out = args[args.index("--out") + 1] if "--out" in args else None
+    mine = [c for i, c in enumerate(cmds) if i % of == shard]
+    results = []
+    for c in mine:
+        t0 = time.time()
+        try:
+            r = subprocess.run(shlex.split(c), cwd=ROOT, capture_output=True, text=True, timeout=900,
+                               env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+            rc, text = r.returncode, (r.stdout + r.stderr)
+        except subprocess.TimeoutExpired:
+            rc, text = "timeout", ""
+        results.append({"cmd": c, "rc": rc, "tail": text[-2500:], "s": round(time.time() - t0, 1)})
+        print(f"RESULT {'ok  ' if rc == 0 else 'FAIL'} {c}", flush=True)
+    failed = [r for r in results if r["rc"] != 0]
+    for r in failed:
+        print(f"\n===== {r['cmd']} (rc {r['rc']})")
+        print("\n".join(l for l in r["tail"].splitlines() if l.strip())[-1200:])
+    print(f"\nsyt-run-checks: shard {shard}/{of}: {len(results) - len(failed)} passed, {len(failed)} failed")
+    if out:
+        pathlib.Path(out).write_text(json.dumps(results))
+
+
+if __name__ == "__main__":
+    main()

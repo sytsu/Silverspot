@@ -82,7 +82,7 @@ struct GameProfile {
     func set(_ key: String, _ value: String?) {
         var lines = text.components(separatedBy: "\n")
         while lines.last == "" { lines.removeLast() }
-        if lines.isEmpty { lines = ["# syt settings for \(windowsPath)", "# bcd.cfg syntax; keys here win over bcd.cfg."] }
+        if lines.isEmpty { lines = ["# BCD settings for \(windowsPath)", "# bcd.cfg syntax; keys here win over bcd.cfg."] }
         lines.removeAll { raw in
             let line = raw.trimmingCharacters(in: .whitespaces)
             guard !line.hasPrefix("#"), let eq = line.firstIndex(of: "=") else { return false }

@@ -195,7 +195,7 @@ require(swift_words(rules, 'static let waitWords = ') == swift_words(preview, 's
 
 # ------------------------------------------------------------------ the player's words
 words = swift_words(rights, 'static let poolStopWords = ')
-require(words.startswith('Last time BCD stopped while JIT was being set up for the game: its JIT memory request did not come back. ')
+require(words.startswith('Last time syt stopped while JIT was being set up for the game: its JIT memory request did not come back. ')
         and 'StikDebug stops answering far more often when the phone is hot' in words and 'The built-in way answers these requests faster than StikDebug.' in words
         and 'press Play soon after JIT turns on' in words,
         'MemoryRights.poolStopWords keeps its first sentence and its advice and names the heat state')

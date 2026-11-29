@@ -196,7 +196,7 @@ for name, wants in hooks.items():
     text = (APP / name).read_text()
     check(f"{name}: its pages and sheets call BCDPresentation.didClose when they close", all(w in text for w in wants))
 check("its Close BCD is the only way an attempt restarts the app (no relaunch by itself)",
-      alert.count("exit(0)") == 1 and "Button(\"Close BCD\")" in alert and "exit(" not in GLUE.read_text()
+      alert.count("exit(0)") == 1 and "Button(\"Close syt\")" in alert and "exit(" not in GLUE.read_text()
       and views.count("exit(") == 1)
 
 glue = GLUE.read_text()

@@ -147,11 +147,11 @@ check("BCDLiveFrontEnd(play: launchLibraryEntry" in fronts and "LibraryView(" no
       and "developerBody" not in fronts, "ContentView: one Group holds a session or BCD's interface, the app's only interface")
 after = body_chrome
 check("if BCDDuoFeatures.active {\n            appChrome(rootContent)" in content
-      and 'NavigationStack {\n                appChrome(rootContent\n                    .navigationTitle("BCD")' in content
+      and 'NavigationStack {\n                appChrome(rootContent\n                    .navigationTitle("syt")' in content
       and content.count("appChrome(rootContent") == 2,
       "ContentView: both paths apply the alerts and observers to the root; the original path keeps the order root, navigation title, bar, alerts")
 for what, needle in [
-        ("the restart notice (one game per run)", '.alert("BCD needs a restart", isPresented: Binding(get: { !BCDDuoFeatures.active && library.restartNotice != nil }'),
+        ("the restart notice (one game per run)", '.alert("syt needs a restart", isPresented: Binding(get: { !BCDDuoFeatures.active && library.restartNotice != nil }'),
         ("auto-tune's result and \"Close BCD\" for the next attempt", ".modifier(AutoTuneAlert())"),
         ("the Enable JIT notice (JIT on without a debugger)", '.alert("Enable JIT", isPresented: Binding(get: { !BCDDuoFeatures.active && library.jitNotice != nil }'),
         ("the JIT setup sheet", ".sheet(isPresented: $jitCoordinator.showSetup) { BCDJITSetupSheet(enableJIT: { enableJIT() }) }"),
@@ -199,7 +199,7 @@ permitted = info.get("BGTaskSchedulerPermittedIdentifiers", [])
 check("$(PRODUCT_BUNDLE_IDENTIFIER).download.*" in permitted and "$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*" in permitted,
       "Info.plist permits the download and pairing continued-processing tasks", str(permitted))
 check("BGContinuedProcessingTaskRequest(identifier: identifier, title: \"Downloading \\(currentName)\"" in background
-      and 'subtitle: "From Steam, in BCD")' in background and 'notify("\\(name) is ready"' in background,
+      and 'subtitle: "From Steam, in syt")' in background and 'notify("\\(name) is ready"' in background,
       "a Steam download goes on in the background (iOS 26+), shown and announced in BCD's words")
 
 # ---- 4. the Downloads tab ------------------------------------------------------------------
@@ -225,7 +225,7 @@ check("download(appID)" in block(store, "func resumeDownload(_ id: String)")
       and "SteamOwnedLibrary.shared.cancelInstall(appID, installed:" in block(store, "func cancelDownload(_ id: String)"),
       "the live store resumes, retries and cancels through the classic download sheet's functions")
 check("if #available(iOS 26.0, *) { return BCDDownloadNotes.background(continues: true) }" in downloads
-      and "Keep BCD open" not in downloads, "Downloads: the note on leaving BCD follows the iOS version")
+      and "Keep syt open" not in downloads, "Downloads: the note on leaving BCD follows the iOS version")
 
 # ---- 5. links ------------------------------------------------------------------------------
 schemes = [s for t in info.get("CFBundleURLTypes", []) for s in t.get("CFBundleURLSchemes", [])]
