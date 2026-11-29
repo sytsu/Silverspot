@@ -437,7 +437,7 @@ enum BCDPointerMode: String, CaseIterable {
     var title: String {
         switch self {
         case .absolute: return "Trackpad"
-        case .touch: return "Touch"
+        case .touch: return "Touchscreen"
         case .relative: return "Mouse-look"
         }
     }

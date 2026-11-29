@@ -524,6 +524,9 @@ final class MetalBackedView: UIView {
             let (x, y) = mapPoint(tmGestureDownPoint)
             winios_cursor_move(x, y)
             if !desktopMode { HardwareInput.shared.noteTouchCursor(x: x, y: y) }
+            // syt: Steam Deck touchscreen (InputSettings.deckTouch, on by default): the button goes down the moment the finger does,
+            // where it is, as on the Deck's screen; moving drags and lifting releases. No wait, no multi-finger gestures.
+            if InputSettings.shared.deckTouch { tmCommitDrag(t); return }
             tmGeneration += 1
             let gen = tmGeneration
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.tmHoldDelay) { [weak self, weak t] in
@@ -1041,7 +1044,10 @@ final class InputSettings: ObservableObject {
     /// Touch pointer mode (MetalBackedView.touchModeBegan): tap to click where
     /// the finger is, hold or move to drag. Checked before `relative`; the
     /// library's pointer picker keeps the two mutually exclusive.
-    @Published var touchMode = false { didSet { save() } }
+    @Published var touchMode = true { didSet { save() } }   // syt: touch by default (was the trackpad)
+    /// syt: Touch acts as the Steam Deck's touchscreen: press on touch-down, drag, release on lift (MetalBackedView.touchModeBegan).
+    /// Off: BCD's touch mode (a tap clicks, hold 0.25 s to drag, two and three-finger taps for the other buttons).
+    @Published var deckTouch = true { didSet { save() } }
     /// ml649: heavy diagnostics. Default OFF so the shipped default is the fast
     /// path; flip it on only when a run needs to be explainable.
     @Published var diagnostics = false { didSet { madeira_set_diag_enabled(diagnostics ? 1 : 0); save() } }
@@ -1074,7 +1080,8 @@ final class InputSettings: ObservableObject {
             directTouch = j["directTouch"] as? Bool ?? false
             sensAbs  = j["sensAbs"]  as? Double ?? 2.0
             sensRel  = j["sensRel"]  as? Double ?? 2.0
-            touchMode = j["touchMode"] as? Bool ?? false
+            touchMode = j["touchMode"] as? Bool ?? true
+            deckTouch = j["deckTouch"] as? Bool ?? true
             diagnostics = j["diagnostics"] as? Bool ?? false
             sensMouse = j["sensMouse"] as? Double ?? 1.0
             ignoreTouchesWithMouse = j["ignoreTouchesWithMouse"] as? Bool ?? true
@@ -1089,7 +1096,7 @@ final class InputSettings: ObservableObject {
         let j: [String: Any] = ["relative": relative, "sensAbs": sensAbs, "sensRel": sensRel, "diagnostics": diagnostics,
                                 "sensMouse": sensMouse, "ignoreTouchesWithMouse": ignoreTouchesWithMouse,
                                 "padRightStickMouse": padRightStickMouse,
-                                "touchMode": touchMode]
+                                "touchMode": touchMode, "deckTouch": deckTouch]
         guard let d = try? JSONSerialization.data(withJSONObject: j) else { return }
         try? d.write(to: Self.url, options: .atomic)
     }
