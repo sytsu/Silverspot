@@ -83,6 +83,10 @@ detail.
   Hooks: `BCDGamePage.swift` (`artPicture` screen, `setArt` request), `BCDGamePageLive.swift` (Library rows),
   `BCDArtworkMatcherLive.swift` (applied on every library rebuild).
 
+### Loading
+- New `SytFastLoad.swift`, called in `ContentView.swift` before the Wine server starts: BCD's directory-lookup cache
+  (`MADEIRA_DIRCACHE`, off in BCD) is on by default. `env.MADEIRA_DIRCACHE = 0` in bcd.cfg turns it off.
+
 ### Tooling
 - **New:** `.github/workflows/syt-preview.yml`, `tools/syt-typecheck.py` and
   `tools/syt-add-sources.py`.

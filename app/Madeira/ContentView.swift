@@ -2429,6 +2429,7 @@ struct ContentView: View {
             // moment, which is safe only before Wine starts drawing.
             JITNetworkShortcut.restoreBlocking()
 
+            SytFastLoad.apply()   // syt: switches that make games load faster (SytFastLoad.swift)
             // Step 2: Start wineserver
             self.startWineserver()
             winiosPhase("wineserver-up")
