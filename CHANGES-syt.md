@@ -94,6 +94,7 @@ detail.
 - `Assets.xcassets`: syt's app icon (a simplified protein) and logo.
 
 ### Tooling
+- **Replaced:** `README.md` is syt's own (BCD's is linked from it); `tools/syt-sync.py` keeps it whole when BCD's changes.
 - **New:** `.github/workflows/syt-preview.yml`, `tools/syt-typecheck.py` and
   `tools/syt-add-sources.py`.
 - **Modified:** `tools/ui-preview.py` adds a whole-module build and the engine-bound files.

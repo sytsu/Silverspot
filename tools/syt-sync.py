@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # syt: brings in BCD's newest source (thebcd69/bcd-games, main) and keeps syt on top of it.
 #   1. merge BCD's main into the current branch (diff3 conflicts);
-#   2. a conflict where syt's side differs from the common base only by the syt rename (tools/syt-brand.py) takes BCD's side,
+#   2. syt's README stays syt's (KEEP_WHOLE); a conflict where syt's side differs from the common base only by the syt rename (tools/syt-brand.py) takes BCD's side,
 #      renamed; syt's app icon keeps syt's; any other conflict stops the sync (exit 2) and lists the files;
 #   3. tools/syt-brand.py renames the new BCD text, committed with the merge.
 # Prints "synced=0|1" and "bcd=<sha>" for the workflow (.github/workflows/syt-sync.yml).
@@ -11,7 +11,10 @@ import pathlib, re, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 UPSTREAM = "https://github.com/thebcd69/bcd-games"
 KEEP_OURS = ("app/Madeira/Assets.xcassets/AppIcon.appiconset/", "app/Madeira/Assets.xcassets/BCDLogo.imageset/")
+# Files that stay syt's whole, even where BCD's changes would merge cleanly: syt's own README (BCD's is linked from it).
+KEEP_WHOLE = ("README.md",)
 import importlib.util
+sys.dont_write_bytecode = True   # no tools/__pycache__ in the merge's tree
 spec = importlib.util.spec_from_file_location("brand", ROOT / "tools" / "syt-brand.py")
 brand = importlib.util.module_from_spec(spec); spec.loader.exec_module(brand)
 
@@ -51,13 +54,13 @@ def main():
     if git("merge-base", "--is-ancestor", bcd, "HEAD", check=False).returncode == 0:
         print("synced=0")
         return
-    merge = git("-c", "merge.conflictstyle=diff3", "merge", "--no-ff", "--no-edit", "-m",
-                f"Merge BCD {bcd[:7]} into syt", bcd, check=False)
+    ours = git("rev-parse", "HEAD").stdout.strip()
+    merge = git("-c", "merge.conflictstyle=diff3", "merge", "--no-ff", "--no-commit", bcd, check=False)
     if merge.returncode:
         conflicted = [l for l in git("diff", "--name-only", "--diff-filter=U").stdout.split() if l]
         stuck = []
         for path in conflicted:
-            if path.startswith(KEEP_OURS):
+            if path.startswith(KEEP_OURS) or path in KEEP_WHOLE:
                 git("checkout", "--ours", "--", path); git("add", "--", path); continue
             f = ROOT / path
             try:
@@ -74,9 +77,11 @@ def main():
             print("synced=0")
             print("conflicts=" + " ".join(stuck))
             sys.exit(2)
-        git("commit", "--no-edit")
+    for path in KEEP_WHOLE:
+        git("checkout", ours, "--", path, check=False)
+    git("commit", "--no-edit", "-m", f"Merge BCD {bcd[:7]} into syt")
     subprocess.run([sys.executable, str(ROOT / "tools" / "syt-brand.py")], cwd=ROOT, check=True)
-    if git("status", "--porcelain").stdout.strip():
+    if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
         git("commit", "-am", "syt: rename BCD's new text to syt (tools/syt-brand.py)")
     print("synced=1")
 
