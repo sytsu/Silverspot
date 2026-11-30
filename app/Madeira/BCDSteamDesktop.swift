@@ -101,7 +101,7 @@ enum BCDSteamDesktopWords {
 /// B button take them in.
 struct BCDSteamDesktopCard<Backend: BCDSteamDesktopBackend>: View {
     @ObservedObject var backend: Backend
-    /// syt: the Steam Deck interface (the key SteamDesktop.swift reads, deckInterfaceKey).
+    /// syt: the Steam Deck interface (deckInterfaceKey, the key the Steam for Windows session reads).
     @AppStorage("syt.steamDesktop.deckUI") private var deckInterface = true
 
     static var prefix: String { "settings.dock.steam-desktop." }

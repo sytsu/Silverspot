@@ -880,7 +880,7 @@ struct AutoTuneEngineChecks {
             expect(c.status == "known" && c.known == ceg && c.knownNoFix == true && c.knownFixedIn == nil && c.candidate == nil && !c.retried && c.tried.isEmpty,
                    "a Dock failure no build is known to change: known at once, no retry")
             expect(c.knownLead == "No setting changes this" && c.knownAdvice.hasPrefix("No setting changes this: ")
-                   && !c.knownAdvice.contains("Fixed in build") && !c.knownAdvice.contains("update syt") && !c.knownAdvice.contains("A crash in BCD"),
+                   && !c.knownAdvice.contains("Fixed in build") && !c.knownAdvice.contains("update syt") && !c.knownAdvice.contains("A crash in syt"),
                    "its advice names no build and no crash of BCD's (\(c.knownAdvice))")
             c = AutoTuneEngine.advance(AutoTuneState(), report: report("killed", stage: 3, matched: [mina, "swap-8gb-memory-kill"]), rules: rules,
                                        userKeys: [], fingerprint: "c2", log: nil)

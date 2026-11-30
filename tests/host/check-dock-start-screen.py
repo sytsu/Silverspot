@@ -365,9 +365,9 @@ func window(_ image: String, _ w: Int, _ h: Int, visible: Bool = true, drawn: Bo
         require(text([:], installers: true, progress: "One-time install 1 of 2: a is running…", waited: 90) == "One-time install 1 of 2: a is running…",
                 "installs with their progress, never late")
         let finishedWords = "Done with the one-time installs: 1 of 3 succeeded.\nFailed: b (exit 5), c (exit 7)"
-        require(text([:], installers: true, progress: finishedWords, finished: true) == finishedWords + "\nBCD Dock is starting…",
+        require(text([:], installers: true, progress: finishedWords, finished: true) == finishedWords + "\nsyt Dock is starting…",
                 "installs finished: how many succeeded, and the host starts next")
-        require(text([:], installers: true, progress: finishedWords, finished: true, waited: 31) == finishedWords + "\nBCD Dock is still starting…",
+        require(text([:], installers: true, progress: finishedWords, finished: true, waited: 31) == finishedWords + "\nsyt Dock is still starting…",
                 "late counts from the installs' end")
         require(text([:], installers: true, progress: nil, finished: true) == "Done with the one-time installs.\nBCD Dock is starting…",
                 "installs finished without progress words")

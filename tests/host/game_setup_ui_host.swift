@@ -157,7 +157,7 @@ do {
     // fex
     s = BCDGameSetupState()
     var fex = BCDGameSetupPage.fexSection(s)
-    check(fex.headline == "BCD's own choice" && find(fex, "setup.fex")!.choices.map(\.value) == ["", "stability", "compatibility", "performance"], "FEX: BCD's own choice, three presets")
+    check(fex.headline == "syt's own choice" && find(fex, "setup.fex")!.choices.map(\.value) == ["", "stability", "compatibility", "performance"], "FEX: BCD's own choice, three presets")
     s.fexPreset = "performance"; s.smcFull = true
     fex = BCDGameSetupPage.fexSection(s)
     check(fex.headline == "Performance · self-modifying code" && find(fex, "setup.fex-smc")!.isOn, "a preset and the SMC switch in the headline")

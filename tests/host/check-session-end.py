@@ -205,7 +205,7 @@ func require(_ condition: @autoclosure () -> Bool, _ label: String) {
         var longLine = H.LogScan()
         longLine.feed(Array((start + "\n" + String(repeating: "x", count: 100_000) + "\nSteamAPI_Init() failed.\n").utf8)); longLine.finish()
         require(longLine.said, "a line far longer than the carry limit does not hide the next one")
-        require(H.text.contains("BCD Dock") && H.text.contains("Start with") && H.text.contains("needs Steam"),
+        require(H.text.contains("syt Dock") && H.text.contains("Start with") && H.text.contains("needs Steam"),
                 "the words name the Start with choice and Dock")
         require(!H.text.contains("Katana") && !H.text.contains("Trails") && !H.text.contains("crack"), "no game names")
         exit(failures == 0 ? 0 : 1)

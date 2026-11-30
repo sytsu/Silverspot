@@ -735,7 +735,7 @@ enum DockOffline {
     /// No usable network path right now. False until the monitor has started.
     static var networkDown: Bool { started && monitor.currentPath.status != .satisfied }
     /// syt: offline mode (BCDOffline.swift): on by hand, or by itself while there is no network path. Steam Cloud, the library's
-    /// automatic refresh and Epic's sign-in step stand aside while it is on; BCD Dock asks Valve's client for its offline logon at once.
+    /// automatic refresh and the stores' sign-in steps stand aside while it is on; BCD Dock asks Valve's client for its offline logon at once.
     static var offlineMode: Bool {
         // The rule of BCDOfflineMode (BCDOffline.swift), read here by its keys so this file builds without it.
         let d = UserDefaults.standard

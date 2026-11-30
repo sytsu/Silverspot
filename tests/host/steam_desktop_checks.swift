@@ -563,7 +563,7 @@ if mode == "watch" {
                               + "E 170 [code-buffer] rev=ml364 EXEC ALLOC FAILED even at 0x100000 — JIT pool exhausted; forcing honest fault at 0xdead\n", at: 103, memory: memory)
     check("a refused last code buffer is a milestone once, counted each time, with the words for the session line",
           failedNow.count == 1 && failedNow[0].hasPrefix("[steam-desktop] milestone=exec-alloc-failed t=+103s") && pool.execFailed == 2
-          && pool.notice == SteamDesktopWatch.noCodeMemoryWords && pool.notice?.contains("restart BCD") == true)
+          && pool.notice == SteamDesktopWatch.noCodeMemoryWords && pool.notice?.contains("restart syt") == true)
 
     // The process table (process_ios.c madeira_child_report and madeira_child_ends_since).
     var table = SteamDesktopWatch()

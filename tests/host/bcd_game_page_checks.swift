@@ -373,7 +373,7 @@ func dateChecks() {
         check("a switch reads On or Off", avx.summary == "On" && avx.changed)
         let display = BCDGameSettingGroup(id: "display", title: "Display", symbol: "display", settings: [fps, avx])
         check("a section's line: its changed settings, else BCD's own", display.summary == "AVX on"
-              && BCDGameSettingGroup(id: "x", title: "X", symbol: "x", settings: [fps]).summary == "As BCD sets it", display.summary)
+              && BCDGameSettingGroup(id: "x", title: "X", symbol: "x", settings: [fps]).summary == "As syt sets it", display.summary)
         check("Steam Cloud in a word or two", BCDCloudSaves.differ(2).summary == "2 differ" && BCDCloudSaves.synced(matching: 0).summary == "No saves yet")
 
         // The facts.
@@ -674,7 +674,7 @@ func dateChecks() {
                   && !BCDGameAction.setCover(URL(fileURLWithPath: "/x")).closesPage)
 
         // A row that opens a screen.
-        let binds = BCDGameSetting(id: "binds", title: "Controller binds", kind: .opens(.section("binds")), value: "2 changed", defaultValue: "BCD's layout")
+        let binds = BCDGameSetting(id: "binds", title: "Controller binds", kind: .opens(.section("binds")), value: "2 changed", defaultValue: "syt's layout")
         check("a row that opens a screen says what it holds, and is marked when it is not the default",
               binds.summary == "2 changed" && binds.changed
                   && !BCDGameSetting(id: "c", title: "c", kind: .opens(.coverPicture)).changed)
