@@ -142,6 +142,31 @@ int main(int argc, char **argv) {
     builds = [subprocess.run(["cc", "-O1", "-Wall", "-Werror", "-o", str(tmp / "pace"), str(tmp / "pace.c"), str(tmp / "getter.c")], capture_output=True, text=True),
               subprocess.run(["cc", "-O1", "-Wall", "-Werror", "-o", str(tmp / "pace-nogetter"), str(tmp / "pace.c"), "-Wl,-U,_madeira_get_vsync_locked", "-Wl,-U,_ios_fps_cap"], capture_output=True, text=True)]
     check("the pacing compiles on the host, with the app's getter and without it", all(b.returncode == 0 for b in builds), "\n".join(b.stderr for b in builds))
+    # Silverspot: GitHub's macOS runners are VMs whose mach_wait_until can wake tens of ms late, which says nothing about the
+    # pacing. How late this host wakes is measured first; past 1 ms, the paced rates are timed on a simulated clock (the same
+    # pacing code, with mach_absolute_time / mach_wait_until / usleep on a counter), and the no-wait cases still run for real.
+    (tmp / "late.c").write_text("#include <stdio.h>\n#include <stdint.h>\n#include <mach/mach_time.h>\nint main(void) {\n"
+                                "  mach_timebase_info_data_t tb; double late = 0; mach_timebase_info(&tb);\n"
+                                "  uint64_t step = (uint64_t)(5e6 * tb.denom / tb.numer);\n"
+                                "  for (int i = 0; i < 12; i++) { uint64_t d = mach_absolute_time() + step; mach_wait_until(d);\n"
+                                "    late += (double)(mach_absolute_time() - d) * tb.numer / tb.denom / 1e6; }\n"
+                                "  printf(\"%.3f\\n\", late / 12); return 0; }\n")
+    fake = "\n".join(["static uint64_t silverspot_fake_ns = 1000000000u;   /* not 0: a deadline of 0 means none */",
+                      "#define mach_absolute_time() (silverspot_fake_ns)",
+                      "#define mach_timebase_info(p) ((p)->numer = 1, (p)->denom = 1)",
+                      "#define mach_wait_until(d) (silverspot_fake_ns = (d) > silverspot_fake_ns ? (d) : silverspot_fake_ns)",
+                      "#define usleep(us) (silverspot_fake_ns += (uint64_t)(us) * 1000u)",
+                      "#define clock_gettime(c, t) ((t)->tv_sec = silverspot_fake_ns / 1000000000u, (t)->tv_nsec = silverspot_fake_ns % 1000000000u)", ""])
+    (tmp / "pace-sim.c").write_text((tmp / "pace.c").read_text().replace("#include <mach/mach_time.h>\n", "#include <mach/mach_time.h>\n" + fake, 1))
+    lb = subprocess.run(["cc", "-O1", "-o", str(tmp / "late"), str(tmp / "late.c")], capture_output=True, text=True)
+    late = float(subprocess.run([str(tmp / "late")], capture_output=True, text=True).stdout or "99") if lb.returncode == 0 else 99.0
+    paced = "pace"
+    if late > 1.0 and all(b.returncode == 0 for b in builds):
+        sb = subprocess.run(["cc", "-O1", "-Wall", "-Werror", "-o", str(tmp / "pace-sim"), str(tmp / "pace-sim.c"), str(tmp / "getter.c")],
+                            capture_output=True, text=True)
+        check("the pacing compiles on a simulated clock", sb.returncode == 0, sb.stderr)
+        paced = "pace-sim"
+        print(f"note: this host wakes {late:.1f} ms late from mach_wait_until; the paced rates are timed on a simulated clock")
     if all(b.returncode == 0 for b in builds):
         def timed(binary, frames, work_us, **env):
             e = {k: v for k, v in os.environ.items() if not k.startswith(("MADEIRA_", "TEST_"))}
@@ -152,21 +177,21 @@ int main(int argc, char **argv) {
 
         # the first frame starts the grid without a wait, so N frames take N - 1 periods
         held = lambda mean, frames, period: period * (frames - 1) / frames * 0.97 <= mean <= period * (frames - 1) / frames + 2.5
-        m60, _, log = timed("pace", 31, 0, TEST_MODE="1")
+        m60, _, log = timed(paced, 31, 0, TEST_MODE="1")
         check(f"60 FPS: a fast game is held to 16.7 ms a frame ({m60:.2f} ms over 31 frames)", held(m60, 31, 1000 / 60))
         check("...and the log says once that the limit holds Vulkan presents", log.count("[winios-vk] the frame-rate limit holds Vulkan presents") == 1, log)
-        m40, _, _ = timed("pace", 21, 0, TEST_MODE="4")
+        m40, _, _ = timed(paced, 21, 0, TEST_MODE="4")
         check(f"40 FPS: 25 ms ({m40:.2f} ms over 21 frames)", held(m40, 21, 25.0))
-        m30, _, _ = timed("pace", 16, 0, TEST_MODE="3")
+        m30, _, _ = timed(paced, 16, 0, TEST_MODE="3")
         check(f"30 FPS: 33.3 ms ({m30:.2f} ms over 16 frames)", held(m30, 16, 1000 / 30))
         free = [timed("pace", 50, 0, TEST_MODE=m)[0] for m in ("0", "2")]
         check(f"no limit (vsync modes 0 and 2): no wait ({free[0]:.3f}, {free[1]:.3f} ms)", all(x < 1.0 for x in free))
         # round 707 (A2 F12): the fixed frame cap holds a Vulkan game too, the lower of it and the limit
-        c25, _, _ = timed("pace", 16, 0, TEST_MODE="0", TEST_CAP="25")
+        c25, _, _ = timed(paced, 16, 0, TEST_MODE="0", TEST_CAP="25")
         check(f"a frame cap of 25 with no limit: 40 ms ({c25:.2f} ms over 16 frames)", held(c25, 16, 40.0))
-        c25l, _, _ = timed("pace", 16, 0, TEST_MODE="1", TEST_CAP="25")
+        c25l, _, _ = timed(paced, 16, 0, TEST_MODE="1", TEST_CAP="25")
         check(f"a frame cap of 25 under the 60 FPS limit: the lower rate, 40 ms ({c25l:.2f} ms)", held(c25l, 16, 40.0))
-        c60l, _, _ = timed("pace", 16, 0, TEST_MODE="3", TEST_CAP="60")
+        c60l, _, _ = timed(paced, 16, 0, TEST_MODE="3", TEST_CAP="60")
         check(f"a frame cap of 60 under the 30 FPS limit: 33.3 ms ({c60l:.2f} ms)", held(c60l, 16, 1000 / 30))
         cbad = timed("pace", 50, 0, TEST_MODE="0", TEST_CAP="5")[0]
         check(f"a cap outside 10...120 is none: no wait ({cbad:.3f} ms)", cbad < 1.0)
@@ -176,7 +201,7 @@ int main(int argc, char **argv) {
         check(f"a link without the app's getter: no wait ({nog:.3f} ms)", nog < 1.0)
         _, slow_wait, _ = timed("pace", 20, 25000, TEST_MODE="1")
         check(f"a game slower than the limit (25 ms a frame) never waits ({slow_wait:.3f} ms a frame)", slow_wait < 1.0)
-        m_mid, mid_wait, _ = timed("pace", 31, 8000, TEST_MODE="1")
+        m_mid, mid_wait, _ = timed(paced, 31, 8000, TEST_MODE="1")
         check(f"a faster game (8 ms of work a frame) is held to 16.7 ms ({m_mid:.2f} ms, {mid_wait:.2f} ms waited a frame)",
               held(m_mid, 31, 1000 / 60) and mid_wait > 2.0)
 

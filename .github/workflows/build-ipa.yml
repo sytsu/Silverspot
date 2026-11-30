@@ -1657,6 +1657,15 @@ jobs:
             app/Madeira/licenses/KosmicKrisp-Mesa-license.rst
           key: kosmickrisp-v1-${{ hashFiles('build/mesa-ios/build-kosmickrisp-bcd.sh', 'build/mesa-ios/build-kosmickrisp.sh', 'build/mesa-ios/build-playport-kosmickrisp.sh', 'build/mesa-ios/fetch-playport.py', 'build/mesa-ios/kk-stale-source.sh', 'build/mesa-ios/kosmickrisp-ios-arm64.cross', 'build/mesa-ios/kosmickrisp-patches/*.patch', 'build/mesa-ios/playport-patches/*.patch') }}
 
+      # Silverspot: the runner's Homebrew llvm moved to 23 and BCD's script pins a SPIRV-LLVM-Translator for LLVM 21 and 22, so the
+      # build stopped and the package went out without KosmicKrisp. Homebrew's llvm@22 is named to it (KK_LLVM_CONFIG) when it installs.
+      - name: LLVM 22 for KosmicKrisp (Silverspot)
+        if: steps.kkcache.outputs.cache-hit != 'true'
+        run: |
+          brew install llvm@22 || true
+          C="$(brew --prefix llvm@22 2>/dev/null)/bin/llvm-config"
+          if [ -x "$C" ]; then echo "KK_LLVM_CONFIG=$C" >> "$GITHUB_ENV"; echo "KosmicKrisp builds with $("$C" --version)"; else echo "::warning::no llvm@22: the script picks its own LLVM"; fi
+
       - name: Build KosmicKrisp for iOS
         id: kkbuild
         if: steps.kkcache.outputs.cache-hit != 'true'
