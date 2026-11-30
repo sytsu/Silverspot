@@ -42,6 +42,12 @@ jobs:
           git submodule update --init --recursive --depth 1 || git submodule update --init --recursive
           bash "$RUNNER_TEMP/syt-fetch-bases.sh" || true
 
+      - name: Newer bison (as build-ipa.yml installs it)
+        run: brew install bison && echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH" || true
+
+      - name: Rosetta (x86_64 host harnesses)
+        run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
+
       - name: Select newest Xcode
         shell: bash
         run: |

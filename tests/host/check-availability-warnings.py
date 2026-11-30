@@ -51,8 +51,19 @@ if sys.platform == "darwin" and shutil.which("xcrun"):
                             "-o", str(Path(t, "p.o"))], capture_output=True, text=True)
         Path(t, "p.err").write_text(c.stderr)
         r = subprocess.run([sys.executable, str(R / "tools/check-availability-warnings.py"), "--min", "18.0", t], capture_output=True, text=True)
-        if "pipe2" not in c.stderr:
-            print("skip this SDK does not mark pipe2 as newer than iOS 17 (an SDK before iOS 27)")
+        if "pipe2" not in c.stderr or "undeclared function 'pipe2'" in c.stderr:
+            # syt (2026-11-30): an SDK before iOS 27 has no pipe2 at all (GitHub's macOS runners carry Xcode 26, iOS 26.5): the same
+            # real clang run with os_sync_wait_on_address (iOS 17.4) for an iOS 17.0 target, against the script with --min 17.0.
+            src.write_text("#include <os/os_sync_wait_on_address.h>\nint f(void *a) { return os_sync_wake_by_address_any(a, 4, OS_SYNC_WAKE_BY_ADDRESS_NONE); }\n")
+            c = subprocess.run(["xcrun", "-sdk", "iphoneos", "clang", "-arch", "arm64", "-miphoneos-version-min=17.0", "-c", str(src),
+                                "-o", str(Path(t, "p.o"))], capture_output=True, text=True)
+            Path(t, "p.err").write_text(c.stderr)
+            r = subprocess.run([sys.executable, str(R / "tools/check-availability-warnings.py"), "--min", "17.0", t], capture_output=True, text=True)
+            if "os_sync_wake_by_address_any" not in c.stderr or "only available on iOS" not in c.stderr:
+                print("skip this SDK marks neither pipe2 nor os_sync's wake as newer than iOS 17")
+            else:
+                check("a real clang run (an SDK before iOS 27): os_sync's wake for an iOS 17 target warns, and the script fails on it",
+                      r.returncode == 1 and "os_sync_wake_by_address_any" in r.stdout, r.stdout + c.stderr)
         else:
             check("a real clang run: pipe2 for an iOS 17 target warns, and the script fails on it", r.returncode == 1 and "pipe2" in r.stdout,
                   r.stdout + c.stderr)

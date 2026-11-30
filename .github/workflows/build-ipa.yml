@@ -40,6 +40,11 @@ jobs:
         if: github.repository == 'sytsu/syt'
         run: bash tools/syt-fetch-bases.sh
 
+      # syt: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
+      - name: syt Rosetta for x86_64 host harnesses
+        if: github.repository == 'sytsu/syt'
+        run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
+
       # ContentView.swift uses glassEffect(.regular, in:), which needs the
       # iOS 26 SDK. The runner defaults to Xcode 16.4 (iOS 18.5), so pick the
       # newest Xcode installed rather than whatever xcode-select points at.

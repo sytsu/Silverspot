@@ -21,6 +21,8 @@ The helpers, the redelivery guard and the page-fault breaker are cut out of buil
 the host (AddressSanitizer + UBSan) with fakes for the readers and the Mach calls. Needs python3 and a C compiler.
 """
 from pathlib import Path
+import sys
+import platform
 import os
 import re
 import subprocess
@@ -272,6 +274,10 @@ int main(void)
 cc = os.environ.get('CC', 'cc')
 flags = ['-std=gnu11', '-O1', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter', '-Wno-unused-variable', '-Wno-unused-function',
          '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-omit-frame-pointer']
+# syt (2026-11-30): this harness is x86_64-host code (4 KB pages; the arm thread-state accessors are its own stand-ins, which an
+# Apple Silicon SDK already defines as macros). On an Apple Silicon Mac (GitHub's macOS runners) it is built for x86_64 and Rosetta runs it.
+if sys.platform == 'darwin' and platform.machine() == 'arm64':
+    flags += ['-arch', 'x86_64']
 env = dict(os.environ, ASAN_OPTIONS='detect_leaks=0')
 
 
