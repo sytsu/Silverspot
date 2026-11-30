@@ -3173,6 +3173,29 @@ jobs:
       # (Apple's agreement, app/Madeira/d3d12/NOTICE.txt); build/madeira-d3d12/deps.sh
       # checks both against their pinned hashes. A missing or mismatched converter
       # would build the stub that draws nothing in any D3D12 game, so fail instead.
+      # Silverspot: BCD's public repository leaves out Apple's iOS Metal Shader Converter library (its own repository tracks it,
+      # app/Madeira/d3d12/NOTICE.txt), and without it no D3D12 game draws. It is taken from BCD's newest released package, where it
+      # ships under the same agreement (section 2.B), and checked: an arm64 iOS dylib with the converter's API. BCD's build signs it
+      # again, so its hash is not the one Apple's package gives; the hash of the copy taken is named to deps.sh.
+      - name: Metal Shader Converter for iOS from BCD's release (Silverspot)
+        if: github.repository == 'sytsu/Silverspot'
+        run: |
+          LIB=app/Madeira/d3d12/libmetalirconverter.dylib
+          if [ -f "$LIB" ]; then echo "the library is in the tree"; exit 0; fi
+          T=$(mktemp -d)
+          URL=https://github.com/thebcd69/bcd-games/releases/latest/download/BCD.ipa
+          curl -fsSL --retry 3 -o "$T/bcd.ipa" "$URL"
+          M=$(unzip -Z1 "$T/bcd.ipa" | grep -E '^Payload/[^/]+[.]app/d3d12/libmetalirconverter[.]dylib$' | head -1)
+          [ -n "$M" ] || { echo "::error::BCD's release has no d3d12/libmetalirconverter.dylib"; exit 1; }
+          unzip -q -j "$T/bcd.ipa" "$M" -d "$T"
+          D="$T/libmetalirconverter.dylib"
+          [ "$(lipo -archs "$D")" = arm64 ] || { echo "::error::not an arm64 library: $(lipo -archs "$D")"; exit 1; }
+          otool -l "$D" | grep -A4 LC_BUILD_VERSION | grep -qE 'platform (2|IOS)$' || { echo "::error::not built for iOS"; exit 1; }
+          nm -gU "$D" | grep -q ' _IRCompilerCreate$' || { echo "::error::no IRCompilerCreate: not the converter"; exit 1; }
+          cp "$D" "$LIB"
+          echo "SILVERSPOT_MSC_IOS_SHA256=$(shasum -a 256 "$LIB" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          echo "::notice::Metal Shader Converter for iOS taken from BCD's release ($(wc -c < "$LIB" | tr -d ' ') bytes)"
+
       - name: Locate Metal Shader Converter headers
         shell: bash
         run: |
