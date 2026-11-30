@@ -640,7 +640,7 @@ func dateChecks() {
         await settle()
         check("... a newer list the game took: Updated, without a question", model.pending == nil && model.messages["recommended"] == "Updated: 2 changes",
               model.messages)
-        check("the list's source line", BCDGameRecommendation(title: nil, version: 3).source == "List 3, built into this version of BCD."
+        check("the list's source line", BCDGameRecommendation(title: nil, version: 3).source == "List 3, built into this version of syt."
               && BCDGameRecommendation(title: nil, version: 4, downloaded: true).source == "List 4, downloaded.")
 
         // Game config: saved as typed, and the count of its settings.

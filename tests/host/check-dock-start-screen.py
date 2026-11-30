@@ -369,7 +369,7 @@ func window(_ image: String, _ w: Int, _ h: Int, visible: Bool = true, drawn: Bo
                 "installs finished: how many succeeded, and the host starts next")
         require(text([:], installers: true, progress: finishedWords, finished: true, waited: 31) == finishedWords + "\nsyt Dock is still starting…",
                 "late counts from the installs' end")
-        require(text([:], installers: true, progress: nil, finished: true) == "Done with the one-time installs.\nBCD Dock is starting…",
+        require(text([:], installers: true, progress: nil, finished: true) == "Done with the one-time installs.\nsyt Dock is starting…",
                 "installs finished without progress words")
         require(text(started, installers: true, progress: finishedWords, finished: true) == "Loading Valve's Steam client…" &&
                 text(started, installers: true, progress: "x") == "Loading Valve's Steam client…", "the host's first field ends the installs")
