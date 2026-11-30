@@ -228,7 +228,7 @@ check("the code is sent to Steam only (the check request) and kept in the app's 
       fetcher.count("request.writeString(fieldNumber: 2, value: code)") == 1 and "UserDefaults.standard" in info and "URLSession" not in code(live + page_rules))
 check("the page never shows the code: the row's value stays empty and the row says Type it in",
       'kind: .text(prompt: "Beta code"), value: ""' in page_rules and 'blank: "Type it in"' in page_rules)
-check("the code is checked over syt's own connection, never during a game session",
+check("the code is checked over Silverspot's own connection, never during a game session",
       '"Close the game first' in owned and "guard Self.branchesEnabled, signedIn, !inSession" in owned)
 
 # The page: BCD's own section, no engine type in the screens, the live side in a folder the preview build does not read.

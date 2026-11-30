@@ -23,19 +23,19 @@ enum BCDExplain {
     static let entries: [(match: String, explanation: BCDExplanation)] = [
         ("jit has to be enabled", BCDExplanation(
             id: "jit-needed", title: "Why JIT has to be on",
-            text: "Windows games are made for another kind of processor. syt translates their code while they run, and iOS lets an app make new code only while JIT is on for it. It is turned on by syt's built-in helper or by StikDebug, whichever you set up in Settings › JIT, once each time syt starts. Turn it on, then tap Play again.")),
+            text: "Windows games are made for another kind of processor. Silverspot translates their code while they run, and iOS lets an app make new code only while JIT is on for it. It is turned on by Silverspot's built-in helper or by StikDebug, whichever you set up in Settings › JIT, once each time Silverspot starts. Turn it on, then tap Play again.")),
         ("jit is now enabled, but the game didn't start", BCDExplanation(
             id: "jit-then-play", title: "JIT is on, the game did not start",
             text: "Turning JIT on and starting the game are two steps, and the start was missed while JIT was being turned on. Nothing is wrong: tap Play once more.")),
         ("another session is still running", BCDExplanation(
             id: "one-session", title: "One game at a time",
-            text: "syt runs one Windows session at a time, and the last one has not finished closing. Wait a moment and try again; if it keeps saying this, close syt from the app switcher and open it again.")),
+            text: "Silverspot runs one Windows session at a time, and the last one has not finished closing. Wait a moment and try again; if it keeps saying this, close Silverspot from the app switcher and open it again.")),
         ("windows is still running", BCDExplanation(
             id: "desktop-running", title: "The Windows desktop is still open",
             text: "The Windows desktop is a session of its own, and only one session runs at a time. Go back to it from Home with Open under Windows desktop and close it, or use Stop, before you start a game.")),
         ("increased memory limit", BCDExplanation(
             id: "memory-limit", title: "The increased memory limit",
-            text: "iOS gives every app a memory limit. An app signed with the increased memory limit may use much more, and most Windows games need it. A free Apple account does not add it by itself: GetMoreRam can add it with SideStore or LiveContainer, and a paid developer account adds it when you sign syt. Without it iOS closes larger games early, whatever their settings.")),
+            text: "iOS gives every app a memory limit. An app signed with the increased memory limit may use much more, and most Windows games need it. A free Apple account does not add it by itself: GetMoreRam can add it with SideStore or LiveContainer, and a paid developer account adds it when you sign Silverspot. Without it iOS closes larger games early, whatever their settings.")),
         ("external drive is not connected", BCDExplanation(
             id: "drive-missing", title: "The game is on an external drive",
             text: "This game was installed on an external drive, and its files are only there. Plug the drive in, wait until Files shows it, and try again.")),
@@ -45,7 +45,7 @@ enum BCDExplain {
         ("not enough free space", BCDExplanation(
             id: "free-space", title: "Not enough room on the device",
             text: "A download needs room for the game's files and a little more while they are checked. Delete something you do not need (a game you no longer play, photos or videos), then try again. Files already downloaded are kept.")),
-        ("launch arguments are longer than", BCDExplanation(   // syt: not the app's name, which syt renames
+        ("launch arguments are longer than", BCDExplanation(   // Silverspot: not the app's name, which Silverspot renames
             id: "command-line", title: "The start line is too long",
             text: "Windows limits how long a program's path and its launch arguments may be together. Shorten the arguments in Game details, or move the game to a folder with a shorter path.")),
     ]

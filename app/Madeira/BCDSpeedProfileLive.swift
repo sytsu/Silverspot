@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Copyright 2026 syt contributors
+// Copyright 2026 Silverspot contributors
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import Foundation
 
-// syt: the Speed section of a game's Options (BCDSpeedProfile.swift) on the game's own file.
+// Silverspot: the Speed section of a game's Options (BCDSpeedProfile.swift) on the game's own file.
 
 extension BCDGamePageLive {
     func speedGroup(_ entry: LibraryEntry) -> BCDGameSettingGroup {
@@ -33,10 +33,10 @@ extension BCDGamePageLive {
     }
 }
 
-// MARK: - syt: Renderer
+// MARK: - Silverspot: Renderer
 
 // The renderer switches the engine reads (ConfigCatalog.generated.swift) that a game's Options had no row for, gathered in one section
-// next to Speed: which Direct3D 8, DirectDraw and 64-bit Direct3D 9 a game gets, the DXMT builds with syt's later fixes, the Direct3D 11
+// next to Speed: which Direct3D 8, DirectDraw and 64-bit Direct3D 9 a game gets, the DXMT builds with Silverspot's later fixes, the Direct3D 11
 // texture compression Unity games lose, the Metal call batching, OpenGL's driver, and the GPU pause in the background. Each row is the
 // game's own line (the same line the config editor shows); Default takes the line out, and the catalog's own words explain each one.
 
@@ -48,7 +48,7 @@ enum BCDRendererRows {
     /// Shorter names for the page (the catalog's titles are written for the full list).
     static let titles: [String: String] = [
         "env.MADEIRA_D3D9_X64": "Direct3D 9 (64-bit)", "env.MADEIRA_D3D8": "Direct3D 8 (32-bit)", "env.MADEIRA_DDRAW": "DirectDraw (32-bit)",
-        "env.MADEIRA_D3D11_SRC": "Direct3D 11 with syt's fixes", "env.MADEIRA_DXGI_SRC": "DXGI with Factory 7",
+        "env.MADEIRA_D3D11_SRC": "Direct3D 11 with Silverspot's fixes", "env.MADEIRA_DXGI_SRC": "DXGI with Factory 7",
         "env.DXMT_TYPELESS_COMPRESSION": "Keep texture compression (Unity)", "encode-batch": "Batch Metal calls",
         "env.MADEIRA_MIP_CLAMP_AUTO": "Shrink big textures near the memory limit", "env.MADEIRA_ZINK_VULKAN": "OpenGL's Vulkan driver",
         "env.MADEIRA_PAUSE_IN_BACKGROUND": "Pause the GPU in the background"]
@@ -94,7 +94,7 @@ extension BCDGamePageLive {
         }
         guard !settings.isEmpty else { return nil }
         return BCDGameSettingGroup(id: "renderer", title: "Renderer", symbol: "paintbrush.pointed",
-                                   settings: settings, note: "How the game draws: the Direct3D, DirectDraw and OpenGL that syt gives it, and how DXMT talks to Metal.")
+                                   settings: settings, note: "How the game draws: the Direct3D, DirectDraw and OpenGL that Silverspot gives it, and how DXMT talks to Metal.")
     }
 
     /// True when `setting` is one of the Renderer rows (then it was written).

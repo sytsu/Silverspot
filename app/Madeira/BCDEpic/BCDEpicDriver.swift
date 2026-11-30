@@ -54,7 +54,7 @@ extension BCDEpic: BCDContentDriver {
         guard Self.enabled, Self.installEnabled, BCDEpicCatalog.validAppName(app), installs[app] == nil else { return }
         guard signedIn else { tell(BCDEpicError.signedOut.errorDescription ?? ""); return }
         guard let item = item(app), item.kind == .game else {
-            tell("syt doesn't have this game's details yet. Refresh the library, then try again.")
+            tell("Silverspot doesn't have this game's details yet. Refresh the library, then try again.")
             return
         }
         let title = item.title ?? app
@@ -138,18 +138,18 @@ extension BCDEpic: BCDContentDriver {
     func playEntry(_ app: String) -> Result<LibraryEntry, BCDEpicPlayRefusal> {
         guard var record = installs[app] else { return .failure(.init(message: "This Epic game isn't installed.")) }
         // Build 632: a cloud-save sync of this game (only ever running when the player turned it on) finishes first.
-        if BCDEpicCloud.shared.isSyncing(app) { return .failure(.init(message: "syt is syncing this game's saves with Epic Cloud. Try again in a moment.")) }
+        if BCDEpicCloud.shared.isSyncing(app) { return .failure(.init(message: "Silverspot is syncing this game's saves with Epic Cloud. Try again in a moment.")) }
         let there = { record.hostFolder.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent(record.launchPath).path) } ?? false }
         // 2026-11-20: a game on an external drive: the drive is opened again when it is not (as Play does for other games there).
         if let drive = BCDEpicInstall.driveName(record.root), !there() {
             ExternalDrives.shared.mountAll()
             if !there() {
                 BCDEpicLog.write("[epic-launch] play refused app=\(BCDEpicLog.app(app)) reason=drive-missing")
-                return .failure(.init(message: "This game is on \(drive), and syt can't reach it. Plug the drive in and try again. If it still fails, open Settings › Storage › External drives, tap \(drive) and choose Reconnect."))
+                return .failure(.init(message: "This game is on \(drive), and Silverspot can't reach it. Plug the drive in and try again. If it still fails, open Settings › Storage › External drives, tap \(drive) and choose Reconnect."))
             }
         }
         guard there() else {
-            return .failure(.init(message: "syt can't find this game's files. Uninstall it, then install it again."))
+            return .failure(.init(message: "Silverspot can't find this game's files. Uninstall it, then install it again."))
         }
         let existing = record.entryID.flatMap { id in LibraryModel.shared.entries.first { $0.id == id } }
         if existing == nil {
@@ -167,7 +167,7 @@ extension BCDEpic: BCDContentDriver {
         try? BCDEpicInstall.save(record, base: Self.folder)
         installs[app] = record
         guard let entry = record.entryID.flatMap({ id in LibraryModel.shared.entries.first { $0.id == id } }) else {
-            return .failure(.init(message: "syt couldn't add this game to the library. Its folder is \(record.windowsFolder)."))
+            return .failure(.init(message: "Silverspot couldn't add this game to the library. Its folder is \(record.windowsFolder)."))
         }
         let own = entry.arguments == record.arguments
         BCDEpicLog.write("[epic-launch] play app=\(BCDEpicLog.app(app)) arguments=\(own ? "epic" : "yours") deployment=\(record.deploymentID == nil ? 0 : 1)")
@@ -225,7 +225,7 @@ extension BCDEpic: BCDContentDriver {
     // MARK: BCDContentDriver
 
     func blocker(_ key: BCDContentKey) -> String? {
-        if !Self.installEnabled { return "Installing Epic games is switched off in this copy of syt." }
+        if !Self.installEnabled { return "Installing Epic games is switched off in this copy of Silverspot." }
         if !signedIn { return BCDEpicError.signedOut.errorDescription }
         if installs[key.id] != nil { return "This game is already installed." }
         return nil

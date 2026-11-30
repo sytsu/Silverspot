@@ -42,7 +42,7 @@ struct BCDHomeView: View {
             ScrollViewReader { verticalScroll in
             ScrollView(.vertical, showsIndicators: false) {
                 if desktopAsUtility {
-                    // syt: the Liquid Glass interface's Home, Apple Music's: one large card to continue, then shelves.
+                    // Silverspot: the Liquid Glass interface's Home, Apple Music's: one large card to continue, then shelves.
                     glassHome(width: proxy.size.width, height: proxy.size.height)
                 } else if layout == .phonePortrait {
                     VStack(alignment: .leading, spacing: 18) {
@@ -106,7 +106,7 @@ struct BCDHomeView: View {
         .onChange(of: layout) { _, _ in installRecentNavigation() }
     }
 
-    /// syt: Home in the Liquid Glass interface: the game to continue as one large card, Recently Played as a shelf of covers with
+    /// Silverspot: Home in the Liquid Glass interface: the game to continue as one large card, Recently Played as a shelf of covers with
     /// their names, then what is downloading, the Windows desktop and the room left, one under the other on every device.
     private func glassHome(width: CGFloat, height: CGFloat) -> some View {
         let content = max(0, width - 2 * layout.gutter)
@@ -181,7 +181,7 @@ struct BCDHomeView: View {
                                            .init(color: .clear, location: 1)],
                                    startPoint: .bottomLeading, endPoint: .topTrailing)
                     VStack(alignment: .leading, spacing: compact ? 5 : 8) {
-                        // syt: the native interface needs no label over the card or badge beside it: the card is the game you were playing,
+                        // Silverspot: the native interface needs no label over the card or badge beside it: the card is the game you were playing,
                         // and auto-tune is said in the line under the title.
                         if !desktopAsUtility {
                         HStack(spacing: 10) {
@@ -199,7 +199,7 @@ struct BCDHomeView: View {
                             // While its Play turns JIT on first, as the classic Play button said so.
                             let waiting = store.startingJIT == game.id
                             if desktopAsUtility {
-                                // syt: a solid Play button with a modest corner, the one filled control on Home.
+                                // Silverspot: a solid Play button with a modest corner, the one filled control on Home.
                                 Label(waiting ? "Turning on JIT…" : "Play", systemImage: waiting ? "bolt.fill" : "play.fill")
                                     .font(.system(size: 16, weight: .semibold)).foregroundStyle(BCDStyle.onAccent)
                                     .padding(.horizontal, 22).padding(.vertical, 10)
@@ -227,7 +227,7 @@ struct BCDHomeView: View {
                     BCDEyebrow(text: "Start here")
                     Text("Pick a game to play").font(BCDStyle.title(28))
                     Text(steamNothingInstalled
-                         ? "Open a Steam game and tap Install: syt downloads it itself. When it is done, tap Play."
+                         ? "Open a Steam game and tap Install: Silverspot downloads it itself. When it is done, tap Play."
                          : "Your library shows every game you own, installed or not.")
                         .font(BCDStyle.body(15)).foregroundStyle(BCDStyle.textSoft)
                 }
@@ -290,7 +290,7 @@ struct BCDHomeView: View {
         let small = detail == .small || detail == .tiny
         let tiny = detail == .tiny
         return VStack(alignment: .leading, spacing: tiny ? 6 : 9) {
-            // syt: the Liquid Glass Home titles this card's section itself ("Downloading ›").
+            // Silverspot: the Liquid Glass Home titles this card's section itself ("Downloading ›").
             if !desktopAsUtility { BCDEyebrow(text: store.downloads.isEmpty ? "Downloads" : "Downloading") }
             if let first = store.downloads.first {
                 HStack(alignment: .top, spacing: small ? 10 : 12) {
@@ -372,7 +372,7 @@ struct BCDHomeView: View {
                         .disabled(!store.windowsRunning || store.windowsStarting || store.windowsClosing)
                         .bcdFocusable("home.windows.stop", enabled: store.windowsRunning && !store.windowsStarting && !store.windowsClosing, action: askToStopWindows)
                         .id("home.windows.stop")
-                    Button("Restart syt") { store.restartWindows?() }
+                    Button("Restart Silverspot") { store.restartWindows?() }
                         .disabled(store.windowsError == nil && (store.windowsRunning || !store.windowsNeedsRestart))
                         .bcdFocusable("home.windows.restart", enabled: store.windowsError != nil || (!store.windowsRunning && store.windowsNeedsRestart)) { store.restartWindows?() }
                         .id("home.windows.restart")
@@ -385,7 +385,7 @@ struct BCDHomeView: View {
                 }
                 .font(BCDStyle.label(14)).buttonStyle(.plain)
                 if store.windowsError != nil || store.windowsNeedsRestart {
-                    Text(store.windowsError ?? "Starting Windows again requires restarting syt.")
+                    Text(store.windowsError ?? "Starting Windows again requires restarting Silverspot.")
                         .font(BCDStyle.body(13)).foregroundStyle(BCDStyle.textSoft)
                 }
             }
@@ -473,7 +473,7 @@ struct BCDHomeView: View {
     @ViewBuilder private func recentCards(tile: CGFloat) -> some View {
                     ForEach(homeRecent.prefix(10).map { BCDHomeRecentItem(game: $0) }) { item in
                         let game = item.game
-                        // syt: in the Liquid Glass interface the shelf names each game under its cover, as Apple Music does.
+                        // Silverspot: in the Liquid Glass interface the shelf names each game under its cover, as Apple Music does.
                         BCDCoverCard(game: game, focusID: "home.recent.\(game.id)", showText: desktopAsUtility) { opened = game }
                             .frame(width: (tile * 2 / 3).rounded(), height: tile + glassCaption, alignment: .top)
                             .bcdScrollTarget("home.recent.\(game.id)", if: desktopAsUtility)
@@ -494,7 +494,7 @@ struct BCDHomeView: View {
                     .bcdScrollTarget("home.add", if: desktopAsUtility)
                     // A new install: beside the "+", how games get in (the Library says it too).
                     if noGamesYet {
-                        Text("Copy a game's folder into syt › wine › drive_c with the Files app, then tap + Add a game.")
+                        Text("Copy a game's folder into Silverspot › wine › drive_c with the Files app, then tap + Add a game.")
                             .font(BCDStyle.body(layout == .pad ? 15 : 13)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(width: layout == .pad ? 340 : layout == .phonePortrait ? 220 : 250, alignment: .leading)

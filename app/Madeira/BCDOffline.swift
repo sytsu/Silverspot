@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Copyright 2026 syt contributors
+// Copyright 2026 Silverspot contributors
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import SwiftUI
 
-// syt: Offline mode. Games already on the device start without the network: no Steam sign-in round trip, no Steam Cloud check
+// Silverspot: Offline mode. Games already on the device start without the network: no Steam sign-in round trip, no Steam Cloud check
 // or sync before and after a game, no automatic library refresh, Epic games start without Epic's sign-in, and BCD Dock asks
 // Valve's client for its offline logon at once instead of trying the network first. Turned on by hand (Settings › Accounts,
 // or the Offline button on Home), and on its own while the device has no connection ("When there's no connection", on by
@@ -14,9 +14,9 @@ import SwiftUI
 // thread; `DockOffline.offlineMode` (MadeiraDock.swift) adds the network path to them.
 
 enum BCDOfflineMode {
-    static let manualKey = "syt.offline.manual"
-    static let automaticKey = "syt.offline.automatic"
-    static let changed = Notification.Name("SytOfflineModeChanged")
+    static let manualKey = "silverspot.offline.manual"
+    static let automaticKey = "silverspot.offline.automatic"
+    static let changed = Notification.Name("SilverspotOfflineModeChanged")
 
     /// Turned on by hand.
     static var manual: Bool { UserDefaults.standard.bool(forKey: manualKey) }
@@ -79,7 +79,7 @@ struct BCDOfflineCard: View {
     }
 
     static let detail = "Installed games start right away: no Steam sign-in, no Steam Cloud check or sync, no store refresh. Epic games start without Epic's sign-in."
-    static let note = "A Steam game started through syt Dock needs one online start on this device first, so Valve's client can sign in offline later. Your saves stay on this device; Steam Cloud compares them again once you're back online."
+    static let note = "A Steam game started through Silverspot Dock needs one online start on this device first, so Valve's client can sign in offline later. Your saves stay on this device; Steam Cloud compares them again once you're back online."
 }
 
 /// The Offline button in the Liquid Glass interface's toolbar: an airplane that turns offline mode on or off.
@@ -93,6 +93,6 @@ struct BCDOfflineToolbarButton: View {
                 .foregroundStyle(model.manual ? BCDStyle.amber : BCDStyle.textSoft)
         }
         .accessibilityLabel(model.manual ? "Offline mode is on. Turn it off" : "Turn offline mode on")
-        .accessibilityIdentifier("syt.offline.toggle")
+        .accessibilityIdentifier("silverspot.offline.toggle")
     }
 }

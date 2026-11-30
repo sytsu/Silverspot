@@ -1,6 +1,6 @@
 # Vulkan for Windows games
 
-*syt: BCD keeps this document in its own repository but does not publish it. This copy was written for syt from BCD's
+*Silverspot: BCD keeps this document in its own repository but does not publish it. This copy was written for Silverspot from BCD's
 build scripts, patches and checks (the headings the checks name are BCD's own, some of them in Turkish).*
 
 A Windows game that draws with Vulkan gets Vulkan only when its own file asks for it, with one line:

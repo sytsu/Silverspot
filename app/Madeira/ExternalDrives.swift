@@ -284,7 +284,7 @@ final class ExternalDrives: ObservableObject {
     func add(_ url: URL) throws -> (folder: ExternalFolder, reopened: Bool) {
         if let loadFailure { throw loadFailure }
         guard wine_process_is_running() == 0 else { throw LibraryError.message("Close the running game before adding a drive.") }
-        guard url.startAccessingSecurityScopedResource() else { throw LibraryError.message("syt could not open that folder.") }
+        guard url.startAccessingSecurityScopedResource() else { throw LibraryError.message("Silverspot could not open that folder.") }
         let bookmark: Data
         do { bookmark = try url.bookmarkData() } catch { url.stopAccessingSecurityScopedResource(); throw error }
         let folder: ExternalFolder, reopened: Bool
@@ -346,10 +346,10 @@ final class ExternalDrives: ObservableObject {
         let chosen = plain(url.resolvingSymlinksInPath().standardizedFileURL.path)
         let local = plain(LibraryModel.drive.resolvingSymlinksInPath().standardizedFileURL.path)
         guard chosen != local, !chosen.hasPrefix(local + "/"), !local.hasPrefix(chosen + "/") else {
-            throw LibraryError.message("Choose a folder on the drive, outside syt's Windows drive.")
+            throw LibraryError.message("Choose a folder on the drive, outside Silverspot's Windows drive.")
         }
         guard !url.resolvingSymlinksInPath().pathComponents.contains(where: { $0.hasSuffix("-Inbox") }) else {
-            throw LibraryError.message("iOS gave syt a temporary copy of the folder, not the folder on the drive. Choose it again in Files.")
+            throw LibraryError.message("iOS gave Silverspot a temporary copy of the folder, not the folder on the drive. Choose it again in Files.")
         }
         guard !mounted.values.contains(where: { $0.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() }) else {
             throw LibraryError.message("That folder is already registered.")
@@ -861,7 +861,7 @@ extension URL {
             }
             guard registered else { LogStore.shared.log("[move] background task refused"); return }
         }
-        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: title, subtitle: "syt")
+        let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: title, subtitle: "Silverspot")
         request.strategy = .fail
         do { try BGTaskScheduler.shared.submit(request) } catch { LogStore.shared.log("[move] background task not submitted") }
     }
@@ -872,7 +872,7 @@ extension URL {
         self.task = task
         task.progress.totalUnitCount = 1000
         task.progress.completedUnitCount = Int64(fraction * 1000)
-        task.updateTitle(title, subtitle: "syt")
+        task.updateTitle(title, subtitle: "Silverspot")
         task.expirationHandler = { LogStore.shared.log("[move] background time ended") }
     }
 
@@ -880,7 +880,7 @@ extension URL {
         fraction = value
         if #available(iOS 26.0, *), let task = task as? BGContinuedProcessingTask {
             task.progress.completedUnitCount = Int64(min(1, value) * 1000)
-            task.updateTitle(title, subtitle: "\(Int(min(1, value) * 100))% · syt")
+            task.updateTitle(title, subtitle: "\(Int(min(1, value) * 100))% · Silverspot")
         }
     }
 

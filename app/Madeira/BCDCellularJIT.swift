@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Copyright 2026 syt contributors
+// Copyright 2026 Silverspot contributors
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import SwiftUI
 
-// syt: Enable JIT on cellular data, and offline, without the Shortcuts app.
+// Silverspot: Enable JIT on cellular data, and offline, without the Shortcuts app.
 //
 // Built-in JIT and StikDebug reach this device's lockdownd through LocalDevVPN's loopback (JITNetwork.swift). That loopback works on
 // Wi-Fi and with no network at all, but not while cellular data carries the traffic. Before, Enable JIT on cellular failed with "Connect
@@ -12,7 +12,7 @@ import SwiftUI
 // JIT (and Play, which enables it first) waits instead: a card says what to switch in Control Center (Cellular Data off, or Airplane
 // Mode on; LocalDevVPN connected), the loopback is checked twice a second, and the moment it answers JIT turns on by itself. Once it is
 // on (it stays on for this app run), the card says cellular data can go back on. With no network at all nothing has to be switched:
-// the loopback answers at once. On by default; Settings › JIT › "JIT on cellular data" (UserDefaults syt.jit.cellularWait) turns it off.
+// the loopback answers at once. On by default; Settings › JIT › "JIT on cellular data" (UserDefaults silverspot.jit.cellularWait) turns it off.
 //
 // Plain values and a view: the preview build compiles this file. JITCoordinator (JITSetup.swift) runs the wait.
 
@@ -23,7 +23,7 @@ struct BCDCellularJITWait: Equatable {
 }
 
 enum BCDCellularJITRules {
-    static let key = "syt.jit.cellularWait"
+    static let key = "silverspot.jit.cellularWait"
     /// Seconds Enable JIT waits for the loopback before it goes on and reports the usual LocalDevVPN problem.
     static let window: TimeInterval = 180
 
@@ -150,7 +150,7 @@ struct BCDCellularJITSettingsCard: View {
                 BCDCellularJITRules.set(value)
                 on = value
             }
-            BCDSectionKit.Note(text: "One tap: a Home Screen shortcut that opens syt://enable-jit (Shortcuts › Open URLs) turns JIT on, and so can a Shortcuts automation when the app opens.",
+            BCDSectionKit.Note(text: "One tap: a Home Screen shortcut that opens silverspot://enable-jit (Shortcuts › Open URLs) turns JIT on, and so can a Shortcuts automation when the app opens.",
                                symbol: "bolt.fill")
             BCDSectionKit.Note(text: "With no connection at all, JIT works as on Wi-Fi: keep LocalDevVPN connected. After the device restarts, the first Enable JIT needs Wi-Fi once (Apple signs the developer disk image, and cellular data has to be off for LocalDevVPN); after that it works on cellular and offline until the next restart.",
                                symbol: "airplane")

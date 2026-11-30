@@ -74,11 +74,11 @@ import SwiftUI
         // strings to the real ones). Milestone 2: an ownership-token game installs (BCD starts it signed in) with a note, a game that
         // must be online says BCD signs it in, and GTA V's BattlEye is an explicit exception with its reason.
         switch game.id {
-        case "epic.rally": d.installBlocker = "This game comes with anti-cheat software (Easy Anti-Cheat), which can't run in syt."
-        case "epic.citadel": d.installWarning = "This game asks Epic to confirm you own it each time it starts. syt does that when it starts the game signed in, so it needs an internet connection. Games like this often add copy protection of their own that may not run here."
-        case "epic.harbor": d.installBlocker = "This game starts through another company's launcher (Ubisoft), which syt can't run yet."
-        case "epic.courier": d.installWarning = "Epic says this game must be online to start. syt starts it signed in to your Epic account, so it needs an internet connection."
-        case "epic.gtav": d.installWarning = "This game's anti-cheat (BattlEye) guards only GTA Online. syt starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off."
+        case "epic.rally": d.installBlocker = "This game comes with anti-cheat software (Easy Anti-Cheat), which can't run in Silverspot."
+        case "epic.citadel": d.installWarning = "This game asks Epic to confirm you own it each time it starts. Silverspot does that when it starts the game signed in, so it needs an internet connection. Games like this often add copy protection of their own that may not run here."
+        case "epic.harbor": d.installBlocker = "This game starts through another company's launcher (Ubisoft), which Silverspot can't run yet."
+        case "epic.courier": d.installWarning = "Epic says this game must be online to start. Silverspot starts it signed in to your Epic account, so it needs an internet connection."
+        case "epic.gtav": d.installWarning = "This game's anti-cheat (BattlEye) guards only GTA Online. Silverspot starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off."
         default: break
         }
         if steam, case .notInstalled = game.state, let version = versionGroup(game) {
@@ -145,7 +145,7 @@ import SwiftUI
                     BCDGameChoice(value: "keys", label: "Keyboard and mouse")]),
                                value: value(game, "controller", game.store == .local ? "keys" : ""), defaultValue: ""),
             ] + (keys ? [BCDGameSetting(id: "binds", title: "Controller binds", kind: .opens(.section("binds")),
-                                        value: bindsChanged == 0 ? "syt's layout" : "\(bindsChanged) changed", defaultValue: "syt's layout",
+                                        value: bindsChanged == 0 ? "Silverspot's layout" : "\(bindsChanged) changed", defaultValue: "Silverspot's layout",
                                         note: "What each stick and button presses in keyboard-and-mouse mode.")] : [])
               + [choice("hud", "Performance HUD", "off", BCDHUDLayout.allCases.map { ($0.rawValue, $0.title) },
                         note: "What shows over the game while you play: 1 the frame rate, 2 one line, 3 adds the load and a graph, 4 everything for a bug report, Custom your own readings. Its position and the Custom readings are set in the in-game menu, under Display. Settings has the choice for every game.")]),
@@ -154,7 +154,7 @@ import SwiftUI
         d.groups += BCDInputPage.groups(inputProfile(game))   // round 604: turbo and macros, ...
         if steam {
             d.groups.append(BCDGameSettingGroup(id: "steam", title: "Steam", symbol: "arrow.down.app", settings: [
-                choice("startwith", "Start with", "", [("", "syt Dock (Steam's client)"), ("game", "The game's own program")]),
+                choice("startwith", "Start with", "", [("", "Silverspot Dock (Steam's client)"), ("game", "The game's own program")]),
                 toggle("smallpool", "Smaller JIT pool (512 MB)"),
                 BCDGameSetting(id: "installrequest", title: "At the next start", kind: .choice([
                     BCDGameChoice(value: "", label: "Nothing more"),
@@ -165,7 +165,7 @@ import SwiftUI
                 BCDGameSetting(id: "workshop", title: "Steam Workshop", kind: .opens(.workshop), value: "2 items installed", defaultValue: "2 items installed",
                                note: "Items for this game from Steam's Workshop. Opening it asks Steam for the items your account subscribes to; nothing is subscribed to or downloaded until you press it."),
                 BCDGameSetting(id: "appid", title: "App ID", kind: .info, value: game.id),
-            ], headline: value(game, "startwith", "") == "game" ? "The game's own program" : "Through syt Dock"))
+            ], headline: value(game, "startwith", "") == "game" ? "The game's own program" : "Through Silverspot Dock"))
         } else {
             d.groups.append(BCDGameSettingGroup(id: "launch", title: "Launch", symbol: "play.rectangle", settings: [
                 choice("start", "Start", "direct", [("direct", "On its own"), ("desktop", "In a Wine desktop")]),
@@ -186,7 +186,7 @@ import SwiftUI
         }
         library.append(BCDGameSetting(id: "cover", title: "Choose a cover picture", kind: .opens(.coverPicture),
                                       note: "A picture from Files, shown in place of the store's."))
-        library += SytCustomArt.rows(game.id)   // syt
+        library += SilverspotCustomArt.rows(game.id)   // Silverspot
         library.append(BCDGameSetting(id: "path", title: "Program", kind: .info, value: "C:\\Games\\\(game.title)\\game.exe"))
         d.groups.append(BCDGameSettingGroup(id: "library", title: "Library", symbol: "books.vertical", settings: library, headline: game.title))
         if steam, game.state.isInstalled, let version = versionGroup(game), let at = d.groups.firstIndex(where: { $0.id == "library" }) {
@@ -203,7 +203,7 @@ import SwiftUI
             var help = BCDHelpState()
             help.hasLog = true
             help.readinessChecked = true
-            if game.id == "271590" { help.readiness = "muv-luv_pf.exe is a 32-bit program that wants mfc140u.dll (Microsoft's MFC). syt does not carry the 32-bit one yet." }
+            if game.id == "271590" { help.readiness = "muv-luv_pf.exe is a 32-bit program that wants mfc140u.dll (Microsoft's MFC). Silverspot does not carry the 32-bit one yet." }
             if let result = values[game.id]?["help.fb.result"] { help.feedback.result = BCDFeedbackResult(rawValue: result) }
             help.message = help.feedback.result.flatMap { _ in BCDGameFeedbackCore.text(game: game.title, draft: help.feedback, numbers: nil) }
             d.groups.insert(BCDGameHelp.group(help), at: at)
@@ -226,7 +226,7 @@ import SwiftUI
             setup.fixes = game.id == "wc3" ? [
                 BCDSetupFixItem(number: 1, enabled: true, summary: "In foo.ini, [Display] FullScreen = 1", problem: nil),
                 BCDSetupFixItem(number: 2, enabled: false, summary: "Move ShaderCache aside", problem: nil),
-                BCDSetupFixItem(number: 3, enabled: true, summary: "Write evil.dll", problem: "syt does not write that place or a program"),
+                BCDSetupFixItem(number: 3, enabled: true, summary: "Write evil.dll", problem: "Silverspot does not write that place or a program"),
             ] : []
             if game.id == "wc2" { setup.desktop = BCDSetupDesktopState(dpi: "144", theme: "dark", wallpaper: "C:\\bcd-wallpaper.bmp") }
             var start = BCDGameStartState()
@@ -242,7 +242,7 @@ import SwiftUI
         d.canReset = true
         d.shortcut = true
         d.saves = true
-        d.gameFolder = FileManager.default.temporaryDirectory   // syt: shows the Files & Mods row on sample data
+        d.gameFolder = FileManager.default.temporaryDirectory   // Silverspot: shows the Files & Mods row on sample data
         d.report = true
         let changed = !(values[game.id] ?? [:]).isEmpty
         switch game.id {
@@ -267,8 +267,8 @@ import SwiftUI
             d.settings = changed ? "Your own" : "Standard"
         }
         if gog {
-            d.storeNote = game.store == .epic ? "This game uses Epic Online Services. syt starts it signed in to your Epic account. If it still asks you to sign in on a web page, that part isn't supported yet."
-                : "May need: Visual C++ 2017, DirectX (June 2010). syt doesn't install these from GOG yet."
+            d.storeNote = game.store == .epic ? "This game uses Epic Online Services. Silverspot starts it signed in to your Epic account. If it still asks you to sign in on a web page, that part isn't supported yet."
+                : "May need: Visual C++ 2017, DirectX (June 2010). Silverspot doesn't install these from GOG yet."
             d.removal = .uninstall(frees: game.size)
         }
         if steam {
@@ -387,7 +387,7 @@ import SwiftUI
         values[game.id, default: [:]]["dxmt"] = "d3d9.deferSurfaceCreation=1"
     }
 
-    func tuningReport(for game: BCDGame) -> String? { "syt auto-tune report: \(game.title)\nstatus: found\n" }
+    func tuningReport(for game: BCDGame) -> String? { "Silverspot auto-tune report: \(game.title)\nstatus: found\n" }
 
     func shortcutLink(for game: BCDGame) -> String? { "bcd://play?exe=C:%5CGames%5C\(game.id)" }
 

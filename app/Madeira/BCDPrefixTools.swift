@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 // app can show the group from a sample backend.
 //
 // What every row says it does is what it does: nothing here touches a game, and nothing runs while a game does. Every action that
-// replaces something asks first, and makes a copy of what it replaces first ("Before ...") that stays in Files › syt › Prefix Copies.
+// replaces something asks first, and makes a copy of what it replaces first ("Before ...") that stays in Files › Silverspot › Prefix Copies.
 
 struct BCDPrefixCopyItem: Identifiable, Equatable {
     var id: String
@@ -37,24 +37,24 @@ struct BCDPrefixCopyItem: Identifiable, Equatable {
 }
 
 enum BCDPrefixWords {
-    static let groupFooter = "A copy keeps the part of the prefix that is yours: the registry, the users' folders and C:\\ProgramData, without caches. Games and Wine's own files are not in it. Everything here waits while a game runs, and each change that replaces something first makes a \"Before\" copy that stays in Files › syt › Prefix Copies."
+    static let groupFooter = "A copy keeps the part of the prefix that is yours: the registry, the users' folders and C:\\ProgramData, without caches. Games and Wine's own files are not in it. Everything here waits while a game runs, and each change that replaces something first makes a \"Before\" copy that stays in Files › Silverspot › Prefix Copies."
 
     static func copyQuestion(_ item: BCDPrefixCopyItem) -> (title: String, message: String) {
         ("Put back the copy \"\(item.id)\"?",
-         "The registry and the users' files in the copy replace the files with the same names in the prefix. Files the copy does not hold stay. syt makes a \"Before put back\" copy of what is there now first. Games are not touched.")
+         "The registry and the users' files in the copy replace the files with the same names in the prefix. Files the copy does not hold stay. Silverspot makes a \"Before put back\" copy of what is there now first. Games are not touched.")
     }
 
     static let reconfigureQuestion = (
         title: "Start from a fresh registry?",
-        message: "The three registry files go back to what syt ships: Wine's defaults, without what installers and games added (their settings in the registry, installed runtimes' entries). Users' folders, saves, games and Wine's files stay. syt makes a \"Before reconfigure\" copy first, and refuses when this prefix's Windows user is not the one the fresh registry names.")
+        message: "The three registry files go back to what Silverspot ships: Wine's defaults, without what installers and games added (their settings in the registry, installed runtimes' entries). Users' folders, saves, games and Wine's files stay. Silverspot makes a \"Before reconfigure\" copy first, and refuses when this prefix's Windows user is not the one the fresh registry names.")
 
     static let reinstallQuestion = (
         title: "Put Wine's system files back?",
-        message: "Files of C:\\windows that syt ships and that are missing or empty in the prefix come back (fonts, inf files, win.ini and the like). Nothing that exists is replaced, and the registry stays. Wine's DLLs are linked again at every start anyway.")
+        message: "Files of C:\\windows that Silverspot ships and that are missing or empty in the prefix come back (fonts, inf files, win.ini and the like). Nothing that exists is replaced, and the registry stays. Wine's DLLs are linked again at every start anyway.")
 
     static func importQuestion(_ summary: String) -> (title: String, message: String) {
         ("Import this prefix export?",
-         summary + "\n\nIts registry files and users' files replace the files with the same names in the prefix; other files stay. syt makes a \"Before import\" copy first. Games are not part of an export.")
+         summary + "\n\nIts registry files and users' files replace the files with the same names in the prefix; other files stay. Silverspot makes a \"Before import\" copy first. Games are not part of an export.")
     }
 }
 
@@ -70,13 +70,13 @@ struct BCDPrefixToolsGroup<Backend: BCDPrefixBackend>: View {
                                      note: backend.blocked ?? backend.message, symbol: "doc.on.doc", enabled: enabled) { backend.makeCopy() }
                 ForEach(backend.copies) { item in copyRow(item) }
                 BCDSettingsActionRow(id: BCDSettingsID.control(.storage, "prefix-export"), title: "Export to Files",
-                                     note: "A zip of the same part, for another device, in Files › syt › Prefix Exports.", symbol: "square.and.arrow.up", enabled: enabled) {
+                                     note: "A zip of the same part, for another device, in Files › Silverspot › Prefix Exports.", symbol: "square.and.arrow.up", enabled: enabled) {
                     backend.exportKit()
                 }
                 BCDSettingsActionRow(id: BCDSettingsID.control(.storage, "prefix-import"), title: "Import an export",
-                                     note: "Choose a zip syt's export made.", symbol: "square.and.arrow.down", enabled: enabled) { importing = true }
+                                     note: "Choose a zip Silverspot's export made.", symbol: "square.and.arrow.down", enabled: enabled) { importing = true }
                 BCDSettingsActionRow(id: BCDSettingsID.control(.storage, "prefix-reconfigure"), title: "Start from a fresh registry",
-                                     note: "At the next start the registry is the one syt ships.", symbol: "arrow.counterclockwise", enabled: enabled) {
+                                     note: "At the next start the registry is the one Silverspot ships.", symbol: "arrow.counterclockwise", enabled: enabled) {
                     let q = BCDPrefixWords.reconfigureQuestion
                     model.ask(BCDSettingsConfirm(title: q.title, message: q.message, choices: [.init(title: "Start fresh", destructive: true) { backend.reconfigure() }]))
                 }

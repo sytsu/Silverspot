@@ -14,7 +14,7 @@ func require(_ ok: @autoclosure () -> Bool, _ what: String) {
 func look(_ lines: [String: String]) -> BCDTouchLook { BCDTouchLook.parse { lines[$0] } }
 
 require(look([:]) == BCDTouchLook() && look([:]).isStandard, "no lines: BCD's own look")
-require(BCDTouchLook().body == .night && BCDTouchLook().accent == .violet && BCDTouchLook().icons == .xbox && BCDTouchLook().press == .glow, "... Night, BCD violet, Xbox letters, syt light")
+require(BCDTouchLook().body == .night && BCDTouchLook().accent == .violet && BCDTouchLook().icons == .xbox && BCDTouchLook().press == .glow, "... Night, BCD violet, Xbox letters, Silverspot light")
 require(look(["look-body": "Graphite"]).body == .graphite && look(["look-body": " light "]).body == .light && look(["look-body": "clear"]).body == .clear, "body: any case, spaces around")
 require(look(["look-accent": "green"]).accent == .green && look(["look-accent": "AMBER"]).accent == .amber, "accent")
 require(look(["look-icons": "playstation"]).icons == .playstation && look(["look-icons": "PlayStation"]).icons == .playstation, "symbols")
@@ -40,7 +40,7 @@ for press in BCDTouchLook.Press.allCases { require(look(["look-press": press.raw
 require(BCDTouchLook().bodyColors == nil && BCDTouchLook().accent.ends == nil, "BCD's own look has no colours of its own: the views use BCDStyle's")
 require(BCDTouchLook().fillStrength == 0.46 && BCDTouchLook().stickFillStrength == 0.36, "a button's fill 0.46 and a stick's 0.36, as before")
 require(BCDTouchLook().glyph(pad: "A") == nil && BCDTouchLook().glyph(pad: "LB") == nil && BCDTouchLook().faceTint(pad: "A") == nil, "the Xbox set changes no face")
-require(BCDTouchLook().summary == "syt's own", "the summary says so")
+require(BCDTouchLook().summary == "Silverspot's own", "the summary says so")
 
 // Other looks.
 func unit(_ c: BCDTouchRGB) -> Bool { (0...1).contains(c.r) && (0...1).contains(c.g) && (0...1).contains(c.b) }

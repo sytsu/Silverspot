@@ -195,7 +195,7 @@ enum BCDGOGInstall {
         var parts: [String] = []
         if !setup.isEmpty {
             let names: String = setup.prefix(6).map { $0.name }.joined(separator: ", ")
-            parts.append("Redistributables syt installs once, at the game's first start: " + names + more(setup.count) + ".")
+            parts.append("Redistributables Silverspot installs once, at the game's first start: " + names + more(setup.count) + ".")
         }
         let left = notes.filter { !$0.note.isEmpty }
         if !left.isEmpty {

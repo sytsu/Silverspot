@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 thebcd69 (BCD)
-// Copyright 2026 syt contributors (modified November 2026: syt's native interface)
+// Copyright 2026 Silverspot contributors (modified November 2026: Silverspot's native interface)
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import SwiftUI
 
-// syt's native interface (BCDDuoFeatures.active; Settings › Appearance › Interface). Direction, from the owner: calm and plain,
+// Silverspot's native interface (BCDDuoFeatures.active; Settings › Appearance › Interface). Direction, from the owner: calm and plain,
 // closer to Steam's library and Delta than to a showcase. ENERGY 1 / RHYTHM 1 / MOTION 1. The game artwork carries the colour;
 // everything around it is a neutral slate with one blue accent for the action that matters (Play, Install, a selected tab).
 //   • the system tab bar, which shrinks while a page scrolls down, with Search as its own button;
@@ -217,7 +217,7 @@ struct BCDGlassSearchView: View {
     @Environment(\.bcdLayout) private var layout
     @State private var query = ""
     @State private var opened: BCDGame?
-    /// syt: the file browser over Search (BCDFiles.swift), at C: or at the Mods folder.
+    /// Silverspot: the file browser over Search (BCDFiles.swift), at C: or at the Mods folder.
     @State private var browsing: BCDBrowseTarget?
     /// Opens the Library with this filter.
     let browse: (BCDLibraryFilter) -> Void

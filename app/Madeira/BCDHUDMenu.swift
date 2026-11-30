@@ -52,7 +52,7 @@ enum BCDHUDMenu {
 
     static func placeDetail(_ place: BCDHUDPlace) -> String {
         switch place {
-        case .auto: return "syt finds a spot clear of the touch controls and, if the picture leaves a bar, in the bar."
+        case .auto: return "Silverspot finds a spot clear of the touch controls and, if the picture leaves a bar, in the bar."
         case .slot: return "Fixed in that corner or at that edge."
         case .dragged: return "Where you put it. Choose By hand to move it again."
         }

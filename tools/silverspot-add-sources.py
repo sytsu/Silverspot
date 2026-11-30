@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# syt: adds new Swift files under app/Madeira to the app target of app/Madeira.xcodeproj (a PBXBuildFile, a file reference,
+# Silverspot: adds new Swift files under app/Madeira to the app target of app/Madeira.xcodeproj (a PBXBuildFile, a file reference,
 # the group child and the Sources entry, as for BCDGPUCardsLive.swift). Idempotent: a file already in the project is left alone.
-#   tools/syt-add-sources.py BCDGlass.swift BCDOffline.swift
+#   tools/silverspot-add-sources.py BCDGlass.swift BCDOffline.swift
 import hashlib
 import pathlib
 import re
@@ -20,9 +20,9 @@ text = PBX.read_text()
 lines = text.split("\n")
 for name in sys.argv[1:]:
     if not (ROOT / "app" / "Madeira" / name).exists():
-        sys.exit(f"syt-add-sources: app/Madeira/{name} does not exist")
+        sys.exit(f"silverspot-add-sources: app/Madeira/{name} does not exist")
     if f"/* {name} in Sources */" in text:
-        print(f"syt-add-sources: {name} is already built")
+        print(f"silverspot-add-sources: {name} is already built")
         continue
     build, ref = ids(name)
     assert build not in text and ref not in text, name
@@ -41,5 +41,5 @@ for name in sys.argv[1:]:
     assert len(out) == len(lines) + 4, f"{name}: expected 4 insertions, got {len(out) - len(lines)}"
     lines = out
     text = "\n".join(lines)
-    print(f"syt-add-sources: added {name} ({build}, {ref})")
+    print(f"silverspot-add-sources: added {name} ({build}, {ref})")
 PBX.write_text(text)

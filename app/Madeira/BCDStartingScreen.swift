@@ -106,7 +106,7 @@ enum BCDDockStart {
     }
     static let signInSlowAfter = 45.0
     static let signInSlowText = "Still signing in to Steam. The connection to Steam's servers is slow or blocked here (a VPN, a content filter, "
-        + "a DNS profile or a very slow network can do that). Try another network, or leave syt open: the first start also needs this "
+        + "a DNS profile or a very slow network can do that). Try another network, or leave Silverspot open: the first start also needs this "
         + "sign-in to save an offline sign-in for later."
 
     /// Seconds without the host's first field before the screen says it is slow.
@@ -133,7 +133,7 @@ enum BCDDockStart {
         if fields["launch-session-wait"] != nil && fields["launch-client-error"] == "35" {
             // Round 630 (agent A1 S10; Baldur's Gate 3 1FKVEB, 7WK27C, W9T2C7, ZK4Z2Y: one player, four starts in 15 minutes): every
             // start closed while it waited left one more session for Steam to count. Text only.
-            return (.waiting, note("session", "Steam still counts this account as playing somewhere else. syt waits up to "
+            return (.waiting, note("session", "Steam still counts this account as playing somewhere else. Silverspot waits up to "
                                    + "3 minutes for Steam to end that session; closing and starting again does not help, so wait here.", .warm))
         }
         if fields["launch-config-wait"] != nil && (fields["launch-client-error"] == "22" || fields["launch-client-error"] == "23") {
@@ -147,7 +147,7 @@ enum BCDDockStart {
             // players left after 32 to 98 s. A minute into the wait the note says it can take several minutes.
             // Round 668 (A2, merge N053; AG4D0K, H4A0ZS, QYJ3QB): players still left after 16 and 45 s, before the note: 20 s.
             if waited >= 20, fields["ceg-request"] != nil {
-                return (.preparing, note("ceg", "Steam is still preparing this game's program. This can take several minutes the first time: keep syt open.", .warm))
+                return (.preparing, note("ceg", "Steam is still preparing this game's program. This can take several minutes the first time: keep Silverspot open.", .warm))
             }
             return (.preparing, note("ceg", "Steam is preparing this game's program."))
         }
@@ -169,7 +169,7 @@ enum BCDDockStart {
         if fields["session-native-token-submitted"] != nil || fields["session-logon-start-result"] != nil { return (.signingIn, []) }
         if fields["probe-start-bits"] != nil { return (.connecting, []) }
         // Before the host's first field: the one-time installs, then the host.
-        let slow = waited >= slowAfter ? note("slow", "syt Dock is taking longer than usual to start.", .warm) : []
+        let slow = waited >= slowAfter ? note("slow", "Silverspot Dock is taking longer than usual to start.", .warm) : []
         guard installers else { return (.starting, slow) }
         guard installsFinished else {
             return (.installing, note("installs", installerProgress ?? "This game's one-time installs are running."))

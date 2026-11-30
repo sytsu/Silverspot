@@ -234,7 +234,7 @@ func jwt(_ claims: String) -> String {
         func refused(_ run: () throws -> Void, _ text: String) -> Bool {
             do { try run(); return false } catch { return (error as? DockError)?.errorDescription?.contains(text) == true }
         }
-        require(refused({ try MadeiraDock.validate(alpha, drive: drive, bundled: false) }, "built without syt Dock"), "no built host: refused")
+        require(refused({ try MadeiraDock.validate(alpha, drive: drive, bundled: false) }, "built without Silverspot Dock"), "no built host: refused")
         require(refused({ try MadeiraDock.validate(alpha, drive: drive, bundled: true) }, "client files"), "no client DLL: refused")
         try write(drive.appendingPathComponent("Program Files (x86)/Steam/steamclient64.dll"), "MZ")
         require(refused({ try MadeiraDock.validate(alpha, drive: drive, bundled: true) }, "fully installed"), "missing game folder: refused")

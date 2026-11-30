@@ -55,7 +55,7 @@ struct BCDLibraryView: View {
                         Text("No game called \"\(query)\" here.").font(BCDStyle.body(15)).foregroundStyle(BCDStyle.textSoft)
                     }
                     if showsDriveHint {
-                        Label("To add a game of your own, copy its folder into syt › wine › drive_c with the Files app, then choose Add a game.",
+                        Label("To add a game of your own, copy its folder into Silverspot › wine › drive_c with the Files app, then choose Add a game.",
                               systemImage: "folder.badge.plus")
                             .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
@@ -217,7 +217,7 @@ struct BCDLibraryView: View {
                         .foregroundStyle(BCDStyle.lavender)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Sign in to Steam").font(BCDStyle.heading(17))
-                        Text("Your Steam games show up here, and syt installs them itself.")
+                        Text("Your Steam games show up here, and Silverspot installs them itself.")
                             .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -239,7 +239,7 @@ struct BCDLibraryView: View {
                   store.games.contains(where: { $0.store == .steam }),
                   !store.games.contains(where: { $0.store == .steam && $0.state.isInstalled }) {
             // round 624 (agent N S10, 2FJV7P): a Steam account with games, none installed: how a Steam game starts
-            Text("None of your Steam games is installed yet. Tap one, then Install; syt downloads it from Steam and Play starts it with Valve's own Steam client.")
+            Text("None of your Steam games is installed yet. Tap one, then Install; Silverspot downloads it from Steam and Play starts it with Valve's own Steam client.")
                 .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -422,8 +422,8 @@ struct BCDDuoLibraryView: View {
     @State private var searching = false
     @State private var query = ""
     @State private var gridWidth: CGFloat = 0
-    /// syt (Madeira 0.2.0's zoomable grid): the covers' smallest width, pinched larger or smaller and remembered.
-    @AppStorage("syt.library.coverWidth") private var coverWidth: Double = 120
+    /// Silverspot (Madeira 0.2.0's zoomable grid): the covers' smallest width, pinched larger or smaller and remembered.
+    @AppStorage("silverspot.library.coverWidth") private var coverWidth: Double = 120
     @State private var pinchStart: Double?
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var opened: BCDGame?
@@ -463,7 +463,7 @@ struct BCDDuoLibraryView: View {
                         Text("No game called \"\(query)\" here.").font(BCDStyle.body(15)).foregroundStyle(BCDStyle.textSoft)
                     }
                     if showsDriveHint {
-                        Label("To add a game of your own, copy its folder into syt › wine › drive_c with the Files app, then choose Add a game.",
+                        Label("To add a game of your own, copy its folder into Silverspot › wine › drive_c with the Files app, then choose Add a game.",
                               systemImage: "folder.badge.plus")
                             .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
@@ -473,7 +473,7 @@ struct BCDDuoLibraryView: View {
             }
             .modifier(BCDSoftTopEdge())
             .refreshable { store.actions?.refreshLibrary() }
-            // syt: pinch the grid to make the covers larger or smaller (Photos and Madeira 0.2.0 do the same).
+            // Silverspot: pinch the grid to make the covers larger or smaller (Photos and Madeira 0.2.0 do the same).
             .simultaneousGesture(MagnifyGesture()
                 .onChanged { value in
                     let start = pinchStart ?? coverWidth
@@ -564,7 +564,7 @@ struct BCDDuoLibraryView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(availableFilters) { item in
-                        // syt: plain text tabs, as Steam's library has them: the chosen one in full white with a short accent line
+                        // Silverspot: plain text tabs, as Steam's library has them: the chosen one in full white with a short accent line
                         // under it, the others grey. No pills or glass (the count is read out, not shown).
                         Button { filterKey = item.rawValue } label: {
                             Text(item.title)
@@ -623,7 +623,7 @@ struct BCDDuoLibraryView: View {
                         .foregroundStyle(BCDStyle.lavender)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Sign in to Steam").font(BCDStyle.heading(17))
-                        Text("Your Steam games show up here, and syt installs them itself.")
+                        Text("Your Steam games show up here, and Silverspot installs them itself.")
                             .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -645,7 +645,7 @@ struct BCDDuoLibraryView: View {
                   store.games.contains(where: { $0.store == .steam }),
                   !store.games.contains(where: { $0.store == .steam && $0.state.isInstalled }) {
             // round 624 (agent N S10, 2FJV7P): a Steam account with games, none installed: how a Steam game starts
-            Text("None of your Steam games is installed yet. Tap one, then Install; syt downloads it from Steam and Play starts it with Valve's own Steam client.")
+            Text("None of your Steam games is installed yet. Tap one, then Install; Silverspot downloads it from Steam and Play starts it with Valve's own Steam client.")
                 .font(BCDStyle.body(14)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }

@@ -51,7 +51,7 @@ check("the app keeps both report fields", '"launch-install-directory-expected-le
 words = dk[dk.index("            if result == 41 {\n"):]
 words = words[:words.index("\n            }\n") + 14]
 check("the app words 41 after the offline fallback and a folder mismatch, and leaves other 41s to the general words",
-      'if fields["session-offline-fallback"] == "1" {' in words and "the offline start syt tried instead couldn't find this game's folder (code 41)" in words   # syt: the app's name
+      'if fields["session-offline-fallback"] == "1" {' in words and "the offline start Silverspot tried instead couldn't find this game's folder (code 41)" in words   # Silverspot: the app's name
       and 'if fields["launch-install-directory-mismatch"] == "1" {' in words and "Use Check and repair files in the game's options" in words
       and words.count("return ") == 2)
 rules = (root / "build/tools/autotune_rules.py").read_text()

@@ -524,7 +524,7 @@ final class MetalBackedView: UIView {
             let (x, y) = mapPoint(tmGestureDownPoint)
             winios_cursor_move(x, y)
             if !desktopMode { HardwareInput.shared.noteTouchCursor(x: x, y: y) }
-            // syt: Steam Deck touchscreen (InputSettings.deckTouch, on by default): the button goes down the moment the finger does,
+            // Silverspot: Steam Deck touchscreen (InputSettings.deckTouch, on by default): the button goes down the moment the finger does,
             // where it is, as on the Deck's screen; moving drags and lifting releases. No wait, no multi-finger gestures.
             if InputSettings.shared.deckTouch { tmCommitDrag(t); return }
             tmGeneration += 1
@@ -1044,8 +1044,8 @@ final class InputSettings: ObservableObject {
     /// Touch pointer mode (MetalBackedView.touchModeBegan): tap to click where
     /// the finger is, hold or move to drag. Checked before `relative`; the
     /// library's pointer picker keeps the two mutually exclusive.
-    @Published var touchMode = true { didSet { save() } }   // syt: touch by default (was the trackpad)
-    /// syt: Touch acts as the Steam Deck's touchscreen: press on touch-down, drag, release on lift (MetalBackedView.touchModeBegan).
+    @Published var touchMode = true { didSet { save() } }   // Silverspot: touch by default (was the trackpad)
+    /// Silverspot: Touch acts as the Steam Deck's touchscreen: press on touch-down, drag, release on lift (MetalBackedView.touchModeBegan).
     /// Off: BCD's touch mode (a tap clicks, hold 0.25 s to drag, two and three-finger taps for the other buttons).
     @Published var deckTouch = true { didSet { save() } }
     /// ml649: heavy diagnostics. Default OFF so the shipped default is the fast
@@ -1162,7 +1162,7 @@ struct ContentView: View {
              * two-column selection behaviour. */
             NavigationStack {
                 appChrome(rootContent
-                    .navigationTitle("syt")
+                    .navigationTitle("Silverspot")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbarBackground(.regularMaterial, for: .navigationBar)
                     .toolbarBackground(!Self.systemScrollEdge ? .visible : .automatic, for: .navigationBar))
@@ -1190,9 +1190,9 @@ struct ContentView: View {
     private func appChrome<Root: View>(_ root: Root) -> some View {
         root
             // A second session cannot start in this process; offer to close Madeira.
-            .alert("syt needs a restart", isPresented: Binding(get: { !BCDDuoFeatures.active && library.restartNotice != nil },
+            .alert("Silverspot needs a restart", isPresented: Binding(get: { !BCDDuoFeatures.active && library.restartNotice != nil },
                                                                set: { if !$0 { library.restartNotice = nil } })) {
-                Button("Close syt") {
+                Button("Close Silverspot") {
                     LogStore.shared.log("[session-once] closed by the user for a restart")
                     BCDSessionRecorder.closingOnPurpose()   // madeira-bcd: a session still open when the player closes BCD for a restart is no crash to ask about
                     exit(0)
@@ -1207,7 +1207,7 @@ struct ContentView: View {
                 Button("Later", role: .cancel) { library.jitNotice = nil }
             } message: { Text(library.jitNotice ?? "") }
             .sheet(isPresented: $jitCoordinator.showSetup) { BCDJITSetupSheet(enableJIT: { enableJIT() }) }   // madeira-bcd 2026-10-18: BCD's JIT setup (BCDJITLive.swift)
-            // syt: Enable JIT on cellular data: what to switch while it waits, then that cellular data may go back on (BCDCellularJIT.swift).
+            // Silverspot: Enable JIT on cellular data: what to switch while it waits, then that cellular data may go back on (BCDCellularJIT.swift).
             .overlay(alignment: .top) {
                 BCDCellularJITCard(wait: jitCoordinator.cellularWait, restoreHint: jitCoordinator.cellularRestoreHint,
                                    cancel: { jitCoordinator.cancelCellularWait() },
@@ -1260,7 +1260,7 @@ struct ContentView: View {
             // A Home Screen shortcut (madeira://play?exe=...) starts its library entry,
             // now or, from a cold start, once the library is up.
             .onReceive(ShortcutRouter.shared.$pendingExe) { _ in launchPendingShortcut() }
-            // syt: syt://enable-jit (a Home Screen shortcut or a Shortcuts automation) runs Enable JIT.
+            // Silverspot: silverspot://enable-jit (a Home Screen shortcut or a Shortcuts automation) runs Enable JIT.
             .onReceive(ShortcutRouter.shared.$pendingJIT) { wanted in
                 guard wanted else { return }
                 ShortcutRouter.shared.pendingJIT = false
@@ -1325,7 +1325,7 @@ struct ContentView: View {
         logStore.log("Requesting JIT with \(jitCoordinator.resolvedMethod.title)...")
 
         jitCoordinator.enable { result in
-            if case .success = result { jitCoordinator.noteJITResult(success: true) } else { jitCoordinator.noteJITResult(success: false) }   // syt: the cellular card
+            if case .success = result { jitCoordinator.noteJITResult(success: true) } else { jitCoordinator.noteJITResult(success: false) }   // Silverspot: the cellular card
             switch result {
             case .success:
                 jitStatus = .available
@@ -1417,7 +1417,7 @@ struct ContentView: View {
                 ? " If no Steam game was started online on this device yet, Steam may also refuse to start this one offline: start it once online."
                 : ""
             return .init(appID: appID, kind: .unchecked, title: "Couldn't check Steam Cloud",
-                         message: "syt can't tell whether the saves of \(name) on this device are the newest."
+                         message: "Silverspot can't tell whether the saves of \(name) on this device are the newest."
                             + (why.map { " (\($0))" } ?? "") + " If another device has newer saves and you start now, you'll have to choose between them later."
                             + firstOnline)
         case .conflict(let count):
@@ -1477,8 +1477,8 @@ struct ContentView: View {
             if !ExternalDrives.reachable(entry) {
                 LogStore.shared.log("[external] play refused: the game's drive is not reachable (connected=\(ExternalDrives.isConnected(drive) ? 1 : 0))")
                 library.error = ExternalDrives.shared.folders.contains(where: { $0.name == drive })
-                    ? "This game is on \(drive), and syt can't reach it. Plug the drive in and try again. If it still fails, open Settings › Storage › External drives, tap \(drive) and choose Reconnect: its games stay in the library."
-                    : "This game is on \(drive), and syt can't reach it. Plug the drive in and try again. If it still fails, add it in Settings › Storage › External drives (choose the same folder): its games stay in the library."
+                    ? "This game is on \(drive), and Silverspot can't reach it. Plug the drive in and try again. If it still fails, open Settings › Storage › External drives, tap \(drive) and choose Reconnect: its games stay in the library."
+                    : "This game is on \(drive), and Silverspot can't reach it. Plug the drive in and try again. If it still fails, add it in Settings › Storage › External drives (choose the same folder): its games stay in the library."
                 return
             }
         }
@@ -1584,7 +1584,7 @@ struct ContentView: View {
         // launchArguments carries the whole ml1163 command (explorer's /desktop=, the quoted
         // program, its arguments); validate() and the bridge's tokenizer take 4 KB.
         guard entry.launchWindowsPath.utf8.count < 1024, entry.launchArguments.utf8.count < 4096 else {
-            library.error = "The program path or its launch arguments are longer than syt allows."; return
+            library.error = "The program path or its launch arguments are longer than Silverspot allows."; return
         }
         // madeira-bcd (GOG Galaxy features, per game and off by default: env.BCD_GOG_GALAXY; BCDGOG/Galaxy/BCDGOGGalaxy.swift): a GOG game BCD installed
         // whose switch is on gets BCD's answer on the Galaxy SDK's local port while it runs. The first such start of a build reads the game's
@@ -1680,8 +1680,8 @@ struct ContentView: View {
                          level: .error)
             // madeira-bcd ios18-jit: a failed pool request no longer ends the app, so a second Play can
             // land here; say so instead of leaving the library on its starting screen (no-op without one).
-            LibraryModel.shared.launchFailed("A game already started, or tried to start, in this run of syt, and syt "
-                + "runs one per run. Quit syt (swipe it away in the app switcher), open it again, and start the game.")
+            LibraryModel.shared.launchFailed("A game already started, or tried to start, in this run of Silverspot, and Silverspot "
+                + "runs one per run. Quit Silverspot (swipe it away in the app switcher), open it again, and start the game.")
             return
         }
         Self.wineSequenceStarted = true
@@ -2429,7 +2429,7 @@ struct ContentView: View {
             // moment, which is safe only before Wine starts drawing.
             JITNetworkShortcut.restoreBlocking()
 
-            SytFastLoad.apply()   // syt: switches that make games load faster (SytFastLoad.swift)
+            SilverspotFastLoad.apply()   // Silverspot: switches that make games load faster (SilverspotFastLoad.swift)
             // Step 2: Start wineserver
             self.startWineserver()
             winiosPhase("wineserver-up")
@@ -2457,7 +2457,7 @@ struct ContentView: View {
                 logStore.uiPaused = false
                 DispatchQueue.main.async { ws_log_quiet = 0; heartbeat.invalidate() }
                 DispatchQueue.main.async {
-                    LibraryModel.shared.launchFailed("The Wine server could not start (" + (why.isEmpty ? "no reason given" : why) + "). Close syt "
+                    LibraryModel.shared.launchFailed("The Wine server could not start (" + (why.isEmpty ? "no reason given" : why) + "). Close Silverspot "
                         + "completely (swipe it away in the app switcher), open it again and start the game; if it happens again, send the log.")
                 }
                 return
@@ -2594,7 +2594,7 @@ struct ContentView: View {
         do {
             try MadeiraDock.validate(game, drive: MadeiraDock.drive)
             try profile?.validate()
-            guard SteamSignIn.isSignedIn else { throw DockError.message("syt Dock needs a Steam sign-in. Sign in to Steam in syt first.") }
+            guard SteamSignIn.isSignedIn else { throw DockError.message("Silverspot Dock needs a Steam sign-in. Sign in to Steam in Silverspot first.") }
         } catch { fail(error); return }
         // Only one sign-in of the account may be online: the app's own Steam connection
         // (library, playtime, downloads) logs off and its socket closes before the sign-in
@@ -2638,7 +2638,7 @@ struct ContentView: View {
                     throw DockError.message("Something changed while the launch was getting ready. Enable JIT, then try again.")
                 }
                 guard let signIn = SteamSignIn.credentialsForDock() else {
-                    throw DockError.message("syt Dock needs a Steam sign-in. Sign in to Steam in syt first.")
+                    throw DockError.message("Silverspot Dock needs a Steam sign-in. Sign in to Steam in Silverspot first.")
                 }
                 try MadeiraDock.writeHandoff(account: signIn.accountName, token: signIn.refreshToken, appID: game.id)
             } catch { fail(error); return }

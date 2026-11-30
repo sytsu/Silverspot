@@ -36,7 +36,7 @@ enum BCDFeedbackKind: String, CaseIterable, Identifiable {
     var prompt: String {
         switch self {
         case .bug: return "What went wrong? Which game, and what were you doing?"
-        case .idea: return "What should syt do, or do better?"
+        case .idea: return "What should Silverspot do, or do better?"
         case .other: return "What would you like to tell us?"
         }
     }
@@ -46,7 +46,7 @@ enum BCDFeedbackRules {
     /// The most characters a message holds (the intake's FEEDBACK_TEXT_MAX; Unicode scalars, as it counts them).
     static let maxCharacters = 4000
     /// The one line about what leaves the phone.
-    static let privacy = "syt sends what you write, the syt build, the iOS version and the device model. No name or account."
+    static let privacy = "Silverspot sends what you write, the Silverspot build, the iOS version and the device model. No name or account."
     static func count(_ text: String) -> Int { text.unicodeScalars.count }
     static func limited(_ text: String) -> String {
         count(text) <= maxCharacters ? text : String(String.UnicodeScalarView(text.unicodeScalars.prefix(maxCharacters)))

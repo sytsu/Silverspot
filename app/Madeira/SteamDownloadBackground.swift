@@ -87,7 +87,7 @@ import UserNotifications
         requestNotificationPermission()
         if #available(iOS 26.0, *), Self.continuedEnabled { submitContinued() }
         if #available(iOS 26.0, *), let task = continued as? BGContinuedProcessingTask {
-            task.updateTitle("Downloading \(name)", subtitle: "From Steam, in syt")
+            task.updateTitle("Downloading \(name)", subtitle: "From Steam, in Silverspot")
         }
         if isBackground { beginGrace() }
     }
@@ -106,7 +106,7 @@ import UserNotifications
     func downloadEnded(appID: Int, name: String, outcome: Outcome, queueEmpty: Bool) {
         if isBackground {
             switch outcome {
-            case .completed: notify("\(name) is ready", body: "Finished downloading from Steam. Open syt to play.")
+            case .completed: notify("\(name) is ready", body: "Finished downloading from Steam. Open Silverspot to play.")
             case .failed(let reason): notify("Couldn't download \(name)", body: reason)
             case .paused: break
             }
@@ -130,7 +130,7 @@ import UserNotifications
             registered = identifier
         }
         let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Downloading \(currentName)",
-                                                       subtitle: "From Steam, in syt")
+                                                       subtitle: "From Steam, in Silverspot")
         request.strategy = .fail
         do {
             try BGTaskScheduler.shared.submit(request)
@@ -150,7 +150,7 @@ import UserNotifications
             DispatchQueue.main.async {
                 self?.log("continued-processing expired; pausing downloads")
                 self?.library?.pauseForBackground()
-                self?.notify("Steam download paused", body: "Open syt again to resume it.")
+                self?.notify("Steam download paused", body: "Open Silverspot again to resume it.")
                 self?.finishContinued(success: false)
             }
         }
@@ -177,7 +177,7 @@ import UserNotifications
                 if self.continued == nil {
                     self.log("background time over; pausing downloads")
                     self.library?.pauseForBackground()
-                    self.notify("Steam download paused", body: "Open syt again to resume it.")
+                    self.notify("Steam download paused", body: "Open Silverspot again to resume it.")
                 }
                 self.endGrace()
             }

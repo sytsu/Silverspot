@@ -41,7 +41,7 @@ check(C.choices(current: "80").count == 5, "a value the row offers is not offere
 check(offered.allSatisfy { choice in C.effective(C.stored(choice.value)) == (choice.value.isEmpty ? 50 : Int(choice.value)!) },
       "every choice writes what it says: the engine then holds BCD to that percent (0 is no cap)")
 check(offered.allSatisfy { C.rowValue(C.stored($0.value)) == $0.value }, "every choice reads back as itself")
-check(C.title == "CPU limit in the background" && C.note.contains("50%") && C.note.contains("80%") && C.note.contains("next time you leave syt")
+check(C.title == "CPU limit in the background" && C.note.contains("50%") && C.note.contains("80%") && C.note.contains("next time you leave Silverspot")
       && C.note.contains("Keep a game running") && C.note.contains("Keep downloads running"),
       "the words say what it does, the iOS limit, when it applies and when it is used")
 check(!(C.note + C.title).localizedCaseInsensitiveContains("madeira") && !C.note.contains("@"), "the words name no old name and no person")

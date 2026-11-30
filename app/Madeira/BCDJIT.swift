@@ -88,17 +88,17 @@ enum BCDJITRules {
         case .ready:
             return "Built-in works here through LiveContainer's Helper Process Support."
         case .multitask:
-            return "syt is open in a LiveContainer multitask window, where its built-in helper can't start. Open syt with a normal launch, or use StikDebug."
+            return "Silverspot is open in a LiveContainer multitask window, where its built-in helper can't start. Open Silverspot with a normal launch, or use StikDebug."
         case .switchOff:
-            return "To use syt's built-in helper here, turn on Helper Process Support: in LiveContainer, hold syt, tap Settings, turn it on, then close syt and open it again. Until then, StikDebug is the way here."
+            return "To use Silverspot's built-in helper here, turn on Helper Process Support: in LiveContainer, hold Silverspot, tap Settings, turn it on, then close Silverspot and open it again. Until then, StikDebug is the way here."
         case .tooOld:
-            return "syt's built-in helper runs inside LiveContainer 3.8.13 (the nightly of 8 November 2026) or newer, with Helper Process Support on for syt. Until then, StikDebug is the way here."
+            return "Silverspot's built-in helper runs inside LiveContainer 3.8.13 (the nightly of 8 November 2026) or newer, with Helper Process Support on for Silverspot. Until then, StikDebug is the way here."
         case .notPrepared:
-            return "Helper Process Support is on, but LiveContainer prepares syt's helper only when syt is installed. Install syt's IPA again in LiveContainer (choose Replace), then open it. Until then, StikDebug is the way here."
+            return "Helper Process Support is on, but LiveContainer prepares Silverspot's helper only when Silverspot is installed. Install Silverspot's IPA again in LiveContainer (choose Replace), then open it. Until then, StikDebug is the way here."
         case .noHook:
-            return "LiveContainer didn't hand syt its helper. Check that LiveContainer was installed with its app extensions. Until then, StikDebug is the way here."
+            return "LiveContainer didn't hand Silverspot its helper. Check that LiveContainer was installed with its app extensions. Until then, StikDebug is the way here."
         case .notAvailable:
-            return "syt's built-in helper can't run inside LiveContainer, so StikDebug is the way here."
+            return "Silverspot's built-in helper can't run inside LiveContainer, so StikDebug is the way here."
         }
     }
 
@@ -263,7 +263,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
     private var device: String { BCDSectionKit.deviceWord }
 
     var body: some View {
-        BCDSectionKit.Page(title: "JIT", subtitle: "syt translates Windows games while they run, and iOS allows that only with JIT.",
+        BCDSectionKit.Page(title: "JIT", subtitle: "Silverspot translates Windows games while they run, and iOS allows that only with JIT.",
                            showsTitle: showsTitle, scrolls: scrolls, focusPrefix: Self.prefix) {
             BCDSectionKit.Columns {
                 statusCard
@@ -272,7 +272,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
             } right: {
                 if BCDJITRules.builtInBlock(platform) == nil { pairingCard }
                 vpnCard
-                BCDCellularJITSettingsCard(prefix: Self.prefix)   // syt: Enable JIT on cellular data and offline (BCDCellularJIT.swift)
+                BCDCellularJITSettingsCard(prefix: Self.prefix)   // Silverspot: Enable JIT on cellular data and offline (BCDCellularJIT.swift)
                 if BCDJITRules.shortcutAvailable(platform) || state.shortcutOn { shortcutCard }
             }
         }
@@ -319,19 +319,19 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
         switch state.now {
         case .on:
             BCDSectionKit.Headline(text: "JIT is on", symbol: "bolt.fill", tone: .good,
-                                   detail: "Games can start. It stays on until syt closes.")
+                                   detail: "Games can start. It stays on until Silverspot closes.")
         case .off:
             BCDSectionKit.Headline(text: "JIT is off", symbol: "bolt.slash.fill", tone: .warn,
-                                   detail: "Turn it on here, or press Play: syt turns it on before the game starts.")
+                                   detail: "Turn it on here, or press Play: Silverspot turns it on before the game starts.")
         case .enableAgain:
-            BCDSectionKit.Headline(text: "Turn JIT on again from syt", symbol: "bolt.badge.clock", tone: .warn,
-                                   detail: "JIT was switched on outside syt, for example from StikDebug's app list, so syt can't set up the memory games run in. Enable JIT here fixes it.")
+            BCDSectionKit.Headline(text: "Turn JIT on again from Silverspot", symbol: "bolt.badge.clock", tone: .warn,
+                                   detail: "JIT was switched on outside Silverspot, for example from StikDebug's app list, so Silverspot can't set up the memory games run in. Enable JIT here fixes it.")
         case .working:
             BCDSectionKit.Headline(text: "Turning JIT on…", symbol: "hourglass", tone: .info,
                                    detail: "Another app may open for a moment and then send you back.")
         case .impossible:
-            BCDSectionKit.Headline(text: "This copy of syt can't use JIT", symbol: "xmark.octagon.fill", tone: .bad,
-                                   detail: "It was signed in a way that lets no debugger attach to it. Install syt again with a development signature, for example through SideStore, AltStore or Xcode.")
+            BCDSectionKit.Headline(text: "This copy of Silverspot can't use JIT", symbol: "xmark.octagon.fill", tone: .bad,
+                                   detail: "It was signed in a way that lets no debugger attach to it. Install Silverspot again with a development signature, for example through SideStore, AltStore or Xcode.")
         }
     }
 
@@ -415,26 +415,26 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
         switch method {
         case .automatic:
             return state.builtInFirst
-                ? "syt uses its own helper once this \(device) is paired with it, otherwise StikDebug when it's installed. Right now: \(title(state.resolved))."
-                : "syt uses StikDebug when it's installed, otherwise its own helper. Right now: \(title(state.resolved))."
+                ? "Silverspot uses its own helper once this \(device) is paired with it, otherwise StikDebug when it's installed. Right now: \(title(state.resolved))."
+                : "Silverspot uses StikDebug when it's installed, otherwise its own helper. Right now: \(title(state.resolved))."
         case .stikDebug:
-            if platform.inLiveContainer { return "The StikDebug app attaches to syt. Inside LiveContainer syt can't see whether it's installed." }
-            return state.stikDebugFound ? "The StikDebug app attaches to syt for a moment, then sends you back. Installed."
-                                        : "The StikDebug app attaches to syt for a moment. It isn't installed yet."
+            if platform.inLiveContainer { return "The StikDebug app attaches to Silverspot. Inside LiveContainer Silverspot can't see whether it's installed." }
+            return state.stikDebugFound ? "The StikDebug app attaches to Silverspot for a moment, then sends you back. Installed."
+                                        : "The StikDebug app attaches to Silverspot for a moment. It isn't installed yet."
         case .builtIn:
             switch state.pairingFile {
-            case .none: return "syt's own helper, with no other app. Needs this \(device)'s pairing first."
-            case .imported: return "syt's own helper, with no other app. Pairing file added."
-            case .pairedHere: return "syt's own helper, with no other app. Paired on this \(device)."
+            case .none: return "Silverspot's own helper, with no other app. Needs this \(device)'s pairing first."
+            case .imported: return "Silverspot's own helper, with no other app. Pairing file added."
+            case .pairedHere: return "Silverspot's own helper, with no other app. Paired on this \(device)."
             }
         }
     }
 
     private func blockText(_ block: BCDJITRules.BuiltInBlock) -> String {
         switch block {
-        case .needsIOS26: return "syt's built-in helper needs iOS 26 or newer, so StikDebug is the way on this \(device)."
+        case .needsIOS26: return "Silverspot's built-in helper needs iOS 26 or newer, so StikDebug is the way on this \(device)."
         case .liveContainer: return BCDJITRules.lcHelperText(platform.lcHelper)
-        case .simulator: return "syt's built-in helper needs a real device."
+        case .simulator: return "Silverspot's built-in helper needs a real device."
         }
     }
 
@@ -487,10 +487,10 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
                                            enabled: !state.busy) { backend.clearDiskImageCache() }
             }
             Text(state.resolved != .builtIn
-                 ? "Enable JIT with it now uses the built-in helper this once, whatever method is chosen. Check setup tests the connection and gets the Developer Disk Image ready. Clear disk image makes syt fetch that image again."
-                 : "Check setup tests the connection and gets the Developer Disk Image ready. Clear disk image makes syt fetch that image again.")
+                 ? "Enable JIT with it now uses the built-in helper this once, whatever method is chosen. Check setup tests the connection and gets the Developer Disk Image ready. Clear disk image makes Silverspot fetch that image again."
+                 : "Check setup tests the connection and gets the Developer Disk Image ready. Clear disk image makes Silverspot fetch that image again.")
                 .bcdFont(.body, 12).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
-            BCDSectionKit.Note(text: "syt keeps the pairing in this \(device)'s Keychain.", symbol: "lock.fill")
+            BCDSectionKit.Note(text: "Silverspot keeps the pairing in this \(device)'s Keychain.", symbol: "lock.fill")
         }
     }
 
@@ -508,7 +508,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
             case .connected:
                 BCDSectionKit.Note(text: "Connected.", symbol: "checkmark.circle.fill", tone: .good)
             case .unknown:
-                BCDSectionKit.Note(text: "Inside LiveContainer, syt can't see whether it's installed.", symbol: "questionmark.circle")
+                BCDSectionKit.Note(text: "Inside LiveContainer, Silverspot can't see whether it's installed.", symbol: "questionmark.circle")
             }
             switch state.probe {
             case .notRun: EmptyView()
@@ -537,7 +537,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
                                     isOn: state.shortcutOn, id: Self.prefix + "shortcut") { backend.setShortcut($0) }
             if !BCDJITRules.shortcutAvailable(platform) {
                 BCDSectionKit.Note(text: platform.inLiveContainer
-                                   ? "The shortcut can't hand back to syt inside LiveContainer, so Enable JIT stops at it. Turn it off."
+                                   ? "The shortcut can't hand back to Silverspot inside LiveContainer, so Enable JIT stops at it. Turn it off."
                                    : "The shortcut needs iOS 27 or newer, so on this \(device) Enable JIT stops at it. Turn it off.",
                                    symbol: "exclamationmark.triangle.fill", tone: .warn)
             } else {
@@ -558,7 +558,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
                 }
             }
             if state.shortcutCopy != nil {
-                Text("No connection? Offline copy shares the shortcut that comes with syt; pick Shortcuts in the list.")
+                Text("No connection? Offline copy shares the shortcut that comes with Silverspot; pick Shortcuts in the list.")
                     .bcdFont(.body, 12).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -587,7 +587,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
                 }
             }
             if shown == .stikDebug {
-                BCDSectionKit.Note(text: "Always turn JIT on with Enable JIT in syt, not from StikDebug's own list: only then does StikDebug bring syt's script.",
+                BCDSectionKit.Note(text: "Always turn JIT on with Enable JIT in Silverspot, not from StikDebug's own list: only then does StikDebug bring Silverspot's script.",
                                    symbol: "exclamationmark.circle", tone: .info)
             }
         }
@@ -624,10 +624,10 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
         switch guide {
         case .pairHere:
             return [
-                .init(id: 1, text: "Tap **Pair this \(device)** above and let syt use the local network.", done: state.pairingFile == .pairedHere),
-                .init(id: 2, text: "In **Settings › Privacy & Security › Developer Mode**, scroll down and tap **Pair with syt**.",
+                .init(id: 1, text: "Tap **Pair this \(device)** above and let Silverspot use the local network.", done: state.pairingFile == .pairedHere),
+                .init(id: 2, text: "In **Settings › Privacy & Security › Developer Mode**, scroll down and tap **Pair with Silverspot**.",
                       done: state.pairingFile == .pairedHere),
-                .init(id: 3, text: "Type the code syt shows. It's also in a notification and at the top of the screen.",
+                .init(id: 3, text: "Type the code Silverspot shows. It's also in a notification and at the top of the screen.",
                       done: state.pairingFile == .pairedHere),
                 .init(id: 4, text: "Connect **LocalDevVPN**, or switch on the JIT shortcut, then tap **Enable JIT**.", done: vpnDone),
             ]
@@ -638,7 +638,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
                 .init(id: 2, text: "Send it to this \(device) with AirDrop or Files, then tap **Import a pairing file** above.",
                       done: state.pairingFile != .none),
                 .init(id: 3, text: "Connect **LocalDevVPN**.", done: vpnDone),
-                .init(id: 4, text: "Tap **Enable JIT**. syt's own helper attaches; no other app opens."),
+                .init(id: 4, text: "Tap **Enable JIT**. Silverspot's own helper attaches; no other app opens."),
             ]
         case .stikDebug:
             var list: [BCDSectionKit.Step] = [
@@ -646,9 +646,9 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
                 .init(id: 2, text: "Install **LocalDevVPN** from the App Store and connect it.", done: vpnDone),
             ]
             if BCDJITRules.needsAlwaysRunScripts(platform) {
-                list.append(.init(id: 3, text: "In StikDebug, open **Settings** and switch on **Always Run Scripts**. On this \(device) StikDebug runs syt's script only with it on, and without the script games can't start."))
+                list.append(.init(id: 3, text: "In StikDebug, open **Settings** and switch on **Always Run Scripts**. On this \(device) StikDebug runs Silverspot's script only with it on, and without the script games can't start."))
             }
-            list.append(.init(id: 4, text: "Come back to syt and tap **Enable JIT**. StikDebug opens (allow the request if it asks), attaches with syt's script and sends you back."))
+            list.append(.init(id: 4, text: "Come back to Silverspot and tap **Enable JIT**. StikDebug opens (allow the request if it asks), attaches with Silverspot's script and sends you back."))
             return list
         }
     }
@@ -673,11 +673,11 @@ struct BCDJITPairingPanel: View {
             VStack(alignment: .leading, spacing: 10) {
                 BCDSectionKit.Steps(steps: [
                     .init(id: 1, text: "Open **Settings › Privacy & Security › Developer Mode**."),
-                    .init(id: 2, text: "Scroll to the bottom and tap **Pair with syt**. Keep Wi-Fi on."),
+                    .init(id: 2, text: "Scroll to the bottom and tap **Pair with Silverspot**. Keep Wi-Fi on."),
                     .init(id: 3, text: "Come back here for the code."),
                 ])
                 if shortBackground {
-                    BCDSectionKit.Note(text: "This copy of syt gets only about 30 seconds in the background, so go to Settings right away.",
+                    BCDSectionKit.Note(text: "This copy of Silverspot gets only about 30 seconds in the background, so go to Settings right away.",
                                        symbol: "timer", tone: .warn)
                 }
                 stopButton

@@ -1,6 +1,6 @@
 # The i386 DLL farm (32-bit Windows binaries)
 
-*syt: BCD keeps its binary inventory in its own repository but does not publish it. This part of it was written for syt from
+*Silverspot: BCD keeps its binary inventory in its own repository but does not publish it. This part of it was written for Silverspot from
 `WineProcessBridge.m`, `build/wine-i386/build.sh` and `tests/host/check-system32-x86-tools.py`; it lists what those name.*
 
 `app/Madeira/i386-windows` is the farm of Wine's 32-bit PE modules, built by `build/wine-i386/build.sh` (docs/WOW64.md) and not

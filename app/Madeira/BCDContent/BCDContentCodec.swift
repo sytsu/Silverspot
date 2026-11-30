@@ -221,7 +221,7 @@ final class BCDChunkFileDecoder {
         let stored = head[40]
         // Encrypted chunks (preloads) need a key BCD does not have: refused, not retried.
         guard stored & 2 == 0 else {
-            throw BCDContentError.refused("This game's files are encrypted by Epic (a pre-release download). syt can't read them.")
+            throw BCDContentError.refused("This game's files are encrypted by Epic (a pre-release download). Silverspot can't read them.")
         }
         let body = Int64(Self.u32(head, 12))
         guard body > 0, body <= 1 << 30 else { throw BCDContentError.decode }

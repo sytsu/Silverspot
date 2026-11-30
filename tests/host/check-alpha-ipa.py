@@ -131,7 +131,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("an extension with another identity: refused", r.returncode != 0 and not (t / "ownext-out.ipa").exists(), r.stdout + r.stderr)
     ipa(t / "bcd2.ipa", plist={"CFBundleIdentifier": "com.thebcd69.bcd2"})
     r = run(t / "bcd2.ipa", t / "bcd2-out.ipa")
-    check("BCD2's identity is not the public one either: refused (the release publishes syt only)", r.returncode != 0, r.stdout + r.stderr)
+    check("BCD2's identity is not the public one either: refused (the release publishes Silverspot only)", r.returncode != 0, r.stdout + r.stderr)
     tool = TOOL.read_text()
     check("the identity rule is in the tool", 'PUBLIC_ID = "com.thebcd69.bcd"' in tool)
 

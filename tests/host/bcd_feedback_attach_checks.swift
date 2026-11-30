@@ -54,7 +54,7 @@ check(A.isAppLog("bcd-log.txt") && A.isAppLog("bcd-log.prev.txt") && !A.isAppLog
 let game = A.Shown(name: "hollow_knight.exe-2026-11-21_20-14-05.txt", when: "21 Nov, 20:14", size: "3.2 MB", hasGame: true)
 let own = A.Shown(name: "bcd-log.txt", when: "22 Nov, 09:00", size: "120 KB", hasGame: false)
 check(A.detail(game) == "Game: hollow_knight.exe · 21 Nov, 20:14 · 3.2 MB", "the row names the game, the day and the size", A.detail(game))
-check(A.detail(own) == "syt's own log · 22 Nov, 09:00 · 120 KB · no game ran in it", "BCD's own log says no game ran in it", A.detail(own))
+check(A.detail(own) == "Silverspot's own log · 22 Nov, 09:00 · 120 KB · no game ran in it", "BCD's own log says no game ran in it", A.detail(own))
 let notes = [A.note(isBug: true, on: true, log: game), A.note(isBug: true, on: false, log: game), A.note(isBug: false, on: true, log: game),
              A.note(isBug: false, on: false, log: game)]
 check(Set(notes).count == 4 && notes.allSatisfy { $0.hasPrefix("Game: hollow_knight.exe · 21 Nov, 20:14 · 3.2 MB.") }, "four states, four notes, each names what would be attached", "\(notes)")

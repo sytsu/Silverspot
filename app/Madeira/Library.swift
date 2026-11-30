@@ -568,7 +568,7 @@ struct LibraryEntry: Codable, Identifiable {
             else if !inToken { tokens += 1; inToken = true }
         }
         // WineProcessBridge takes at most 64 arguments in 4 KB.
-        guard launchArguments.utf8.count < 4096 else { throw LibraryError.message("The full launch command is longer than syt can pass on.") }
+        guard launchArguments.utf8.count < 4096 else { throw LibraryError.message("The full launch command is longer than Silverspot can pass on.") }
         guard !quoted, tokens <= 64 else { throw LibraryError.message("Close every double quote you open, and keep the launch to 64 arguments or fewer.") }
         // build/madeira_cfg.h reads at most 64 KB of a file.
         guard (config?.utf8.count ?? 0) < 60_000, config?.contains("\0") != true else {
@@ -807,7 +807,7 @@ final class LibraryModel: ObservableObject {
     func showDesktopHome() {
         guard BCDDuoFeatures.active, activeEntry?.desktop == true, !launching else { return }
         LibraryKeyboard.hide()
-        if HardwareInput.shared.pointerHeldByProgram { HardwareInput.shared.togglePointerLock(why: "syt Home") }
+        if HardwareInput.shared.pointerHeldByProgram { HardwareInput.shared.togglePointerLock(why: "Silverspot Home") }
         menu = false
         desktopHome = true
         MetalHostView.shared.isHidden = true
@@ -913,7 +913,7 @@ final class LibraryModel: ObservableObject {
         // Text only; nothing is held back.
         if status == 0xC0000018, let mb = StikJITHelper.exeWindowWidenFailedMB {
             LogStore.shared.log("[exit-report] the executable window could not be widened to \(mb) MB in this run")
-            return "The game quit with Windows error 0xC0000018 (conflicting addresses). This run of syt could not widen the memory its program starts in to the \(mb) MB the game's settings ask for, because iOS had put something else there. Quit syt (swipe it away in the app switcher), open it again and start the game."
+            return "The game quit with Windows error 0xC0000018 (conflicting addresses). This run of Silverspot could not widen the memory its program starts in to the \(mb) MB the game's settings ask for, because iOS had put something else there. Quit Silverspot (swipe it away in the app switcher), open it again and start the game."
         }
         // madeira-bcd (round 624, agent E1 S12-b, S13-d): the words name what the log already knows (ExitWords, the log's last 512 KB).
         if status == 0xC0000142 || status == 0xC0000018 {
@@ -969,11 +969,11 @@ final class LibraryModel: ObservableObject {
         if FileManager.default.fileExists(atPath: file.path) {
             do {
                 let doc = try JSONDecoder().decode(Document.self, from: Data(contentsOf: file))
-                guard doc.version == 1 else { throw LibraryError.message("This library file uses a format this version of syt does not read.") }
+                guard doc.version == 1 else { throw LibraryError.message("This library file uses a format this version of Silverspot does not read.") }
                 entries = doc.entries
             } catch {
                 readOnly = true
-                self.error = "syt could not open your library. The file itself was left untouched. " + error.localizedDescription
+                self.error = "Silverspot could not open your library. The file itself was left untouched. " + error.localizedDescription
             }
         }
         resetPhoneResolution()
@@ -1026,7 +1026,7 @@ final class LibraryModel: ObservableObject {
     }
 
     func save(_ entry: LibraryEntry) {
-        guard !readOnly else { error = "syt could not read the library file. Keep a copy or fix it before you change anything."; return }
+        guard !readOnly else { error = "Silverspot could not read the library file. Keep a copy or fix it before you change anything."; return }
         var next = entries
         var entry = entry
         // madeira-bcd: a game seen for the first time gets Madeira's recommended settings
@@ -1250,7 +1250,7 @@ final class LibraryModel: ObservableObject {
         let pe = try h.read(upToCount: 6) ?? Data()
         guard pe.count == 6, Array(pe.prefix(4)) == [0x50, 0x45, 0, 0] else { throw LibraryError.message("The file has no PE header.") }
         let machine = Int(pe[4]) | Int(pe[5]) << 8
-        guard machine == 0x14c || machine == 0x8664 else { throw LibraryError.message("syt runs x86 and x64 programs only.") }
+        guard machine == 0x14c || machine == 0x8664 else { throw LibraryError.message("Silverspot runs x86 and x64 programs only.") }
         let name = url.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "_", with: " ")
         var entry = LibraryEntry(title: name, relativePath: relative, bits: machine == 0x14c ? 32 : 64)
         entry.graphicsAPI = graphicsImports(url)
@@ -1358,7 +1358,7 @@ final class LibraryModel: ObservableObject {
     /// are still there and init_registry aborts on "\Registry". Madeira asks for
     /// a restart instead. MADEIRA_ONE_SESSION_PER_RUN=0 lets the launch go ahead.
     static var sessionsThisRun = 0
-    static let restartMessage = "syt can start one game each time it opens. To play another, swipe syt away in the app switcher and open it again."
+    static let restartMessage = "Silverspot can start one game each time it opens. To play another, swipe Silverspot away in the app switcher and open it again."
     @Published var restartNotice: String?
     /// CS_DEBUGGED is set but no debugger is attached (JIT was enabled outside
     /// Madeira): the text of the alert that offers Madeira's own Enable JIT.
@@ -1597,7 +1597,7 @@ final class LibraryModel: ObservableObject {
         guard let top = Self.topController() else { finish("not asked (no screen to ask on)"); return }
         let alert = UIAlertController(title: BCDOpenURL.title, message: BCDOpenURL.message(game: game, url: url), preferredStyle: .alert)
         let open = UIAlertAction(title: "Open", style: .default) { _ in
-            finish("opened inside syt")
+            finish("opened inside Silverspot")
             if let over = Self.topController() { over.present(SFSafariViewController(url: url), animated: true) }
             else { UIApplication.shared.open(url) }
         }
@@ -1884,7 +1884,7 @@ final class LibraryModel: ObservableObject {
         }
         guard Date().timeIntervalSince(since) >= DockGameEndRules.failedLaunchGrace else { return }
         endedByDockGame = true
-        endedByDockFailure = words ?? "syt Dock ended before any game window showed up (code \(failed.result)). Export the diagnostic log to see why."
+        endedByDockFailure = words ?? "Silverspot Dock ended before any game window showed up (code \(failed.result)). Export the diagnostic log to see why."
         LogStore.shared.log("[dock-game-end] the host reported the launch failed (code \(failed.result)) and no game process ran: ending the session")
         // The engine's end work records the number as the session's exit status (auto-tune reads a failed session from it).
         DispatchQueue.global(qos: .userInitiated).async { _ = wine_session_dock_game_ended(Int32(failed.result)) }
@@ -1970,7 +1970,7 @@ final class LibraryModel: ObservableObject {
                             self.sessionMessage = "Windows is not ready to close. Try again once startup finishes."
                             return
                         }
-                        self.desktopCloseError = "Windows could not finish closing. Restart syt to recover."
+                        self.desktopCloseError = "Windows could not finish closing. Restart Silverspot to recover."
                         self.sessionMessage = self.desktopCloseError ?? ""
                     }
                 }
@@ -2171,7 +2171,7 @@ enum GameConfigNotes {
             let value = pairs[key] ?? ""
             if key.lowercased().hasSuffix(".exe") {
                 out.append("\"\(key)=\(value)\" is a line without a key; a program swap is written env.MADEIRA_SPAWN_SWAP = \(key)=\(value) "
-                           + "(and it only changes a program that another program starts, not the one syt starts first)")
+                           + "(and it only changes a program that another program starts, not the one Silverspot starts first)")
             } else if key == "env.MADEIRA_SPAWN_SWAP", value.trimmingCharacters(in: .whitespaces).isEmpty {
                 out.append("env.MADEIRA_SPAWN_SWAP has no value; write it as env.MADEIRA_SPAWN_SWAP = launcher.exe=game.exe")
             }
@@ -2247,11 +2247,11 @@ enum DesktopExitRules {
 
     /// What the session line says for an OpenGL program.
     static func openGLWords(_ exe: String) -> String {
-        "\(exe) needs OpenGL, which syt does not have yet, so it closes. This is not a setting."
+        "\(exe) needs OpenGL, which Silverspot does not have yet, so it closes. This is not a setting."
     }
     /// What the session line says the first time the JIT pool refuses an image in a desktop session.
     static let poolWords = "The Windows desktop is out of room for programs: what runs on it now is too big for this device. "
-        + "Close a program, or start the game from syt's library."
+        + "Close a program, or start the game from Silverspot's library."
 
     /// Night round 2026-11-11 (A4 S2): what the session line says when a program that has a list row ended at once with an error on the desktop,
     /// which does not use list rows. The game's name is the row's title without a trailing "(Steam)" or "(not Steam)".
@@ -2261,7 +2261,7 @@ enum DesktopExitRules {
             name = String(name[..<open]).trimmingCharacters(in: .whitespaces)
         }
         if name.isEmpty { name = title }
-        return "syt has recommended settings for \(name). The Windows desktop does not use them. "
+        return "Silverspot has recommended settings for \(name). The Windows desktop does not use them. "
             + "Close the desktop, choose Add a game (the + button) and pick this program, then start it from the library."
     }
 
@@ -2299,7 +2299,7 @@ enum DesktopExitRules {
     static let menuTitle = "Close the Windows desktop"
     static let menuDetail = "Programs on it are closed; what they haven't saved is lost."
     static let menuConfirmTitle = "Close the Windows desktop?"
-    static let menuConfirmMessage = "syt asks the programs on the desktop to close and ends this session. What you haven't saved is lost."
+    static let menuConfirmMessage = "Silverspot asks the programs on the desktop to close and ends this session. What you haven't saved is lost."
     static let menuAnswer = "Close desktop"
 }
 
@@ -2321,7 +2321,7 @@ enum ExitWords {
 
     /// Status 0x80000100: the game called a Windows function BCD does not have yet, named when the log has it.
     static func stubAbort(_ name: String?) -> String {
-        "The game quit with Windows error 0x80000100: it called a Windows function that syt does not have yet"
+        "The game quit with Windows error 0x80000100: it called a Windows function that Silverspot does not have yet"
             + (name.map { $0.uppercased() == "COMCTL32.DLL.345" ? " (\($0): the game's own error message box)" : " (\($0))" } ?? "")
             + ". To report the problem, export the diagnostic log."
     }
@@ -2368,7 +2368,7 @@ enum ExitWords {
         let want = (programMiB + 16 + 63) / 64 * 64
         return "The game quit with Windows error 0xC0000018 (conflicting addresses). The game's program is \(programMiB) MB and needs that much "
             + "room at its fixed address, but its settings keep \(windowMB) MB for it. Set exe-window-mb to \(want) in the game's settings, or tap "
-            + "Reset to Recommended after updating syt."
+            + "Reset to Recommended after updating Silverspot."
     }
 }
 
@@ -2384,7 +2384,7 @@ enum SteamStartHint {
     static let maxSeconds = 120.0
     /// What the user reads.
     static let text = "The game could not find Steam and closed. It needs Steam: open its page, set Start with to "
-        + "syt Dock (Steam's client), then play it again."
+        + "Silverspot Dock (Steam's client), then play it again."
     /// What a log line says when the game, Valve's steam_api or BCD's own diagnostic found no Steam client.
     /// madeira-bcd (round 626, Slay the Spire 2 9W1M7B): SteamAPI_InitEx's result as a game prints it ("Steamworks initialization failed!
     /// Result: k_ESteamAPIInitResult_NoSteamClient, message: Cannot create IPC pipe to Steam client process."), through [guest-log].
@@ -2397,7 +2397,7 @@ enum SteamStartHint {
     /// madeira-bcd (round 624, agent C S8, Mafia: Definitive Edition 49T3ST): what the user reads when a program added by hand (no Steam app,
     /// no Dock) said Steam is missing and ended by itself.
     static let localText = "The program looked for Steam, found none and closed. If this copy needs Steam, add the game from your Steam "
-        + "library in syt (the Steam tab) and start it from there."
+        + "library in Silverspot (the Steam tab) and start it from there."
     /// The line every library start writes ("[bcd] library launch <program>:", LibraryBCD.swift); a program added by hand has no
     /// [steam-start] line, so its scan starts at the last of these.
     static let localMarker = "[bcd] library launch "

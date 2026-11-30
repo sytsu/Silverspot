@@ -27,7 +27,7 @@ struct AutoTuneAlert: ViewModifier {
             if offer.ask {
                 Button("It froze") { offers.offer = nil; AutoTune.answer("froze") }
                 Button("It closed by itself") { offers.offer = nil; AutoTune.answer("closed-by-itself") }
-                Button("I closed syt", role: .cancel) { offers.offer = nil; AutoTune.answer("i-closed") }
+                Button("I closed Silverspot", role: .cancel) { offers.offer = nil; AutoTune.answer("i-closed") }
             } else if offer.state.asksSuggestion {
                 // Round 670 (owner 2026-11-18, I1): the game played and auto-tune suggests a line; nothing changes without the player's yes.
                 Button("Try it next start") { AutoTune.approveSuggestion(offer.windowsPath); offers.offer = nil }
@@ -46,7 +46,7 @@ struct AutoTuneAlert: ViewModifier {
                 Button("Not now", role: .cancel) { AutoTuneAsk.decline(offer.state, offer.windowsPath); offers.offer = nil }
             } else {
                 if offer.state.candidate != nil {
-                    Button("Close syt") {
+                    Button("Close Silverspot") {
                         LogStore.shared.log("[autotune] closed by the user for the next attempt")
                         exit(0)
                     }

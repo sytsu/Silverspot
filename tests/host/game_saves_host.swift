@@ -393,7 +393,7 @@ do {
     let r = GameSaveWork.backUpAfterSession(key: "c:\\many.exe", title: "Many", started: Date(timeIntervalSinceNow: -3600), drive: drive3, install: nil, cloud: [],
                                             into: scratch.appendingPathComponent("Backups3"), scanLimit: 1000, maxFiles: 1200)
     check(lines.contains { $0.contains("looked at the first ones only") }, "the job's log says the scan stopped", lines.joined(separator: " | "))
-    check(r.contains("automatic backup failed") && r.contains("more than syt backs up on its own"), "a game with more save files than a backup may hold is not backed up, and the log says why", r)
+    check(r.contains("automatic backup failed") && r.contains("more than Silverspot backs up on its own"), "a game with more save files than a backup may hold is not backed up, and the log says why", r)
     check(GameSaveBackups.list(title: "Many", in: scratch.appendingPathComponent("Backups3")).isEmpty
           && ((try? fm.contentsOfDirectory(atPath: scratch.appendingPathComponent("Backups3/Many").path)) ?? []).isEmpty, "and no half-made backup is left")
     check(GameSaveRules.maxBackupFiles <= 0xFFFE, "a backup never holds more entries than a zip can count")

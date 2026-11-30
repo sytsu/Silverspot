@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# syt: every 6 hours, bring BCD's newest source into syt's main (tools/syt-sync.py), then build and release an IPA
-# (build-ipa.yml publishes syt.ipa as a GitHub release). A conflict the sync cannot settle opens an issue instead.
-name: syt sync with BCD
+# Silverspot: every 6 hours, bring BCD's newest source into Silverspot's main (tools/silverspot-sync.py), then build and release an IPA
+# (build-ipa.yml publishes Silverspot.ipa as a GitHub release). A conflict the sync cannot settle opens an issue instead.
+name: Silverspot sync with BCD
 
 on:
   schedule:
@@ -14,7 +14,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: syt-sync
+  group: silverspot-sync
   cancel-in-progress: false
 
 jobs:
@@ -30,10 +30,10 @@ jobs:
         id: sync
         shell: bash
         run: |
-          git config user.name "syt sync"
+          git config user.name "Silverspot sync"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           set +e
-          python3 tools/syt-sync.py > sync.txt 2>&1
+          python3 tools/silverspot-sync.py > sync.txt 2>&1
           rc=$?
           cat sync.txt
           grep -E '^(synced|bcd|conflicts)=' sync.txt >> "$GITHUB_OUTPUT"
@@ -57,4 +57,4 @@ jobs:
         run: |
           title="BCD ${{ steps.sync.outputs.bcd }} needs a hand merge"
           gh issue list --state open --search "$title in:title" --json number --jq 'length' | grep -q '^0$' || exit 0
-          gh issue create --title "$title" --body "tools/syt-sync.py could not merge BCD's main (${{ steps.sync.outputs.bcd }}) on its own. Conflicting files: ${{ steps.sync.outputs.conflicts }}"
+          gh issue create --title "$title" --body "tools/silverspot-sync.py could not merge BCD's main (${{ steps.sync.outputs.bcd }}) on its own. Conflicting files: ${{ steps.sync.outputs.conflicts }}"

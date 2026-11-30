@@ -84,8 +84,8 @@ func sample() -> BCDSessionSummary {
         let foreground = BCDCrashRules.offer(marker: marker(), endedAt: now - 60, now: now, enabled: true)
         check("a marker found at start becomes one question", foreground != nil && foreground?.title == "Hollow Knight")
         check("... that says how long the game ran, to the log's last line: 24 minutes", foreground?.minutes == 24, "\(String(describing: foreground?.minutes))")
-        check("... in front: 'syt closed while Hollow Knight was running after about 24 minutes.'",
-              foreground?.message.hasPrefix("syt closed while Hollow Knight was running after about 24 minutes.") == true, foreground?.message ?? "")
+        check("... in front: 'Silverspot closed while Hollow Knight was running after about 24 minutes.'",
+              foreground?.message.hasPrefix("Silverspot closed while Hollow Knight was running after about 24 minutes.") == true, foreground?.message ?? "")
         let background = BCDCrashRules.offer(marker: marker(background: true, changedAgo: 400), endedAt: now - 10, now: now, enabled: true)
         check("in the background it says so, and counts the play to the moment the app left the front (18 minutes)",
               background?.background == true && background?.minutes == 18 && background?.message.contains("closed while it was in the background") == true, background?.message ?? "")
@@ -99,37 +99,37 @@ func sample() -> BCDSessionSummary {
         check("a game with no name is 'a game'", BCDCrashRules.offer(marker: marker(title: "  "), endedAt: nil, now: now, enabled: true)?.title == "a game")
         check("a log last written before the session began counts no time", BCDCrashRules.offer(marker: marker(), endedAt: now - 99999, now: now, enabled: true)?.minutes == 0)
         check("a minute is 'minute', not 'minutes'", BCDCrashOffer(title: "X", minutes: 1, background: false).message.contains("after about 1 minute.")
-              && BCDCrashOffer(title: "X", minutes: 0, background: false).message.hasPrefix("syt closed while X was running."))
+              && BCDCrashOffer(title: "X", minutes: 0, background: false).message.hasPrefix("Silverspot closed while X was running."))
         // round 624 (agent N S14, FWXFQ1): a start that went to the background within seconds of Play
         check("a start left for the background after 3 s is not asked about",
               BCDCrashRules.offer(marker: marker(background: true, startedAgo: 100, changedAgo: 97), endedAt: nil, now: now, enabled: true) == nil)
         let left40 = BCDCrashRules.offer(marker: marker(background: true, startedAgo: 100, changedAgo: 60), endedAt: nil, now: now, enabled: true)
         check("... after 40 s it is, with the words of a start that was left",
               left40?.seconds == 40
-              && left40?.message.hasPrefix("syt went to the background 40 seconds after you pressed Play, while Hollow Knight was still starting.") == true
-              && left40?.message.contains("Stay in syt until the game's picture shows.") == true
+              && left40?.message.hasPrefix("Silverspot went to the background 40 seconds after you pressed Play, while Hollow Knight was still starting.") == true
+              && left40?.message.contains("Stay in Silverspot until the game's picture shows.") == true
               && left40?.message.contains("takes out folder paths, user names, e-mail and IP addresses") == true, left40?.message ?? "nil")
         let front3 = BCDCrashRules.offer(marker: marker(startedAgo: 100, changedAgo: 97), endedAt: now - 97, now: now, enabled: true)
         check("a 3-second session that closed in front is asked about, with the words it had",
-              front3?.seconds == 3 && front3?.message.hasPrefix("syt closed while Hollow Knight was running.") == true, front3?.message ?? "nil")
+              front3?.seconds == 3 && front3?.message.hasPrefix("Silverspot closed while Hollow Knight was running.") == true, front3?.message ?? "nil")
         let left20 = BCDCrashRules.offer(marker: marker(background: true, startedAgo: 100, changedAgo: 80), endedAt: nil, now: now, enabled: true)
         let left90 = BCDCrashRules.offer(marker: marker(background: true, startedAgo: 100, changedAgo: 10), endedAt: nil, now: now, enabled: true)
         check("exactly 20 s in the background is asked about; exactly 90 s has the background words it had",
-              left20?.seconds == 20 && left20?.message.hasPrefix("syt went to the background 20 seconds") == true
-              && left90?.seconds == 90 && left90?.message.hasPrefix("syt was closed while it was in the background and Hollow Knight was running after about 1 minute.") == true,
+              left20?.seconds == 20 && left20?.message.hasPrefix("Silverspot went to the background 20 seconds") == true
+              && left90?.seconds == 90 && left90?.message.hasPrefix("Silverspot was closed while it was in the background and Hollow Knight was running after about 1 minute.") == true,
               "\(left20?.message ?? "nil") | \(left90?.message ?? "nil")")
         // Night round 2026-11-11 (T2 S-BG1; Dying Light C1EWZY, WF4EHP, QKR2WP, J7AK88, T92QFA): a game that ran 90 s or more and was left says to stay in BCD.
-        let stay = " Stay in syt while the game runs: iOS closes a large app that goes to the background."
+        let stay = " Stay in Silverspot while the game runs: iOS closes a large app that goes to the background."
         check("a game that ran 90 s or more and went to the background: the words it had, then the advice; a game left earlier or in front gets none",
               left90?.message.contains("closes a large app that goes to the background") == true
               && left90?.message.contains("looks the same." + stay) == true
               && BCDCrashOffer(title: "Dying Light", minutes: 18, background: true, seconds: 1100).message.contains("looks the same." + stay)
-              && BCDCrashOffer(title: "Dying Light", minutes: 18, background: false, seconds: 1100).message.contains("Stay in syt while the game runs") == false
-              && left20?.message.contains("Stay in syt while the game runs") == false
-              && BCDCrashOffer(title: "X", minutes: 0, background: true).message.contains("Stay in syt while the game runs") == false,
+              && BCDCrashOffer(title: "Dying Light", minutes: 18, background: false, seconds: 1100).message.contains("Stay in Silverspot while the game runs") == false
+              && left20?.message.contains("Stay in Silverspot while the game runs") == false
+              && BCDCrashOffer(title: "X", minutes: 0, background: true).message.contains("Stay in Silverspot while the game runs") == false,
               left90?.message ?? "nil")
         check("an offer made without its seconds keeps the words it had",
-              BCDCrashOffer(title: "X", minutes: 0, background: true).message.hasPrefix("syt was closed while it was in the background and X was running."))
+              BCDCrashOffer(title: "X", minutes: 0, background: true).message.hasPrefix("Silverspot was closed while it was in the background and X was running."))
         check("the [session] line says why nothing is asked: a start left within 20 s, turned off, too old",
               BCDCrashRules.notAsking(marker: marker(background: true, startedAgo: 100, changedAgo: 97), now: now, enabled: true) == "it went to the background within 20 s of the start"
               && BCDCrashRules.notAsking(marker: marker(), now: now, enabled: false) == "turned off"
@@ -148,7 +148,7 @@ func sample() -> BCDSessionSummary {
               BCDScreenshotRules.fileName(game: "Hollow Knight", year: 2026, month: 10, day: 25, hour: 21, minute: 5, second: 3) == "Hollow Knight 2026-10-25 21.05.03.jpg")
         check("... cleaned of anything a file name should not hold, and short",
               BCDScreenshotRules.fileName(game: "../../etc/pass:wd\\*?", year: 2026, month: 1, day: 2, hour: 3, minute: 4, second: 5) == "etc pass wd 2026-01-02 03.04.05.jpg"
-              && BCDScreenshotRules.fileName(game: "", year: 2026, month: 1, day: 2, hour: 3, minute: 4, second: 5) == "syt 2026-01-02 03.04.05.jpg"
+              && BCDScreenshotRules.fileName(game: "", year: 2026, month: 1, day: 2, hour: 3, minute: 4, second: 5) == "Silverspot 2026-01-02 03.04.05.jpg"
               && BCDScreenshotRules.fileName(game: String(repeating: "A", count: 90), year: 2026, month: 1, day: 2, hour: 3, minute: 4, second: 5).count == 40 + 1 + 19 + 4)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 3 * 3600)!   // UTC+3, no daylight saving

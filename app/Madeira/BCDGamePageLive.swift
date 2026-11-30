@@ -76,7 +76,7 @@ import UniformTypeIdentifiers
     }
 
     /// Changes the entry's own fields and saves it.
-    func change(_ game: BCDGame, _ edit: (inout LibraryEntry) -> Void) {   // syt: not private, for BCDSetupShareLive.swift
+    func change(_ game: BCDGame, _ edit: (inout LibraryEntry) -> Void) {   // Silverspot: not private, for BCDSetupShareLive.swift
         guard var entry = entry(for: game) else { return }
         edit(&entry)
         LibraryModel.shared.save(entry)
@@ -143,9 +143,9 @@ import UniformTypeIdentifiers
         if settings {
             d.groups = [display(entry, profile), direct3D(entry, profile), compatibility(entry), controls(entry, profile), gyro(entry)]
             d.groups.insert(contentsOf: setupGroups(game, entry, profile), at: 3)   // round 604: BCDGameSetup/BCDGamePageLiveSetup.swift (Windows, Components, CPU translation, Game fixes, Wine desktop)
-            if !desktop { d.groups.insert(speedGroup(entry), at: 0) }   // syt: Speed, one choice first (BCDSpeedProfileLive.swift)
+            if !desktop { d.groups.insert(speedGroup(entry), at: 0) }   // Silverspot: Speed, one choice first (BCDSpeedProfileLive.swift)
             if !desktop, let renderer = rendererGroup(entry), let at = d.groups.firstIndex(where: { $0.id == "direct3d" }) {
-                d.groups.insert(renderer, at: at + 1)   // syt: Renderer, after Direct3D (BCDSpeedProfileLive.swift)
+                d.groups.insert(renderer, at: at + 1)   // Silverspot: Renderer, after Direct3D (BCDSpeedProfileLive.swift)
             }
             if let binds = binds(entry) { d.groups.append(binds) }
             if !desktop { d.groups += inputGroups(entry) }   // round 604: BCDInputPage.swift (turbo and macros, ...)
@@ -162,10 +162,10 @@ import UniformTypeIdentifiers
             // An itch.io or EA game's name and pictures are the store's too: its Library group is GOG's and Epic's (no Name or Find on Steam row).
             if !desktop, game.store == .itch || game.store == .ea || game.store == .amazon,
                let at = d.groups.lastIndex(where: { $0.id == "library" }) { d.groups[at] = libraryGroup(entry, gog: true) }
-            if !desktop, let at = d.groups.lastIndex(where: { $0.id == "library" }) {   // syt: banner and logo pictures (BCDCustomArt.swift)
+            if !desktop, let at = d.groups.lastIndex(where: { $0.id == "library" }) {   // Silverspot: banner and logo pictures (BCDCustomArt.swift)
                 let rows = d.groups[at].settings
                 let after = (rows.lastIndex { $0.id == "storeart" || $0.id == "cover" } ?? rows.count - 1) + 1
-                d.groups[at].settings.insert(contentsOf: SytCustomArt.rows(game.id), at: min(after, rows.count))
+                d.groups[at].settings.insert(contentsOf: SilverspotCustomArt.rows(game.id), at: min(after, rows.count))
             }
             if !desktop, let location = locationGroup(game, entry) { d.groups.append(location) }   // external drives: where the game is, Move to
         }
@@ -210,7 +210,7 @@ import UniformTypeIdentifiers
         tuning(entry, into: &d)
         d.shortcut = !desktop
         d.saves = !desktop
-        d.gameFolder = Self.modsFolder(of: entry)   // syt: Files & Mods (BCDModsLive.swift)
+        d.gameFolder = Self.modsFolder(of: entry)   // Silverspot: Files & Mods (BCDModsLive.swift)
         d.report = true
         d.sendLogAdvice = MemoryRights.lacking ? MemoryRights.sendLogAdvice : nil
         return d
@@ -390,7 +390,7 @@ import UniformTypeIdentifiers
             Self.line("dxil-tess-max-factor", "Direct3D 12 tessellation", profile,
                       Self.named(GameProfile.tessChoices, ["": "Standard (3)", "2": "Light (2)", "4": "Medium (4)", "8": "Fine (8)",
                                                           "0": "The game's own, no cap"]),
-                      note: "The highest tessellation factor syt's Direct3D 12 runtime uses. Lower is faster."),
+                      note: "The highest tessellation factor Silverspot's Direct3D 12 runtime uses. Lower is faster."),
             Self.line("async-submit", "Direct3D 12 command encoding", profile,
                       Self.named(GameProfile.submitChoices, ["": "On the game's thread", "1": "On a worker thread"]),
                       note: "A worker thread can encode the game's command lists, which leaves the game's own thread less to do."),
@@ -428,7 +428,7 @@ import UniformTypeIdentifiers
             Self.toggle("avx", "AVX and AVX2", LibraryPrefs.avx(path),
                         note: "For a 64-bit game that quits at start with an illegal instruction (c000001d), or says it needs AVX or that the processor does not meet its requirements, because it expects AVX. The emulator then emulates AVX, which is slower."),
             Self.toggle("x87", "Faster x87 math", entry.reducedX87,
-                        note: "Less exact x87 floating-point math, which runs faster in older games. A change can need a restart of syt."),
+                        note: "Less exact x87 floating-point math, which runs faster in older games. A change can need a restart of Silverspot."),
             BCDGameSetting(id: "cpus", title: "Processors the game sees", kind: .choice(cpus), value: String(entry.cpuCount ?? 0),
                            defaultValue: "0", note: "How many processors Windows tells the game about."),
             Self.toggle("winevcrt", "Wine's C++ runtime", LibraryPrefs.wineVCRT(path),
@@ -483,7 +483,7 @@ import UniformTypeIdentifiers
             if entry.controllerMode == "keys" {
                 let changed = (entry.controllerBinds ?? [:]).count + (entry.padMouseVertical == nil ? 0 : 1)
                 settings.append(BCDGameSetting(id: "binds", title: "Controller binds", kind: .opens(.section("binds")),
-                                               value: changed == 0 ? "syt's layout" : "\(changed) changed", defaultValue: "syt's layout",
+                                               value: changed == 0 ? "Silverspot's layout" : "\(changed) changed", defaultValue: "Silverspot's layout",
                                                note: "What each stick and button presses in keyboard-and-mouse mode."))
             }
             // madeira-bcd (Porthole port, item 8): the game's own line `pad-auto` (BCDPadAuto.swift); off unless switched on.
@@ -493,7 +493,7 @@ import UniformTypeIdentifiers
             BCDGameSetting(id: "hud", title: "Performance HUD", kind: .choice(BCDHUDLayout.allCases.map { BCDGameChoice(value: $0.rawValue, label: $0.title) }),
                            value: BCDHUDState.setup(for: entry).layout.rawValue, defaultValue: BCDHUDState.everyGame.rawValue,
                            note: "What shows over the game while you play: 1 the frame rate, 2 one line, 3 adds the load and a graph, 4 everything for a bug report, Custom your own readings. Its position and the Custom readings are set in the in-game menu, under Display. Settings has the choice for every game."),
-            Self.toggle("livelogs", "Log over the game", entry.liveLogs, note: "syt's log on top of the game while it runs, for finding a problem."),
+            Self.toggle("livelogs", "Log over the game", entry.liveLogs, note: "Silverspot's log on top of the game while it runs, for finding a problem."),
         ]
         return BCDGameSettingGroup(id: "controls", title: "Controls", symbol: "gamecontroller", settings: settings)
     }
@@ -572,12 +572,12 @@ import UniformTypeIdentifiers
             settings.append(BCDGameSetting(id: "bind.reset", title: "Put every bind back", kind: .action,
                                            note: "Every input goes back to its default, and the mouse to the same speed both ways.",
                                            question: BCDGameQuestion(title: "Put every controller bind back?",
-                                                                     message: "Each stick and button goes back to its default: a touch control bound to it, else syt's layout. The right stick's up and down speed goes back to the speed across.",
+                                                                     message: "Each stick and button goes back to its default: a touch control bound to it, else Silverspot's layout. The right stick's up and down speed goes back to the speed across.",
                                                                      confirm: "Put back", destructive: true),
                                            destructive: true))
         }
         return BCDGameSettingGroup(id: "binds", title: "Controller binds", symbol: "keyboard", settings: settings,
-                                   headline: changed == 0 ? "syt's layout" : "\(changed) changed", parent: "controls")
+                                   headline: changed == 0 ? "Silverspot's layout" : "\(changed) changed", parent: "controls")
     }
 
     /// A bind as the page's value ("key.32") and back.
@@ -626,7 +626,7 @@ import UniformTypeIdentifiers
                                value: entry.workingDirectory ?? "",
                                note: "The folder the game starts in, as a C:\\ path. Empty: its program's own folder."),
                 Self.toggle("services", "Start Windows services first", entry.startServices == true,
-                            note: "Starts Windows' services before the game, for launchers that need them (Steam-style COM). syt writes a small batch file for it."),
+                            note: "Starts Windows' services before the game, for launchers that need them (Steam-style COM). Silverspot writes a small batch file for it."),
             ]
         }
         // 2026-11-20 (a Discord request: Steam launch options): a Steam game has them too. Through BCD Dock, Steam hands them to the game
@@ -649,7 +649,7 @@ import UniformTypeIdentifiers
         }
         guard !settings.isEmpty else { return nil }
         settings.append(BCDGameSetting(id: "command", title: "What starts", kind: .info,
-                                       value: dock ? "Steam starts the game (syt Dock)" + (entry.arguments.isEmpty ? "" : " with " + entry.arguments) : entry.commandPreview))
+                                       value: dock ? "Steam starts the game (Silverspot Dock)" + (entry.arguments.isEmpty ? "" : " with " + entry.arguments) : entry.commandPreview))
         let warning = entry.usesLaunchOptions && !entry.runsInDesktop && (entry.isBatch || entry.startServices == true)
         return BCDGameSettingGroup(id: "launch", title: "Launch", symbol: "play.rectangle", settings: settings,
                                    note: warning ? "Started on its own, Wine stops as soon as its first program ends: a batch file that starts the game and exits ends the game too. Choose In a Wine desktop." : nil,
@@ -692,10 +692,10 @@ import UniformTypeIdentifiers
         let direct = entry.startsSteamGameDirectly
         var settings = [
             BCDGameSetting(id: "startwith", title: "Start with", kind: .choice([
-                BCDGameChoice(value: "", label: "syt Dock (Steam's client)"),
+                BCDGameChoice(value: "", label: "Silverspot Dock (Steam's client)"),
                 BCDGameChoice(value: SteamDirectStart.mode, label: "The game's own program"),
             ]), value: direct ? SteamDirectStart.mode : "", defaultValue: "",
-                note: "syt Dock starts the game through Valve's Steam client, without its window: the client signs in and makes the final call, as on a PC. The game's own program starts without Steam: for DRM-free games, as a game that needs Steam won't start this way."),
+                note: "Silverspot Dock starts the game through Valve's Steam client, without its window: the client signs in and makes the final call, as on a PC. The game's own program starts without Steam: for DRM-free games, as a game that needs Steam won't start this way."),
         ]
         if direct {
             let found = programs[appID] ?? []
@@ -733,14 +733,14 @@ import UniformTypeIdentifiers
                                                            : "The entry chosen earlier is not in Steam's list for this install any more, so Steam's choice starts."))
             }
             settings.append(Self.toggle("smallpool", "Smaller JIT pool (512 MB)", dock.compactPool,
-                                        note: "Starts through syt Dock get a 512 MB JIT pool instead of the usual one, for every Steam game, until syt closes."))
+                                        note: "Starts through Silverspot Dock get a 512 MB JIT pool instead of the usual one, for every Steam game, until Silverspot closes."))
             if DockOffline.enabled {
                 let custom = SteamGamesModel.shared.games.first { $0.id == appID }?.customExecutables ?? false
                 let state: String, why: String
                 switch DockOffline.mark(appID, preparedOnline: custom) {
                 case .ready(let saved):
                     state = "Ready: Steam can sign in without a connection"
-                    why = "Steam signed in online on this device on \(BCDFormat.fullDate(saved)), so it can sign this account in offline. With no internet, syt asks Steam to start the game offline, and Steam checks its saved sign-in and licenses each time. The saved sign-in runs out after a while: start a game online now and then. Games that need their own servers still need them."
+                    why = "Steam signed in online on this device on \(BCDFormat.fullDate(saved)), so it can sign this account in offline. With no internet, Silverspot asks Steam to start the game offline, and Steam checks its saved sign-in and licenses each time. The saved sign-in runs out after a while: start a game online now and then. Games that need their own servers still need them."
                 case .needsFirstStart:
                     state = "Needs one online start of this game"
                     why = "Steam can sign in offline, but this game sets up its program for your account on its first start, and that needs a connection. Start it once online."
@@ -768,10 +768,10 @@ import UniformTypeIdentifiers
                 BCDGameChoice(value: DockInstallRequest.resetSignOut.rawValue, label: "The same, and sign out of Rockstar",
                               question: Self.resetQuestion(title, signOut: true)),
             ]), value: dock.installRequest[appID]?.rawValue ?? "", defaultValue: "",
-                note: "Set now, done at the game's next start through syt Dock; set Nothing more to take it back."))
+                note: "Set now, done at the game's next start through Silverspot Dock; set Nothing more to take it back."))
         }
         if let status = dock.status, !direct {
-            settings.append(BCDGameSetting(id: "dockstatus", title: "Last start through syt Dock", kind: .info, value: status))
+            settings.append(BCDGameSetting(id: "dockstatus", title: "Last start through Silverspot Dock", kind: .info, value: status))
         }
         // The language of a download BCD made (Valve's client installs have none of this): the game's choice, the language
         // the install record names, and Repair in another language.
@@ -809,13 +809,13 @@ import UniformTypeIdentifiers
         }
         let missing = !direct && !dock.clientInstalled
         return BCDGameSettingGroup(id: "steam", title: "Steam", symbol: "arrow.down.app", settings: settings,
-                                   note: missing ? "syt Dock needs Valve's client components first: download them in Settings › syt Dock." : nil,
-                                   headline: direct ? "The game's own program" : "Through syt Dock")
+                                   note: missing ? "Silverspot Dock needs Valve's client components first: download them in Settings › Silverspot Dock." : nil,
+                                   headline: direct ? "The game's own program" : "Through Silverspot Dock")
     }
 
     private static func resetQuestion(_ title: String, signOut: Bool) -> BCDGameQuestion {
         BCDGameQuestion(title: signOut ? "Take out the installs of \(title) and the Rockstar sign-in?" : "Take out the one-time installs of \(title)?",
-                        message: "At the next start syt moves what the one-time installs added to Wine (the Rockstar Games Launcher, Social Club, the Visual C++ 2015-2022 and Vulkan runtimes) into a backup folder in syt's Documents, and that start runs only the installers. Then restart syt and start the game. Games that share these installs reinstall them at their next start. Game files and saves stay."
+                        message: "At the next start Silverspot moves what the one-time installs added to Wine (the Rockstar Games Launcher, Social Club, the Visual C++ 2015-2022 and Vulkan runtimes) into a backup folder in Silverspot's Documents, and that start runs only the installers. Then restart Silverspot and start the game. Games that share these installs reinstall them at their next start. Game files and saves stay."
                             + (signOut ? " The Rockstar launcher's sign-in goes too." : ""),
                         confirm: "At the next start", destructive: true)
     }
@@ -846,7 +846,7 @@ import UniformTypeIdentifiers
         if !gog { settings += exeIconRows(entry) }   // round 604: the program's icon as the cover (BCDGameSetup/BCDGamePageLiveSetup.swift)
         var path = steamGame ? entry.launchWindowsPath : entry.windowsPath
         if entry.startsSteamGameDirectly, !entry.launchArguments.isEmpty { path += "\n" + entry.launchArguments }
-        let how: String? = steamGame ? (entry.startsSteamGameDirectly ? "syt starts this program itself, without Steam."
+        let how: String? = steamGame ? (entry.startsSteamGameDirectly ? "Silverspot starts this program itself, without Steam."
                                                                        : "Steam's client starts the game from this folder, with its usual launch option.") : nil
         settings.append(BCDGameSetting(id: "path", title: "Program", kind: .info, value: path, note: how))
         return BCDGameSettingGroup(id: "library", title: "Library", symbol: "books.vertical", settings: settings, headline: entry.title)
@@ -869,7 +869,7 @@ import UniformTypeIdentifiers
         let mover = GameMover.shared
         if mover.moving == entry.id {
             settings.append(BCDGameSetting(id: "moving", title: "Moving", kind: .info, value: "\(Int(mover.progress * 100))%",
-                                           note: "Keep syt open and the drive connected until it finishes."))
+                                           note: "Keep Silverspot open and the drive connected until it finishes."))
         } else {
             let installed = steam ? SteamGamesModel.shared.games.first { $0.id == entry.steamAppID } : nil
             let targets: [(name: String, value: String)] = steam ? drives.steamTargets.map { ($0.name, $0.library) }
@@ -884,7 +884,7 @@ import UniformTypeIdentifiers
                                                    : "Copies the game to \(target.name), checks the copy, then deletes it from \(here == "This device" ? "this device" : here).",
                                                locked: locked,
                                                question: BCDGameQuestion(title: "Move \(entry.title) to \(target.name)?",
-                                                                         message: "syt copies the game, checks every file of the copy, then deletes the original. It can take a while: keep syt open and the drive connected until it finishes. No game, download or cloud sync can run meanwhile.",
+                                                                         message: "Silverspot copies the game, checks every file of the copy, then deletes the original. It can take a while: keep Silverspot open and the drive connected until it finishes. No game, download or cloud sync can run meanwhile.",
                                                                          confirm: "Move", destructive: false)))
             }
         }
@@ -972,7 +972,7 @@ import UniformTypeIdentifiers
                 if let ran = state.knownBuild, ran >= fixed {
                     status += " Build \(fixed) was to fix it, yet build \(ran) still crashed: share the report."
                 } else {
-                    status += " Build \(fixed) fixes it: update syt."
+                    status += " Build \(fixed) fixes it: update Silverspot."
                 }
             }
         default: status = "Play once: the first start is the baseline."
@@ -994,7 +994,7 @@ import UniformTypeIdentifiers
     /// cannot fix it: say what can (2026-10-20: 54 of 257 logs came from such installs).
     private static let reportAdvice: String = EntitlementStatus.check().increasedMemory
         ? "Share the report to send it."
-        : "This install lacks the increased memory limit, the usual cause on it: add it with GetMoreRam, or sign syt with a paid developer account, before sending a report."
+        : "This install lacks the increased memory limit, the usual cause on it: add it with GetMoreRam, or sign Silverspot with a paid developer account, before sending a report."
 
     /// How a start ended, in auto-tune's words.
     private static func said(_ outcome: String) -> String { AutoTune.enabled ? AutoTuneOffer.outcomeText(outcome) : outcome }
@@ -1104,15 +1104,15 @@ import UniformTypeIdentifiers
         if soundSet(setting, to: value, for: game) { return }   // round 604: the Sound section's audio delay, volume and resume rows (BCDGamePageLiveSound.swift)
         if dlcSet(setting, to: value, for: game) { return }
         if versionSet(setting, to: value, for: game) { return }   // the Version section's rows (BCDSteamBranches/BCDGamePageLiveVersion.swift)
-        if SytCustomArt.handle(setting, gameID: game.id) { return }   // syt: Remove your banner / logo picture
+        if SilverspotCustomArt.handle(setting, gameID: game.id) { return }   // Silverspot: Remove your banner / logo picture
         if saveBackupsSet(setting, to: value, for: game) { return }   // round 603: the "Save backups" section's rows
         if midiSet(setting, to: value, for: game) { return }   // round 603: the Sound section's MIDI music row
         if inputSet(setting, to: value, for: game) { return }   // round 604: BCDInputPage.swift's rows (turbo and macros, ...)
         if setupSet(setting, to: value, for: game) { return }   // round 604: the setup sections' rows (BCDGameSetup/BCDGamePageLiveSetup.swift)
         if storeCloudSet(setting, to: value, for: game) { return }   // build 632: a store's cloud saves on or off (the game's own config line)
         if galaxySet(setting, to: value, for: game) { return }
-        if speedSet(setting, to: value, for: game) { return }   // syt: the Speed profile (BCDSpeedProfileLive.swift)
-        if rendererSet(setting, to: value, for: game) { return }   // syt: the Renderer rows (BCDSpeedProfileLive.swift)   // GOG Galaxy features of a GOG game, off by default (BCDGOG/Galaxy/BCDGamePageLiveGalaxy.swift)
+        if speedSet(setting, to: value, for: game) { return }   // Silverspot: the Speed profile (BCDSpeedProfileLive.swift)
+        if rendererSet(setting, to: value, for: game) { return }   // Silverspot: the Renderer rows (BCDSpeedProfileLive.swift)   // GOG Galaxy features of a GOG game, off by default (BCDGOG/Galaxy/BCDGamePageLiveGalaxy.swift)
         let on = value == "1"
         switch setting {
         case "resolution": change(game) { $0.resolution = value }
@@ -1379,7 +1379,7 @@ import UniformTypeIdentifiers
         guard let entry = entry(for: game) else { return nil }
         let path = entry.windowsPath
         guard let state = AutoTune.enabled ? AutoTune.state(path) : nil else { return nil }
-        var out = ["syt auto-tune report: \(entry.title)", "status: \(state.status)"]
+        var out = ["Silverspot auto-tune report: \(entry.title)", "status: \(state.status)"]
         if state.status == "known" { out.append("known crash: \(state.known ?? "-") (\(state.knownReason ?? "-"))") }
         if !state.kept.isEmpty { out.append("kept lines:"); out += state.kept.map { "  " + $0 } }
         if let next = state.candidate { out.append("next start: " + (next.isEmpty ? "the same settings" : next.joined(separator: "; "))) }
@@ -1509,16 +1509,16 @@ import UniformTypeIdentifiers
                                         kCGImageSourceShouldCacheImmediately: true]
         guard let source = CGImageSourceCreateWithURL(file as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let picture = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-            throw BCDGameError("syt couldn't read this picture. Choose a JPEG, PNG or HEIC picture.")
+            throw BCDGameError("Silverspot couldn't read this picture. Choose a JPEG, PNG or HEIC picture.")
         }
         try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         guard let out = CGImageDestinationCreateWithURL(target as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
-            throw BCDGameError("syt couldn't save the picture.")
+            throw BCDGameError("Silverspot couldn't save the picture.")
         }
         CGImageDestinationAddImage(out, picture, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
         guard CGImageDestinationFinalize(out) else {
             try? FileManager.default.removeItem(at: target)
-            throw BCDGameError("syt couldn't save the picture.")
+            throw BCDGameError("Silverspot couldn't save the picture.")
         }
     }
 

@@ -55,11 +55,11 @@ enum ItchInstallError: LocalizedError {
         case .diskSpace(let needed):
             return "Not enough free space on this device: this download needs about \(ByteCountFormatter.string(fromByteCount: needed, countStyle: .file)) more. Free some space, then try again."
         case .unsupportedFile(let name):
-            return "This game comes as \(name), which syt cannot unpack yet. Only .zip and .7z archives, .exe files and .msi installers install from itch.io for now."
+            return "This game comes as \(name), which Silverspot cannot unpack yet. Only .zip and .7z archives, .exe files and .msi installers install from itch.io for now."
         case .innerRar:
-            return "This game's download holds a .rar archive, which syt cannot unpack. Unpack it in the game's folder in drive_c\\itch with another app, then add the game's .exe with Add a game in the Library."
+            return "This game's download holds a .rar archive, which Silverspot cannot unpack. Unpack it in the game's folder in drive_c\\itch with another app, then add the game's .exe with Add a game in the Library."
         case .noProgram:
-            return "syt could not tell which program starts this game. Open its folder in drive_c\\itch and add the game's .exe with Add a game in the Library."
+            return "Silverspot could not tell which program starts this game. Open its folder in drive_c\\itch and add the game's .exe with Add a game in the Library."
         }
     }
 
@@ -129,7 +129,7 @@ enum ItchSetup {
             command = "start \"\" /wait \"\(installer)\""
         }
         let safeTitle = title.filter { $0 != "%" && $0 != "\r" && $0 != "\n" && $0 != "^" && $0 != "&" && $0 != "|" && $0 != "<" && $0 != ">" }
-        return ["@echo off", "rem syt: the itch.io installer of \(safeTitle), into its own folder (ItchLibrary.swift).", command,
+        return ["@echo off", "rem Silverspot: the itch.io installer of \(safeTitle), into its own folder (ItchLibrary.swift).", command,
                 "echo ran>\"%~dp0\(ranName)\"", ""]
             .joined(separator: "\r\n")
     }

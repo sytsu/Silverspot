@@ -127,7 +127,7 @@ struct BCDLogThinner {
         let top = names.values.sorted { $0.dropped > $1.dropped }.prefix(8)
             .map { "\($0.name.trimmingCharacters(in: .whitespaces)) x\($0.dropped)" }.joined(separator: "; ")
         return "[log-thin] \(dropped) of \(total) lines of repeated diagnostics were left out of this copy to keep it small (the first "
-            + "\(Self.firstPerKind) of every kind and one in \(Self.thenEvery) after that stay; syt's own lines, the measurements and the "
+            + "\(Self.firstPerKind) of every kind and one in \(Self.thenEvery) after that stay; Silverspot's own lines, the measurements and the "
             + "end of the log are whole; the log on the device is complete). Most left out: \(top)"
     }
 

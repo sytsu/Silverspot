@@ -31,7 +31,7 @@ extension BCDGamePageLive {
         state.places = record.roots.map { root in
             GameSaveRules.display(root, install: install) + (root.source == .steamCloud ? " (Steam Cloud's list)" : "")
         }
-        state.automatic = SytLocalSaves.automatic(key, explicit: record.automatic)   // syt: local saves
+        state.automatic = SilverspotLocalSaves.automatic(key, explicit: record.automatic)   // Silverspot: local saves
         state.keep = record.keep
         state.folder = "Save Backups › " + GameSaveRules.safeFolderName(entry.title)
         state.sessionKnown = GameSaveStore.lastSession(key) != nil
@@ -42,7 +42,7 @@ extension BCDGamePageLive {
             BCDSaveBackupItem(id: $0.name, date: $0.date, kind: $0.kind.rawValue, bytes: $0.bytes)
         }
         state.older = max(0, all.count - state.backups.count)
-        return SytLocalSaves.extend(BCDGameSaves.group(state), appID: entry.steamAppID, cloudAvailable: SteamOwnedLibrary.cloudEnabled)
+        return SilverspotLocalSaves.extend(BCDGameSaves.group(state), appID: entry.steamAppID, cloudAvailable: SteamOwnedLibrary.cloudEnabled)
     }
 
     /// The section's settings: true when `setting` was one of them.
@@ -54,11 +54,11 @@ extension BCDGamePageLive {
         case BCDGameSaves.auto:
             let on = value == "1"
             GameSaveStore.update(key) { $0.automatic = on }
-            SytLocalSaves.setAutomatic(key, on)
-            say(game, setting, on ? "On. After a session in which the game changed its saves, syt makes an Automatic backup." : "Off.")
-        case SytLocalSaves.whereID:
+            SilverspotLocalSaves.setAutomatic(key, on)
+            say(game, setting, on ? "On. After a session in which the game changed its saves, Silverspot makes an Automatic backup." : "Off.")
+        case SilverspotLocalSaves.whereID:
             guard let id = entry.steamAppID else { break }
-            SytLocalSaves.setLocalOnly(id, value == "local")
+            SilverspotLocalSaves.setLocalOnly(id, value == "local")
             say(game, setting, value == "local" ? "This device only. Steam Cloud leaves this game's saves alone." : "Steam Cloud and this device.")
         case BCDGameSaves.now:
             run(game, setting, working: "Packing the saves…") { [self] in try await manualBackup(entry) }
@@ -66,7 +66,7 @@ extension BCDGamePageLive {
             run(game, setting, working: "Looking at the files the game changed…") { [self] in try await findSaves(entry) }
         case BCDGameSaves.forget:
             GameSaveStore.update(key) { $0.roots = []; $0.signature = nil }
-            say(game, setting, "Forgotten. syt looks again after the game's next session.")
+            say(game, setting, "Forgotten. Silverspot looks again after the game's next session.")
         case let id where BCDGameSaves.backupName(ofRestore: id) != nil:
             let name = BCDGameSaves.backupName(ofRestore: id) ?? ""
             run(game, setting, working: "Putting the saves back…") { [self] in try await restoreBackup(entry, name: name) }
@@ -122,7 +122,7 @@ extension BCDGamePageLive {
         let record = GameSaveStore.record(key)
         let roots = GameSaveRules.merge(record.roots, cloud)
         guard !roots.isEmpty else {
-            return "syt does not know where this game keeps its saves yet. Play it, save in it and close it, then choose Find where it saves."
+            return "Silverspot does not know where this game keeps its saves yet. Play it, save in it and close it, then choose Find where it saves."
         }
         let made = try await Task.detached(priority: .userInitiated) {
             try GameSaveBackups.backUp(title: title, roots: roots, drive: drive, kind: .manual)
@@ -134,7 +134,7 @@ extension BCDGamePageLive {
     private func findSaves(_ entry: LibraryEntry) async throws -> String {
         let key = GameSaveAuto.key(entry)
         guard let session = GameSaveStore.lastSession(key) else {
-            return "syt has not seen this game run yet. Play it, save in it and close it, then try again."
+            return "Silverspot has not seen this game run yet. Play it, save in it and close it, then try again."
         }
         let (drive, install, cloud) = context(entry)
         let found = await Task.detached(priority: .userInitiated) { () -> [GameSaveRoot] in
@@ -149,7 +149,7 @@ extension BCDGamePageLive {
         GameSaveStore.update(key) { $0.roots = roots }
         let added = roots.count - record.roots.count
         if roots.isEmpty {
-            return "syt found no files this game changed in its last session. Save in the game before you close it, then try again."
+            return "Silverspot found no files this game changed in its last session. Save in the game before you close it, then try again."
         }
         return "\(roots.count) place\(roots.count == 1 ? "" : "s") known" + (added > 0 ? ", \(added) new." : ".")
     }

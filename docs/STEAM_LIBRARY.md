@@ -1,6 +1,6 @@
 # Steam library and downloads
 
-*syt: BCD keeps this document in its own repository but does not publish it. This copy is Madeira's document (https://github.com/willfaust/Madeira, GPL-3.0-or-later, Madeira contributors), which carries the same features; where it says Madeira, syt (and BCD) behave the same unless BCD's sources say otherwise. BCD's connection recovery, transport error policy and endpoint exclusion are adapted from kuscholar/iDeck (see "Steam connection recovery").*
+*Silverspot: BCD keeps this document in its own repository but does not publish it. This copy is Madeira's document (https://github.com/willfaust/Madeira, GPL-3.0-or-later, Madeira contributors), which carries the same features; where it says Madeira, Silverspot (and BCD) behave the same unless BCD's sources say otherwise. BCD's connection recovery, transport error policy and endpoint exclusion are adapted from kuscholar/iDeck (see "Steam connection recovery").*
 
 Madeira shows the games a Steam account owns, installs and updates them from
 Steam's content servers, and removes them again. An installed game starts

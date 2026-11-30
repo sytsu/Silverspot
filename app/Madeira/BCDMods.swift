@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Copyright 2026 syt contributors
+// Copyright 2026 Silverspot contributors
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import Foundation
 
-// syt: the mod manager. Each game has a folder of its own under Documents/Mods (in the Files app: On My iPhone › syt › Mods ›
+// Silverspot: the mod manager. Each game has a folder of its own under Documents/Mods (in the Files app: On My iPhone › Silverspot › Mods ›
 // <game>), and every folder in it is one mod, laid out as its files go into the game's folder (a mod's single wrapper folder is
 // looked through: see `contentRoot`). Turning a mod on copies its files into the game's folder; the game's own file at that place
-// is kept first, once, under Mods/<game>/.syt/originals. Turning it off takes its files out again: where another mod that is on
+// is kept first, once, under Mods/<game>/.Silverspot/originals. Turning it off takes its files out again: where another mod that is on
 // has the same file, that mod's copy goes back; else the game's original; else the file goes. Several mods can share a file: the
 // one turned on last wins, as in every mod manager that copies. What is on and which mod gave which file is in
-// Mods/<game>/.syt/manifest.json. Nothing outside the game's folder and its Mods folder is touched.
+// Mods/<game>/.Silverspot/manifest.json. Nothing outside the game's folder and its Mods folder is touched.
 //
 // Plain Foundation (the preview build compiles this file); the archive unpacker comes from the live side (`BCDModStore.unpacker`).
 
@@ -27,7 +27,7 @@ struct BCDModManifest: Codable, Equatable {
     var mods: [String: Record] = [:]
     /// For each file mods put in (relative to the game's folder): the mods that provide it, oldest first. The last one's copy is in place.
     var stacks: [String: [String]] = [:]
-    /// The files whose game original is kept under .syt/originals.
+    /// The files whose game original is kept under .Silverspot/originals.
     var originals: [String] = []
 }
 
@@ -75,7 +75,7 @@ struct BCDModStore {
         self.modsFolder = Self.folder(forTitle: title)
     }
 
-    private var meta: URL { modsFolder.appendingPathComponent(".syt", isDirectory: true) }
+    private var meta: URL { modsFolder.appendingPathComponent(".Silverspot", isDirectory: true) }
     private var manifestURL: URL { meta.appendingPathComponent("manifest.json") }
     private var originalsFolder: URL { meta.appendingPathComponent("originals", isDirectory: true) }
     private var fm: FileManager { .default }
@@ -83,7 +83,7 @@ struct BCDModStore {
     /// Known proxy DLLs of mod loaders (ASI loaders, BepInEx, ReShade, SKSE-style hooks). Lower case, without ".dll".
     static let loaderNames: Set<String> = ["dinput8", "winmm", "version", "dsound", "winhttp", "xinput1_3", "xinput1_4", "xinput9_1_0",
                                            "dxgi", "d3d9", "d3d11", "d3d8", "ddraw", "opengl32", "wininet", "msacm32", "dbghelp", "binkw32", "binkw64"]
-    /// Of those, the ones that stand in for the graphics syt draws with: loading the mod's copy replaces syt's own.
+    /// Of those, the ones that stand in for the graphics Silverspot draws with: loading the mod's copy replaces Silverspot's own.
     static let graphicsNames: Set<String> = ["dxgi", "d3d9", "d3d11", "d3d8", "ddraw", "opengl32"]
 
     // MARK: Reading

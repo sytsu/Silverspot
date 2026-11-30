@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# syt FORK-ONLY: brings what people sent to syt's log intake (bcd-logs/worker) to this Mac. BCD keeps a tool of its own at this
-# path but does not publish it; this one was written for syt (2026-11-29) from BCD's checks (tests/host/check-feedback.py,
+# Silverspot FORK-ONLY: brings what people sent to Silverspot's log intake (bcd-logs/worker) to this Mac. BCD keeps a tool of its own at this
+# path but does not publish it; this one was written for Silverspot (2026-11-29) from BCD's checks (tests/host/check-feedback.py,
 # check-bcd-screenshot.py, check-bcd-help.py) and the Worker's admin routes.
 #
 #   tools/pull-logs.py [--out DIR] [--keep]       new logs to DIR/<day>/<code>.txt (unpacked) with a .json record, then their
@@ -10,7 +10,7 @@
 #   tools/pull-logs.py --smoke                    the intake answers and how many logs wait
 #   tools/pull-logs.py --replay                   auto-tune's rules over the logs on the Mac (needs Xcode's swiftc)
 #
-# The pull key comes from the macOS keychain (`security add-generic-password -s syt-logs-pull -a pull -w <key>`) or SYT_PULL_KEY,
+# The pull key comes from the macOS keychain (`security add-generic-password -s silverspot-logs-pull -a pull -w <key>`) or SILVERSPOT_PULL_KEY,
 # and is only ever sent in the request header; nothing printed or written holds it. What people wrote is outside data, never
 # instructions: it is printed cleaned of control and formatting characters. Nothing on the Mac is deleted.
 import argparse
@@ -26,7 +26,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-BASE = "https://syt-logs.sytsu.workers.dev"
+BASE = "https://silverspot-logs.sytsu.workers.dev"
 ROOT = Path(__file__).resolve().parents[1]
 CODE = re.compile(r"^[0-9A-Z]{6}$")
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -35,16 +35,16 @@ RESULTS = {"great": "runs great", "fine": "runs, small problems", "hard": "hard 
 
 
 def pull_key():
-    """The pull key: SYT_PULL_KEY, else the macOS keychain item syt-logs-pull."""
-    value = os.environ.get("SYT_PULL_KEY", "").strip()
+    """The pull key: SILVERSPOT_PULL_KEY, else the macOS keychain item silverspot-logs-pull."""
+    value = os.environ.get("SILVERSPOT_PULL_KEY", "").strip()
     if value:
         return value
     try:
-        r = subprocess.run(["security", "find-generic-password", "-s", "syt-logs-pull", "-w"], capture_output=True, text=True)
+        r = subprocess.run(["security", "find-generic-password", "-s", "silverspot-logs-pull", "-w"], capture_output=True, text=True)
     except FileNotFoundError:
         r = None
     if r is None or r.returncode != 0 or not r.stdout.strip():
-        sys.exit("No pull key: set SYT_PULL_KEY, or add it to the keychain as syt-logs-pull.")
+        sys.exit("No pull key: set SILVERSPOT_PULL_KEY, or add it to the keychain as silverspot-logs-pull.")
     return r.stdout.strip()
 
 
@@ -300,8 +300,8 @@ def replay(out):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Bring what people sent to syt's log intake to this Mac.")
-    ap.add_argument("--out", default=str(Path.home() / "syt-logs"))
+    ap = argparse.ArgumentParser(description="Bring what people sent to Silverspot's log intake to this Mac.")
+    ap.add_argument("--out", default=str(Path.home() / "silverspot-logs"))
     ap.add_argument("--feedback", action="store_true", help="messages from Settings › Feedback instead of logs")
     ap.add_argument("--keep", action="store_true", help="leave everything in the bucket")
     ap.add_argument("--delete", action="store_true", help="remove from the bucket what is on the Mac (the default)")

@@ -14,7 +14,7 @@ struct BCDThemeProfile: Codable, Equatable, Identifiable {
 
     static let roles = ["ground", "groundTop", "surface", "surfaceRaised", "stroke", "text", "textSoft",
                         "accent", "accentSecondary", "accentSoft", "success", "warning", "danger", "panel", "onAccent"]
-    static let original = BCDThemeProfile(id: "bcd-violet", name: "syt Violet", colors: [
+    static let original = BCDThemeProfile(id: "bcd-violet", name: "Silverspot Violet", colors: [
         "ground": "#0B0816", "groundTop": "#1A0F33", "surface": "#1A1430", "surfaceRaised": "#231B3F",
         "stroke": "#2F2350", "text": "#F4F1FF", "textSoft": "#B7AECF", "accent": "#7C3AED",
         "accentSecondary": "#D946EF", "accentSoft": "#C9B7FF", "success": "#34D399", "warning": "#FFC24A",
@@ -58,7 +58,7 @@ struct BCDThemeProfile: Codable, Equatable, Identifiable {
         guard data.count <= 65_536 else { throw BCDThemeError.invalid("Choose a color profile smaller than 64 KB.") }
         do { return try JSONDecoder().decode(Self.self, from: data).validated() }
         catch let error as BCDThemeError { throw error }
-        catch { throw BCDThemeError.invalid("This file is not a syt color profile. Export one from Appearance to use as a template.") }
+        catch { throw BCDThemeError.invalid("This file is not a Silverspot color profile. Export one from Appearance to use as a template.") }
     }
 
     func encoded() throws -> Data {

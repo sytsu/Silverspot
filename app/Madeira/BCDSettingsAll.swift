@@ -66,7 +66,7 @@ struct BCDAllSettings<Backend: BCDAllSettingsBackend>: View {
         let shown = backend.entries.filter { matches($0) }
         let unlisted = unlistedKeys
         VStack(alignment: .leading, spacing: 16) {
-            Text("Every option syt reads from bcd.cfg, with what its code says about each. Most are read when syt starts. Standard leaves an option out of the file; on a controller, Y puts one back. The memory switches are in Memory & performance.")
+            Text("Every option Silverspot reads from bcd.cfg, with what its code says about each. Most are read when Silverspot starts. Standard leaves an option out of the file; on a controller, Y puts one back. The memory switches are in Memory & performance.")
                 .font(BCDStyle.body(layout == .pad ? 15 : 13.5)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true)
             searchField(count: shown.count)

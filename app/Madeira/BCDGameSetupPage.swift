@@ -120,7 +120,7 @@ enum BCDGameSetupPage {
             BCDGameSetting(id: version, title: "Windows version", kind: .choice(versions), value: s.windowsVersion, defaultValue: "",
                            note: s.notes[version] ?? "The Windows version this game's programs are told they run on. Older games often ask for XP or 7; newer ones refuse XP and Vista (Grand Theft Auto V shows a message and stops), so leave those on Windows 10. It reaches the programs the game starts from its folder, from the next start."),
             BCDGameSetting(id: "setup.components", title: "Components", kind: .opens(.section(componentsGroup)), value: components, defaultValue: "As the games have them",
-                           note: "Which DLLs the game uses: its own copies, or the ones syt brings."),
+                           note: "Which DLLs the game uses: its own copies, or the ones Silverspot brings."),
         ]
         let name = BCDWindowsVersion.entry(s.windowsVersion)?.label ?? s.windowsVersion
         return BCDGameSettingGroup(id: windowsGroup, title: "Windows", symbol: "macwindow", settings: list,
@@ -141,7 +141,7 @@ enum BCDGameSetupPage {
             // One line for all: a 32-bit game loads a DLL from its own folder first, which the engine's switch cannot change yet.
             let ships = d.shipped.isEmpty ? "" : " This game ships " + d.shipped.prefix(6).joined(separator: ", ") + (d.shipped.count > 6 ? " and \(d.shipped.count - 6) more." : ".")
             list.append(BCDGameSetting(id: dll32, title: "Wine's own copies", kind: .info, value: "64-bit games only",
-                                       note: "A 32-bit game loads a DLL from its own folder before Wine's, and syt cannot change that yet." + ships))
+                                       note: "A 32-bit game loads a DLL from its own folder before Wine's, and Silverspot cannot change that yet." + ships))
         } else {
             for (index, component) in BCDDllComponents.all.enumerated() {
                 let mine = Set(component.names)
@@ -167,7 +167,7 @@ enum BCDGameSetupPage {
         list.append(BCDGameSetting(
             id: runtimes, title: "Runtimes installed", kind: .info,
             value: d.runtimes.map { $0.isEmpty ? "None" : $0.joined(separator: ", ") } ?? "None installed yet",
-            note: "From the Start menu's syt Runtimes folder (XNA, PhysX, OpenAL, DirectX June 2010), which keep their files in the prefix for every game.",
+            note: "From the Start menu's Silverspot Runtimes folder (XNA, PhysX, OpenAL, DirectX June 2010), which keep their files in the prefix for every game.",
             heading: "Installed for every game"))
         return BCDGameSettingGroup(id: componentsGroup, title: "Components", symbol: "puzzlepiece.extension", settings: list,
                                    note: "Games that ship their own copy of a DLL load it before Wine's. Where that breaks the game, Wine's own copy can be forced.",
@@ -177,25 +177,25 @@ enum BCDGameSetupPage {
     // MARK: CPU translation
 
     static func fexSection(_ s: BCDGameSetupState) -> BCDGameSettingGroup {
-        var choices = [BCDGameChoice(value: "", label: "syt's own choice")]
+        var choices = [BCDGameChoice(value: "", label: "Silverspot's own choice")]
         choices += BCDFEXPresets.all.map { BCDGameChoice(value: $0.id, label: $0.title) }
         if s.fexPreset == "custom" { choices.append(BCDGameChoice(value: "custom", label: "Custom: the game's file sets its own lines")) }
         let preset = BCDFEXPresets.all.first { $0.id == s.fexPreset }
         let list: [BCDGameSetting] = [
             BCDGameSetting(id: fex, title: "Memory ordering and blocks", kind: .choice(choices), value: s.fexPreset, defaultValue: "",
-                           note: s.notes[fex] ?? (preset?.note ?? "How the emulator keeps x86's memory order and how it translates code. syt's own choice writes nothing. A preset writes five lines (FEX_TSOENABLED, FEX_VECTORTSOENABLED, FEX_MEMCPYSETTSOENABLED, FEX_HALFBARRIERTSOENABLED, FEX_MULTIBLOCK) to the game's file, where Game config shows them. From the next start.")),
+                           note: s.notes[fex] ?? (preset?.note ?? "How the emulator keeps x86's memory order and how it translates code. Silverspot's own choice writes nothing. A preset writes five lines (FEX_TSOENABLED, FEX_VECTORTSOENABLED, FEX_MEMCPYSETTSOENABLED, FEX_HALFBARRIERTSOENABLED, FEX_MULTIBLOCK) to the game's file, where Game config shows them. From the next start.")),
             BCDGameSetting(id: smc, title: "Check for self-modifying code", kind: .toggle, value: s.smcFull ? "1" : "0", defaultValue: "0",
                            note: "The emulator checks a program's code before every run to see whether the program changed it itself. Slow. For a game that patches its own code in memory; most do not."),
         ]
         return BCDGameSettingGroup(id: fexGroup, title: "CPU translation", symbol: "cpu", settings: list,
-                                   headline: s.smcFull ? (preset?.title ?? "syt's own choice") + " · self-modifying code" : (preset?.title ?? (s.fexPreset == "custom" ? "Custom" : "syt's own choice")))
+                                   headline: s.smcFull ? (preset?.title ?? "Silverspot's own choice") + " · self-modifying code" : (preset?.title ?? (s.fexPreset == "custom" ? "Custom" : "Silverspot's own choice")))
     }
 
     // MARK: Saves outside the prefix
 
     static func moveQuestion(_ item: BCDSetupSaveItem) -> BCDGameQuestion {
         BCDGameQuestion(title: "Move \"\(item.label)\" out of the prefix?",
-                        message: "syt moves the folder into Files › syt › Game Saves and leaves a link where it was, so the game opens the same path as before. Resetting or removing the prefix then leaves the saves alone, and Files shows them. Moving them back is one tap here. Nothing is deleted. Quit the game first.",
+                        message: "Silverspot moves the folder into Files › Silverspot › Game Saves and leaves a link where it was, so the game opens the same path as before. Resetting or removing the prefix then leaves the saves alone, and Files shows them. Moving them back is one tap here. Nothing is deleted. Quit the game first.",
                         confirm: "Move out", destructive: false)
     }
 
@@ -210,7 +210,7 @@ enum BCDGameSetupPage {
         var list: [BCDGameSetting] = []
         for (index, item) in s.saves.enumerated() {
             let id = savePrefix + item.path
-            let heading = index == 0 ? "Save folders syt found" : nil
+            let heading = index == 0 ? "Save folders Silverspot found" : nil
             if item.place == .missing {
                 list.append(BCDGameSetting(id: id, title: item.label, kind: .info, value: "Not in the prefix yet",
                                            note: s.notes[id] ?? "The folder is not there now; the game makes it when it saves.", heading: heading))
@@ -223,12 +223,12 @@ enum BCDGameSetupPage {
                                BCDGameChoice(value: "files", label: "Files", question: outside ? nil : moveQuestion(item))]),
                 value: outside ? "files" : "prefix", defaultValue: "prefix",
                 note: s.notes[id] ?? s.savesBlocked ?? (item.place == .needsLink ? "Outside the prefix. The prefix lost its link; the game's next start makes it again."
-                                                         : outside ? "Outside the prefix, in Files › syt › Game Saves." : "Inside the prefix, where Windows programs keep it."),
+                                                         : outside ? "Outside the prefix, in Files › Silverspot › Game Saves." : "Inside the prefix, where Windows programs keep it."),
                 heading: heading))
         }
         let outside = s.saves.filter { $0.place == .files || $0.place == .needsLink }.count
         return BCDGameSettingGroup(id: saveGroup, title: "Where the saves live", symbol: "folder.badge.gearshape", settings: list,
-                                   note: "syt learns a game's save folders from its sessions (Save backups › Find where it saves). A folder moved out of the prefix survives a reset of the prefix.",
+                                   note: "Silverspot learns a game's save folders from its sessions (Save backups › Find where it saves). A folder moved out of the prefix survives a reset of the prefix.",
                                    headline: outside == 0 ? "In the prefix" : "\(outside) of \(s.saves.count) outside the prefix")
     }
 
@@ -243,7 +243,7 @@ enum BCDGameSetupPage {
     static let addQuestionNote = "One line, as in the example: ini, ini-remove, reg, reg-delete, delete, write or redist, then its places and values. %GAME%, %DOCUMENTS%, %APPDATA% and %LOCALAPPDATA% stand for those folders. A fix never changes a program."
 
     static func removeQuestion(_ item: BCDSetupFixItem) -> BCDGameQuestion {
-        BCDGameQuestion(title: "Remove this fix?", message: item.summary + "\n\nThe line leaves the game's file. What the fix already changed stays; the first original of a file it changed is in Files › syt › Fix Backups.",
+        BCDGameQuestion(title: "Remove this fix?", message: item.summary + "\n\nThe line leaves the game's file. What the fix already changed stays; the first original of a file it changed is in Files › Silverspot › Fix Backups.",
                         confirm: "Remove", destructive: true)
     }
 
@@ -261,7 +261,7 @@ enum BCDGameSetupPage {
                 heading: index == 0 ? "This game's fixes" : nil))
         }
         for (index, problem) in s.fixProblems.enumerated() {
-            list.append(BCDGameSetting(id: "setup.fix-problem.\(index)", title: "A line syt cannot read", kind: .info, value: problem))
+            list.append(BCDGameSetting(id: "setup.fix-problem.\(index)", title: "A line Silverspot cannot read", kind: .info, value: problem))
         }
         if s.fixes.isEmpty && s.fixProblems.isEmpty {
             list.append(BCDGameSetting(id: "setup.fix-none", title: "Fixes", kind: .info, value: "None", note: "No fix is set for this game."))
@@ -288,14 +288,14 @@ enum BCDGameSetupPage {
                            value: d.theme, defaultValue: "",
                            note: s.notes[desktopTheme] ?? "Dark sets the system colours of windows and controls. Wine has no Windows theme files, so programs that draw their own look keep it. From the next start."),
             BCDGameSetting(id: wallpaperPicture, title: "Choose a wallpaper picture", kind: .opens(.wallpaperPicture),
-                           note: "A picture from Files. syt cuts it to the desktop's size (Resolution), saves it as C:\\bcd-wallpaper.bmp, and sets the wallpaper below to it."),
+                           note: "A picture from Files. Silverspot cuts it to the desktop's size (Resolution), saves it as C:\\bcd-wallpaper.bmp, and sets the wallpaper below to it."),
             BCDGameSetting(id: desktopWallpaper, title: "Wallpaper", kind: .text(prompt: "C:\\bcd-wallpaper.bmp"), value: d.wallpaper,
                            note: s.notes[desktopWallpaper] ?? "A .bmp picture on drive C: drawn centred on the desktop (Wine draws bitmap files only). Empty: none."),
         ]
         let words = [d.dpi.isEmpty ? nil : "\(d.dpi) dpi", d.theme == "dark" ? "dark" : nil, d.wallpaper.isEmpty ? nil : "wallpaper"].compactMap { $0 }
         return BCDGameSettingGroup(id: desktopGroup, title: "Wine desktop", symbol: "rectangle.on.rectangle", settings: list,
-                                   note: "Applies when this starts as a Wine desktop. Other starts do not use it: syt puts the registry back as it was.",
-                                   headline: words.isEmpty ? "As syt sets it" : words.joined(separator: " · "))
+                                   note: "Applies when this starts as a Wine desktop. Other starts do not use it: Silverspot puts the registry back as it was.",
+                                   headline: words.isEmpty ? "As Silverspot sets it" : words.joined(separator: " · "))
     }
 
     /// The sections in the order Options lists them (after Compatibility), with the Components section reached from Windows.

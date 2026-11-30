@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// syt FORK-ONLY: tests of syt's log intake (worker.js) under node's own test runner: `node --test bcd-logs/worker/worker.test.mjs`.
+// Silverspot FORK-ONLY: tests of Silverspot's log intake (worker.js) under node's own test runner: `node --test bcd-logs/worker/worker.test.mjs`.
 // A Map stands in for the R2 bucket and a counter for the rate limit; nothing is contacted.
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Copyright 2026 syt contributors
+// Copyright 2026 Silverspot contributors
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import Foundation
 
-// syt: a game's speed in one choice, at the top of its Options. Each profile is a set of lines in the game's own file (the same lines
+// Silverspot: a game's speed in one choice, at the top of its Options. Each profile is a set of lines in the game's own file (the same lines
 // Options › CPU translation and the config editor write), so it shows there too, applies from the next start, and Standard takes the
 // lines out again:
 //   Accurate   x86 memory order with vector and block copies, small translation blocks, exact x87: for a game that breaks at random.
-//   Standard   what syt and the game's recommended list set.
+//   Standard   what Silverspot and the game's recommended list set.
 //   Fast       ordered loads and stores, but not vector or block copies (FEX's "Performance"): fewer barriers, the usual speed-up.
 //   Fastest    no x86 memory ordering at all, fast x87: the most speed; a game with many threads may crash or glitch.
 //   Battery    Fast, with guest threads at an efficiency QoS (eco scheduling): cooler and longer, a little slower.
@@ -64,5 +64,5 @@ enum BCDSpeedProfile: String, CaseIterable, Identifiable {
         return allCases.first { profile in keys.allSatisfy { (values[$0] ?? "") == (profile.lines[$0] ?? "") } }
     }
 
-    static let note = "How syt translates the game's processor code. Fast suits most games; Fastest gives the most speed but can make a game with many threads crash or glitch; Accurate is slowest and for a game that breaks at random. Battery is Fast with the game's threads at a cooler, power-saving priority. From the next start."
+    static let note = "How Silverspot translates the game's processor code. Fast suits most games; Fastest gives the most speed but can make a game with many threads crash or glitch; Accurate is slowest and for a game that breaks at random. Battery is Fast with the game's threads at a cooler, power-saving priority. From the next start."
 }

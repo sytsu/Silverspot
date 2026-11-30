@@ -108,7 +108,7 @@ func requestPhase() {
     check(BCDEpicHostReport.parse("stage=5\nerror=24\nlast-error=5\n")?.failedBeforeStart == true && BCDEpicHostReport.parse("stage=7\nerror=0\n")?.failedBeforeStart == false
           && BCDEpicHostReport.parse("stage=6\nerror=0\n")?.failedBeforeStart == false, "failedBeforeStart: an error below stage 6 only")
     // round 624 (Discord forum item 7): the words of that case are about BCD Host, not about signing in to Epic
-    check(BCDEpicHostFiles.notStartedWords.hasPrefix("syt Host stopped before the game started; your Epic sign-in is fine.")
+    check(BCDEpicHostFiles.notStartedWords.hasPrefix("Silverspot Host stopped before the game started; your Epic sign-in is fine.")
           && !BCDEpicHostFiles.notStartedWords.contains("signed in to Epic") && BCDEpicHostFiles.notStartedWords.contains("Settings › Logs"),
           "a host that stopped before the game: BCD Host's words, the sign-in is fine, send the log")
 }
@@ -237,7 +237,7 @@ func argumentsPhase() {
 
     // What the player is told.
     let offline = BCDEpicPrompt.make(for: .offline, offlineAllowed: true, game: "Sugar")
-    check(offline.title == "Epic sign-in" && offline.offersRetry && offline.offersOffline && offline.message == "syt couldn't reach Epic to sign Sugar in. Check the internet connection. You can also start the game without signing in to Epic.",
+    check(offline.title == "Epic sign-in" && offline.offersRetry && offline.offersOffline && offline.message == "Silverspot couldn't reach Epic to sign Sugar in. Check the internet connection. You can also start the game without signing in to Epic.",
           "no connection: Try again and Play offline, in plain words")
     let token = BCDEpicPrompt.make(for: .notOwned, offlineAllowed: false, game: "Sugar")
     check(token.offersRetry && !token.offersOffline && !token.message.contains("without signing in") && token.message.hasPrefix("Epic didn't confirm that you own Sugar."), "a game that must be online has no Play offline")
@@ -260,7 +260,7 @@ func argumentsPhase() {
     let words = [BCDEpicPlayFailure.offline, .signedOut, .corrective, .notOwned, .server(500), .reply].map(\.logReason)
     check(words == ["offline", "signed-out", "corrective", "not-owned", "http-500", "reply"], "each failure has a short log reason")
     let allMessages = ([BCDEpicPlayFailure.offline, .signedOut, .corrective, .notOwned, .server(500), .reply].map { BCDEpicPrompt.make(for: $0, offlineAllowed: true, game: "G").message } + [BCDEpicPrompt.needsSignIn(game: "G").message]).joined()
-    check(!allMessages.contains("Madeira") && allMessages.contains("syt") && !allMessages.contains("exchange") && !allMessages.contains("token"), "the words say BCD, never Madeira, and none is jargon")
+    check(!allMessages.contains("Madeira") && allMessages.contains("Silverspot") && !allMessages.contains("exchange") && !allMessages.contains("token"), "the words say BCD, never Madeira, and none is jargon")
 }
 
 // MARK: Epic's side, for the calls of a start
@@ -507,7 +507,7 @@ func rulesPhase() {
     check(BCDEpicRules.antiCheatException(files: legacy, launchExe: "GTA5.exe") == nil && BCDEpicRules.manifestRefusal(files: legacy, launchExe: "GTA5.exe")?.code == "anti-cheat",
           "the exception is for the program the game starts with (PlayGTAV.exe): GTA5.exe as the launch program is refused as before")
     check(BCDEpicRules.manifestRefusal(files: ["PlayGTAV.exe", "BattlEye/BEClient.dll"], launchExe: "PlayGTAV.exe")?.code == "anti-cheat", "PlayGTAV.exe with no GTA5.exe beside it is not GTA V: refused")
-    check(BCDEpicRules.manifestRefusal(files: legacy + ["EasyAntiCheat/EasyAntiCheat.exe"], launchExe: "PlayGTAV.exe")?.message == "This game comes with anti-cheat software (BattlEye), which can't run in syt.",
+    check(BCDEpicRules.manifestRefusal(files: legacy + ["EasyAntiCheat/EasyAntiCheat.exe"], launchExe: "PlayGTAV.exe")?.message == "This game comes with anti-cheat software (BattlEye), which can't run in Silverspot.",
           "GTA V with another anti-cheat as well is refused (the first one found is named)")
     check(BCDEpicRules.manifestRefusal(files: ["Game.exe", "BattlEye/BEClient.dll"], launchExe: "Game.exe")?.code == "anti-cheat" && BCDEpicRules.manifestRefusal(files: ["Game.exe", "EasyAntiCheat/x.dll"], launchExe: "Game.exe")?.code == "anti-cheat",
           "any other game with BattlEye or Easy Anti-Cheat is refused, as in milestone 1")
@@ -515,7 +515,7 @@ func rulesPhase() {
           "a game with no anti-cheat has no exception (nothing to except)")
     check(BCDEpicRules.antiCheatExceptions.count == 2 && BCDEpicRules.antiCheatExceptions.allSatisfy { $0.antiCheat == "BattlEye" && $0.argument == "-nobattleye" && $0.program == "playgtav.exe" && $0.reason.contains("-nobattleye") && $0.reason.contains("GTA Online") },
           "the list is short and explicit: two GTA V items, BattlEye only, -nobattleye, with the reason in words")
-    check(BCDEpicRules.gtaReason == "This game's anti-cheat (BattlEye) guards only GTA Online. syt starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off.", "the reason shown")
+    check(BCDEpicRules.gtaReason == "This game's anti-cheat (BattlEye) guards only GTA Online. Silverspot starts the game with its own -nobattleye option, so Story Mode plays and GTA Online stays off.", "the reason shown")
 
     // The arguments of a game with an exception.
     let withArg = BCDEpicLaunch.arguments(app: "Sugar", manifestCommand: "-a", extraCommand: "", deploymentID: nil, preferredLanguages: ["en"], exceptionArgument: "-nobattleye")

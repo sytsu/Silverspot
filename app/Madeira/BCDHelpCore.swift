@@ -120,10 +120,10 @@ enum BCDDebugRules {
 
     /// The words of the question after a run.
     private static func about(_ run: BCDDebugRun) -> String { problem(run).map { " (\($0.title.lowercased()))" } ?? "" }
-    static func offerTitle(_ run: BCDDebugRun, closed: Bool) -> String { closed ? "The debug run closed syt" : "Debug run finished" }
+    static func offerTitle(_ run: BCDDebugRun, closed: Bool) -> String { closed ? "The debug run closed Silverspot" : "Debug run finished" }
     static func offerMessage(_ run: BCDDebugRun, closed: Bool) -> String {
         let what = closed
-            ? "syt was closed during the debug run of \(run.title)\(about(run))."
+            ? "Silverspot was closed during the debug run of \(run.title)\(about(run))."
             : "The debug run of \(run.title)\(about(run)) is over."
         return what + " Its log has the detail you asked for, and a performance trace.\n\nSend the log with your notes? "
             + "Folder paths, names and addresses are removed on this device first. Nothing is sent unless you choose Send."
@@ -257,7 +257,7 @@ enum BCDGameFeedbackCore {
 
     /// The question before it goes: what the message says, as the intake will see it.
     static func confirmation(message: String, attachLog: Bool) -> String {
-        "This is the whole message:\n\n\(message)\n\nWith it go the syt build, the iOS version and the device model."
+        "This is the whole message:\n\n\(message)\n\nWith it go the Silverspot build, the iOS version and the device model."
             + (attachLog ? " The game's last log goes first, cleaned on this device (with its performance trace, if you recorded one), and its code goes with the message." : "")
             + " No name or account."
     }

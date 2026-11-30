@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# syt: type-checks every Swift source of the app target in one module (no engine, no signing material), for the
-# iOS device SDK. A cloud session with no Mac relies on this, run by .github/workflows/syt-preview.yml, to know a
+# Silverspot: type-checks every Swift source of the app target in one module (no engine, no signing material), for the
+# iOS device SDK. A cloud session with no Mac relies on this, run by .github/workflows/silverspot-preview.yml, to know a
 # change compiles before the full IPA build. Swift files that the Xcode project does not build are left out.
 import os
 import pathlib
@@ -19,14 +19,14 @@ for f in sorted(APP.rglob("*.swift")):
     if rel in built or f.name in built:
         files.append(str(f))
     else:
-        print(f"syt-typecheck: {rel} is not in the Xcode project's sources (skipped)")
+        print(f"silverspot-typecheck: {rel} is not in the Xcode project's sources (skipped)")
 # The device SDK, as the IPA is built (the simulator SDK lacks some of the device's Metal names, MTLGPUFamily.metal4 among them).
 # A type-check links nothing, so any Mac can use it.
 sdk = subprocess.run(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], capture_output=True, text=True, check=True).stdout.strip()
 cmd = ["xcrun", "swiftc", "-typecheck", "-wmo", "-swift-version", "5", "-target", "arm64-apple-ios18.0", "-sdk", sdk,
        "-module-name", "Madeira", "-import-objc-header", str(APP / "Madeira-Bridging-Header.h"), "-I", str(APP)] + files
-print(f"syt-typecheck: {len(files)} Swift files")
+print(f"silverspot-typecheck: {len(files)} Swift files")
 r = subprocess.run(cmd)
 if r.returncode:
-    sys.exit("syt-typecheck: FAILED")
-print("syt-typecheck: PASS")
+    sys.exit("silverspot-typecheck: FAILED")
+print("silverspot-typecheck: PASS")

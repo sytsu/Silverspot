@@ -125,7 +125,7 @@ check("subscribing, both unsubscribes and removing files each ask first; a downl
       all(f"case .{a}: return" in rules for a in ["subscribe", "unsubscribeAndRemove", "unsubscribeKeep", "remove"])
       and "case .download, .update, .stop: return nil" in rules)
 check("a download is the model's own queue; a subscribe also downloads, which the question says",
-      "download(item, appID: appID)" in model and "syt then downloads it" in rules)
+      "download(item, appID: appID)" in model and "Silverspot then downloads it" in rules)
 check("older single-file items download only from Steam's hosts over https",
       'host.hasSuffix(".steamusercontent.com")' in model and 'url.scheme == "https"' in model and 'text = "https://"' in model)
 check("an item is a manifest of the app's own Workshop depot, through the downloader's chunk path",

@@ -54,7 +54,7 @@ import SwiftUI
                 BCDDockInstallGame(id: 271590, name: "Grand Theft Auto V Legacy", programs: 3, runNext: false, pending: nil),
                 BCDDockInstallGame(id: 1174180, name: "Red Dead Redemption 2", programs: 2, runNext: true, pending: .reset),
             ]
-            s.lastResult = "syt Dock ended without errors."
+            s.lastResult = "Silverspot Dock ended without errors."
         }
         state = s
     }
@@ -73,7 +73,7 @@ import SwiftUI
     }
     func start(_ appID: Int) {
         let name = state.games.first { $0.id == appID }?.name ?? "the game"
-        state.lastResult = "Sample: starting \(name) through syt Dock."
+        state.lastResult = "Sample: starting \(name) through Silverspot Dock."
     }
     func setCompactPool(_ on: Bool) { state.compactPool = on }
     func setRunsInstalls(_ appID: Int, _ run: Bool) {

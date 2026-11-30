@@ -79,8 +79,8 @@ typealias J = JITRequestRules
                 "an unknown age counts as not old")
         require(J.riskAgeSeconds == 25 && J.stallSeconds == 30, "25 s, 30 s")
         // ---- the words and the lines
-        require(J.waitWords == "Waiting for StikDebug to hand over JIT memory. The screen can freeze for up to 30 seconds. Don't close syt.", "the line before the request")
-        require(J.stalledWords.hasPrefix("syt has waited 30 seconds for JIT memory and StikDebug has not answered. Close syt") && J.stalledWords.hasSuffix("press Play again straight away."),
+        require(J.waitWords == "Waiting for StikDebug to hand over JIT memory. The screen can freeze for up to 30 seconds. Don't close Silverspot.", "the line before the request")
+        require(J.stalledWords.hasPrefix("Silverspot has waited 30 seconds for JIT memory and StikDebug has not answered. Close Silverspot") && J.stalledWords.hasSuffix("press Play again straight away."),
                 "the line after 30 s")
         require(J.ageLineTail(method: "stikdebug", thermal: 2) == " method=stikdebug thermal=2", "[jit-age] gets the method and the heat state")
         require(J.requestLine(region: "A", sizeMB: 592, attempt: 0, ageSeconds: 55, source: "at-start", method: "stikdebug")
@@ -195,7 +195,7 @@ require(swift_words(rules, 'static let waitWords = ') == swift_words(preview, 's
 
 # ------------------------------------------------------------------ the player's words
 words = swift_words(rights, 'static let poolStopWords = ')
-require(words.startswith('Last time syt stopped while JIT was being set up for the game: its JIT memory request did not come back. ')
+require(words.startswith('Last time Silverspot stopped while JIT was being set up for the game: its JIT memory request did not come back. ')
         and 'StikDebug stops answering far more often when the phone is hot' in words and 'The built-in way answers these requests faster than StikDebug.' in words
         and 'press Play soon after JIT turns on' in words,
         'MemoryRights.poolStopWords keeps its first sentence and its advice and names the heat state')

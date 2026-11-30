@@ -161,7 +161,7 @@ struct BCDHUDHost: View {
         HStack(spacing: 8) {
             Button { feed.moved(.auto, screen) } label: { pill("Auto") }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Let syt place it")
+                .accessibilityLabel("Let Silverspot place it")
             Button { feed.finishedMoving() } label: { pill("Done", prominent: true) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Done moving the HUD")

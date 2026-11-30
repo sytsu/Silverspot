@@ -35,13 +35,13 @@ struct BCDItchCard: View {
     var body: some View {
         BCDSectionKit.Card(eyebrow: "itch.io", symbol: "gamecontroller") {
             if !ItchLibrary.enabled {
-                BCDSectionKit.Note(text: "itch.io is switched off in this copy of syt.", symbol: "nosign")
+                BCDSectionKit.Note(text: "itch.io is switched off in this copy of Silverspot.", symbol: "nosign")
             } else if ItchLibrary.active {
                 BCDItchAccount(itch: ItchLibrary.shared)
             } else {
                 // Nothing of itch.io has been touched yet: the key form is all there is.
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Sign in with an API key to see the games you bought or claimed on itch.io, add free games, and install them in syt.")
+                    Text("Sign in with an API key to see the games you bought or claimed on itch.io, add free games, and install them in Silverspot.")
                         .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
                     BCDItchKeyForm(prefix: Self.prefix)
                 }
@@ -76,7 +76,7 @@ private struct BCDItchAccount: View {
                 if ui.question == "itch.signout" {
                     BCDSectionKit.Confirm(
                         title: "Sign out of itch.io?",
-                        message: "syt removes your API key from this \(BCDSectionKit.deviceWord)'s Keychain and forgets the list of your itch.io games. Installed games stay and still play. You can also delete the key on itch.io.",
+                        message: "Silverspot removes your API key from this \(BCDSectionKit.deviceWord)'s Keychain and forgets the list of your itch.io games. Installed games stay and still play. You can also delete the key on itch.io.",
                         choices: [
                             .init(title: "Sign out", kind: .danger, id: Self.prefix + "signout.confirm") {
                                 _ = ui.close(focusing: Self.prefix + "key")
@@ -140,7 +140,7 @@ struct BCDItchKeyForm: View {
             }
             BCDSectionKit.ActionButton(title: busy ? "Checking…" : "Sign in", symbol: busy ? "hourglass" : "person.crop.circle.badge.plus", kind: .primary,
                                        fill: true, id: prefix + "submit", enabled: canSubmit && !busy, action: submit)
-            Text("The key lets syt see your itch.io library and download your games. syt keeps it in this \(BCDSectionKit.deviceWord)'s Keychain, for this device only, and only once itch.io accepts it. Deleting the key on itch.io stops it everywhere.")
+            Text("The key lets Silverspot see your itch.io library and download your games. Silverspot keeps it in this \(BCDSectionKit.deviceWord)'s Keychain, for this device only, and only once itch.io accepts it. Deleting the key on itch.io stops it everywhere.")
                 .bcdFont(.body, 13).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
         }
         .onDisappear { key = "" }
@@ -175,7 +175,7 @@ struct BCDItchKeySheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        BCDSectionKit.Page(title: "Sign in to itch.io", subtitle: "syt talks to itch.io directly with an API key you make there.",
+        BCDSectionKit.Page(title: "Sign in to itch.io", subtitle: "Silverspot talks to itch.io directly with an API key you make there.",
                            focusPrefix: "itch.key.", back: { dismiss() }) {
             BCDSectionKit.Columns {
                 BCDSectionKit.Card(eyebrow: "Your itch.io account", symbol: "person.fill") {

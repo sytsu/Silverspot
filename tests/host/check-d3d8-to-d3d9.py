@@ -61,7 +61,7 @@ note = (d8 / "BCD-SOURCE.txt").read_text()
 check("BCD-SOURCE.txt names the project, the tag v1.16.0, the commit and the archive's SHA-256",
       "github.com/crosire/d3d8to9" in note and "v1.16.0" in note and "255338f698c8270b537f0a91a13f795f4f988250" in note
       and "5f7c840620246b103a871bdf676a1a35b9ca76ba5e000e7f99c9901c45156316" in note and "Changes by BCD to these files: none" in note)
-check("every source file keeps its copyright header (Patrick Mours) - no syt edit",
+check("every source file keeps its copyright header (Patrick Mours) - no Silverspot edit",
       all("Copyright (C) 2015 Patrick Mours" in p.read_text() for p in (d8 / "source").glob("*.cpp")))
 
 cnc = root / "third-party/cnc-ddraw"

@@ -190,7 +190,7 @@ enum BCDFEXPresets {
                      note: "Vector and block-copy accesses are ordered too, with the usual way of translating blocks. For a game that needs the strict order and runs fast enough. Block copies are ordered too, which is slower for a game that copies a lot.",
                      lines: [tso: "1", vector: "1", memcpy: "1", halfBarrier: "1", multiblock: "1"]),
         BCDFEXPreset(id: "performance", title: "Performance",
-                     note: "Loads and stores are ordered, but vector and block-copy accesses are not: fewer barriers, a faster processor side. Six of syt's tested lists switch vector ordering off. A game that breaks only sometimes may need Stability instead.",
+                     note: "Loads and stores are ordered, but vector and block-copy accesses are not: fewer barriers, a faster processor side. Six of Silverspot's tested lists switch vector ordering off. A game that breaks only sometimes may need Stability instead.",
                      lines: [tso: "1", vector: "0", memcpy: "0", halfBarrier: "1", multiblock: "1"]),
     ]
 

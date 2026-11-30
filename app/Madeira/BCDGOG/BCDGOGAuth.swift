@@ -24,11 +24,11 @@ enum BCDGOGError: Error, Equatable, LocalizedError {
         switch self {
         case .signedOut: return "Sign in to GOG first (Settings › Accounts)."
         case .signInRefused: return "GOG no longer accepts this sign-in. Sign in to GOG again."
-        case .badReply: return "GOG's reply wasn't what syt expects (GOG may have changed it). Try again later."
+        case .badReply: return "GOG's reply wasn't what Silverspot expects (GOG may have changed it). Try again later."
         case .noWindowsBuild: return "GOG has no Windows download of this game."
-        case .olderBuildsOnly: return "This game only has GOG's older kind of download, which syt doesn't read yet."
+        case .olderBuildsOnly: return "This game only has GOG's older kind of download, which Silverspot doesn't read yet."
         case .noPlayTask: return "The game's files name no program to start. Its folder is in C:\\GOG Games: add the program from there."
-        case .unknownFileSource: return "This game's download uses a part syt doesn't read yet."
+        case .unknownFileSource: return "This game's download uses a part Silverspot doesn't read yet."
         }
     }
 

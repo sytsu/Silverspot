@@ -57,7 +57,7 @@ func debugRuns() {
     check("a finished run is offered", BCDDebugRules.offerable(run, appJustStarted: false, now: 2000))
     check("the question says what is sent and that nothing is sent without Send",
           BCDDebugRules.offerMessage(run, closed: false).contains("Nothing is sent unless you choose Send")
-          && BCDDebugRules.offerMessage(run, closed: true).contains("closed during the debug run") && BCDDebugRules.offerTitle(run, closed: true) == "The debug run closed syt")
+          && BCDDebugRules.offerMessage(run, closed: true).contains("closed during the debug run") && BCDDebugRules.offerTitle(run, closed: true) == "The debug run closed Silverspot")
 
     let suite = UserDefaults(suiteName: "bcd-help-check-\(UUID().uuidString)")!
     BCDDebugRules.save(run, suite)
@@ -113,7 +113,7 @@ func section() {
     check("Start a debug run asks first and says nothing is sent unless the player chooses Send",
           g0.settings.first { $0.id == "help.start" }!.question?.message.contains("nothing is sent unless you choose Send") == true)
     check("the log toggle is locked without a log", g0.settings.first { $0.id == "help.fb.log" }!.locked != nil)
-    check("the first row of each block starts a heading", g0.settings[0].heading == "Before you play" && g0.settings[1].heading == "Debug run" && g0.settings[4].heading == "Tell syt how it ran")
+    check("the first row of each block starts a heading", g0.settings[0].heading == "Before you play" && g0.settings[1].heading == "Debug run" && g0.settings[4].heading == "Tell Silverspot how it ran")
     check("the problem choice starts at 'Not said' and lists the seven problems after it",
           g0.settings[1].choices.count == 8 && g0.settings[1].choices.first?.label == "Not said" && g0.settings[1].value == "" && g0.settings[1].isDefault)
     check("the section has no warning-coloured note of its own (the rows say it)", g0.note == nil)
@@ -176,7 +176,7 @@ func readiness() {
           && BCDReadiness.evaluate(modules: [module("a.dll", true, ["mfc140u.dll"])], files: [], provided: none)[0].text.contains("Settings"))
     var vc = none; vc.vcRuntimeX64 = true
     check("... and with it, nothing is missing", ids([module("a.dll", true, ["mfc140u.dll", "mfc140.dll"])], vc).isEmpty)
-    check("... except an MFC file Microsoft's x64 copy does not hold (the debug one), which syt cannot supply",
+    check("... except an MFC file Microsoft's x64 copy does not hold (the debug one), which Silverspot cannot supply",
           BCDReadiness.evaluate(modules: [module("a.dll", true, ["mfc140ud.dll"])], files: [], provided: vc).map { ($0.id, $0.fixable) }.first! == ("mfc64", false))
     // Round 625 (the owner's item 26): the 32-bit MFC is downloadable (Settings › Visual C++ runtime › 32-bit MFC); a game takes it with env.MADEIRA_MFC32 = 1.
     let mfc32 = BCDReadiness.evaluate(modules: [module("muv-luv_pf.exe", false, ["mfc140u.dll"])], files: [], provided: vc)
@@ -185,7 +185,7 @@ func readiness() {
     var vc32 = vc; vc32.vcRuntimeX86 = true
     check("... and with it, nothing is missing (the four DLLs of Microsoft's 32-bit package)",
           ids([module("muv-luv_pf.exe", false, ["mfc140u.dll", "mfc140.dll", "mfcm140.dll", "mfcm140u.dll"])], vc32).isEmpty)
-    check("... except an MFC file the package does not hold (the debug one), which syt cannot supply",
+    check("... except an MFC file the package does not hold (the debug one), which Silverspot cannot supply",
           BCDReadiness.evaluate(modules: [module("a.exe", false, ["mfc140ud.dll"])], files: [], provided: vc32).map { ($0.id, $0.fixable) }.first! == ("mfc32", false)
           && BCDReadiness.evaluate(modules: [module("a.exe", false, ["mfc140ud.dll"])], files: [], provided: none).map { ($0.id, $0.fixable) }.first! == ("mfc32", false))
     // Round 624 (agent N S12/S12b/S13): a Unity game on an install without the limit or on a small map, a 32-bit game without the limit and extended VA

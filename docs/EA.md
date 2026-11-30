@@ -1,6 +1,6 @@
 # EA app
 
-*syt: BCD keeps its EA notes in its own repository but does not publish it. This copy is Madeira's document (https://github.com/willfaust/Madeira, GPL-3.0-or-later, Madeira contributors), adapted for syt to BCD's switch, file and check names.*
+*Silverspot: BCD keeps its EA notes in its own repository but does not publish it. This copy is Madeira's document (https://github.com/willfaust/Madeira, GPL-3.0-or-later, Madeira contributors), adapted for Silverspot to BCD's switch, file and check names.*
 
 Madeira can sign in to an EA account, list its PC games, download them, and
 start them through Wine and FEX without the EA app. It does not install the EA

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Copyright 2026 syt contributors
+// Copyright 2026 Silverspot contributors
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import SwiftUI
 
-// syt: artwork by title. A game with no pictures of its own (one added from Files, or a GOG, Epic, itch.io or EA game whose store
+// Silverspot: artwork by title. A game with no pictures of its own (one added from Files, or a GOG, Epic, itch.io or EA game whose store
 // gave none) is looked up by its title in Steam's public store search, and the best match's public pictures become its cover,
 // header, hero and logo. Only a confident match is used; a miss is remembered for a week so the same title is not asked again
 // at every start. Matches are kept by title, so the same game in two stores shares one lookup. Nothing about the game changes but
@@ -13,9 +13,9 @@ import SwiftUI
 // Plain values (the preview build compiles this file); BCDArtworkMatcherLive.swift asks Steam and fills the library.
 
 enum BCDArtworkMatcher {
-    static let enabledKey = "syt.artwork.auto"
-    static let cacheKey = "syt.artwork.matches"
-    static let missKey = "syt.artwork.misses"
+    static let enabledKey = "silverspot.artwork.auto"
+    static let cacheKey = "silverspot.artwork.matches"
+    static let missKey = "silverspot.artwork.misses"
     /// A match below this score is not used.
     static let threshold = 0.82
     /// How long a title Steam had no match for is left alone.

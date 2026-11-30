@@ -1,6 +1,6 @@
 # External drives
 
-*syt: BCD keeps this document in its own repository but does not publish it. This copy was written for syt from
+*Silverspot: BCD keeps this document in its own repository but does not publish it. This copy was written for Silverspot from
 `ExternalDrives.swift`, `ExternalStorage.swift`, `THIRD-PARTY-NOTICES.md` and Madeira's `docs/EXTERNAL_STORAGE.md` (included below,
 GPL-3.0-or-later, Madeira contributors).*
 

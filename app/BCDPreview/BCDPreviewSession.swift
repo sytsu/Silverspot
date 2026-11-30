@@ -266,23 +266,23 @@ enum BCDPreviewSessionSamples {
     /// (BCDSessionLive.swift) and DesktopExitRules (Library.swift), both in engine-bound files the preview does not build.
     static let desktopHint = "The Windows desktop starts empty. To play a game, add it to the library or sign in to Steam. To run a program yourself: "
         + "Start, Run, Browse, then pick its .exe (your files are on the drive named C:)."
-    static let desktopOpenGLWords = "GeometryDash.exe needs OpenGL, which syt does not have yet, so it closes. This is not a setting."
+    static let desktopOpenGLWords = "GeometryDash.exe needs OpenGL, which Silverspot does not have yet, so it closes. This is not a setting."
     static let desktopPoolWords = "The Windows desktop is out of room for programs: what runs on it now is too big for this device. "
-        + "Close a program, or start the game from syt's library."
+        + "Close a program, or start the game from Silverspot's library."
     /// Night round 2026-11-11 (M7): StikJITHelper.poolWaitWords and .poolStalledWords (check-jit-pool-wait.py keeps them the same).
-    static let poolWaitWords = "Waiting for StikDebug to hand over JIT memory. The screen can freeze for up to 30 seconds. Don't close syt."
-    static let poolStalledWords = "syt has waited 30 seconds for JIT memory and StikDebug has not answered. Close syt (swipe it away in the app "
+    static let poolWaitWords = "Waiting for StikDebug to hand over JIT memory. The screen can freeze for up to 30 seconds. Don't close Silverspot."
+    static let poolStalledWords = "Silverspot has waited 30 seconds for JIT memory and StikDebug has not answered. Close Silverspot (swipe it away in the app "
         + "switcher), make sure LocalDevVPN is connected, tap Enable JIT and press Play again straight away."
     /// Night round 2026-11-11 (A4 S1): the Close row of a Windows desktop session (DesktopExitRules.menu*; check-desktop-close.py keeps them the same).
     /// Night round 2026-11-11 (A4 S2): DesktopExitRules.recommendedWords for the row "Red Dead Redemption 2 (Steam)".
-    static let desktopRecommendedWords = "syt has recommended settings for Red Dead Redemption 2. The Windows desktop does not use them. "
+    static let desktopRecommendedWords = "Silverspot has recommended settings for Red Dead Redemption 2. The Windows desktop does not use them. "
         + "Close the desktop, choose Add a game (the + button) and pick this program, then start it from the library."
     static let desktopClosingWords = "The Windows desktop is closing."
     static let desktopProgramOpenWords = "A program is still open on the desktop. Close it, or choose Close again to end the desktop."
     static let desktopCloseTitle = "Close the Windows desktop"
     static let desktopCloseDetail = "Programs on it are closed; what they haven't saved is lost."
     static let desktopCloseConfirmTitle = "Close the Windows desktop?"
-    static let desktopCloseConfirmMessage = "syt asks the programs on the desktop to close and ends this session. What you haven't saved is lost."
+    static let desktopCloseConfirmMessage = "Silverspot asks the programs on the desktop to close and ends this session. What you haven't saved is lost."
     static let desktopCloseAnswer = "Close desktop"
 
     static let deskReading = BCDPerformanceReading(readings: [
@@ -329,8 +329,8 @@ enum BCDPreviewSessionSamples {
                         BCDMenuRow(id: "keyboard", title: "Keyboard", detail: "Type into the game; Esc, Ctrl, Alt and the arrows are above the keys.", symbol: "keyboard", kind: .action()),
                        ])]
             if !desk {
-                var rows = [BCDMenuRow(id: "cloud.upload", title: "Upload saves and close syt",
-                                       detail: "Save in the game first. syt sends this game's saves to Steam Cloud, then closes. Steam in this session signs out as the upload starts.",
+                var rows = [BCDMenuRow(id: "cloud.upload", title: "Upload saves and close Silverspot",
+                                       detail: "Save in the game first. Silverspot sends this game's saves to Steam Cloud, then closes. Steam in this session signs out as the upload starts.",
                                        symbol: "icloud.and.arrow.up", kind: .action())]
                 if cloud == "conflict" {
                     rows.append(BCDMenuRow(id: "cloud.status", title: "Nothing was uploaded: 2 saves also changed in Steam Cloud, on another device or without a sync record here. Uploading would replace the cloud's copies.",
@@ -345,7 +345,7 @@ enum BCDPreviewSessionSamples {
                     BCDMenuRow(id: "quit", title: "Quit game", detail: "Progress you haven't saved is lost.", symbol: "stop.circle",
                                kind: .action(destructive: true),
                                confirm: BCDConfirm(title: "Quit the game?",
-                                                   message: "syt asks the game to close, as Alt+F4 does. What you haven't saved is lost, and the game may ask you to confirm.",
+                                                   message: "Silverspot asks the game to close, as Alt+F4 does. What you haven't saved is lost, and the game may ask you to confirm.",
                                                    answers: [.init(id: "quit", title: "Quit game", destructive: true)])),
                 ]))
             } else {
@@ -394,7 +394,7 @@ enum BCDPreviewSessionSamples {
                     ], selected: padMode)),
                     BCDMenuRow(id: "binds", title: "Controller binds", symbol: "gamecontroller", kind: .page("binds", value: "2 changed")),
                     BCDMenuRow(id: "pad.api", title: "Controller API", kind: .choice(BCDPadModel.choices().map { .init(id: $0 == .xbox ? "xinput" : $0.line, title: $0.title) }, selected: padAPI)),
-                    BCDMenuRow(id: "pad.api.status", title: padAPI == "xinput" ? "Live in this session" : "Needs a restart: quit syt, then start this game again",
+                    BCDMenuRow(id: "pad.api.status", title: padAPI == "xinput" ? "Live in this session" : "Needs a restart: quit Silverspot, then start this game again",
                                symbol: padAPI == "xinput" ? "checkmark.circle" : "arrow.clockwise.circle", kind: .note(padAPI == "xinput" ? .good : .warm)),
                 ]))
             }

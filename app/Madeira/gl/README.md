@@ -1,6 +1,6 @@
 # OpenGL and Vulkan libraries
 
-*syt: BCD tracks this README but does not publish it; written for syt from the build scripts.*
+*Silverspot: BCD tracks this README but does not publish it; written for Silverspot from the build scripts.*
 
 The libraries here are built in CI and not committed (`.gitignore`: `*.dylib`, `*.version`):
 

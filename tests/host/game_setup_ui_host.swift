@@ -157,7 +157,7 @@ do {
     // fex
     s = BCDGameSetupState()
     var fex = BCDGameSetupPage.fexSection(s)
-    check(fex.headline == "syt's own choice" && find(fex, "setup.fex")!.choices.map(\.value) == ["", "stability", "compatibility", "performance"], "FEX: BCD's own choice, three presets")
+    check(fex.headline == "Silverspot's own choice" && find(fex, "setup.fex")!.choices.map(\.value) == ["", "stability", "compatibility", "performance"], "FEX: BCD's own choice, three presets")
     s.fexPreset = "performance"; s.smcFull = true
     fex = BCDGameSetupPage.fexSection(s)
     check(fex.headline == "Performance · self-modifying code" && find(fex, "setup.fex-smc")!.isOn, "a preset and the SMC switch in the headline")
@@ -171,7 +171,7 @@ do {
     check(fixes.headline == "None" && find(fixes, "setup.fix-none") != nil && find(fixes, "setup.fix-add") != nil, "no fixes: None, and a way to add one")
     s.fixes = [BCDSetupFixItem(number: 1, enabled: true, summary: "In foo.ini, [Display] FullScreen = 1", problem: nil),
                BCDSetupFixItem(number: 3, enabled: false, summary: "Move Cache aside", problem: nil),
-               BCDSetupFixItem(number: 4, enabled: true, summary: "Write x.dll", problem: "syt does not write that place or a program")]
+               BCDSetupFixItem(number: 4, enabled: true, summary: "Write x.dll", problem: "Silverspot does not write that place or a program")]
     s.fixProblems = ["fix.9: \"wibble\" is not a fix this build knows"]
     fixes = BCDGameSetupPage.fixesSection(s)
     check(fixes.headline == "2 of 3 on", "headline", fixes.headline ?? "")
@@ -181,7 +181,7 @@ do {
     check(f4.note?.hasPrefix("Cannot run:") == true, "a fix that cannot run says why", f4.note ?? "")
     check(BCDGameSetupPage.fixNumber("setup.fix.12") == 12 && BCDGameSetupPage.fixNumber("setup.fix-add") == nil && BCDGameSetupPage.fixNumber("setup.fix-problem.0") == nil && BCDGameSetupPage.fixNumber("setup.dll.vcrt") == nil,
           "row ids and fix numbers")
-    check(fixes.settings.contains { $0.id == "setup.fix-problem.0" && $0.kind == .info }, "a line syt cannot read is listed")
+    check(fixes.settings.contains { $0.id == "setup.fix-problem.0" && $0.kind == .info }, "a line Silverspot cannot read is listed")
     if case .text = find(fixes, "setup.fix-add")!.kind { check(true, "the add row is a text row") } else { check(false, "the add row is a text row") }
     check(BCDGameSetupPage.addQuestionNote.contains("never changes a program"), "the help says no program is changed")
 
@@ -281,7 +281,7 @@ do {
     // the section
     var st = BCDGameStartState()
     var g = BCDGameStartPage.group(st)
-    check(g.headline == "As syt starts it" && g.settings.map(\.id) == ["setup.start-delay", "setup.start-second", "setup.start-rule-add", "setup.start-swap"] && g.settings.allSatisfy { !$0.changed || $0.kind == .info }, "nothing set: four rows, none marked")
+    check(g.headline == "As Silverspot starts it" && g.settings.map(\.id) == ["setup.start-delay", "setup.start-second", "setup.start-rule-add", "setup.start-swap"] && g.settings.allSatisfy { !$0.changed || $0.kind == .info }, "nothing set: four rows, none marked")
     st.plan = plan; st.swap = "launcher.exe=game.exe"
     g = BCDGameStartPage.group(st)
     check(g.headline == "wait 5 s · second program · 2 window rules · swap", "headline", g.headline ?? "")

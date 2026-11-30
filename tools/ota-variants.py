@@ -18,10 +18,10 @@ from urllib.parse import quote
 
 # The app is "BCD" (owner, 2026-10-18), with its own bundle IDs. The internal names stay
 # Madeira and Madeira2: they name the build outputs, the bucket objects and the pages.
-# syt (modified 2026-11-29): syt's own bundle identifiers and names.
-VARIANTS = (("Madeira", "com.sytsu.syt"),
+# Silverspot (modified 2026-11-29): Silverspot's own bundle identifiers and names.
+VARIANTS = (("Madeira", "com.sytsu.silverspot"),
             ("Madeira2", "com.sytsu.syt2"))
-DISPLAY = {"Madeira": "syt", "Madeira2": "syt 2"}
+DISPLAY = {"Madeira": "Silverspot", "Madeira2": "Silverspot 2"}
 
 
 def stage_variants(source, output):

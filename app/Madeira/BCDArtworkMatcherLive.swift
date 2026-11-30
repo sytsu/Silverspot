@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Copyright 2026 syt contributors
+// Copyright 2026 Silverspot contributors
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import Foundation
 
-// syt: artwork by title on the engine (BCDArtworkMatcher.swift has the rules). The library's rebuild gives every game without
+// Silverspot: artwork by title on the engine (BCDArtworkMatcher.swift has the rules). The library's rebuild gives every game without
 // pictures the cached match's; titles not looked up yet are asked of Steam's public store search (SteamCatalog, no account), one
 // at a time, at most 25 per app run, never in offline mode or while a game runs, and the library is rebuilt once matches came in.
 
@@ -12,12 +12,12 @@ extension BCDLiveStore {
     /// Part of the rebuild: cached matches dress their games; the rest are looked up in the background.
     func fillArtwork(_ games: inout [BCDGame]) {
         // The player's own banner and logo (BCDCustomArt.swift) go in front of whatever the store or the matcher found.
-        SytCustomArt.onChange = { [weak self] in self?.rebuildForArtwork() }
-        if BCDGameArtHook.set == nil { SytCustomArt.lendHook() }
-        // syt: offline mode for the files that read it through a hook (BCD's checks build them alone).
-        SteamOwnedLibrary.sytOfflineProbe = { DockOffline.offlineMode }
+        SilverspotCustomArt.onChange = { [weak self] in self?.rebuildForArtwork() }
+        if BCDGameArtHook.set == nil { SilverspotCustomArt.lendHook() }
+        // Silverspot: offline mode for the files that read it through a hook (BCD's checks build them alone).
+        SteamOwnedLibrary.silverspotOfflineProbe = { DockOffline.offlineMode }
         BCDEpicSytOffline.isOn = { DockOffline.offlineMode }
-        defer { SytCustomArt.apply(&games) }
+        defer { SilverspotCustomArt.apply(&games) }
         guard BCDArtworkMatcher.enabled else { return }
         var wanted: [String] = []
         for i in games.indices where BCDArtworkMatcher.wantsArtwork(games[i]) {

@@ -138,8 +138,8 @@ final class BCDExternalPickerFix {
     /// the install is not the reason (so working installs never see it).
     var mismatchHelp: String? {
         guard decision.targetHostID != nil || (inLiveContainer && !decision.matches) else { return nil }
-        return "If Open did nothing: the tool that signed syt kept its bundle id different from the "
-             + "certificate's App ID, and iOS may refuse the folder. Re-sign syt with the option that sets the "
+        return "If Open did nothing: the tool that signed Silverspot kept its bundle id different from the "
+             + "certificate's App ID, and iOS may refuse the folder. Re-sign Silverspot with the option that sets the "
              + "bundle id to the certificate's App ID, or install it with SideStore, AltStore or Feather, then try again."
     }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// syt (2026-11-29): a game's banner and logo, chosen by the player, beside BCD's own cover picture.
+// Silverspot (2026-11-29): a game's banner and logo, chosen by the player, beside BCD's own cover picture.
 
 import Foundation
 import ImageIO
@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 // name each time (so no cached copy of the last one shows), and remembered per game in UserDefaults. Foundation and ImageIO
 // only: the preview builds it.
 
-enum SytCustomArt {
+enum SilverspotCustomArt {
     enum Kind: String, CaseIterable {
         case banner, logo
 
@@ -22,8 +22,8 @@ enum SytCustomArt {
         }
     }
 
-    static let key = "syt.art.custom"
-    static let rowPrefix = "syt.art."
+    static let key = "silverspot.art.custom"
+    static let rowPrefix = "silverspot.art."
     /// The library reads the pictures again (set by the live store).
     @MainActor static var onChange: (() -> Void)?
 
@@ -69,7 +69,7 @@ enum SytCustomArt {
     @MainActor static func set(_ kind: Kind, from file: URL, gameID: String) async throws {
         let ext = kind == .logo ? "png" : "jpg"
         let safe = gameID.map { $0.isLetter || $0.isNumber ? $0 : "-" }
-        let name = "syt-\(String(safe))-\(kind.rawValue)-\(Int(Date().timeIntervalSince1970)).\(ext)"
+        let name = "silverspot-\(String(safe))-\(kind.rawValue)-\(Int(Date().timeIntervalSince1970)).\(ext)"
         let target = folder.appendingPathComponent(name)
         try await Task.detached(priority: .userInitiated) { try write(file, to: target, png: kind == .logo) }.value
         let old = all[gameID]?[kind.rawValue]
@@ -101,15 +101,15 @@ enum SytCustomArt {
                                         kCGImageSourceShouldCacheImmediately: true]
         guard let source = CGImageSourceCreateWithURL(file as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let picture = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-            throw BCDGameError("syt couldn't read this picture. Choose a JPEG, PNG or HEIC picture.")
+            throw BCDGameError("Silverspot couldn't read this picture. Choose a JPEG, PNG or HEIC picture.")
         }
         try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         let type = (png ? UTType.png : UTType.jpeg).identifier as CFString
-        guard let out = CGImageDestinationCreateWithURL(target as CFURL, type, 1, nil) else { throw BCDGameError("syt couldn't save the picture.") }
+        guard let out = CGImageDestinationCreateWithURL(target as CFURL, type, 1, nil) else { throw BCDGameError("Silverspot couldn't save the picture.") }
         CGImageDestinationAddImage(out, picture, (png ? [:] : [kCGImageDestinationLossyCompressionQuality: 0.88]) as CFDictionary)
         guard CGImageDestinationFinalize(out) else {
             try? FileManager.default.removeItem(at: target)
-            throw BCDGameError("syt couldn't save the picture.")
+            throw BCDGameError("Silverspot couldn't save the picture.")
         }
     }
 

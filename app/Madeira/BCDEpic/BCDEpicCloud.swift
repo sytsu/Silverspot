@@ -127,7 +127,7 @@ import Foundation
         }
         let paths = EpicSavePaths(drive: drive, userFolder: user, installFolder: record.hostFolder ?? drive, accountID: account)
         guard let folder = paths.resolve(config.folder) else {
-            throw EpicContentError.invalid("This game keeps its saves in a place syt does not know yet.")
+            throw EpicContentError.invalid("This game keeps its saves in a place Silverspot does not know yet.")
         }
         return Context(record: record, entry: entry, config: config, folder: folder, account: account,
                        transport: BCDEpicCloudHTTP(api: epic.api, accountID: account), generation: generation)
@@ -322,7 +322,7 @@ import Foundation
     }
 
     private func fail(_ app: String, _ error: Error) {
-        let message = (error as? LocalizedError)?.errorDescription ?? "syt couldn't reach Epic's save service. Try again later."
+        let message = (error as? LocalizedError)?.errorDescription ?? "Silverspot couldn't reach Epic's save service. Try again later."
         log("failed app=\(BCDEpicLog.app(app)) reason=\(BCDEpicLog.reason(error))")
         update(app) { $0.phase = .failed(message) }
     }

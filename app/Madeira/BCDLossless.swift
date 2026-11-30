@@ -254,9 +254,9 @@ enum BCDLossless {
 
     static let choices: [(String, String)] = [("", "Off"), ("1", "2× (one frame added)"), ("2", "3× (two added)"), ("3", "4× (three added)")]
     static let title = "Lossless Scaling frame generation (experimental)"
-    static let note = "Your own copy of Lossless Scaling makes one to three pictures between every two frames the game draws: it needs no help from the game, and it works on the picture before MetalFX enlarges it. For Direct3D 11 and 12 games, and for Vulkan games on KosmicKrisp (Vulkan set to KosmicKrisp), where syt translates its shaders to Metal when the game starts. Set it up once in Settings, under Graphics: syt checks the purchase with Steam and downloads the program with your account. Extra frames cost GPU time and add a little delay; the frame-rate limit then counts every frame shown (in a Vulkan game it holds the game's own frames and the extra ones come on top). Apple frame interpolation stays off while this is on. A 64-bit game runs on syt's own build of the Direct3D 11 library while this is on; a Direct3D 12 game uses that library for the extra frames only."
+    static let note = "Your own copy of Lossless Scaling makes one to three pictures between every two frames the game draws: it needs no help from the game, and it works on the picture before MetalFX enlarges it. For Direct3D 11 and 12 games, and for Vulkan games on KosmicKrisp (Vulkan set to KosmicKrisp), where Silverspot translates its shaders to Metal when the game starts. Set it up once in Settings, under Graphics: Silverspot checks the purchase with Steam and downloads the program with your account. Extra frames cost GPU time and add a little delay; the frame-rate limit then counts every frame shown (in a Vulkan game it holds the game's own frames and the extra ones come on top). Apple frame interpolation stays off while this is on. A 64-bit game runs on Silverspot's own build of the Direct3D 11 library while this is on; a Direct3D 12 game uses that library for the extra frames only."
 
-    static let setupFooter = "For frame generation with your own copy of Lossless Scaling, a program sold on Steam. Nothing of it is in syt: syt asks Steam whether your account owns it, downloads it with your account, and keeps its file sealed on this device. The purchase is checked again every week. A game uses it when its page says so, under Display."
+    static let setupFooter = "For frame generation with your own copy of Lossless Scaling, a program sold on Steam. Nothing of it is in Silverspot: Silverspot asks Steam whether your account owns it, downloads it with your account, and keeps its file sealed on this device. The purchase is checked again every week. A game uses it when its page says so, under Display."
 
     /// The frames a game's line asks for: 1 to 3, nil for anything else.
     static func generated(_ value: String?) -> Int? {
@@ -338,7 +338,7 @@ enum BCDLossless {
             if !signedIn { return "Sign in to Steam first (Settings, Accounts)." }
             guard installed else {
                 if owned == false { return "This Steam account does not own Lossless Scaling." }
-                return "Not set up. syt checks your Steam purchase and downloads Lossless Scaling with your account; nothing of it is in syt itself."
+                return "Not set up. Silverspot checks your Steam purchase and downloads Lossless Scaling with your account; nothing of it is in Silverspot itself."
             }
             switch status {
             case .valid(let days)?: return "Ready. The Steam purchase is checked again within \(days) day\(days == 1 ? "" : "s")."

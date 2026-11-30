@@ -142,19 +142,19 @@ struct BCDCrashOffer: Equatable {
         // madeira-bcd (round 624, agent N S14; FWXFQ1): a start that went to the background within 90 s was left while it started; iOS
         // pauses such a game and may close it. The memory story below is the wrong one for it.
         if background, let seconds, seconds < BCDCrashRules.shortStart {
-            return "syt went to the background \(seconds) seconds after you pressed Play, while \(title) was still starting. iOS pauses a game that "
-                + "is started and left, and may close it. Stay in syt until the game's picture shows. If something took you away (a sign-in, "
-                + "StikDebug for JIT), come back and press Play again.\n\nYou can still send the log. Before it leaves the device syt takes out "
+            return "Silverspot went to the background \(seconds) seconds after you pressed Play, while \(title) was still starting. iOS pauses a game that "
+                + "is started and left, and may close it. Stay in Silverspot until the game's picture shows. If something took you away (a sign-in, "
+                + "StikDebug for JIT), come back and press Play again.\n\nYou can still send the log. Before it leaves the device Silverspot takes out "
                 + "folder paths, user names, e-mail and IP addresses."
         }
         let played = minutes < 1 ? "" : " after about \(minutes) minute\(minutes == 1 ? "" : "s")"
         // Night round 2026-11-11 (T2 S-BG1; Dying Light C1EWZY, WF4EHP, QKR2WP, J7AK88, T92QFA: about 40 of 49 logs end with the partial [session] line of
         // a game that was left): a game that has run for a while and then goes to the background is the case iOS closes most, so the words say what to do.
-        let stay = (seconds ?? minutes * 60) >= BCDCrashRules.shortStart ? " Stay in syt while the game runs: iOS closes a large app that goes to the background." : ""
+        let stay = (seconds ?? minutes * 60) >= BCDCrashRules.shortStart ? " Stay in Silverspot while the game runs: iOS closes a large app that goes to the background." : ""
         let what = background
-            ? "syt was closed while it was in the background and \(title) was running\(played). iOS does this when the device runs short of memory; closing syt from the app switcher looks the same.\(stay)"
-            : "syt closed while \(title) was running\(played)."
-        return what + "\n\nSending the log helps find out why. You can add a comment first. Before it leaves the device syt takes out folder paths, user names, e-mail and IP addresses."
+            ? "Silverspot was closed while it was in the background and \(title) was running\(played). iOS does this when the device runs short of memory; closing Silverspot from the app switcher looks the same.\(stay)"
+            : "Silverspot closed while \(title) was running\(played)."
+        return what + "\n\nSending the log helps find out why. You can add a comment first. Before it leaves the device Silverspot takes out folder paths, user names, e-mail and IP addresses."
     }
 }
 
@@ -232,7 +232,7 @@ enum BCDScreenshotRules {
         let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_()'")
         var name = String(game.map { allowed.contains($0) ? $0 : " " }).split(separator: " ").joined(separator: " ")
         if name.count > 40 { name = String(name.prefix(40)).trimmingCharacters(in: .whitespaces) }
-        return (name.isEmpty ? "syt" : name) + " " + stamp + ".jpg"
+        return (name.isEmpty ? "Silverspot" : name) + " " + stamp + ".jpg"
     }
 
     /// The start of a session log from its name ("war3.exe-2026-10-16_22-24-07.txt"), in the device's own time zone; nil for a name with none
@@ -257,7 +257,7 @@ enum BCDScreenshotRules {
     }
 
     /// The words under the choice to send it: the picture cannot be cleaned like the log is.
-    static let sentAsItIs = "A small copy of the picture (about 100 KB) is sent as it is: syt cannot take anything out of it. Leave it out if the game shows your name or an account."
+    static let sentAsItIs = "A small copy of the picture (about 100 KB) is sent as it is: Silverspot cannot take anything out of it. Leave it out if the game shows your name or an account."
 }
 
 /// madeira-bcd (round 624, agent R S5: GTA V RT83GE and 6D6ZZS): after a session that did not end cleanly, the new log gets the last lines of

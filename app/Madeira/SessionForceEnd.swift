@@ -53,13 +53,13 @@ enum SessionForceEnd {
     static let offerWords = "The game did not close. Open the menu and choose End the game now. Unsaved progress is lost."
     static let endingWords = "Ending the game…"
     /// The wording the Windows desktop's close error already uses (Library.swift desktopCloseError).
-    static let stuckWords = "The game could not be ended. Restart syt to recover."
+    static let stuckWords = "The game could not be ended. Restart Silverspot to recover."
 
     /// The menu's row, in place of Quit game while `phase` is `.offered`.
     static let menuTitle = "End the game now"
     static let menuDetail = "The game did not close when asked. Progress you haven't saved is lost."
     static let confirmTitle = "End the game now?"
-    static let confirmMessage = "syt stops the game without waiting for it. What you haven't saved is lost, and the game gets no chance to ask you anything."
+    static let confirmMessage = "Silverspot stops the game without waiting for it. What you haven't saved is lost, and the game gets no chance to ask you anything."
     static let answerTitle = "End the game now"
 
     /// The line the log gets when the player ends it: how long after Close, and what of the game was still running.

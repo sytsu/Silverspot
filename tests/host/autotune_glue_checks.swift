@@ -200,7 +200,7 @@ struct AutoTuneGlueChecks {
                "a 6 GB-limit phone, a 2.3 GB-limit phone or an unknown percentage: no 4 GB sentence")
         // Round 660 (M089): a kill at 95 % of the limit or more says why, with the numbers; below that, or without them, nothing.
         expect(AutoTuneOffer.memoryKillWords(peakMB: 4091, memoryPct: 99)
-                == "iOS ended the game because it used all the memory iOS gives syt on this device (it reached 4091 MB of about 4 GB). syt tries other memory settings on the next start.",
+                == "iOS ended the game because it used all the memory iOS gives Silverspot on this device (it reached 4091 MB of about 4 GB). Silverspot tries other memory settings on the next start.",
                "P965CV: the kill in words")
         expect(AutoTuneOffer.memoryKillWords(peakMB: 3800, memoryPct: 92) == nil && AutoTuneOffer.memoryKillWords(peakMB: 4091, memoryPct: nil) == nil
                && AutoTuneOffer.memoryKillWords(peakMB: nil, memoryPct: 99) == nil, "below 95 %, or without the numbers: no sentence")

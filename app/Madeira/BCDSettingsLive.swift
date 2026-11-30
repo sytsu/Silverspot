@@ -401,7 +401,7 @@ private enum BCDLiveKey {
     var pointerLockAvailable: Bool { HardwareInput.enabled && HardwareInput.pointerLockAvailable }
     var pointerLocked: Bool { mouse.pointerLocked }
     var pointerLockUsable: Bool { mouse.pointerLocked || mouse.mousePath != .uikit }
-    func togglePointerLock() { mouse.togglePointerLock(why: "syt settings") }
+    func togglePointerLock() { mouse.togglePointerLock(why: "Silverspot settings") }
     var mouseNeedsAssistiveTouch: Bool { HardwareInput.enabled && mouse.assistiveTouchHint }
     func dismissMouseHint() { mouse.dismissAssistiveTouchHint() }
 
@@ -1116,8 +1116,8 @@ struct BCDLiveSwitch {
         return LogStore.shared.exportableLogs.map { url in
             let name: String
             switch url.lastPathComponent {
-            case "bcd-log.txt": name = "syt log.txt"
-            case "bcd-log.prev.txt": name = "syt log (the run before).txt"
+            case "bcd-log.txt": name = "Silverspot log.txt"
+            case "bcd-log.prev.txt": name = "Silverspot log (the run before).txt"
             default: name = BCDSettingsText.scrub(url.lastPathComponent)
             }
             let link = folder.appendingPathComponent(name)
@@ -1387,7 +1387,7 @@ struct BCDLiveSwitch {
     func credits() -> AnyView { AnyView(BCDAboutCreditsLive()) }
 
     func text(of licence: BCDLicenceText) -> String {
-        (try? String(contentsOfFile: licence.id, encoding: .utf8)) ?? "syt could not read this text."
+        (try? String(contentsOfFile: licence.id, encoding: .utf8)) ?? "Silverspot could not read this text."
     }
 
     /// The licence texts in the app's licenses and legal folders, one entry per licence.
@@ -1424,7 +1424,7 @@ struct BCDLiveSwitch {
         let upper = name.uppercased()
         if upper == "LICENSE" || (upper.contains("GPL-3.0") && !upper.contains("LGPL")) { return "GNU General Public License, version 3" }
         if upper.contains("EXCEPTION") && !upper.contains("APACHE") { return "The Metal Shader Converter exception" }
-        if upper.hasPrefix("LICENSE-BCD") { return "syt's additional terms (GPL-3.0 section 7)" }
+        if upper.hasPrefix("LICENSE-BCD") { return "Silverspot's additional terms (GPL-3.0 section 7)" }
         return titles[name] ?? BCDSettingsText.scrub(name)
     }
 

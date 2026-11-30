@@ -159,7 +159,7 @@ enum RecommendationsError: Error, Equatable, CustomStringConvertible {
     var description: String {
         switch self {
         case .format(let why): return "not a valid list: \(why)"
-        case .policy(let why): return "a line syt does not take from a download: \(why)"
+        case .policy(let why): return "a line Silverspot does not take from a download: \(why)"
         case .regression(let why): return "older than the list in use: \(why)"
         case .signature(let why): return why
         }

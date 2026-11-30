@@ -66,7 +66,7 @@ enum BCDFeedbackAttach {
 
     /// "Game: hollow_knight.exe · 21 Nov, 20:14 · 3.2 MB", or BCD's own log, with "no game ran in it" when that is so.
     static func detail(_ log: Shown) -> String {
-        let what = isAppLog(log.name) ? "syt's own log" : "Game: \(game(of: log.name))"
+        let what = isAppLog(log.name) ? "Silverspot's own log" : "Game: \(game(of: log.name))"
         return [what, log.when, log.size].joined(separator: " · ") + (log.hasGame ? "" : " · no game ran in it")
     }
 

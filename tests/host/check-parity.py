@@ -19,7 +19,7 @@ Source checks (every host):
   4. Downloads tab: every download has buttons (Pause, Resume or Try again, and Cancel, which
      asks first, in the row, so a controller can answer), all reachable by the controller; a
      failed download's main button asks for it again; the note on leaving BCD follows the iOS
-     version (no "Keep syt open").
+     version (no "Keep Silverspot open").
   5. Links: the bcd scheme, Home Screen links built with it, the JIT shortcut's callbacks.
   6. Messages the engine shows in BCD's interface name no place only the classic interface
      has (Settings › Steam, Game details ›).
@@ -147,11 +147,11 @@ check("BCDLiveFrontEnd(play: launchLibraryEntry" in fronts and "LibraryView(" no
       and "developerBody" not in fronts, "ContentView: one Group holds a session or BCD's interface, the app's only interface")
 after = body_chrome
 check("if BCDDuoFeatures.active {\n            appChrome(rootContent)" in content
-      and 'NavigationStack {\n                appChrome(rootContent\n                    .navigationTitle("syt")' in content
+      and 'NavigationStack {\n                appChrome(rootContent\n                    .navigationTitle("Silverspot")' in content
       and content.count("appChrome(rootContent") == 2,
       "ContentView: both paths apply the alerts and observers to the root; the original path keeps the order root, navigation title, bar, alerts")
 for what, needle in [
-        ("the restart notice (one game per run)", '.alert("syt needs a restart", isPresented: Binding(get: { !BCDDuoFeatures.active && library.restartNotice != nil }'),
+        ("the restart notice (one game per run)", '.alert("Silverspot needs a restart", isPresented: Binding(get: { !BCDDuoFeatures.active && library.restartNotice != nil }'),
         ("auto-tune's result and \"Close BCD\" for the next attempt", ".modifier(AutoTuneAlert())"),
         ("the Enable JIT notice (JIT on without a debugger)", '.alert("Enable JIT", isPresented: Binding(get: { !BCDDuoFeatures.active && library.jitNotice != nil }'),
         ("the JIT setup sheet", ".sheet(isPresented: $jitCoordinator.showSetup) { BCDJITSetupSheet(enableJIT: { enableJIT() }) }"),
@@ -199,7 +199,7 @@ permitted = info.get("BGTaskSchedulerPermittedIdentifiers", [])
 check("$(PRODUCT_BUNDLE_IDENTIFIER).download.*" in permitted and "$(PRODUCT_BUNDLE_IDENTIFIER).pairing.*" in permitted,
       "Info.plist permits the download and pairing continued-processing tasks", str(permitted))
 check("BGContinuedProcessingTaskRequest(identifier: identifier, title: \"Downloading \\(currentName)\"" in background
-      and 'subtitle: "From Steam, in syt")' in background and 'notify("\\(name) is ready"' in background,
+      and 'subtitle: "From Steam, in Silverspot")' in background and 'notify("\\(name) is ready"' in background,
       "a Steam download goes on in the background (iOS 26+), shown and announced in BCD's words")
 
 # ---- 4. the Downloads tab ------------------------------------------------------------------
@@ -225,20 +225,20 @@ check("download(appID)" in block(store, "func resumeDownload(_ id: String)")
       and "SteamOwnedLibrary.shared.cancelInstall(appID, installed:" in block(store, "func cancelDownload(_ id: String)"),
       "the live store resumes, retries and cancels through the classic download sheet's functions")
 check("if #available(iOS 26.0, *) { return BCDDownloadNotes.background(continues: true) }" in downloads
-      and "Keep syt open" not in downloads, "Downloads: the note on leaving BCD follows the iOS version")
+      and "Keep Silverspot open" not in downloads, "Downloads: the note on leaving BCD follows the iOS version")
 
 # ---- 5. links ------------------------------------------------------------------------------
 schemes = [s for t in info.get("CFBundleURLTypes", []) for s in t.get("CFBundleURLSchemes", [])]
-check(schemes[:1] == ["syt"] and set(schemes) <= {"syt", "bcd"}, "the app answers syt:// links (and bcd:// ones, as before)", str(schemes))   # syt
+check(schemes[:1] == ["silverspot"] and set(schemes) <= {"silverspot", "bcd"}, "the app answers silverspot:// links (and bcd:// ones, as before)", str(schemes))   # Silverspot
 shortcuts = (APP / "SavesAndShortcuts.swift").read_text()
-check('c.scheme = "syt"' in block(shortcuts, "static func link(for windowsPath: String) -> String"),
-      "Home Screen links are syt://play links")   # syt
+check('c.scheme = "silverspot"' in block(shortcuts, "static func link(for windowsPath: String) -> String"),
+      "Home Screen links are silverspot://play links")   # Silverspot
 app = (APP / "MadeiraApp.swift").read_text()
 check(".onOpenURL { url in if !JITNetworkShortcut.shared.handle(url) { ShortcutRouter.shared.handle(url) } }" in app,
       "links reach the JIT shortcut's callback first, then Home Screen shortcuts")
 net = (APP / "JITNetwork.swift").read_text()
-check(all(f'"syt://jit-network/{w}"' in net for w in ("success", "error", "cancel")),
-      "the JIT shortcut comes back through syt://jit-network")   # syt
+check(all(f'"silverspot://jit-network/{w}"' in net for w in ("success", "error", "cancel")),
+      "the JIT shortcut comes back through silverspot://jit-network")   # Silverspot
 
 # ---- 6. messages shown in BCD's interface name no classic-only place -----------------------
 shown = {"SteamGamesRules.blocker": block(games, "static func blocker(installed: Bool, client: Bool"),
@@ -309,7 +309,7 @@ expect(BCDDownloadButton(paused: false, failed: true) == .tryAgain && BCDDownloa
 expect(BCDDownloadButton.pause.title == "Pause" && BCDDownloadButton.resume.title == "Resume"
        && BCDDownloadButton.tryAgain.title == "Try again", "the buttons say Pause, Resume and Try again")
 let on = BCDDownloadNotes.background(continues: true), off = BCDDownloadNotes.background(continues: false)
-expect(on.contains("in the background") && on.contains("iOS shows its progress") && !on.contains("Keep syt open"),
+expect(on.contains("in the background") && on.contains("iOS shows its progress") && !on.contains("Keep Silverspot open"),
        "iOS 26+: a download goes on in the background")
 expect(off.contains("pauses") && off.contains("picks up again") && !off.contains("in the background"),
        "before iOS 26: a download pauses after BCD leaves, and picks up again")

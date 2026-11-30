@@ -34,11 +34,11 @@ enum BCDControlShare {
         var words: String {
             switch self {
             case .tooBig: return "That file is too big to be a layout (the most is \(BCDControlShare.maxBytes / 1024) KB)."
-            case .notJSON: return "That file is not a syt layout: it could not be read."
-            case .notALayoutFile: return "That file is not a syt layout."
-            case .newerVersion(let v): return "That layout was made by a newer syt (format \(v)). Update syt to read it."
+            case .notJSON: return "That file is not a Silverspot layout: it could not be read."
+            case .notALayoutFile: return "That file is not a Silverspot layout."
+            case .newerVersion(let v): return "That layout was made by a newer Silverspot (format \(v)). Update Silverspot to read it."
             case .noControls: return "That layout has no controls."
-            case .tooMany(let n): return "That layout has \(n) controls; syt reads at most \(BCDControlShare.maxControls)."
+            case .tooMany(let n): return "That layout has \(n) controls; Silverspot reads at most \(BCDControlShare.maxControls)."
             case .badControl(let i, let why): return "Control \(i + 1) of that layout is not valid (\(why))."
             }
         }

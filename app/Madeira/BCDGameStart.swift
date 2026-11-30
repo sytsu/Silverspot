@@ -144,7 +144,7 @@ struct BCDStartPlan: Equatable {
         guard text.range(of: "^" + program + "=" + program + "(;" + program + "=" + program + ")*$", options: .regularExpression) != nil else {
             return "that is not a program name in the form launcher.exe=game.exe (plain names of programs in one folder)"
         }
-        if BCDProtection.names(text) { return "syt does not swap an anti-cheat or protection program" }
+        if BCDProtection.names(text) { return "Silverspot does not swap an anti-cheat or protection program" }
         return nil
     }
 }
@@ -179,14 +179,14 @@ enum BCDGameStartPage {
             var delays = BCDStartPlan.delayChoices.map { BCDGameChoice(value: String($0), label: $0 == 0 ? "No delay" : "\($0) seconds") }
             if !BCDStartPlan.delayChoices.contains(p.delay) { delays.append(BCDGameChoice(value: String(p.delay), label: "\(p.delay) seconds")) }
             list.append(BCDGameSetting(id: delay, title: "Wait before the game starts", kind: .choice(delays), value: String(p.delay), defaultValue: "0",
-                                       note: s.notes[delay] ?? "syt starts the game's program this many seconds after the session begins, through a small start script. For a game that needs a service or a second program to be up first."))
+                                       note: s.notes[delay] ?? "Silverspot starts the game's program this many seconds after the session begins, through a small start script. For a game that needs a service or a second program to be up first."))
             list.append(BCDGameSetting(id: second, title: "Also start this program", kind: .text(prompt: "C:\\Tools\\mapper.exe"), value: p.second,
                                        note: s.notes[second] ?? "A program on drive C: that starts just before the game and runs beside it: a controller mapper, a launcher's helper. It must exist when the game starts, or it is left out. Empty: none."))
             if !p.second.isEmpty {
                 list.append(BCDGameSetting(id: secondArgs, title: "Its arguments", kind: .text(prompt: "/minimized"), value: p.secondArguments,
                                            note: s.notes[secondArgs] ?? "Handed to that program."))
                 list.append(BCDGameSetting(id: secondStop, title: "Close it when the game has ended", kind: .toggle, value: p.stopSecond ? "1" : "0", defaultValue: "1",
-                                           note: "syt looks at the game's programs every half second while it runs, and closes the second program once none has run for 5 seconds. Off: it is left to end by itself, and syt waits for it before the session closes."))
+                                           note: "Silverspot looks at the game's programs every half second while it runs, and closes the second program once none has run for 5 seconds. Off: it is left to end by itself, and Silverspot waits for it before the session closes."))
             }
             for (index, rule) in p.rules.enumerated() {
                 list.append(BCDGameSetting(id: ruleID(rule.number), title: rule.summary,
@@ -195,19 +195,19 @@ enum BCDGameStartPage {
                                            value: "on", defaultValue: "", note: s.notes[ruleID(rule.number)], heading: index == 0 ? "Window rules" : nil))
             }
             list.append(BCDGameSetting(id: ruleAdd, title: "Add a window rule", kind: .text(prompt: "raise title \"Game name\" 1000"), value: "",
-                                       note: s.notes[ruleAdd] ?? "raise, minimize-restore or opaque; title or class; the text to find in it; and a delay in milliseconds. For a launcher window that stays behind the game, a window that comes up black until it is minimised, or one drawn see-through. Never for an anti-cheat or protection program. A game's own windows only: syt touches nothing else.",
+                                       note: s.notes[ruleAdd] ?? "raise, minimize-restore or opaque; title or class; the text to find in it; and a delay in milliseconds. For a launcher window that stays behind the game, a window that comes up black until it is minimised, or one drawn see-through. Never for an anti-cheat or protection program. A game's own windows only: Silverspot touches nothing else.",
                                        heading: p.rules.isEmpty ? "Window rules" : "New"))
             for (index, problem) in p.problems.enumerated() {
-                list.append(BCDGameSetting(id: "setup.start-problem.\(index)", title: "A line syt cannot read", kind: .info, value: problem))
+                list.append(BCDGameSetting(id: "setup.start-problem.\(index)", title: "A line Silverspot cannot read", kind: .info, value: problem))
             }
         }
         list.append(BCDGameSetting(id: swap, title: "Run another program in place of one", kind: .text(prompt: "launcher.exe=game.exe"), value: s.swap,
-                                   note: s.notes[swap] ?? "When a program (Steam, a launcher, syt's start script) is about to start the first program, the second one of the same folder starts instead, as in launcher.exe=game.exe (several separated by semicolons). For a game whose launcher only shows a start button. It does not change the program syt itself starts first. Never for a program that protects the game. From the next start.",
+                                   note: s.notes[swap] ?? "When a program (Steam, a launcher, Silverspot's start script) is about to start the first program, the second one of the same folder starts instead, as in launcher.exe=game.exe (several separated by semicolons). For a game whose launcher only shows a start button. It does not change the program Silverspot itself starts first. Never for a program that protects the game. From the next start.",
                                    heading: s.ownStart ? "Programs" : nil))
         let parts = [p.delay > 0 ? "wait \(p.delay) s" : nil, p.second.isEmpty ? nil : "second program", p.rules.isEmpty ? nil : "\(p.rules.count) window rule\(p.rules.count == 1 ? "" : "s")", s.swap.isEmpty ? nil : "swap"].compactMap { $0 }
         return BCDGameSettingGroup(id: groupID, title: "Start", symbol: "play.square.stack", settings: list,
                                    note: s.ownStart ? "What happens around the game's start. Nothing here changes how a game starts until a row is set." : nil,
-                                   headline: parts.isEmpty ? "As syt starts it" : parts.joined(separator: " · "))
+                                   headline: parts.isEmpty ? "As Silverspot starts it" : parts.joined(separator: " · "))
     }
 
     static func removeQuestion(_ rule: BCDWindowRule) -> BCDGameQuestion {

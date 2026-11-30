@@ -19,7 +19,7 @@ struct AutoTuneOffer {
     var state: AutoTuneState
     var ask = false
     var message: String {
-        "Game crashed.\n\nThe next start tries: " + (state.candidate ?? []).joined(separator: "; ") + ". It helps. Restart syt and play again."
+        "Game crashed.\n\nThe next start tries: " + (state.candidate ?? []).joined(separator: "; ") + ". It helps. Restart Silverspot and play again."
     }
 }
 
@@ -55,7 +55,7 @@ struct AutoTuneOffer {
         check("on: the result asks", AutoTuneAsk.asks(offer) && !AutoTuneAsk.quiet(offer))
         check("on: its words say nothing changes without a yes, and drop the restart line",
               AutoTuneAsk.message(offer).contains("Auto-tune would try: env.B = 1") && AutoTuneAsk.message(offer).contains("Nothing changes until you say so")
-              && !AutoTuneAsk.message(offer).contains("Restart syt and play again"))
+              && !AutoTuneAsk.message(offer).contains("Restart Silverspot and play again"))
         var retry = s; retry.candidate = []
         check("a retry with nothing changed needs no yes", AutoTuneAsk.waiting(retry, path).isEmpty && AutoTuneAsk.layer(retry, path) == retry.layerLines)
         var none = s; none.candidate = nil

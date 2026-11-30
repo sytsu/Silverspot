@@ -391,7 +391,7 @@ final class SteamOwnedLibrary: ObservableObject {
         signedIn = SteamSignIn.isSignedIn
         if signedIn { loadCaches(); restorePartialDownloads() }
         SteamLog.event("[steam-library] start signed-in=\(signedIn ? 1 : 0) cached=\(owned.count)")
-        if signedIn, !Self.sytOffline { refreshIfStale() }   // syt: no refresh in offline mode
+        if signedIn, !Self.silverspotOffline { refreshIfStale() }   // Silverspot: no refresh in offline mode
     }
 
     private func refreshIfStale() {
@@ -545,8 +545,8 @@ final class SteamOwnedLibrary: ObservableObject {
 
     /// Steam Cloud is on unless Settings › Accounts › Steam Cloud saves turns it off, kept in
     /// bcd.cfg as `env.MADEIRA_STEAM_CLOUD = 0` (SteamCloudSetting). Off: no checks, no section.
-    /// syt: offline mode (sytOffline, BCDOffline.swift) stands Steam Cloud aside: no check before a game, no sync, no upload at the end.
-    static var cloudEnabled: Bool { enabled && SteamSignIn.flag("MADEIRA_STEAM_CLOUD", default: true) && !sytOffline }
+    /// Silverspot: offline mode (silverspotOffline, BCDOffline.swift) stands Steam Cloud aside: no check before a game, no sync, no upload at the end.
+    static var cloudEnabled: Bool { enabled && SteamSignIn.flag("MADEIRA_STEAM_CLOUD", default: true) && !silverspotOffline }
     /// `env.MADEIRA_STEAM_CLOUD_AUTO = 0`: compare only; nothing is copied
     /// either way without the user asking on the game's page.
     static var cloudAutomatic: Bool { SteamSignIn.flag("MADEIRA_STEAM_CLOUD_AUTO", default: true) }
@@ -716,7 +716,7 @@ final class SteamOwnedLibrary: ObservableObject {
     @discardableResult
     func checkCloud(_ appID: Int) async -> SteamCloudPlan? {
         guard Self.cloudEnabled, signedIn, !cloudBlocked else { return nil }
-        guard !Self.sytLocalOnly(appID) else { return nil }   // syt: saves kept on this device only
+        guard !Self.silverspotLocalOnly(appID) else { return nil }   // Silverspot: saves kept on this device only
         guard !deleting.contains(appID), GameMover.shared.moving == nil else { return nil }
         var state = cloud[appID] ?? SteamCloudState()
         state.phase = .checking
@@ -814,7 +814,7 @@ final class SteamOwnedLibrary: ObservableObject {
         var done = 0, backedUp = 0
         var settled: [String: String] = [:]
         do {
-            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("syt couldn't find this game's save folders.") }
+            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("Silverspot couldn't find this game's save folders.") }
             for entry in wanted {
                 guard !inSession, Self.cloudEnabled else { throw CancellationError() }
                 guard let place = context.paths.location(cloudPath: entry.path) else { continue }
@@ -875,7 +875,7 @@ final class SteamOwnedLibrary: ObservableObject {
             _ = try? await session.callServiceMethod(method: .cloudCompleteAppUploadBatch, body: request.data, timeout: 30)
         }
         do {
-            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("syt couldn't find this game's save folders.") }
+            guard let context = try await cloudContext(appID) else { throw SteamFileError.invalid("Silverspot couldn't find this game's save folders.") }
             // Steam keeps no copy of a cloud file an upload replaces: keep one here
             // first. If one cannot be fetched (or the cloud changed since the check),
             // nothing is uploaded.
@@ -895,7 +895,7 @@ final class SteamOwnedLibrary: ObservableObject {
             }
             var begin = ProtobufEncoder()
             begin.writeUInt32(fieldNumber: 1, value: UInt32(appID))          // appid
-            begin.writeString(fieldNumber: 2, value: "syt")              // machine_name
+            begin.writeString(fieldNumber: 2, value: "Silverspot")              // machine_name
             for entry in wanted { begin.writeString(fieldNumber: 3, value: entry.path) }   // files_to_upload
             begin.writeUInt64(fieldNumber: 5, value: Self.cloudClientID)     // client_id
             begin.writeUInt64(fieldNumber: 6, value: UInt64(context.info.buildID))   // app_build_id
@@ -924,7 +924,7 @@ final class SteamOwnedLibrary: ObservableObject {
                 request.writeUInt64(fieldNumber: 13, value: batchID)                 // upload_batch_id
                 let answer = try SteamCloudUploadBlock.parse(
                     try await session.callServiceMethod(method: .cloudClientBeginFileUpload, body: request.data, timeout: 30))
-                guard !answer.encrypt else { throw SteamFileError.invalid("Steam wants this upload encrypted, which syt doesn't support.") }
+                guard !answer.encrypt else { throw SteamFileError.invalid("Steam wants this upload encrypted, which Silverspot doesn't support.") }
                 var sent = true
                 var statuses: [Int] = []
                 do { statuses = try await SteamCloudTransfer.send(file, blocks: answer.blocks) } catch {
@@ -959,7 +959,7 @@ final class SteamOwnedLibrary: ObservableObject {
 
     // MARK: Before Play
 
-    private static let cloudNoFolders = "syt couldn't find this game's save folders."
+    private static let cloudNoFolders = "Silverspot couldn't find this game's save folders."
 
     /// Why a game should not start yet: its saves may not be the latest.
     /// `env.MADEIRA_STEAM_CLOUD_PLAY_CHECK = 0` starts games without asking.
@@ -982,7 +982,7 @@ final class SteamOwnedLibrary: ObservableObject {
 
     func cloudHold(_ appID: Int) -> CloudHold? {
         guard Self.cloudEnabled else { noteCloudOff(); return nil }
-        guard !Self.sytLocalOnly(appID) else { return nil }   // syt: saves kept on this device only
+        guard !Self.silverspotLocalOnly(appID) else { return nil }   // Silverspot: saves kept on this device only
         guard Self.cloudPlayCheck, signedIn, !inSession else { return nil }
         if cloudBusy.contains(appID) { return .syncing }
         guard let state = cloud[appID] else { return .stale }
@@ -1360,7 +1360,7 @@ final class SteamOwnedLibrary: ObservableObject {
         let code = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !code.isEmpty, code.utf8.count <= 256, appID > 0, appID <= Int(UInt32.max) else { return ([], nil) }
         guard Self.branchesEnabled, signedIn else { return ([], "Sign in to Steam to enter a beta code.") }
-        guard !inSession else { return ([], "Close the game first: Steam checks the code over syt's own connection.") }
+        guard !inSession else { return ([], "Close the game first: Steam checks the code over Silverspot's own connection.") }
         do {
             let opened = try await fetcher.checkBetaCode(appID: UInt32(appID), code: code).keys.sorted()
             if !opened.isEmpty {
@@ -1676,19 +1676,19 @@ final class SteamOwnedLibrary: ObservableObject {
 /// The external drive Steam downloads go to is not connected.
 struct SteamDriveMissing: Error { let name: String }
 
-// syt: a Steam game whose saves stay on this device (BCDLocalSaves.swift's list, read here by its key so this file builds without
+// Silverspot: a Steam game whose saves stay on this device (BCDLocalSaves.swift's list, read here by its key so this file builds without
 // it): Steam Cloud neither checks, downloads nor uploads it.
 extension SteamOwnedLibrary {
-    /// syt: offline mode as BCDOffline.swift decides it (by hand, or with no network path while the automatic switch is on). The
+    /// Silverspot: offline mode as BCDOffline.swift decides it (by hand, or with no network path while the automatic switch is on). The
     /// network path is the Dock's monitor; read here through MadeiraDock's offlineMode when the app runs, so this file needs no
     /// other type for BCD's checks that build it alone.
-    nonisolated(unsafe) static var sytOfflineProbe: () -> Bool = {
-        (CFPreferencesCopyAppValue("syt.offline.manual" as CFString, kCFPreferencesCurrentApplication) as? Bool) ?? false
+    nonisolated(unsafe) static var silverspotOfflineProbe: () -> Bool = {
+        (CFPreferencesCopyAppValue("silverspot.offline.manual" as CFString, kCFPreferencesCurrentApplication) as? Bool) ?? false
     }
-    nonisolated static var sytOffline: Bool { sytOfflineProbe() }
+    nonisolated static var silverspotOffline: Bool { silverspotOfflineProbe() }
 
-    nonisolated static func sytLocalOnly(_ appID: Int) -> Bool {
+    nonisolated static func silverspotLocalOnly(_ appID: Int) -> Bool {
         // Through CoreFoundation's preferences (the same store), so this file's one use of the defaults stays the install targets.
-        ((CFPreferencesCopyAppValue("syt.saves.localOnly" as CFString, kCFPreferencesCurrentApplication) as? [String]) ?? []).contains(String(appID))
+        ((CFPreferencesCopyAppValue("silverspot.saves.localOnly" as CFString, kCFPreferencesCurrentApplication) as? [String]) ?? []).contains(String(appID))
     }
 }

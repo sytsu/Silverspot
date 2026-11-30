@@ -55,11 +55,11 @@ enum BCDGameScreen: Equatable {
     case wallpaperPicture
     /// The game's Steam Workshop page (BCDWorkshopView.swift), full screen over the page.
     case workshop
-    /// syt: a picture from Files as the game's banner or logo (BCDCustomArt.swift; the kind's raw value).
+    /// Silverspot: a picture from Files as the game's banner or logo (BCDCustomArt.swift; the kind's raw value).
     case artPicture(String)
 }
 
-/// syt: what BCDCustomArt.swift lends the page, so this file builds without it.
+/// Silverspot: what BCDCustomArt.swift lends the page, so this file builds without it.
 enum BCDGameArtHook {
     /// Makes the picture at the URL the game's banner or logo (kind, file, game id) and says so.
     nonisolated(unsafe) static var set: ((String, URL, String) async throws -> String)?
@@ -147,7 +147,7 @@ struct BCDGameSettingGroup: Identifiable, Equatable {
     var summary: String {
         if let headline { return headline }
         let changed = settings.filter(\.changed)
-        guard !changed.isEmpty else { return "As syt sets it" }
+        guard !changed.isEmpty else { return "As Silverspot sets it" }
         let words = changed.prefix(2).map { $0.kind == .toggle ? "\($0.title) \($0.isOn ? "on" : "off")" : $0.summary }
         return words.joined(separator: " · ") + (changed.count > 2 ? " · \(changed.count - 2) more" : "")
     }
@@ -209,7 +209,7 @@ enum BCDCloudSaves: Equatable {
     func explanation(_ names: BCDCloudNames) -> String {
         switch self {
         case .signedOut: return "Cloud saves need a \(names.store) sign-in."
-        case .notChecked: return "syt hasn't compared this game's saves with \(names.cloud) yet."
+        case .notChecked: return "Silverspot hasn't compared this game's saves with \(names.cloud) yet."
         case .checking: return "Comparing the saves on this device with \(names.cloud)."
         case .moving(let up, let done, let total):
             return up ? "Sending saves to \(names.cloud): \(done) of \(total)." : "Bringing saves from \(names.cloud): \(done) of \(total)."
@@ -218,10 +218,10 @@ enum BCDCloudSaves: Equatable {
                 : "This device and \(names.cloud) hold the same \(BCDGameText.saves(matching))."
         case .waiting(let count): return "\(BCDGameText.saves(count).capitalizedFirst) on one side only go across at the next sync."
         case .differ(let count):
-            return "\(names.cloud) and this device disagree on \(BCDGameText.saves(count)). syt changes neither until you pick the copies to keep."
+            return "\(names.cloud) and this device disagree on \(BCDGameText.saves(count)). Silverspot changes neither until you pick the copies to keep."
         case .failed(let why): return why
         case .off:
-            return "syt isn't syncing this game's saves with \(names.cloud). Turning it on writes to your \(names.store) account: this game's save files are sent to \(names.cloud) and newer ones come back."
+            return "Silverspot isn't syncing this game's saves with \(names.cloud). Turning it on writes to your \(names.store) account: this game's save files are sent to \(names.cloud) and newer ones come back."
         case .unsupported: return "\(names.cloud) has no saves for this game."
         }
     }
@@ -364,7 +364,7 @@ struct BCDGameRecommendation: Equatable {
     var source: String {
         var line = version.map { "List \($0)" } ?? "The list"
         if let made { line += " of " + BCDFormat.fullDate(made) }
-        line += downloaded ? ", downloaded." : ", built into this version of syt."
+        line += downloaded ? ", downloaded." : ", built into this version of Silverspot."
         if let checked { line += " Checked online \(BCDFormat.ago(checked))." }
         return line
     }
@@ -393,7 +393,7 @@ enum BCDRecommendedRefresh: Equatable {
         case .available: return nil
         case .offline(let builtIn, let nothingOnline):
             return (nothingOnline ? "No list online yet" : "Offline") + ": using the \(builtIn ? "built-in" : "downloaded") list"
-        case .rejected: return "The list online didn't pass syt's checks: the one in use stays"
+        case .rejected: return "The list online didn't pass Silverspot's checks: the one in use stays"
         }
     }
 }
@@ -468,7 +468,7 @@ struct BCDGameDetails: Equatable {
     var dlcOffer: BCDDLCOffer? = nil
     /// The lookup behind `dlcOffer` is still running (Install waits for it), or failed (Install does not wait or ask).
     var dlcCheck: BCDDLCCheck = .none
-    /// syt: the installed game's folder on this device, for Files & Mods (BCDFiles.swift); nil: no such page.
+    /// Silverspot: the installed game's folder on this device, for Files & Mods (BCDFiles.swift); nil: no such page.
     var gameFolder: URL? = nil
 
     /// Check and repair files for this game: what the backend offers (a Steam game BCD downloaded, a GOG game BCD installed).
@@ -482,7 +482,7 @@ struct BCDGameDetails: Equatable {
     }
 }
 
-/// syt: what the live side lends the page: turning on "load these DLLs from the game's folder first" for a mod loader.
+/// Silverspot: what the live side lends the page: turning on "load these DLLs from the game's folder first" for a mod loader.
 struct BCDModHooks {
     /// The DLLs the game's config already loads from its folder first (WINEDLLOVERRIDES n,b).
     var nativeFirst: () -> Set<String> = { [] }
@@ -523,11 +523,11 @@ struct BCDModHooks {
     func tuningReport(for game: BCDGame) -> String?
     /// The link a Home Screen shortcut opens to start the game.
     func shortcutLink(for game: BCDGame) -> String?
-    /// syt: what Files & Mods asks of the engine for this game (its DLL overrides for a mod loader).
+    /// Silverspot: what Files & Mods asks of the engine for this game (its DLL overrides for a mod loader).
     func modHooks(for game: BCDGame) -> BCDModHooks
-    /// syt (Madeira 0.2.0's Share Setup): the game's setup as a file to send someone; nil when there is nothing to share.
+    /// Silverspot (Madeira 0.2.0's Share Setup): the game's setup as a file to send someone; nil when there is nothing to share.
     func exportSetup(for game: BCDGame) -> URL?
-    /// syt: a shared setup file put over this game's settings.
+    /// Silverspot: a shared setup file put over this game's settings.
     func importSetup(from file: URL, for game: BCDGame) throws
     func backUpSaves() async throws -> BCDSavesBackup
     func restoreSaves(from file: URL) async throws -> Int
@@ -601,7 +601,7 @@ enum BCDGameAction: Hashable {
     case useStoreMatch(BCDStoreMatch)
     case setCover(URL)
     case setWallpaper(URL)
-    /// syt: a banner or logo picture (BCDCustomArt.swift).
+    /// Silverspot: a banner or logo picture (BCDCustomArt.swift).
     case setArt(String, URL)
     /// Install after the question about the game's owned DLC (BCDGameDLC.swift), with exactly the DLC chosen (none: the game alone).
     case installChoosingDLC(BCDInstallPlace, chosen: [UInt32])
@@ -650,7 +650,7 @@ extension BCDGameAction {
                                        : "The files downloaded so far are deleted.",
                                    confirm: "Stop download", destructive: true)
         case .resetToRecommended:
-            let what = details.recommendation.map { $0.title.map { "syt's tested settings for \($0)" } ?? "syt's standard settings" }
+            let what = details.recommendation.map { $0.title.map { "Silverspot's tested settings for \($0)" } ?? "Silverspot's standard settings" }
             return BCDGameQuestion(title: "Go back to the recommended settings?",
                                    message: what.map { "\($0) replace this game's config and its switches. Your own changes to them are lost." }
                                        ?? "This game has no recommended settings yet, so its config is emptied.",
@@ -665,17 +665,17 @@ extension BCDGameAction {
             let keepsOlder = names.keepsOlder ? " \(names.cloud) keeps its older snapshots." : ""
             return fromCloud
                 ? BCDGameQuestion(title: "Use \(names.cloud)'s saves?",
-                                  message: "Where the copies differ, \(names.cloud)'s replace the ones on this device. syt backs up this device's copies first, in Files › syt › \(names.backups).",
+                                  message: "Where the copies differ, \(names.cloud)'s replace the ones on this device. Silverspot backs up this device's copies first, in Files › Silverspot › \(names.backups).",
                                   confirm: "Use \(names.cloud)'s", destructive: true)
                 : BCDGameQuestion(title: "Keep this device's saves?",
                                   message: names.keepsOlder
                                       ? "This device's saves are sent to \(names.cloud) as its newest snapshot, for every device you play on.\(keepsOlder)"
-                                      : "Where the copies differ, this device's replace Steam Cloud's, for every device you play on. syt backs up the cloud's copies first, in Files › syt › \(names.backups).",
+                                      : "Where the copies differ, this device's replace Steam Cloud's, for every device you play on. Silverspot backs up the cloud's copies first, in Files › Silverspot › \(names.backups).",
                                   confirm: "Keep this device's", destructive: true)
         case .turnOnCloud:
             let names = details.cloudNames
             return BCDGameQuestion(title: "Turn on \(names.cloud) for this game?",
-                                   message: "This writes to your \(names.store) account. When this page opens and when syt starts, syt compares this game's saves with \(names.cloud) and brings newer cloud saves here, after backing up the ones they replace (Files › syt › \(names.backups)). This device's newer saves go up when you choose Sync now. \(names.cloud) keeps its older snapshots.",
+                                   message: "This writes to your \(names.store) account. When this page opens and when Silverspot starts, Silverspot compares this game's saves with \(names.cloud) and brings newer cloud saves here, after backing up the ones they replace (Files › Silverspot › \(names.backups)). This device's newer saves go up when you choose Sync now. \(names.cloud) keeps its older snapshots.",
                                    confirm: "Turn on", destructive: false)
         case .undoTuning:
             return BCDGameQuestion(title: "Undo auto-tune for \(game.title)?",
@@ -1040,16 +1040,16 @@ struct BCDGamePagePlan: Equatable {
             // and the iOS version (iOS 18/26: 17 -> 63 GB, iOS 27: 454 -> 512 GB); extended virtual addressing changed
             // it on no iOS version in the logs (126 logs on iOS 27, 6 on iOS 18.3/26.6.1), so a missing VA+ gets no note.
             if let limit = system.memoryLimitBytes, !system.increasedMemoryLimit {
-                notes.append(Note(text: "iOS gives syt only \(BCDFormat.bytes(limit)) here: this install lacks the increased memory limit, so large games close early. Add it with GetMoreRam, or sign syt with a paid developer account.", warning: true))
+                notes.append(Note(text: "iOS gives Silverspot only \(BCDFormat.bytes(limit)) here: this install lacks the increased memory limit, so large games close early. Add it with GetMoreRam, or sign Silverspot with a paid developer account.", warning: true))
             } else if let limit = system.memoryLimitBytes, limit <= Self.tinyLimitBytes, game.size == nil || (game.size ?? 0) >= Self.largeGameBytes {
                 // Round 630 (agent U S9; SCP: Secret Laboratory 1CKN4G, The Alto Collection 2BQN2G and JD41AM): a 4 GB iPhone (11/12/13
                 // class) lets apps use about 2.3 GB even with the increased limit. A game started from its own folder has no size, so the
                 // note below never showed for it; on these devices it shows for such an entry too. Before Play, once; text only.
-                notes.append(Note(text: "iOS lets apps use about \(BCDFormat.bytes(limit)) on this device, which is little for most PC games. If iOS closes this one, syt tries a swap file next (it needs about 3 GB of free storage); the lowest graphics settings in the game help most.", warning: false))
+                notes.append(Note(text: "iOS lets apps use about \(BCDFormat.bytes(limit)) on this device, which is little for most PC games. If iOS closes this one, Silverspot tries a swap file next (it needs about 3 GB of free storage); the lowest graphics settings in the game help most.", warning: false))
             } else if let limit = system.memoryLimitBytes, limit <= Self.smallLimitBytes, (game.size ?? 0) >= Self.largeGameBytes {
                 // Round 625 (owner's item 19, agent D3 S5; Sekiro XJ8YM3/ZJYGS9, Cloudpunk F88RB4): even with the increased limit, a 6 GB iPhone
                 // lets apps use 4095 MB, and a large game may need more. Before Play, once on the page; text only.
-                notes.append(Note(text: "iOS lets apps use about \(BCDFormat.bytes(limit)) on this device, and large games can need more. If iOS closes this one, syt tries a swap file next; it needs about 3 GB of free storage.", warning: false))
+                notes.append(Note(text: "iOS lets apps use about \(BCDFormat.bytes(limit)) on this device, and large games can need more. If iOS closes this one, Silverspot tries a swap file next; it needs about 3 GB of free storage.", warning: false))
             }
             if case .differ(let count)? = details.cloud {
                 notes.append(Note(text: "\(details.cloudNames.cloud) and this device disagree on \(BCDGameText.saves(count)). Pick the copies to keep in Options.", warning: true))
@@ -1367,7 +1367,7 @@ struct BCDGamePending: Equatable {
             messages["tuning"] = "Written into this game's config."
         case .approveTuning:
             backend?.approveTuning(game)
-            messages["tuning"] = "The next start tries it. Restart syt before you play."
+            messages["tuning"] = "The next start tries it. Restart Silverspot before you play."
         case .restoreSaves(let file):
             work("restore") { backend in
                 let count = try await backend.restoreSaves(from: file)
@@ -1401,9 +1401,9 @@ struct BCDGamePending: Equatable {
                 return "Your picture is the wallpaper from the next start."
             }
         case .setArt(let raw, let file):
-            // syt (BCDCustomArt.swift sets the hook): a banner or logo picture.
-            guard let set = BCDGameArtHook.set else { messages["syt.art." + raw] = "Pictures can't be chosen here."; break }
-            work("syt.art." + raw) { _ in try await set(raw, file, game.id) }
+            // Silverspot (BCDCustomArt.swift sets the hook): a banner or logo picture.
+            guard let set = BCDGameArtHook.set else { messages["silverspot.art." + raw] = "Pictures can't be chosen here."; break }
+            work("silverspot.art." + raw) { _ in try await set(raw, file, game.id) }
         }
         reload()
     }
@@ -2241,7 +2241,7 @@ private struct BCDGameChipStyle: ButtonStyle {
             .foregroundStyle(BCDStyle.text)
             .padding(.horizontal, height < 44 ? 14 : 18)
             .frame(height: height)
-            // syt: the native interface's secondary buttons are plain filled rectangles with a modest corner, not outlined pills.
+            // Silverspot: the native interface's secondary buttons are plain filled rectangles with a modest corner, not outlined pills.
             .background {
                 if BCDDuoFeatures.active {
                     RoundedRectangle(cornerRadius: 10, style: .continuous).fill(BCDStyle.surfaceRaised.opacity(configuration.isPressed ? 0.7 : 1))
@@ -2362,7 +2362,7 @@ private struct BCDGameOptionsList: View {
     /// Files is open: for a saves backup to restore, or for a cover picture.
     @State private var importing = false
     @State private var importKind = ImportKind.saves
-    /// syt: Files & Mods is open over the page (BCDFiles.swift).
+    /// Silverspot: Files & Mods is open over the page (BCDFiles.swift).
     @State private var filesOpen = false
 
     enum ImportKind: Equatable { case saves, cover, wallpaper, setup, art(String) }
@@ -2397,7 +2397,7 @@ private struct BCDGameOptionsList: View {
             guard case .success(let file) = result else { return }
             switch importKind {
             case .setup:
-                // syt: a shared setup (Share setup) over this game's settings.
+                // Silverspot: a shared setup (Share setup) over this game's settings.
                 let scoped = file.startAccessingSecurityScopedResource()
                 defer { if scoped { file.stopAccessingSecurityScopedResource() } }
                 do {
@@ -2534,7 +2534,7 @@ private struct BCDGameOptionsList: View {
                  shareSetup: shareSetup, importSetup: { importFile(.setup) })
     }
 
-    /// syt: the game's setup as a file, in the share sheet.
+    /// Silverspot: the game's setup as a file, in the share sheet.
     private func shareSetup() {
         guard let file = model.backend?.exportSetup(for: game) else {
             model.messages["setup"] = "This game has no settings of its own to share yet."
@@ -2610,14 +2610,14 @@ private struct BCDGameOptionsList: View {
                                    run: { commands?.show(.cloud, nil) }))
         }
         if d.canReset {
-            let what = d.recommendation.map { rec in rec.title.map { "Tested for \($0)" } ?? "syt's standard settings" }
+            let what = d.recommendation.map { rec in rec.title.map { "Tested for \($0)" } ?? "Silverspot's standard settings" }
             rows.append(BCDGameRow(id: "recommended", title: "Recommended settings", symbol: "checkmark.seal",
                                    detail: message("recommended") ?? what ?? "No tested list for this game yet", chevron: true,
                                    run: { commands?.show(.recommended, nil) }))
             // Night round 2026-11-11 (A5 S14; MHG2T1: "a click that deletes the setting and resets ... the game, ... without need to delete and install
             // again"): the same confirmed reset as Recommended settings > Reset to Recommended, one page up and in the player's words.
-            rows.append(BCDGameRow(id: "startover", title: "Start over with syt's settings", symbol: "arrow.counterclockwise",
-                                   detail: "Removes the lines and switches you or auto-tune changed and puts syt's recommended ones back. Your saves and the game's own files stay.",
+            rows.append(BCDGameRow(id: "startover", title: "Start over with Silverspot's settings", symbol: "arrow.counterclockwise",
+                                   detail: "Removes the lines and switches you or auto-tune changed and puts Silverspot's recommended ones back. Your saves and the game's own files stay.",
                                    tone: .destructive, run: request(.resetToRecommended)))
         }
         if let tuning = d.tuning {
@@ -2635,15 +2635,15 @@ private struct BCDGameOptionsList: View {
                                    run: { commands?.copyLink() }))
         }
         if d.shortcut {
-            // syt (Madeira 0.2.0's Share Setup): the game's settings as one file to send, and a received one put over them.
+            // Silverspot (Madeira 0.2.0's Share Setup): the game's settings as one file to send, and a received one put over them.
             rows.append(BCDGameRow(id: "sharesetup", title: "Share setup", symbol: "square.and.arrow.up",
-                                   detail: message("setup") ?? "Sends this game's settings as a file another syt or syt player can import.",
+                                   detail: message("setup") ?? "Sends this game's settings as a file another Silverspot or Silverspot player can import.",
                                    run: { commands?.shareSetup() }))
             rows.append(BCDGameRow(id: "importsetup", title: "Import setup", symbol: "square.and.arrow.down",
                                    detail: "Puts a shared setup file over this game's settings.", run: { commands?.importSetup() }))
         }
         if d.gameFolder != nil {
-            // syt: the game's files, its config files and its mods (BCDFiles.swift, BCDMods.swift).
+            // Silverspot: the game's files, its config files and its mods (BCDFiles.swift, BCDMods.swift).
             rows.append(BCDGameRow(id: "files", title: "Files & Mods", symbol: "folder",
                                    detail: "Browse and edit the game's files, and turn mods on or off.", chevron: true,
                                    run: { commands?.files() }))
@@ -2921,8 +2921,8 @@ private struct BCDGameOptionsList: View {
         }
         if d.cloudSent > 0 { history.append("Sent \(BCDGameText.saves(d.cloudSent)) to \(names.cloud).") }
         let footer = names.optIn
-            ? "syt syncs this game's saves when syt starts and when this page opens, never during play: a newer cloud save comes down, and this device's newer saves go up when you choose Sync now. Every save a sync replaces is kept in Files › syt › \(names.backups). \(names.cloud) keeps its older snapshots."
-            : "syt syncs a game's saves when syt starts and when this page opens, never during play. After playing, choose Upload saves and close syt in the game's menu, or they go up the next time syt starts. Every save a sync replaces is kept in Files › syt › \(names.backups)."
+            ? "Silverspot syncs this game's saves when Silverspot starts and when this page opens, never during play: a newer cloud save comes down, and this device's newer saves go up when you choose Sync now. Every save a sync replaces is kept in Files › Silverspot › \(names.backups). \(names.cloud) keeps its older snapshots."
+            : "Silverspot syncs a game's saves when Silverspot starts and when this page opens, never during play. After playing, choose Upload saves and close Silverspot in the game's menu, or they go up the next time Silverspot starts. Every save a sync replaces is kept in Files › Silverspot › \(names.backups)."
         return VStack(alignment: .leading, spacing: 10) {
             Text(cloud.explanation(names)).font(BCDStyle.body(15)).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4).padding(.bottom, 4)
@@ -2965,7 +2965,7 @@ private struct BCDGameOptionsList: View {
         let rec = d.recommendation
         var lines: [String] = []
         if let rec {
-            lines.append((rec.title.map { "syt's tested settings for \($0)." } ?? "syt's standard settings, as no list for this game exists yet."))
+            lines.append((rec.title.map { "Silverspot's tested settings for \($0)." } ?? "Silverspot's standard settings, as no list for this game exists yet."))
             lines.append(rec.inUse ? "This game uses them as they are." : "This game's settings differ: your own changes, or an older list.")
         } else {
             lines.append("There are no recommended settings for this game yet.")
@@ -2987,7 +2987,7 @@ private struct BCDGameOptionsList: View {
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4).padding(.bottom, 4)
             }
             ForEach(rows) { BCDGameRowView(row: $0) }
-            Text("Recommended settings are the config lines and switches this game ran with in syt's tests. A game gets them the first time syt sees it; after that, your own changes stay until you reset. A reset does not touch the game's own files: its saves and its in-game options.")
+            Text("Recommended settings are the config lines and switches this game ran with in Silverspot's tests. A game gets them the first time Silverspot sees it; after that, your own changes stay until you reset. A reset does not touch the game's own files: its saves and its in-game options.")
                 .font(BCDStyle.body(12)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4).padding(.top, 4)
         }
@@ -3026,7 +3026,7 @@ private struct BCDGameOptionsList: View {
                 BCDEyebrow(text: "What it tried").padding(.top, 10).padding(.leading, 4)
                 ForEach(history) { BCDGameRowView(row: $0) }
             }
-            Text("Off by default. After this game crashes, freezes or is closed by iOS, the next start tries one known fix line and keeps it only if the game gets further. Your own config always wins, and each try needs syt to restart.")
+            Text("Off by default. After this game crashes, freezes or is closed by iOS, the next start tries one known fix line and keeps it only if the game gets further. Your own config always wins, and each try needs Silverspot to restart.")
                 .font(BCDStyle.body(12)).foregroundStyle(BCDStyle.textSoft)
                 .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4).padding(.top, 4)
         }
@@ -3174,7 +3174,7 @@ private struct BCDGameConfigPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Lines for this game alone, in the key = value form of syt's own config. For this game they win over syt's config, from its next start.")
+            Text("Lines for this game alone, in the key = value form of Silverspot's own config. For this game they win over Silverspot's config, from its next start.")
                 .font(BCDStyle.body(14)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
             // A phone on its side: the keyboard covers the lower half, so Save and Cancel go above the text (feedback AQF0EA).
             if buttonsOnTop { buttons }

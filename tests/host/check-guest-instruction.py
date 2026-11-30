@@ -585,7 +585,7 @@ with tempfile.TemporaryDirectory(prefix='guest-instruction-') as directory:
     cc = os.environ.get('CC', 'cc')
     flags = ['-std=gnu11', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
              '-fsanitize=address,undefined', '-fno-sanitize-recover=all']
-    # syt (2026-11-30): this harness is x86_64-host code (4 KB pages; the arm thread-state accessors are its own stand-ins, which an
+    # Silverspot (2026-11-30): this harness is x86_64-host code (4 KB pages; the arm thread-state accessors are its own stand-ins, which an
     # Apple Silicon SDK already defines as macros). On an Apple Silicon Mac (GitHub's macOS runners) it is built for x86_64 and Rosetta runs it.
     if sys.platform == 'darwin' and platform.machine() == 'arm64':
         flags += ['-arch', 'x86_64']

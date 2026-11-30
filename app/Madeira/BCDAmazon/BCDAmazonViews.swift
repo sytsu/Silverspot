@@ -39,16 +39,16 @@ struct BCDAmazonCard: View {
     var body: some View {
         BCDSectionKit.Card(eyebrow: "Amazon Games (experimental)", symbol: "flask") {
             BCDSectionKit.SwitchRow(
-                title: "Use Amazon Games in syt",
+                title: "Use Amazon Games in Silverspot",
                 detail: AmazonLibrary.enabled
                     ? "On. Your Amazon games are in the Library, under Amazon Games."
-                    : "Off. syt does not contact Amazon.",
+                    : "Off. Silverspot does not contact Amazon.",
                 isOn: AmazonLibrary.enabled, id: Self.prefix + "switch") { BCDAmazonActions.setEnabled($0) }
             if AmazonLibrary.enabled {
                 BCDAmazonAccount(amazon: AmazonLibrary.shared)
             }
             BCDSectionKit.Note(
-                text: "Experimental. syt signs in to your Amazon account as the Amazon Games app does, lists the games you bought or claimed with Prime Gaming, downloads them from Amazon's servers (every file is checked against Amazon's signed list) and starts the program each game names, without the Amazon Games app. Amazon does not make or support this, and a game that needs the Amazon Games app running may not start.",
+                text: "Experimental. Silverspot signs in to your Amazon account as the Amazon Games app does, lists the games you bought or claimed with Prime Gaming, downloads them from Amazon's servers (every file is checked against Amazon's signed list) and starts the program each game names, without the Amazon Games app. Amazon does not make or support this, and a game that needs the Amazon Games app running may not start.",
                 symbol: "flask")
         }
     }
@@ -77,7 +77,7 @@ private struct BCDAmazonAccount: View {
                 if ui.question == "amazon.signout" {
                     BCDSectionKit.Confirm(
                         title: "Sign out of Amazon Games?",
-                        message: "syt tells Amazon this device is gone, removes the sign-in from this \(BCDSectionKit.deviceWord)'s Keychain and forgets the list of your Amazon games. Installed games stay.",
+                        message: "Silverspot tells Amazon this device is gone, removes the sign-in from this \(BCDSectionKit.deviceWord)'s Keychain and forgets the list of your Amazon games. Installed games stay.",
                         choices: [
                             .init(title: "Sign out", kind: .danger, id: Self.prefix + "signout.confirm") {
                                 _ = ui.close(focusing: Self.prefix + "signin")
@@ -95,11 +95,11 @@ private struct BCDAmazonAccount: View {
                     }
                 }
             } else {
-                Text("Sign in to see the games your Amazon account owns, download them and play them in syt.")
+                Text("Sign in to see the games your Amazon account owns, download them and play them in Silverspot.")
                     .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
                 BCDSectionKit.ActionButton(title: "Sign in to Amazon", symbol: "person.crop.circle.badge.plus", kind: .primary, fill: true,
                                            id: Self.prefix + "signin") { BCDLiveStore.shared.signIn(.amazon) }
-                BCDSectionKit.Note(text: "You sign in on Amazon's own page: syt never sees your password. If the page cannot finish inside syt, tap Use Safari at the top of Amazon's sign-in page.",
+                BCDSectionKit.Note(text: "You sign in on Amazon's own page: Silverspot never sees your password. If the page cannot finish inside Silverspot, tap Use Safari at the top of Amazon's sign-in page.",
                                    symbol: "safari")
             }
         }

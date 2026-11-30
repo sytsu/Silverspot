@@ -52,8 +52,8 @@ enum BCDUpdateCheck {
     /// What the alert says, or nil when this build is not older.
     static func notice(latest: Release, current: Release) -> String? {
         guard latest.build > current.build else { return nil }
-        return "syt \(latest.version) is available; this is \(current.version). Update with AltStore or SideStore, "
-            + "or from syt's releases on GitHub. Please update before sending a log: a problem in an older version "
+        return "Silverspot \(latest.version) is available; this is \(current.version). Update with AltStore or SideStore, "
+            + "or from Silverspot's releases on GitHub. Please update before sending a log: a problem in an older version "
             + "may already be fixed."
     }
 

@@ -274,7 +274,7 @@ import UIKit
             entry = LibraryModel.shared.entries.first { $0.id == made.id }
         }
         guard let entry else {
-            return .failure(PlayRefusal(message: "syt couldn't add this game to the library. Its folder is " + record.windowsInstallPath + "."))
+            return .failure(PlayRefusal(message: "Silverspot couldn't add this game to the library. Its folder is " + record.windowsInstallPath + "."))
         }
         return .success(entry)
     }

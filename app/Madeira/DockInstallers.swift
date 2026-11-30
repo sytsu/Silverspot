@@ -555,7 +555,7 @@ enum DockInstallScripts {
     /// when it could not run) or records "services off".
     static func batch(_ processes: [SteamInstallProcess], resultFile: String, services: DockInstallServices) -> String {
         let result = " >>\"" + resultFile.replacingOccurrences(of: "\"", with: "") + "\""
-        var lines = ["@echo off", "rem syt Dock: a game's one-time installs, before the host starts the game",
+        var lines = ["@echo off", "rem Silverspot Dock: a game's one-time installs, before the host starts the game",
                      "echo begin \(processes.count)" + result.replacingOccurrences(of: " >>", with: " >")]
         switch services {
         case .off: lines.append("echo services off" + result)
@@ -818,10 +818,10 @@ enum DockInstallers {
     /// session of their own also leaves madsync on for the game. One session runs per app run,
     /// so the game starts after a restart of Madeira.
     private(set) static var installsOnly = false
-    nonisolated static let restartWords = "The game starts after a restart of syt: swipe syt away in the app switcher, open it again, then start the game."
+    nonisolated static let restartWords = "The game starts after a restart of Silverspot: swipe Silverspot away in the app switcher, open it again, then start the game."
     /// What the starting screen says once the installs ended, until the session has closed (the
     /// wineserver writes the registry to disk as it stops; Madeira asks for the restart then).
-    nonisolated static let closingWords = "This session is closing now. Wait until syt asks you to restart it."
+    nonisolated static let closingWords = "This session is closing now. Wait until Silverspot asks you to restart it."
     /// The seconds after the batch at which a session that is still open is offered the restart (MadeiraDockModel): one number for the offer
     /// and the countdown below.
     nonisolated static let restartOfferDelay = 45
@@ -831,8 +831,8 @@ enum DockInstallers {
         guard let done = finishedAt else { return closingWords }
         let left = restartOfferDelay - Int(now.timeIntervalSince(done))
         guard left > 0 else { return closingWords }
-        return "The installs are finished. syt is saving the setup and asks you to restart in about \(left) second\(left == 1 ? "" : "s"). "
-            + "Do not close syt yet."
+        return "The installs are finished. Silverspot is saving the setup and asks you to restart in about \(left) second\(left == 1 ? "" : "s"). "
+            + "Do not close Silverspot yet."
     }
     /// madeira-bcd: the game's lines a session of one-time installs runs without. Social Club's
     /// layout 2 (env.MADEIRA_SC_PA_POOLS) and RDR2's hold (env.MADEIRA_RDR2_VA_HOLD) take the
@@ -1393,14 +1393,14 @@ enum DockInstallers {
         } else {
             note = DockInstallScripts.note(items)
             if installsOnly {
-                note = (note.map { $0 + " " } ?? "") + "This start runs only the installs. Restart syt after them, then start the game again."
+                note = (note.map { $0 + " " } ?? "") + "This start runs only the installs. Restart Silverspot after them, then start the game again."
             } else if serverSync && madsyncConfigured {
                 note = (note.map { $0 + " " } ?? "") + "For this start, Wine's standard synchronization replaces madsync; madsync is back at the next start."
             }
             // madeira-bcd: the last install session never started a program; they are offered once more (settleChoice).
             if offeredAgain && script != nil {
                 note = (offeredAfterBackgroundCut
-                        ? "The one-time installs were cut short last time (syt went to the background), so they run again now. "
+                        ? "The one-time installs were cut short last time (Silverspot went to the background), so they run again now. "
                         : "The one-time installs did not get to start last time, so they run now. ") + (note ?? "")
             }
         }
@@ -1575,13 +1575,13 @@ enum DockInstallers {
             }
             if installsOnly, seconds >= slowSeconds, seconds < stallSeconds {
                 text += " (\(seconds / 60) min \(seconds % 60) s)"
-                if skipsNextStart { text += "\nIf it does not finish, close syt (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game." }
+                if skipsNextStart { text += "\nIf it does not finish, close Silverspot (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game." }
             }
             if seconds >= stallSeconds {
                 var hint = "If its window has stopped changing, the installer may be done but still open. Closing the session now leaves it unrecorded; Record as done under One-time installs can record it afterwards."
                 // madeira-bcd: the way out of an installer that never finishes. This start turned the choice to Skip,
                 // so after a restart the game starts without the installs (Arkham City's .NET 3.5 setup, builds 574 and 576).
-                if skipsNextStart { hint += " If it never finishes, close syt (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game." }
+                if skipsNextStart { hint += " If it never finishes, close Silverspot (swipe it away in the app switcher) and open it again: the next start skips the installs and starts the game." }
                 text += " (\(seconds / 60) min)\n" + hint
                 if logged.insert("stall\(running)").inserted {
                     let line = "[dock-installers] still running \(running)/\(results.total) program=\(program) after \(seconds) s; the host waits for it (an installer window that never closes keeps the batch here)"
@@ -1608,7 +1608,7 @@ enum DockInstallers {
     /// owner's words (2026-10-12): all succeeded, or the count and the failed programs. `ended`
     /// is poll's text, nil when the batch never ended.
     static func restartNotice(_ ended: String?) -> String {
-        if allSucceeded { return "One-time installs completed successfully. Close syt and open it again to play the game." }
+        if allSucceeded { return "One-time installs completed successfully. Close Silverspot and open it again to play the game." }
         var text = ended ?? "The session for the one-time installs has ended."
         // madeira-bcd: a program that failed is not run again (the choice is Skip now): say so, and how to try it again.
         if skipsNextStart, text.contains("\nFailed: ") {
@@ -1616,9 +1616,9 @@ enum DockInstallers {
         }
         // madeira-bcd: DirectX's setup is not needed here: its record is written at the next start (MADEIRA_DOCK_DIRECTX_PROVIDED).
         if failedDirectX, flag("MADEIRA_DOCK_DIRECTX_PROVIDED"), text.contains("\nFailed: ") {
-            text += "\nDirectX's setup is not needed: syt ships the DirectX runtime libraries (D3DX, XAudio2, XInput, D3DCompiler) itself. The game starts without it, and it is recorded as provided at this game's next start. Reset under One-time installs would run it again."
+            text += "\nDirectX's setup is not needed: Silverspot ships the DirectX runtime libraries (D3DX, XAudio2, XInput, D3DCompiler) itself. The game starts without it, and it is recorded as provided at this game's next start. Reset under One-time installs would run it again."
         }
-        return text + "\nClose syt and open it again to play the game."
+        return text + "\nClose Silverspot and open it again to play the game."
     }
 }
 

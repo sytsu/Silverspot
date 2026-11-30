@@ -26,7 +26,7 @@ struct BCDEpicAskPreview: View {
             return BCDAsk(title: title, message: "Citadel Keeper needs your Epic sign-in to start. Sign in to Epic Games in Settings › Accounts, then press Play.",
                           answers: [.init(id: "cancel", title: "OK", cancel: true)])
         default:
-            return BCDAsk(title: title, message: "syt couldn't reach Epic to sign Hollow Lantern in. Check the internet connection. You can also start the game without signing in to Epic.",
+            return BCDAsk(title: title, message: "Silverspot couldn't reach Epic to sign Hollow Lantern in. Check the internet connection. You can also start the game without signing in to Epic.",
                           answers: [.init(id: "retry", title: "Try again"), .init(id: "offline", title: "Play offline"), .init(id: "cancel", title: "Cancel", cancel: true)])
         }
     }

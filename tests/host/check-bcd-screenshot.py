@@ -153,7 +153,7 @@ check("[bcd-logs] screenshot copy for upload: " in shot_up and "copy.width" in s
       and "over the target" in shot_up, "its final size and dimensions are logged (and a floor picture over the target says so)")
 check(sum(len(re.findall(r"BCDScreenshotShrink\.", code(p.read_text()))) for p in APP.glob("*.swift") if p.name != "BCDScreenshotShrink.swift") == 1,
       "the shrink has one user: the upload (nothing shrinks the kept picture)")
-check('shotEndpoint = URL(string: "https://syt-logs.sytsu.workers.dev/v1/shots")!' in upload and "intake = \"madeira-bcd/2\"" in upload,
+check('shotEndpoint = URL(string: "https://silverspot-logs.sytsu.workers.dev/v1/shots")!' in upload and "intake = \"madeira-bcd/2\"" in upload,
       "the same intake host and gate as the logs")
 check("the server does not take pictures yet" in shot_up, "an intake without the route says so, in words")
 core_text = (APP / "BCDSessionCore.swift").read_text()

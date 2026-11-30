@@ -49,7 +49,7 @@ enum BCDGameHelp {
 
     static let startQuestion = BCDGameQuestion(
         title: "Start a debug run?",
-        message: "syt turns on the detailed log and the performance trace for this one run and starts the game. When you come back, it asks whether to send the log with your notes; nothing is sent unless you choose Send. A run slows the game a little. Both are off again afterwards.",
+        message: "Silverspot turns on the detailed log and the performance trace for this one run and starts the game. When you come back, it asks whether to send the log with your notes; nothing is sent unless you choose Send. A run slows the game a little. Both are off again afterwards.",
         confirm: "Start the game", destructive: false)
 
     static func headline(_ s: BCDHelpState) -> String {
@@ -64,7 +64,7 @@ enum BCDGameHelp {
         rows.append(BCDGameSetting(
             id: ready, title: "Launch check", kind: .info,
             value: !s.readinessChecked ? "Looking…" : s.readiness == nil ? "Nothing missing" : "See below",
-            note: s.readiness ?? "syt reads which Windows files the game's programs ask for and tells you here, and above Play, when this device does not have one yet. It changes nothing.",
+            note: s.readiness ?? "Silverspot reads which Windows files the game's programs ask for and tells you here, and above Play, when this device does not have one yet. It changes nothing.",
             heading: "Before you play"))
 
         rows.append(BCDGameSetting(
@@ -78,15 +78,15 @@ enum BCDGameHelp {
             note: "Optional. These words go with the log if you choose to send it. Please don't write personal details."))
         rows.append(BCDGameSetting(
             id: start, title: "Start a debug run", kind: .action,
-            note: "Starts the game now. Afterwards syt offers to send its log, with your notes and the performance trace (one line a second).",
+            note: "Starts the game now. Afterwards Silverspot offers to send its log, with your notes and the performance trace (one line a second).",
             question: startQuestion))
 
         rows.append(BCDGameSetting(
             id: result, title: "How did it run?",
             kind: .choice([BCDGameChoice(value: "", label: "Not chosen")] + BCDFeedbackResult.allCases.map { BCDGameChoice(value: $0.rawValue, label: $0.title) }),
             value: s.feedback.result?.rawValue ?? "", defaultValue: "",
-            note: "Tell syt how this game runs on this device. It helps decide what to fix.",
-            heading: "Tell syt how it ran"))
+            note: "Tell Silverspot how this game runs on this device. It helps decide what to fix.",
+            heading: "Tell Silverspot how it ran"))
         for issue in BCDFeedbackIssue.allCases {
             rows.append(BCDGameSetting(id: issueID(issue), title: issue.title, kind: .toggle,
                                        value: s.feedback.issues.contains(issue) ? "1" : "0", defaultValue: "0"))
@@ -101,7 +101,7 @@ enum BCDGameHelp {
             note: "The log is cleaned on this device first, like Send Log. Its code goes with the message.", locked: s.hasLog ? nil : "This game has no log yet."))
         var sendRow = BCDGameSetting(
             id: send, title: s.sending ? "Sending…" : "Send feedback", kind: .action,
-            note: "You see the whole message before it goes. The syt build, iOS version and device model go with it; no name or account.",
+            note: "You see the whole message before it goes. The Silverspot build, iOS version and device model go with it; no name or account.",
             locked: s.sending ? "Sending…" : s.feedback.result == nil ? "Choose how it ran first." : nil)
         if let message = s.message {
             sendRow.question = BCDGameQuestion(title: "Send this feedback?",

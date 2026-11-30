@@ -218,9 +218,9 @@ extension LibraryEntry {
     /// entry. It is a desktop session: explorer's virtual desktop runs the
     /// host. It is never saved to the library.
     static func dockSession(title: String, width: Int, height: Int) -> LibraryEntry {
-        var entry = LibraryEntry(title: title.isEmpty ? "syt Dock" : title, relativePath: "windows/system32/explorer.exe", bits: 64)
+        var entry = LibraryEntry(title: title.isEmpty ? "Silverspot Dock" : title, relativePath: "windows/system32/explorer.exe", bits: 64)
         entry.id = dockSessionID; entry.desktop = true; entry.resolution = "\(width)x\(height)"
-        entry.graphicsAPI = "syt Dock"
+        entry.graphicsAPI = "Silverspot Dock"
         return entry
     }
 }

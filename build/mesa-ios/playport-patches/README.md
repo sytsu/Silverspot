@@ -19,7 +19,7 @@ Validation must distinguish patch application and host compilation from iPhone G
 execution. Before promoting this profile, run geometry/transform-feedback draws,
 both cold and warm shader-cache launches, and background/resume on a supported device.
 
-## The series as BCD builds it (syt: this README was not in BCD's public source; written from the patches)
+## The series as BCD builds it (Silverspot: this README was not in BCD's public source; written from the patches)
 
 This README came from Madeira's branch `playport/kosmickrisp` (commit 07471e3, intraducine). BCD's series goes further:
 0001 to 0019 as above; 0020 to 0031 from the Playport authors at playportdev/playport@06e83ca5 (round 669, renumbered to

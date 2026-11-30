@@ -1,8 +1,8 @@
 # itch.io
 
-*syt: BCD keeps its itch.io notes in its own repository but does not publish it. This copy is Madeira's document (https://github.com/willfaust/Madeira, GPL-3.0-or-later, Madeira contributors), adapted for syt to BCD's switch, file and check names.*
+*Silverspot: BCD keeps its itch.io notes in its own repository but does not publish it. This copy is Madeira's document (https://github.com/willfaust/Madeira, GPL-3.0-or-later, Madeira contributors), adapted for Silverspot to BCD's switch, file and check names.*
 
-syt lists the games you bought or claimed on itch.io and installs their
+Silverspot lists the games you bought or claimed on itch.io and installs their
 Windows downloads.
 
 - `app/Madeira/SwiftItch/ItchAPI.swift`: itch.io's server API at
@@ -46,7 +46,7 @@ name-your-own-price game gets **Add**; a paid one links to its store page.
 
 itch.io decides ownership: a paid game's files are only listed and served for
 its download key; a game with no key is asked for without one, which itch.io
-answers for free games. syt lists games and tools with a Windows build (or no
+answers for free games. Silverspot lists games and tools with a Windows build (or no
 platforms listed), and installs one upload:
 
 1. the game's own Windows file (not a soundtrack, a preorder, or a demo when

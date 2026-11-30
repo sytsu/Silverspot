@@ -57,7 +57,7 @@ enum BCDStyle {
     static var glow: LinearGradient { LinearGradient(colors: [violet, fuchsia], startPoint: .leading, endPoint: .trailing) }
     static var backdrop: LinearGradient { LinearGradient(colors: [groundTop, ground, ground], startPoint: .top, endPoint: .bottom) }
 
-    // syt: the Liquid Glass interface writes its titles in SF Pro, bold, as Apple Music does; the classic interface keeps SF Rounded.
+    // Silverspot: the Liquid Glass interface writes its titles in SF Pro, bold, as Apple Music does; the classic interface keeps SF Rounded.
     static func title(_ size: CGFloat = 32) -> Font {
         BCDDuoFeatures.active ? .system(size: size, weight: .bold, design: .default) : .system(size: size, weight: .heavy, design: .rounded)
     }
@@ -72,7 +72,7 @@ struct BCDBackdrop: View {
         // The light is an overlay, so it never sizes the backdrop: a fixed 420-point light
         // in the layout made screens shorter than that (a phone on its side) taller than the
         // screen, pushing their top and bottom bars off it.
-        // syt: the native interface keeps the ground flat and plain, so the game artwork is the only colour on screen.
+        // Silverspot: the native interface keeps the ground flat and plain, so the game artwork is the only colour on screen.
         if BCDDuoFeatures.active {
             BCDStyle.ground.ignoresSafeArea()
         } else {
@@ -97,7 +97,7 @@ struct BCDLogoMark: View {
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous))
             .shadow(color: BCDStyle.fuchsia.opacity(0.45), radius: size * 0.25)
-            .accessibilityLabel("syt")
+            .accessibilityLabel("Silverspot")
     }
 }
 
@@ -106,7 +106,7 @@ struct BCDPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @ViewBuilder func makeBody(configuration: Configuration) -> some View {
         if BCDDuoFeatures.active {
-        // syt: a solid accent button with a modest corner, as Steam's Play and Install are: the one filled control on a screen.
+        // Silverspot: a solid accent button with a modest corner, as Steam's Play and Install are: the one filled control on a screen.
         configuration.label
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(BCDStyle.onAccent)
@@ -161,7 +161,7 @@ struct BCDOutlineButtonStyle: ButtonStyle {
 extension View {
     /// A BCD card: raised surface, hairline border, rounded corners.
     func bcdCard(padding: CGFloat = 16) -> some View {
-        // syt: the native interface's cards are quieter: a smaller corner and no outline, the surface alone separating them.
+        // Silverspot: the native interface's cards are quieter: a smaller corner and no outline, the surface alone separating them.
         let radius: CGFloat = BCDDuoFeatures.active ? 12 : 20
         return self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)

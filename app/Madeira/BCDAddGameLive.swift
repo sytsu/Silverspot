@@ -33,7 +33,7 @@ import Foundation
             // C:\External and the drives in it, listed by path: the path-based call follows a drive's link, and the names
             // keep `base` as their parent, so they stay under drive_c (the URL listing fails on a link as the last component).
             guard let found = try? FileManager.default.contentsOfDirectory(atPath: base.path) else {
-                throw BCDGameError("syt couldn't open this folder. If it is on an external drive, check that the drive is connected.")
+                throw BCDGameError("Silverspot couldn't open this folder. If it is on an external drive, check that the drive is connected.")
             }
             names = found.filter { !$0.hasPrefix(".") }.map { base.appendingPathComponent($0) }
         } else {
@@ -41,7 +41,7 @@ import Foundation
                 names = try FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: [.isDirectoryKey],
                                                                     options: .skipsHiddenFiles)
             } catch {
-                throw BCDGameError("syt couldn't open this folder.")
+                throw BCDGameError("Silverspot couldn't open this folder.")
             }
         }
         var items: [BCDDriveItem] = []
@@ -75,7 +75,7 @@ import Foundation
         if !name.isEmpty { entry.title = name }
         library.save(entry)
         guard library.entries.contains(where: { $0.id == entry.id }) else {
-            throw BCDGameError("syt couldn't add the game to the library.")
+            throw BCDGameError("Silverspot couldn't add the game to the library.")
         }
         LogStore.shared.log("[bcd-ui] added a game: \(entry.bits)-bit \(entry.graphicsAPI ?? "-")")
         return BCDLiveID.local(entry.id)

@@ -26,25 +26,25 @@ final class ShortcutRouter: ObservableObject {
 
     /// A Windows path waiting for the library to launch it.
     @Published var pendingExe: String?
-    /// syt: syt://enable-jit asked for Enable JIT (a Home Screen shortcut or a Shortcuts automation); ContentView runs it.
+    /// Silverspot: silverspot://enable-jit asked for Enable JIT (a Home Screen shortcut or a Shortcuts automation); ContentView runs it.
     @Published var pendingJIT = false
 
     static func link(for windowsPath: String) -> String {
         var c = URLComponents()
-        c.scheme = "syt"
+        c.scheme = "silverspot"
         c.host = "play"
         c.queryItems = [URLQueryItem(name: "exe", value: windowsPath)]
-        return c.string ?? "syt://play"
+        return c.string ?? "silverspot://play"
     }
 
     func handle(_ url: URL) {
-        // syt (modified 2026-11-28): syt://enable-jit turns JIT on in one tap.
-        if ["syt", "bcd", "madeira"].contains(url.scheme?.lowercased() ?? ""), ["enable-jit", "jit"].contains(url.host?.lowercased() ?? "") {
+        // Silverspot (modified 2026-11-28): silverspot://enable-jit turns JIT on in one tap.
+        if ["silverspot", "bcd", "madeira"].contains(url.scheme?.lowercased() ?? ""), ["enable-jit", "jit"].contains(url.host?.lowercased() ?? "") {
             LogStore.shared.log("[shortcut] asked to enable JIT")
             pendingJIT = true
             return
         }
-        guard ["syt", "bcd", "madeira"].contains(url.scheme?.lowercased() ?? ""), url.host?.lowercased() == "play",
+        guard ["silverspot", "bcd", "madeira"].contains(url.scheme?.lowercased() ?? ""), url.host?.lowercased() == "play",
               let exe = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "exe" })?.value, !exe.isEmpty else { return }
         LogStore.shared.log("[shortcut] asked to start \(exe)")
@@ -129,7 +129,7 @@ struct SaveZipReader {
         func u32(_ o: Int) throws -> Int { let lo = try u16(o), hi = try u16(o + 2); return lo | hi << 16 }
         func u64(_ o: Int) throws -> Int {
             let lo = try u32(o), hi = try u32(o + 4)
-            guard hi < 0x10000 else { throw fail("This zip file is too big for syt to read.") }
+            guard hi < 0x10000 else { throw fail("This zip file is too big for Silverspot to read.") }
             return lo | hi << 32
         }
         guard b.count >= 22 else { throw fail("This file isn't a zip archive.") }
@@ -208,10 +208,10 @@ struct SaveZipReader {
                     return compression_decode_buffer(d, e.size, sp, s.count, nil, COMPRESSION_ZLIB)
                 }
             }
-            guard written == e.size else { throw LibraryError.message("syt couldn't unpack \(e.name).") }
+            guard written == e.size else { throw LibraryError.message("Silverspot couldn't unpack \(e.name).") }
             return out
         default:
-            throw LibraryError.message("\(e.name) is compressed with zip method \(e.method), which syt can't read.")
+            throw LibraryError.message("\(e.name) is compressed with zip method \(e.method), which Silverspot can't read.")
         }
     }
 }

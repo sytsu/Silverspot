@@ -320,7 +320,7 @@ let gd = "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Geometry Dash\\Geom
         // ---- the OpenGL notice: VDFZHN, and what must not get it
         let v = end(gd, 1, lived: 2.1, gl: true)
         require(D.needsOpenGL(v), "VDFZHN: Geometry Dash asked for OpenGL and ended with 1 after 2.1 s: the notice")
-        require(D.openGLWords(v.fileName) == "GeometryDash.exe needs OpenGL, which syt does not have yet, so it closes. This is not a setting.",
+        require(D.openGLWords(v.fileName) == "GeometryDash.exe needs OpenGL, which Silverspot does not have yet, so it closes. This is not a setting.",
                 "its words")
         require(D.needsOpenGL(end(gd, 0xFF, lived: 59.9, gl: true)) && D.needsOpenGL(end(gd, 0x8007054F, lived: 1, gl: true)),
                 "an error box first (up to 60 s) and another code of its own: the notice")
@@ -352,14 +352,14 @@ let gd = "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Geometry Dash\\Geom
         require(D.logLine(end(gd, 0, lived: 2, gl: true)) == nil && D.logLine(end(gd, 1, lived: 60, gl: true)) == nil,
                 "ended with 0, or after 60 s or more: no line")
         require(D.maxLines == 32 && D.quickSeconds == 60 && D.noticeSeconds == 12, "32 lines a session, 60 s, 12 s on the session line")
-        require(D.poolWords == "The Windows desktop is out of room for programs: what runs on it now is too big for this device. Close a program, or start the game from syt's library.",
+        require(D.poolWords == "The Windows desktop is out of room for programs: what runs on it now is too big for this device. Close a program, or start the game from Silverspot's library.",
                 "the pool's words")
 
         // ---- night round 2026-11-11 (A4 S2): a program with a list row that failed on the desktop
-        let rec = "syt has recommended settings for Red Dead Redemption 2. The Windows desktop does not use them. Close the desktop, choose Add a game (the + button) and pick this program, then start it from the library."
+        let rec = "Silverspot has recommended settings for Red Dead Redemption 2. The Windows desktop does not use them. Close the desktop, choose Add a game (the + button) and pick this program, then start it from the library."
         require(D.recommendedWords("Red Dead Redemption 2 (Steam)") == rec && D.recommendedWords("Red Dead Redemption 2 (not Steam)") == rec
                 && D.recommendedWords("Red Dead Redemption 2") == rec, "BPR8JP: the row's title without its (Steam) / (not Steam) tail names the game")
-        require(D.recommendedWords("(Steam)").hasPrefix("syt has recommended settings for (Steam).") && D.recommendedWords("").hasPrefix("syt has recommended settings for ."),
+        require(D.recommendedWords("(Steam)").hasPrefix("Silverspot has recommended settings for (Steam).") && D.recommendedWords("").hasPrefix("Silverspot has recommended settings for ."),
                 "a title that is only a bracket or empty is used as it is")
         require(D.logLine(end("C:\\Games\\RDR2\\RDR2.exe", 0x80000003, lived: 14, gl: false)) != nil && D.logLine(end("C:\\Games\\RDR2\\RDR2.exe", 0, lived: 14, gl: false)) == nil
                 && D.logLine(end("C:\\Games\\RDR2\\RDR2.exe", 0x80000003, lived: 300, gl: false)) == nil,
@@ -478,7 +478,7 @@ def swift_words(src, marker):
 
 
 gl_words = swift_words(rules, 'static func openGLWords(_ exe: String) -> String {\n        ').replace('\\(exe)', 'GeometryDash.exe')
-require(swift_words(preview, 'static let desktopRecommendedWords = ') == "syt has recommended settings for Red Dead Redemption 2. The Windows desktop does not use them. "
+require(swift_words(preview, 'static let desktopRecommendedWords = ') == "Silverspot has recommended settings for Red Dead Redemption 2. The Windows desktop does not use them. "
         "Close the desktop, choose Add a game (the + button) and pick this program, then start it from the library."
         and 'case "message-recommended": hud.message = BCDPreviewSessionSamples.desktopRecommendedWords' in preview,
         "the preview app's copy of the list-row notice (message-recommended) says what DesktopExitRules.recommendedWords says")

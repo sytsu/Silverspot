@@ -35,7 +35,7 @@ struct BCDTouchLook: Equatable {
         case violet = "", blue, green, red, amber, white
         var title: String {
             switch self {
-            case .violet: return "syt violet"
+            case .violet: return "Silverspot violet"
             case .blue: return "Blue"
             case .green: return "Green"
             case .red: return "Red"
@@ -67,7 +67,7 @@ struct BCDTouchLook: Equatable {
         case glow = "", solid, ring, soft
         var title: String {
             switch self {
-            case .glow: return "syt light"
+            case .glow: return "Silverspot light"
             case .solid: return "Solid colour"
             case .ring: return "Bright ring"
             case .soft: return "Soft"
@@ -165,6 +165,6 @@ struct BCDTouchLook: Equatable {
     // MARK: Words
 
     var summary: String {
-        isStandard ? "syt's own" : [body.title, accent.title, icons.title].joined(separator: " · ")
+        isStandard ? "Silverspot's own" : [body.title, accent.title, icons.title].joined(separator: " · ")
     }
 }

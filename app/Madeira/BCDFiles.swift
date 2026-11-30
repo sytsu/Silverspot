@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Copyright 2026 syt contributors
+// Copyright 2026 Silverspot contributors
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import SwiftUI
@@ -7,9 +7,9 @@ import UIKit
 import QuickLook
 import UniformTypeIdentifiers
 
-// syt: files and mods, in the app.
+// Silverspot: files and mods, in the app.
 //   • BCDFileBrowser: a folder's files (a game's folder, C:, the Mods folder): open folders, read and edit text files (.ini, .cfg,
-//     .json, .xml ... with the first original kept as <name>.syt-original), preview and share any file, import files from Files,
+//     .json, .xml ... with the first original kept as <name>.silverspot-original), preview and share any file, import files from Files,
 //     make, rename and delete, and "Show in Files", which opens the Files app at that folder (shareddocuments://).
 //   • BCDFilesAndModsView: a game's page for both: its folder, its saves' drive, and its mods (BCDMods.swift) with a switch each.
 // Plain SwiftUI and Foundation: the preview build compiles this file.
@@ -243,7 +243,7 @@ struct BCDFileBrowser: View {
     }
 }
 
-/// A text file, editable: Save writes it back, keeping the first original beside it as <name>.syt-original.
+/// A text file, editable: Save writes it back, keeping the first original beside it as <name>.silverspot-original.
 struct BCDTextFileEditor: View {
     let url: URL
     @Environment(\.dismiss) private var dismiss
@@ -287,12 +287,12 @@ struct BCDTextFileEditor: View {
         for candidate in [String.Encoding.utf8, .utf16, .windowsCP1252, .isoLatin1] {
             if let s = String(data: data, encoding: candidate) { text = s; loaded = s; encoding = candidate; return }
         }
-        error = "This file isn't text syt can edit."
+        error = "This file isn't text Silverspot can edit."
     }
 
     private func save() {
         let fm = FileManager.default
-        let original = url.appendingPathExtension("syt-original")
+        let original = url.appendingPathExtension("silverspot-original")
         do {
             if !fm.fileExists(atPath: original.path) { try fm.copyItem(at: url, to: original) }
             guard let data = text.data(using: encoding) ?? text.data(using: .utf8) else { error = "This text can't be written."; return }
@@ -405,7 +405,7 @@ struct BCDFilesAndModsView: View {
                         Label("Windows Drive (C:)", systemImage: "internaldrive")
                     }
                 } header: { Text("Files") } footer: {
-                    Text("Edit a game's .ini or .cfg here: syt keeps the first original beside it as .syt-original.")
+                    Text("Edit a game's .ini or .cfg here: Silverspot keeps the first original beside it as .silverspot-original.")
                 }
                 .listRowBackground(BCDStyle.surface)
 
@@ -431,10 +431,10 @@ struct BCDFilesAndModsView: View {
                 let loaders = Set(model.mods.filter(\.enabled).flatMap(\.loaderDLLs)).subtracting(model.nativeFirst).sorted()
                 if !loaders.isEmpty {
                     Section {
-                        Text("A mod that is on puts \(loaders.map { $0 + ".dll" }.joined(separator: ", ")) beside the game. Windows on syt loads its own copy unless the game is told to load these from its folder first.")
+                        Text("A mod that is on puts \(loaders.map { $0 + ".dll" }.joined(separator: ", ")) beside the game. Windows on Silverspot loads its own copy unless the game is told to load these from its folder first.")
                             .font(.system(size: 14))
                         if loaders.contains(where: { BCDModStore.graphicsNames.contains($0) }) {
-                            Label("A graphics DLL from a mod replaces the one syt draws with, and the game may not start. Try without it if it doesn't.",
+                            Label("A graphics DLL from a mod replaces the one Silverspot draws with, and the game may not start. Try without it if it doesn't.",
                                   systemImage: "exclamationmark.triangle").font(.system(size: 13)).foregroundStyle(BCDStyle.amber)
                         }
                         Button { model.loadNativeFirst(loaders) } label: {

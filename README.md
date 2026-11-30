@@ -1,19 +1,20 @@
 <p align="center">
-  <img src="assets/readme/syt-icon.png" width="128" alt="syt">
+  <img src="assets/readme/silverspot-icon.png" width="128" alt="Silverspot">
 </p>
 
-<h1 align="center">syt</h1>
+<h1 align="center">Silverspot</h1>
 
 <p align="center">
   <b>Windows games on iPhone and iPad.</b><br>
   A calmer, faster fork of <a href="https://github.com/thebcd69/bcd-games">BCD</a>, kept up to date with it automatically.<br>
-  <sub>Alpha, like BCD: many games run, many do not yet.</sub>
+  <sub>Alpha, like BCD: many games run, many do not yet.</sub><br>
+  <sub>Named after the silverspot butterfly, and Andy Warhol's print of it in <i>Endangered Species</i> (1983).</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sytsu/syt/releases/latest/download/syt.ipa"><b>Download the IPA</b></a>
+  <a href="https://github.com/sytsu/Silverspot/releases/latest/download/Silverspot.ipa"><b>Download the IPA</b></a>
   &nbsp;·&nbsp; <a href="#install">Install</a>
-  &nbsp;·&nbsp; <a href="#what-syt-adds">What syt adds</a>
+  &nbsp;·&nbsp; <a href="#what-silverspot-adds">What Silverspot adds</a>
   &nbsp;·&nbsp; <a href="#games">Games</a>
   &nbsp;·&nbsp; <a href="#credits">Credits</a>
 </p>
@@ -34,15 +35,15 @@
   </tr>
 </table>
 
-syt runs Windows PC games on iOS and iPadOS. Wine provides Windows, FEX runs x86 and x64 code on Apple's chips,
+Silverspot runs Windows PC games on iOS and iPadOS. Wine provides Windows, FEX runs x86 and x64 code on Apple's chips,
 and DXMT plus BCD's Direct3D 12 runtime draw with Metal. It signs in to Steam, Epic Games and GOG, downloads the
 games you own, and starts them directly or through Valve's own Steam client.
 
 All of that is [BCD](https://github.com/thebcd69/bcd-games) by thebcd69, itself a fork of
-[Madeira](https://github.com/willfaust/Madeira). syt keeps everything BCD does and adds the list below. Every
-change to BCD's files is listed, dated, in [CHANGES-syt.md](CHANGES-syt.md).
+[Madeira](https://github.com/willfaust/Madeira). Silverspot keeps everything BCD does and adds the list below. Every
+change to BCD's files is listed, dated, in [CHANGES-silverspot.md](CHANGES-silverspot.md).
 
-## What syt adds
+## What Silverspot adds
 
 **Looks**
 - **A calm interface** (default from iOS 26; Settings › Appearance › Interface switches back to Classic): Home with
@@ -66,22 +67,22 @@ change to BCD's files is listed, dated, in [CHANGES-syt.md](CHANGES-syt.md).
 
 **Saves**
 - **Local saves**, on by default (Settings › Accounts): every game's saves are backed up on the device when it
-  closes, in Files › syt › Save Backups, and any backup can be put back from the game's page.
+  closes, in Files › Silverspot › Save Backups, and any backup can be put back from the game's page.
 - **Steam Cloud or this device only**, per Steam game: "This device only" keeps Steam Cloud away from that game.
 
 **Getting started**
 - **Offline mode** (Settings › Accounts, or the airplane button): installed games start with no Steam sign-in
   round trip, no Steam Cloud check and no store refresh. It turns on by itself when there is no connection.
 - **JIT on cellular data, no shortcut needed:** Enable JIT waits while you turn Cellular Data off in Control
-  Center, turns JIT on, then tells you to turn it back on. `syt://enable-jit` does it from a Home Screen shortcut.
+  Center, turns JIT on, then tells you to turn it back on. `silverspot://enable-jit` does it from a Home Screen shortcut.
 - **Files & Mods** on every game's page: browse the game's folder and C:, edit .ini and .cfg files (the original
   is kept), and turn mods (.zip, .7z or a folder) on and off with a switch. Mod-loader DLLs are found and loaded
   with one tap.
 - **Share setup / Import setup:** a game's settings as a file to send to someone else.
 
 **Kept current**
-- **BCD's updates, automatically.** Every six hours syt merges BCD's newest source, renames it to syt, and builds
-  a new IPA as a [GitHub release](https://github.com/sytsu/syt/releases). syt's Settings › Updates checks these
+- **BCD's updates, automatically.** Every six hours Silverspot merges BCD's newest source, renames it to Silverspot, and builds
+  a new IPA as a [GitHub release](https://github.com/sytsu/Silverspot/releases). Silverspot's Settings › Updates checks these
   releases. A change that needs a person opens an issue instead.
 
 ## What you need
@@ -94,45 +95,45 @@ change to BCD's files is listed, dated, in [CHANGES-syt.md](CHANGES-syt.md).
   Increased Memory Limit entitlement for big games.
 - **Room:** each game needs its full install size on the device.
 
-syt has its own bundle ID (`com.sytsu.syt`), so it installs beside BCD rather than over it.
+Silverspot has its own bundle ID (`com.sytsu.silverspot`), so it installs beside BCD rather than over it.
 
 ## Install
 
-1. Download [`syt.ipa`](https://github.com/sytsu/syt/releases/latest/download/syt.ipa) from the latest
-   [release](https://github.com/sytsu/syt/releases).
+1. Download [`Silverspot.ipa`](https://github.com/sytsu/Silverspot/releases/latest/download/Silverspot.ipa) from the latest
+   [release](https://github.com/sytsu/Silverspot/releases).
 2. Install it with SideStore, AltStore or LiveContainer.
-3. Open syt. Setup walks you through JIT, LocalDevVPN, Steam and the extra runtimes.
+3. Open Silverspot. Setup walks you through JIT, LocalDevVPN, Steam and the extra runtimes.
 
 With a free Apple ID only three sideloaded apps stay active at once; LiveContainer runs more inside one. See
 [BCD's notes](https://github.com/thebcd69/bcd-games#free-apple-id) for a typical setup.
 
 ## Games
 
-syt runs what BCD runs. The games with tuned settings, and the long list seen running in testers' logs, are in
+Silverspot runs what BCD runs. The games with tuned settings, and the long list seen running in testers' logs, are in
 [BCD's README](https://github.com/thebcd69/bcd-games#games). How well a game runs varies a lot with the device,
 the iOS version and the settings.
 
 ## Reporting a problem
 
-A crash, freeze or iOS closing the game starts **auto-tune**, which suggests a fix: close syt, open it again and
+A crash, freeze or iOS closing the game starts **auto-tune**, which suggests a fix: close Silverspot, open it again and
 start the game again until it is done. If it gives up, its message offers **Send Log**. For a problem that is
-syt's own (anything in [What syt adds](#what-syt-adds)), open an [issue](https://github.com/sytsu/syt/issues).
+Silverspot's own (anything in [What Silverspot adds](#what-silverspot-adds)), open an [issue](https://github.com/sytsu/Silverspot/issues).
 
 ## Building
 
 The IPA is built by [.github/workflows/build-ipa.yml](.github/workflows/build-ipa.yml) and the scripts under
-`build/` and `tools/`. [tools/syt-sync.py](tools/syt-sync.py) and
-[.github/workflows/syt-sync.yml](.github/workflows/syt-sync.yml) bring in BCD's changes;
-[tools/syt-brand.py](tools/syt-brand.py) renames the text the player reads. The interface preview and its
-screenshots are [.github/workflows/syt-preview.yml](.github/workflows/syt-preview.yml).
+`build/` and `tools/`. [tools/silverspot-sync.py](tools/silverspot-sync.py) and
+[.github/workflows/silverspot-sync.yml](.github/workflows/silverspot-sync.yml) bring in BCD's changes;
+[tools/silverspot-brand.py](tools/silverspot-brand.py) renames the text the player reads. The interface preview and its
+screenshots are [.github/workflows/silverspot-preview.yml](.github/workflows/silverspot-preview.yml).
 
 ## License
 
-syt is free software under the GNU General Public License, version 3 ([LICENSE](LICENSE)), with the Madeira
+Silverspot is free software under the GNU General Public License, version 3 ([LICENSE](LICENSE)), with the Madeira
 Converter Exception ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). BCD's files (marked "BCD Material") are under
 version 3 only, with additional terms under section 7 ([LICENSE-BCD.md](LICENSE-BCD.md)): **Includes work from
-BCD by thebcd69 (https://github.com/thebcd69/bcd-games).** Their copyright lines are kept, and every file syt
-changed is listed in [CHANGES-syt.md](CHANGES-syt.md). Third-party components and their licences:
+BCD by thebcd69 (https://github.com/thebcd69/bcd-games).** Their copyright lines are kept, and every file Silverspot
+changed is listed in [CHANGES-silverspot.md](CHANGES-silverspot.md). Third-party components and their licences:
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). There is no warranty.
 
 No Microsoft software is in the package: the Visual C++ runtime is downloaded from Microsoft inside the app after
@@ -140,12 +141,12 @@ you accept its terms, and Wine Mono comes from WineHQ the same way.
 
 Steam and the Steam Deck are trademarks of Valve Corporation. Epic Games is a trademark of Epic Games, Inc. GOG is
 a trademark of GOG sp. z o.o. Windows, DirectX and Direct3D are trademarks of Microsoft. Apple, iPhone, iPad, iOS
-and Metal are trademarks of Apple Inc. syt is an independent project, not affiliated with or endorsed by any of
+and Metal are trademarks of Apple Inc. Silverspot is an independent project, not affiliated with or endorsed by any of
 them, or by the authors of BCD or Madeira.
 
 ## Credits
 
-**BCD** by thebcd69 and its contributors ([thebcd69/bcd-games](https://github.com/thebcd69/bcd-games)), which syt
+**BCD** by thebcd69 and its contributors ([thebcd69/bcd-games](https://github.com/thebcd69/bcd-games)), which Silverspot
 is built on; its full credits are in [BCD's README](https://github.com/thebcd69/bcd-games#credits) and in the app.
 
 **Madeira** by Will Faust ([willfaust](https://github.com/willfaust)) and its contributors, and **Porthole**

@@ -61,7 +61,7 @@ for f in sorted(APP.glob("*.swift")):
     if n:
         found[f.name] = n
 expected = {"BCDGamePage.swift": 2, "BCDSettingsFeedback.swift": 1, "GameProfiles.swift": 1,
-            "BCDFiles.swift": 1}   # syt: Files & Mods' text file editor
+            "BCDFiles.swift": 1}   # Silverspot: Files & Mods' text file editor
 check("the multi-line editors are the game page's two (a setting typed as text, the game's config), the feedback message and the "
       "raw game config editor", found == expected, found)
 screens = {
@@ -69,7 +69,7 @@ screens = {
     "BCDSettingsFeedback.swift": 1,
     "GameProfiles.swift": 1,
     "BCDSettingsAll.swift": 1,     # the lines of bcd.cfg: each option's value and "Add a line"
-    "BCDFiles.swift": 1,           # syt: Files & Mods' .ini/.cfg editor
+    "BCDFiles.swift": 1,           # Silverspot: Files & Mods' .ini/.cfg editor
     "BCDAccounts.swift": 1,        # round 632: Steam's "PC address" field (downloads from a PC on this network); a decimal pad has no Return key
 }
 for name, count in screens.items():

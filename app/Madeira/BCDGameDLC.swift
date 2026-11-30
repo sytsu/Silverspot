@@ -117,7 +117,7 @@ enum BCDGameDLC {
     /// The card shown while Install waits for the lookup. "Game only" installs at once; Cancel installs nothing.
     static func checkingQuestion(title: String) -> BCDGameQuestion {
         BCDGameQuestion(title: "Checking your DLC…",
-                        message: "syt is asking Steam which DLC you own for \(title). If you own some, you can choose them in a moment.",
+                        message: "Silverspot is asking Steam which DLC you own for \(title). If you own some, you can choose them in a moment.",
                         confirm: "Game only", destructive: false)
     }
 
@@ -163,7 +163,7 @@ enum BCDGameDLC {
         return BCDGameQuestion(
             title: "Install your DLC too?",
             message: "You own \(what) for \(title)\(names.isEmpty ? "" : ": \(names)")\(more). Steam installs owned DLC with the game; "
-                + "you choose which of them syt installs with it. You can add or remove DLC later in Options › DLC.",
+                + "you choose which of them Silverspot installs with it. You can add or remove DLC later in Options › DLC.",
             confirm: "Choose DLC…", destructive: false, alternative: "Game only")
     }
 
@@ -189,12 +189,12 @@ enum BCDGameDLC {
         var lines: [String] = []
         if !add.isEmpty {
             let bytes = add.reduce(Int64(0)) { $0 + $1.bytes }
-            lines.append("syt downloads \(count(add.count))" + (size(bytes).map { " (\($0))" } ?? "")
+            lines.append("Silverspot downloads \(count(add.count))" + (size(bytes).map { " (\($0))" } ?? "")
                          + " and checks the game's files on the way.")
         }
         if !remove.isEmpty {
             let bytes = remove.reduce(Int64(0)) { $0 + $1.bytes }
-            lines.append("syt deletes the files of \(count(remove.count))" + (size(bytes).map { " (about \($0))" } ?? "")
+            lines.append("Silverspot deletes the files of \(count(remove.count))" + (size(bytes).map { " (about \($0))" } ?? "")
                          + " from this device. Saves kept outside the game's folder stay.")
         }
         return BCDGameQuestion(title: remove.isEmpty ? "Download the DLC?" : "Change the installed DLC?",
@@ -226,7 +226,7 @@ enum BCDGameDLC {
                 id: allID, title: "Install all your DLC" + (size(bytes).map { " · \($0)" } ?? ""), kind: .action,
                 note: "Downloads every DLC you own for this game, at once.", locked: lock,
                 question: BCDGameQuestion(title: "Install all your DLC?",
-                                          message: "syt downloads \(count(missing.count))" + (size(bytes).map { " (\($0))" } ?? "")
+                                          message: "Silverspot downloads \(count(missing.count))" + (size(bytes).map { " (\($0))" } ?? "")
                                               + " and checks the game's files on the way.",
                                           confirm: "Download", destructive: false),
                 heading: "Changes"))

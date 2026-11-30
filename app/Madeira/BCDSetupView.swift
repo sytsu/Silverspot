@@ -190,20 +190,20 @@ struct OnboardingView: View {
             } else if model.since > 0 {
                 // After an update: only the pages added since this device last ran setup.
                 Text("Something new to set up").font(BCDStyle.title(34)).accessibilityAddTraits(.isHeader)
-                Text("syt gained a few things since your last setup:").font(BCDStyle.body(18)).foregroundStyle(BCDStyle.textSoft)
+                Text("Silverspot gained a few things since your last setup:").font(BCDStyle.body(18)).foregroundStyle(BCDStyle.textSoft)
             } else {
                 Text("Let's get you playing").font(BCDStyle.title(34)).accessibilityAddTraits(.isHeader)
-                Text("syt brings your Windows games to this \(device).").font(BCDStyle.body(19))
+                Text("Silverspot brings your Windows games to this \(device).").font(BCDStyle.body(19))
                 Text("Here is what we'll set up. Every step is optional, and you can come back to any of them later.")
                     .font(BCDStyle.body(15)).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
             }
             if OnboardingModel.debuggable {
                 let pages = model.steps
                 let offered: [LocalizedStringKey] =
-                    (pages.contains(.localDevVPN) ? ["Get LocalDevVPN, the free app syt uses to turn on JIT"] : [])
+                    (pages.contains(.localDevVPN) ? ["Get LocalDevVPN, the free app Silverspot uses to turn on JIT"] : [])
                     + (pages.contains(.jit) ? ["Pick how this device turns on JIT"] : [])
                     + (pages.contains(.signIn) ? ["Connect your Steam account"] : [])
-                    + (pages.contains(.dockClient) ? ["Fetch the Steam client files that syt Dock needs"] : [])
+                    + (pages.contains(.dockClient) ? ["Fetch the Steam client files that Silverspot Dock needs"] : [])
                     + (pages.contains(.wineMono) ? ["Add Wine Mono for games made with .NET"] : [])
                     + (pages.contains(.vcRuntime) ? ["Get Microsoft's Visual C++ runtime, which most games need"] : [])
                 VStack(alignment: .leading, spacing: 14) {
@@ -222,7 +222,7 @@ struct OnboardingView: View {
     private var localDevVPNPage: some View {
         VStack(alignment: .leading, spacing: 20) {
             header("LocalDevVPN", symbol: "network")
-            Text("To switch on JIT, syt talks to this \(device) over a small network that lives on the device itself. The free LocalDevVPN app provides it: get it from the App Store, then come back here.")
+            Text("To switch on JIT, Silverspot talks to this \(device) over a small network that lives on the device itself. The free LocalDevVPN app provides it: get it from the App Store, then come back here.")
                 .font(BCDStyle.body(17)).fixedSize(horizontal: false, vertical: true)
             if localDevVPNInstalled {
                 status("LocalDevVPN is ready")
@@ -255,7 +255,7 @@ struct OnboardingView: View {
     private var jitChoices: some View {
         VStack(alignment: .leading, spacing: 20) {
             header("Turn on JIT", symbol: "bolt.fill")
-            Text("Windows games are made of x86 code that syt translates while they run, and iOS only allows that with JIT. Choose how this \(device) will get it.")
+            Text("Windows games are made of x86 code that Silverspot translates while they run, and iOS only allows that with JIT. Choose how this \(device) will get it.")
                 .font(BCDStyle.body(17)).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 12) {
                 jitChoice("Built-in", symbol: "iphone.radiowaves.left.and.right",
@@ -282,7 +282,7 @@ struct OnboardingView: View {
                       done: pairing.phase != .idle || pairedOnDevice)
                 point(2, "In Settings › Privacy & Security › Developer Mode, scroll to the bottom and tap **Pair with \(OnDevicePairing.hostName)**.",
                       done: pairing.isShowingPin || pairedOnDevice)
-                point(3, "Type in the code syt shows you. You'll also find it in the banner at the top of the screen and in a notification.",
+                point(3, "Type in the code Silverspot shows you. You'll also find it in the banner at the top of the screen and in a notification.",
                       done: pairedOnDevice)
             }
             .bcdCard(padding: 18)
@@ -311,7 +311,7 @@ struct OnboardingView: View {
                 point(3, "Tap **Choose pairing file** and select it.", done: fileImported)
             }
             .bcdCard(padding: 18)
-            note("syt stores the pairing file in this \(device)'s Keychain.", symbol: "lock.fill")
+            note("Silverspot stores the pairing file in this \(device)'s Keychain.", symbol: "lock.fill")
             if fileImported {
                 status("Pairing file added")
                 vpnNote
@@ -333,7 +333,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 16) {
                 point(1, "Install [StikDebug](https://github.com/StikDebug/StikDebug/releases/latest) and add this \(device)'s pairing file to it.")
                 point(2, "Install [LocalDevVPN](https://apps.apple.com/us/app/localdevvpn/id6755608044) and connect it.")
-                point(3, "Each time you play, syt hands over to StikDebug for JIT and then comes back on its own.")
+                point(3, "Each time you play, Silverspot hands over to StikDebug for JIT and then comes back on its own.")
             }
             .bcdCard(padding: 18)
             primary("Use StikDebug", symbol: "arrow.right") {
@@ -349,7 +349,7 @@ struct OnboardingView: View {
     /// LocalDevVPN.
     @ViewBuilder private var vpnNote: some View {
         if !JITShortcutFile.supported {
-            note("Connect [LocalDevVPN](https://apps.apple.com/us/app/localdevvpn/id6755608044) before you start a game: syt turns JIT on through it.",
+            note("Connect [LocalDevVPN](https://apps.apple.com/us/app/localdevvpn/id6755608044) before you start a game: Silverspot turns JIT on through it.",
                  symbol: "network")
         }
     }
@@ -455,12 +455,12 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 20) {
             header("Connect Steam", symbol: "person.crop.circle.badge.checkmark")
             Text(model.steps.contains(.dockClient)
-                 ? "When a game starts through syt Dock, syt passes this sign-in to Valve's own Steam client, so Steam can check that the game is yours."
-                 : "With your Steam account connected, syt starts your Steam games as you.")
+                 ? "When a game starts through Silverspot Dock, Silverspot passes this sign-in to Valve's own Steam client, so Steam can check that the game is yours."
+                 : "With your Steam account connected, Silverspot starts your Steam games as you.")
                 .font(BCDStyle.body(17)).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 10) {
-                note("Your password goes to Steam alone. syt never stores it.", symbol: "lock.fill")
-                note("syt keeps the sign-in in this device's Keychain until you sign out.", symbol: "iphone")
+                note("Your password goes to Steam alone. Silverspot never stores it.", symbol: "lock.fill")
+                note("Silverspot keeps the sign-in in this device's Keychain until you sign out.", symbol: "iphone")
             }
             if let name = signIn.accountName {
                 status("Connected as \(name)")
@@ -478,8 +478,8 @@ struct OnboardingView: View {
 
     private var dockClientPage: some View {
         VStack(alignment: .leading, spacing: 20) {
-            header("Get syt Dock ready", symbol: "shippingbox")
-            Text("syt Dock launches your installed Steam games with Valve's own Steam client, minus its desktop window. For that it needs a handful of client files, which syt fetches straight from Valve.")
+            header("Get Silverspot Dock ready", symbol: "shippingbox")
+            Text("Silverspot Dock launches your installed Steam games with Valve's own Steam client, minus its desktop window. For that it needs a handful of client files, which Silverspot fetches straight from Valve.")
                 .font(BCDStyle.body(17)).fixedSize(horizontal: false, vertical: true)
             if dock.clientInstalled {
                 status("Steam client files are in place")
@@ -513,7 +513,7 @@ struct OnboardingView: View {
     private var wineMonoPage: some View {
         VStack(alignment: .leading, spacing: 20) {
             header(".NET games", symbol: "shippingbox.and.arrow.backward")
-            Text("Some games are written for Microsoft's .NET Framework. syt plays them with Wine Mono, the open-source .NET runtime from the Wine project.")
+            Text("Some games are written for Microsoft's .NET Framework. Silverspot plays them with Wine Mono, the open-source .NET runtime from the Wine project.")
                 .font(BCDStyle.body(17)).fixedSize(horizontal: false, vertical: true)
             if mono.installed {
                 status("Wine Mono is installed")
@@ -547,13 +547,13 @@ struct OnboardingView: View {
     private var vcRuntimePage: some View {
         VStack(alignment: .leading, spacing: 20) {
             header("Visual C++ runtime", symbol: "cpu")
-            Text("Most Windows games are built with Microsoft's Visual C++ and won't start without its runtime files. syt can fetch them from Microsoft and keep them on this device.")
+            Text("Most Windows games are built with Microsoft's Visual C++ and won't start without its runtime files. Silverspot can fetch them from Microsoft and keep them on this device.")
                 .font(BCDStyle.body(17)).fixedSize(horizontal: false, vertical: true)
             if vcrt.isAvailable {
                 status(vcrt.sourceDescription)
                 primary("Continue", symbol: "arrow.right") { model.next() }
             } else {
-                note("About 25 MB, straight from Microsoft's servers. syt keeps only the runtime's DLLs, exactly as Microsoft ships them, and runs nothing from the download. Downloading means you accept Microsoft's license terms for the runtime.",
+                note("About 25 MB, straight from Microsoft's servers. Silverspot keeps only the runtime's DLLs, exactly as Microsoft ships them, and runs nothing from the download. Downloading means you accept Microsoft's license terms for the runtime.",
                      symbol: "info.circle")
                 Link(destination: URL(string: "https://visualstudio.microsoft.com/license-terms/vs2022-cruntime/")!) {
                     Label("Read Microsoft's license terms", systemImage: "doc.text")
@@ -599,7 +599,7 @@ struct OnboardingView: View {
                     note("Settings › JIT lets you switch methods or add a pairing file.", symbol: "bolt.fill")
                 }
                 if model.steps.contains(.dockClient) {
-                    note("Settings › syt Dock shows the Steam games installed in syt and launches them.", symbol: "shippingbox")
+                    note("Settings › Silverspot Dock shows the Steam games installed in Silverspot and launches them.", symbol: "shippingbox")
                     note("To play a Steam game: open it in your library, tap Install, then Play.", symbol: "arrow.down.circle")   // round 624 (N S10)
                 }
                 if model.steps.contains(.wineMono) {

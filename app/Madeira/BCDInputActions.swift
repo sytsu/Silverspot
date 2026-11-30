@@ -91,7 +91,7 @@ enum BCDInputAction: Equatable {
             return (names + [BCDKeyNames.label(vk) ?? "Key"]).joined(separator: "+")
         case .click(let button): return button.title
         case .wheel(let notches): return notches >= 0 ? "Wheel up" : "Wheel down"
-        case .menu: return "syt menu"
+        case .menu: return "Silverspot menu"
         case .keyboard: return "iOS keyboard"
         case .keyBar: return "Key bar"
         case .pad(let input): return "Controller " + input.title
@@ -157,7 +157,7 @@ enum BCDInputAction: Equatable {
         add("Numbers", (0...9).map(String.init))
         add("Combinations", ["alt+tab", "alt+enter", "ctrl+s", "ctrl+z", "ctrl+a", "ctrl+c", "ctrl+v", "shift+tab", "ctrl+tab"])
         add("Mouse", ["mouse-left", "mouse-right", "mouse-middle", "wheel-up", "wheel-down"])
-        add("syt", ["menu", "keyboard", "keybar"])
+        add("Silverspot", ["menu", "keyboard", "keybar"])
         add("Controller", BCDPadInput.allCases.map { "pad-" + $0.rawValue })
         return out
     }()

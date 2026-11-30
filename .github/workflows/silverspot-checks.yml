@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# syt: BCD's host checks (the ones build-ipa.yml runs) on syt and on the BCD commit syt is built on, side by side, on macOS.
-# tools/syt-run-checks.py prints a RESULT line per check; a check that fails on syt but passes on BCD is syt's to fix.
-name: syt checks
+# Silverspot: BCD's host checks (the ones build-ipa.yml runs) on Silverspot and on the BCD commit Silverspot is built on, side by side, on macOS.
+# tools/silverspot-run-checks.py prints a RESULT line per check; a check that fails on Silverspot but passes on BCD is Silverspot's to fix.
+name: Silverspot checks
 
 on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Only these checks (names, space separated), on syt alone'
+        description: 'Only these checks (names, space separated), on Silverspot alone'
         required: false
         default: ''
 
 concurrency:
-  group: syt-checks-${{ github.ref }}-${{ github.event.inputs.only != '' }}
+  group: silverspot-checks-${{ github.ref }}-${{ github.event.inputs.only != '' }}
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tree: ${{ fromJSON(github.event.inputs.only && '["syt"]' || '["syt", "bcd"]') }}
+        tree: ${{ fromJSON(github.event.inputs.only && '["Silverspot"]' || '["Silverspot", "bcd"]') }}
         shard: ${{ fromJSON(github.event.inputs.only && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +32,7 @@ jobs:
       - name: The tree to check
         shell: bash
         run: |
-          cp tools/syt-run-checks.py tools/syt-fetch-bases.sh "$RUNNER_TEMP/"
+          cp tools/silverspot-run-checks.py tools/silverspot-fetch-bases.sh "$RUNNER_TEMP/"
           if [ "${{ matrix.tree }}" = bcd ]; then
             git fetch --quiet https://github.com/thebcd69/bcd-games main
             base=$(git merge-base HEAD FETCH_HEAD)
@@ -40,7 +40,7 @@ jobs:
             git checkout --quiet "$base"
           fi
           git submodule update --init --recursive --depth 1 || git submodule update --init --recursive
-          bash "$RUNNER_TEMP/syt-fetch-bases.sh" || true
+          bash "$RUNNER_TEMP/silverspot-fetch-bases.sh" || true
 
       - name: Newer bison (as build-ipa.yml installs it)
         run: brew install bison && echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH" || true
@@ -62,7 +62,7 @@ jobs:
         run: |
           # Each tree's own build-ipa.yml lists its checks.
           if [ -n "$ONLY" ]; then
-            python3 "$RUNNER_TEMP/syt-run-checks.py" --only "$ONLY" --out "$RUNNER_TEMP/results.json"
+            python3 "$RUNNER_TEMP/silverspot-run-checks.py" --only "$ONLY" --out "$RUNNER_TEMP/results.json"
           else
-            python3 "$RUNNER_TEMP/syt-run-checks.py" --shard ${{ matrix.shard }} --of 6 --out "$RUNNER_TEMP/results.json"
+            python3 "$RUNNER_TEMP/silverspot-run-checks.py" --shard ${{ matrix.shard }} --of 6 --out "$RUNNER_TEMP/results.json"
           fi

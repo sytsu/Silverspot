@@ -39,7 +39,7 @@ enum BCDInputPage {
         let radial = profile.radial
         var settings = [
             BCDGameSetting(id: "radial", title: "Radial menu", kind: .toggle, value: radial.isOn ? "1" : "0", defaultValue: "0",
-                           note: "A small button at the edge of the screen. Put a finger on it and a ring of up to eight things opens round it: keys, Alt+Tab, a click, syt's menu, a button of the controller. Slide to one and let go, or lift at once and tap one. Off until you turn it on; nothing is drawn while it is closed."),
+                           note: "A small button at the edge of the screen. Put a finger on it and a ring of up to eight things opens round it: keys, Alt+Tab, a click, Silverspot's menu, a button of the controller. Slide to one and let go, or lift at once and tap one. Off until you turn it on; nothing is drawn while it is closed."),
         ]
         guard radial.isOn else {
             return BCDGameSettingGroup(id: "radial", title: "Radial menu", symbol: "circle.grid.cross", settings: settings, headline: "Off")
@@ -99,7 +99,7 @@ enum BCDInputPage {
         let settings = BCDGesture.allCases.enumerated().map { i, gesture in
             BCDGameSetting(id: gesture.line, title: gesture.title, kind: .choice(actionList(first: none)),
                            value: map.bindings[gesture]?.id ?? "", defaultValue: "",
-                           note: i == 0 ? "Taps, swipes and pinches with several fingers, each running one thing: a key, Alt+Tab, a click, the wheel, syt's menu, the key bar. They work wherever the game takes touches; with the touch controls on, a finger on a control is that control's. A game that also takes the first finger as a click may see it; the usual pointer setting decides." : nil,
+                           note: i == 0 ? "Taps, swipes and pinches with several fingers, each running one thing: a key, Alt+Tab, a click, the wheel, Silverspot's menu, the key bar. They work wherever the game takes touches; with the touch controls on, a finger on a control is that control's. A game that also takes the first finger as a click may see it; the usual pointer setting decides." : nil,
                            heading: i == 0 ? "Fingers on the game" : nil)
         }
         return BCDGameSettingGroup(id: "gestures", title: "Touch gestures", symbol: "hand.draw", settings: settings,

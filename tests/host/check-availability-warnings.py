@@ -52,7 +52,7 @@ if sys.platform == "darwin" and shutil.which("xcrun"):
         Path(t, "p.err").write_text(c.stderr)
         r = subprocess.run([sys.executable, str(R / "tools/check-availability-warnings.py"), "--min", "18.0", t], capture_output=True, text=True)
         if "pipe2" not in c.stderr or "undeclared function 'pipe2'" in c.stderr:
-            # syt (2026-11-30): an SDK before iOS 27 has no pipe2 at all (GitHub's macOS runners carry Xcode 26, iOS 26.5): the same
+            # Silverspot (2026-11-30): an SDK before iOS 27 has no pipe2 at all (GitHub's macOS runners carry Xcode 26, iOS 26.5): the same
             # real clang run with os_sync_wait_on_address (iOS 17.4) for an iOS 17.0 target, against the script with --min 17.0.
             src.write_text("#include <os/os_sync_wait_on_address.h>\nint f(void *a) { return os_sync_wake_by_address_any(a, 4, OS_SYNC_WAKE_BY_ADDRESS_NONE); }\n")
             c = subprocess.run(["xcrun", "-sdk", "iphoneos", "clang", "-arch", "arm64", "-miphoneos-version-min=17.0", "-c", str(src),

@@ -86,8 +86,8 @@ if mode == "rules" {
     // The command line.
     let flags = "-nofriendsui -noverifyfiles -cef-disable-gpu -cef-disable-gpu-compositing -cef-disable-breakpad -cef-disable-hang-timeouts -noshaders -vrdisable"
     check("the default arguments are the plan's eight", SteamDesktop.defaultArguments == flags)
-    UserDefaults.standard.set(true, forKey: SteamDesktop.deckInterfaceKey)   // syt: the Steam Deck interface, on by default
-    check("syt: BCD's defaults take the Steam Deck interface while it is on",
+    UserDefaults.standard.set(true, forKey: SteamDesktop.deckInterfaceKey)   // Silverspot: the Steam Deck interface, on by default
+    check("Silverspot: BCD's defaults take the Steam Deck interface while it is on",
           SteamDesktop.arguments(entry: "") == flags + " -gamepadui" && SteamDesktop.arguments(entry: flags) == flags + " -gamepadui"
           && SteamDesktop.arguments(entry: "-silent") == "-silent")
     UserDefaults.standard.set(false, forKey: SteamDesktop.deckInterfaceKey)
@@ -157,7 +157,7 @@ if mode == "rules" {
           effective.changed == ["pool", "avail-phys-cef-mb"]
           && SteamDesktopProfile.effectiveLine(sessionFile: merged).contains("pool=896 pool-split=1")
           && SteamDesktopProfile.effectiveLine(sessionFile: merged).hasSuffix("(the entry's own lines set: pool, avail-phys-cef-mb)")
-          && SteamDesktopProfile.effectiveLine(sessionFile: plain).hasSuffix("(all syt's)")
+          && SteamDesktopProfile.effectiveLine(sessionFile: plain).hasSuffix("(all Silverspot's)")
           && SteamDesktopProfile.effectiveLine(sessionFile: plain).hasPrefix("[steam-desktop] settings in effect: pool=1152 "))
     exit(failures == 0 ? 0 : 1)
 }
@@ -563,7 +563,7 @@ if mode == "watch" {
                               + "E 170 [code-buffer] rev=ml364 EXEC ALLOC FAILED even at 0x100000 — JIT pool exhausted; forcing honest fault at 0xdead\n", at: 103, memory: memory)
     check("a refused last code buffer is a milestone once, counted each time, with the words for the session line",
           failedNow.count == 1 && failedNow[0].hasPrefix("[steam-desktop] milestone=exec-alloc-failed t=+103s") && pool.execFailed == 2
-          && pool.notice == SteamDesktopWatch.noCodeMemoryWords && pool.notice?.contains("restart syt") == true)
+          && pool.notice == SteamDesktopWatch.noCodeMemoryWords && pool.notice?.contains("restart Silverspot") == true)
 
     // The process table (process_ios.c madeira_child_report and madeira_child_ends_since).
     var table = SteamDesktopWatch()

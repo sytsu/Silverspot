@@ -1,8 +1,8 @@
-# syt: changes to BCD
+# Silverspot: changes to BCD
 
-syt is a fork of [BCD](https://github.com/thebcd69/bcd-games) by thebcd69, itself a fork of Madeira.
+Silverspot is a fork of [BCD](https://github.com/thebcd69/bcd-games) by thebcd69, itself a fork of Madeira.
 Includes work from BCD by thebcd69 (https://github.com/thebcd69/bcd-games). This file records the
-changes syt makes to BCD Material, as LICENSE-BCD.md (c)(2) asks; the git history has each one in
+changes Silverspot makes to BCD Material, as LICENSE-BCD.md (c)(2) asks; the git history has each one in
 detail.
 
 ## 2026-11-28
@@ -67,7 +67,7 @@ detail.
 ### From Madeira 0.2.0 and more
 - New `BCDSetupShareLive.swift`; `BCDGamePage.swift` (Share setup / Import setup rows): a game's settings as a file to send and import.
 - `BCDLibraryView.swift`: pinch to zoom the library's cover grid (remembered).
-- `SavesAndShortcuts.swift`, `ContentView.swift`: `syt://enable-jit` turns JIT on from a Home Screen shortcut or an automation.
+- `SavesAndShortcuts.swift`, `ContentView.swift`: `silverspot://enable-jit` turns JIT on from a Home Screen shortcut or an automation.
 - `BCDGlass.swift`: the mini player says Offline while offline mode is on.
 
 ### Saves and touch
@@ -84,19 +84,19 @@ detail.
   `BCDArtworkMatcherLive.swift` (applied on every library rebuild).
 
 ### Loading
-- New `SytFastLoad.swift`, called in `ContentView.swift` before the Wine server starts: BCD's directory-lookup cache
+- New `SilverspotFastLoad.swift`, called in `ContentView.swift` before the Wine server starts: BCD's directory-lookup cache
   (`MADEIRA_DIRCACHE`, off in BCD) is on by default. `env.MADEIRA_DIRCACHE = 0` in bcd.cfg turns it off.
 
 ### Steam Deck interface
 - `SteamDesktop.swift`, `BCDSteamDesktop.swift`: the Steam for Windows session opens in Steam's own Steam Deck interface
   (`-gamepadui`, the gamepad UI SteamOS shows) unless its switch is off; only with BCD's default arguments.
   `tests/host/steam_desktop_checks.swift` checks both.
-- `Assets.xcassets`: syt's app icon (a simplified protein) and logo.
+- `Assets.xcassets`: Silverspot's app icon (a simplified protein) and logo.
 
 ### Tooling
-- **Replaced:** `README.md` is syt's own (BCD's is linked from it); `tools/syt-sync.py` keeps it whole when BCD's changes.
-- **New:** `.github/workflows/syt-preview.yml`, `tools/syt-typecheck.py` and
-  `tools/syt-add-sources.py`.
+- **Replaced:** `README.md` is Silverspot's own (BCD's is linked from it); `tools/silverspot-sync.py` keeps it whole when BCD's changes.
+- **New:** `.github/workflows/silverspot-preview.yml`, `tools/silverspot-typecheck.py` and
+  `tools/silverspot-add-sources.py`.
 - **Modified:** `tools/ui-preview.py` adds a whole-module build and the engine-bound files.
 - **Modified:** `app/BCDPreview/BCDPreviewApp.swift` (via `BCDFrontEnd.swift`): `-BCDTab search`
   opens the Search tab.

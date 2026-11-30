@@ -20,7 +20,7 @@ _WORD = re.compile(r"(?<![A-Za-z0-9_./\-\[])Madeira(?='s|(?![A-Za-z0-9_/\-]|\.[A
 
 # Credits and legal text name the original work and its authors as they are: Madeira is Will
 # Faust's, Madeira Dock is 125hz's (legal audit, 2026-10-18). These phrases never change.
-_KEEP = ("Created Madeira", "fork of Madeira", "and Madeira are built on", "Madeira Dock (BCD Dock", "Madeira Dock (syt Dock",
+_KEEP = ("Created Madeira", "fork of Madeira", "and Madeira are built on", "Madeira Dock (BCD Dock", "Madeira Dock (Silverspot Dock",
          "Madeira Dock starts for games", "Madeira Converter Exception", "Copyright", "SPDX-License-Identifier")
 
 

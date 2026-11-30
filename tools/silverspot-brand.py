@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# syt: shows the app as "syt" instead of "BCD". Rewrites the word BCD inside Swift string literals the player reads, and nothing
+# Silverspot: shows the app as "Silverspot" instead of "BCD". Rewrites the word BCD inside Swift string literals the player reads, and nothing
 # else: type and file names (BCDStore, BCDThemes.json), storage keys (bcd.*), environment names (BCD_*), log lines (auto-tune and
 # Send Log read them), generated files, and the credit to BCD and thebcd69 that LICENSE-BCD.md requires all stay as they are.
-# Idempotent. tools/syt-sync.py runs it after every merge from BCD, so new BCD text comes in as syt.
-#   tools/syt-brand.py            rewrite in place
-#   tools/syt-brand.py --check    exit 1 if anything would change
+# Idempotent. tools/silverspot-sync.py runs it after every merge from BCD, so new BCD text comes in as Silverspot.
+#   tools/silverspot-brand.py            rewrite in place
+#   tools/silverspot-brand.py --check    exit 1 if anything would change
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -18,7 +18,7 @@ KEEP_LINE = re.compile(
     r"LogStore\.shared\.log|logStore\.log|\blog\(|fputs|os_log|NSLog|SteamLog|BCDEpicLog|print\(|LOG\("
     r"|thebcd69|Includes work from BCD|BCDCredit|UserDefaults|setenv|getenv|MadeiraConfig|Notification\.Name"
     r"|accessibilityIdentifier|appendingPathComponent|URL\(string|"
-    r"forResource|Bundle\.main|forHTTPHeaderField: \"X-|Text\(\"(BCD|syt)\"\)\.font\(\.body\.weight"
+    r"forResource|Bundle\.main|forHTTPHeaderField: \"X-|Text\(\"(BCD|Silverspot)\"\)\.font\(\.body\.weight"
     # Windows and drive paths (C:\\ProgramData\\BCD\\...), lines written into config files ("# BCD ..."), and the Dock installers'
     # provider labels, which other code compares: data, not words on screen.
     r"|ProgramData|\"# |#\"# |isDirectXSetup|for by in \[|Madeira Dock \(BCD Dock|\"rem |As BCD does by default")
@@ -28,7 +28,7 @@ def brand_line(line: str) -> str:
     stripped = line.lstrip()
     if stripped.startswith("//") or KEEP_LINE.search(line):
         return line
-    return LITERAL.sub(lambda m: WORD.sub("syt", m.group(0)), line)
+    return LITERAL.sub(lambda m: WORD.sub("Silverspot", m.group(0)), line)
 
 
 # Calls whose text never reaches the screen; their arguments may run over several lines.
@@ -60,7 +60,7 @@ def brand_literals(line: str) -> str:
     def one(m):
         if COMPARED_BEFORE.search(line[:m.start()]) or COMPARED_AFTER.match(line[m.end():]):
             return m.group(0)
-        return WORD.sub("syt", m.group(0))
+        return WORD.sub("Silverspot", m.group(0))
     return LITERAL.sub(one, line)
 
 
@@ -87,7 +87,7 @@ def main():
             changed.append(f)
             if not check:
                 f.write_text(new)
-    print(f"syt-brand: {len(changed)} file(s) {'would change' if check else 'changed'}")
+    print(f"silverspot-brand: {len(changed)} file(s) {'would change' if check else 'changed'}")
     if check and changed:
         for f in changed:
             print("  " + str(f.relative_to(ROOT)))

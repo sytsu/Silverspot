@@ -228,7 +228,7 @@ enum AmazonInstall {
         var seen = Set<String>(), jobs: [Job] = []
         for file in manifest.files {
             guard let relative = safeRelativePath(file.path) else { throw AmazonError.invalid("Amazon's file list holds an unsafe path, so nothing was installed.") }
-            guard file.hashAlgorithm == "sha256", file.hash.count == 32 else { throw AmazonError.invalid("This game's files use a checksum this version of syt does not know.") }
+            guard file.hashAlgorithm == "sha256", file.hash.count == 32 else { throw AmazonError.invalid("This game's files use a checksum this version of Silverspot does not know.") }
             guard seen.insert(relative.lowercased()).inserted else { continue }
             jobs.append(Job(index: jobs.count, file: file, target: root.appendingPathComponent(relative)))
         }
@@ -383,7 +383,7 @@ enum AmazonInstall {
             if exes.count == 1 { command = exes[0]; LogStore.shared.log("[amazon] no fuel.json; using the only program in the folder") }
         }
         guard var program = command?.replacingOccurrences(of: "/", with: "\\"), safeRelativePath(program) != nil else {
-            throw AmazonError.invalid("The game installed, but syt could not tell which program starts it. Add it with Add a game (folder C:\\Amazon\\\(folder)).")
+            throw AmazonError.invalid("The game installed, but Silverspot could not tell which program starts it. Add it with Add a game (folder C:\\Amazon\\\(folder)).")
         }
         if let real = resolveCase(root: root, components: program.split(separator: "\\").map(String.init)) { program = real.joined(separator: "\\") }
         let windowsRoot = "C:\\Amazon\\\(folder)"

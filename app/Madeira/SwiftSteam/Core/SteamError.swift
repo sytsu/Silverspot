@@ -76,15 +76,15 @@ enum SteamError: LocalizedError, Equatable {
         case .accountDisabled:
             return "Steam has disabled this account."
         case .rsaKeyFetchFailed:
-            return "syt couldn't get the key Steam uses to protect your password. Try again."
+            return "Silverspot couldn't get the key Steam uses to protect your password. Try again."
         case .qrCodeExpired:
             return "This QR code timed out. Get a new one to try again."
         case .authSessionExpired:
             return "The sign-in timed out. Start over to try again."
         case .protobufError(let detail):
-            return "Steam sent a reply syt couldn't read (\(detail))."
+            return "Steam sent a reply Silverspot couldn't read (\(detail))."
         case .noServersAvailable:
-            return "syt couldn't find a Steam server to connect to."
+            return "Silverspot couldn't find a Steam server to connect to."
         case .connectionFailed(let reason):
             return "Couldn't connect to Steam: \(reason)"
         case .transportFailed(let domain, let code):
@@ -110,7 +110,7 @@ enum SteamError: LocalizedError, Equatable {
                 ? "Steam no longer accepts your sign-in. Sign in again."
                 : "Steam turned the connection away (code \(code)). Try again in a little while."
         case .invalidMessage:
-            return "Steam sent a message syt couldn't understand."
+            return "Steam sent a message Silverspot couldn't understand."
         case .appInfoNotFound(let appID):
             return "Steam returned no details for app \(appID)."
         case .depotNotFound:
@@ -122,7 +122,7 @@ enum SteamError: LocalizedError, Equatable {
         case .contentHTTP(let status):
             return "The download stopped. A content server answered with HTTP \(status)."
         case .contentRefused(let status):
-            return "Steam's download servers would not hand out this game's file list (HTTP \(status)), even after syt asked Steam for new "
+            return "Steam's download servers would not hand out this game's file list (HTTP \(status)), even after Silverspot asked Steam for new "
                 + "download permission. Wait a few minutes and tap Try again; what's already downloaded stays. If it keeps happening, check "
                 + "that the game still shows in your Steam library, then send the log."
         case .decryptionFailed(let reason):

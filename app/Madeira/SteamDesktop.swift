@@ -67,14 +67,14 @@ enum SteamDesktop {
     /// The arguments a start uses: BCD's when the entry has none or an earlier default of BCD's, else the player's own text.
     static func arguments(entry current: String) -> String {
         let own = current.trimmingCharacters(in: .whitespaces)
-        // syt: BCD's defaults (also as the entry stores them) take the Steam Deck interface while it is on; the player's own text stays.
+        // Silverspot: BCD's defaults (also as the entry stores them) take the Steam Deck interface while it is on; the player's own text stays.
         guard own.isEmpty || earlierArguments.contains(own) || own == defaultArguments else { return own }
         return deckInterface ? defaultArguments + " " + deckArgument : defaultArguments
     }
 
-    /// syt: Steam's own Steam Deck interface (the gamepad UI SteamOS shows), on unless Settings › syt Dock › Steam for Windows turns
+    /// Silverspot: Steam's own Steam Deck interface (the gamepad UI SteamOS shows), on unless Settings › Silverspot Dock › Steam for Windows turns
     /// it off. Only with BCD's default arguments.
-    static let deckInterfaceKey = "syt.steamDesktop.deckUI"
+    static let deckInterfaceKey = "silverspot.steamDesktop.deckUI"
     static let deckArgument = "-gamepadui"
     static var deckInterface: Bool { UserDefaults.standard.object(forKey: deckInterfaceKey) as? Bool ?? true }
 
@@ -86,7 +86,7 @@ enum SteamDesktop {
     /// typed is never written out (a log must not carry a word that could be an account's).
     static func argumentsForLog(_ arguments: String) -> String {
         if arguments == defaultArguments { return "default" }
-        if arguments == defaultArguments + " " + deckArgument { return "default+deck" }   // syt
+        if arguments == defaultArguments + " " + deckArgument { return "default+deck" }   // Silverspot
         let words = arguments.split(whereSeparator: { $0 == " " || $0 == "\t" }).map { $0.lowercased() }
         let known = words.filter(knownArguments.contains)
         return "own(" + (known.isEmpty ? "-" : known.joined(separator: " ")) + "; \(words.count - known.count) other)"
@@ -319,7 +319,7 @@ enum SteamDesktopManifest {
         var packages: [Package] = []
         for (name, node) in entries {
             guard case .block(let own) = node else { continue }
-            guard isName(name) else { throw Failure.malformed("a package name syt does not take: \(name.prefix(40))") }
+            guard isName(name) else { throw Failure.malformed("a package name Silverspot does not take: \(name.prefix(40))") }
             // The bootstrapper comes in one variant per realm, each a block of its own inside the package's.
             let variant = own.filter { $0.key == realm }
             var read: Package?
@@ -429,11 +429,11 @@ enum SteamDesktopInstaller {
             switch self {
             case .activeSession: return "A session is still running. Close it, then install Steam for Windows."
             case .alreadyInstalled: return "Steam for Windows is already installed."
-            case .manifest: return "syt could not read Valve's list of client files, so nothing was installed. Try again in a little while."
-            case .download: return "The download from Valve's update server did not finish. Check the connection and try again: syt goes on where it stopped."
+            case .manifest: return "Silverspot could not read Valve's list of client files, so nothing was installed. Try again in a little while."
+            case .download: return "The download from Valve's update server did not finish. Check the connection and try again: Silverspot goes on where it stopped."
             case .verification: return "A downloaded file did not pass verification, so it was not kept. Try again."
             case .notSteam: return "What came back is not Valve's steam.exe, so it was not kept. Try again in a little while."
-            case .conflict: return "Files already in the Steam for Windows folder conflict with the install, so syt left them alone."
+            case .conflict: return "Files already in the Steam for Windows folder conflict with the install, so Silverspot left them alone."
             }
         }
     }
@@ -906,7 +906,7 @@ enum SteamDesktopProfile {
     static func effectiveLine(sessionFile text: String) -> String {
         let now = effective(sessionFile: text)
         return "[steam-desktop] settings in effect: " + now.values.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
-            + (now.changed.isEmpty ? " (all syt's)" : " (the entry's own lines set: \(now.changed.joined(separator: ", ")))")
+            + (now.changed.isEmpty ? " (all Silverspot's)" : " (the entry's own lines set: \(now.changed.joined(separator: ", ")))")
     }
 }
 
@@ -1259,7 +1259,7 @@ struct SteamDesktopWatch {
     /// and it dies again, which only a restart of BCD ends (the pool cannot grow while a session runs). Refusing that restart in the
     /// engine is milestone M2's; M1 says what happened.
     static let noCodeMemoryWords = "This session ran out of code memory, so Steam's window may keep restarting. "
-        + "Close Steam, or restart syt and open Steam again."
+        + "Close Steam, or restart Silverspot and open Steam again."
 
     private(set) var helperStarts = 0
     private(set) var helperEnds = 0

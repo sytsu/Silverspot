@@ -43,7 +43,7 @@ messages = {
     "drive-missing": "The external drive is not connected. Plug it in, then try again.",
     "steam-signin": "Steam no longer accepts your sign-in. Sign out of Steam in Settings, then sign in again.",
     "free-space": "Not enough free space: ",
-    "command-line": "The program path or its launch arguments are longer than syt allows.",   # syt: the app's name
+    "command-line": "The program path or its launch arguments are longer than Silverspot allows.",   # Silverspot: the app's name
 }
 for id, text in messages.items():
     check(f"{id}: the message is still BCD's own words", text in sources, text)

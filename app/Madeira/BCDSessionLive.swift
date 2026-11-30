@@ -180,7 +180,7 @@ struct BCDSessionLiveLayer: View {
             if model.launchVerySlow {
                 // madeira-bcd (round 624, agent D2 S1 / Discord W1): ten minutes without a frame is not a slow first start.
                 info.notes.append(BCDStartNote(id: "very-slow", text: "Nothing has been drawn for 10 minutes. If the game's own loading "
-                                               + "picture is not showing, close syt completely (swipe it away in the app switcher), open it "
+                                               + "picture is not showing, close Silverspot completely (swipe it away in the app switcher), open it "
                                                + "again and start the game; if it happens again, send the log.", tone: .warm))
             } else if model.launchSlow {
                 info.notes.append(BCDStartNote(id: "slow", text: "This is taking longer than usual. A game's first start can take a few minutes.",
@@ -203,7 +203,7 @@ struct BCDSessionLiveLayer: View {
         }
         // madeira-bcd (round 624, agent N S14; FWXFQ1): a start left for another app within seconds is paused by iOS and may be closed.
         if dock.failure == nil && info.seconds < BCDCrashRules.shortStart {
-            info.notes.append(BCDStartNote(id: "stay-in-front", text: "Stay in syt until the game's picture shows. iOS pauses a game that is started and then left."))
+            info.notes.append(BCDStartNote(id: "stay-in-front", text: "Stay in Silverspot until the game's picture shows. iOS pauses a game that is started and then left."))
         }
         info.canShowDesktop = dock.holding && dock.failure == nil
         info.canShowGame = model.launchSlow && !dock.holding
@@ -457,7 +457,7 @@ struct BCDSessionLiveLayer: View {
             BCDExtraKeysMenu.row(),   // madeira-bcd (2026-10-25, round 603): the key bar over the game
         ]))
         if BCDDuoFeatures.active, model.activeEntry?.desktop == true {
-            out.append(BCDMenuSection(id: "home", rows: [BCDMenuRow(id: "desktop.home", title: "syt Home", detail: "Keep Windows running in the background.", symbol: "house", kind: .action())]))
+            out.append(BCDMenuSection(id: "home", rows: [BCDMenuRow(id: "desktop.home", title: "Silverspot Home", detail: "Keep Windows running in the background.", symbol: "house", kind: .action())]))
         }
         if let cloud = cloudSection { out.append(cloud) }
         // madeira-bcd (Steam Friends, default off): a BCD Dock session started with a Friends status chosen in Settings › Accounts › Steam
@@ -502,7 +502,7 @@ struct BCDSessionLiveLayer: View {
             BCDMenuRow(id: "quit", title: BCDDuoFeatures.active && model.activeEntry?.desktop == true ? "Close Windows" : "Quit game", detail: "Progress you haven't saved is lost.", symbol: "stop.circle",
                        kind: .action(destructive: true),
                        confirm: BCDConfirm(title: "Quit the game?",
-                                           message: BCDDuoFeatures.active && model.activeEntry?.desktop == true ? "Close all Windows programs and return to syt Home. Save your work first; unsaved changes will be lost." : "syt asks the game to close, as Alt+F4 does. What you haven't saved is lost, and the game may ask you to confirm.",
+                                           message: BCDDuoFeatures.active && model.activeEntry?.desktop == true ? "Close all Windows programs and return to Silverspot Home. Save your work first; unsaved changes will be lost." : "Silverspot asks the game to close, as Alt+F4 does. What you haven't saved is lost, and the game may ask you to confirm.",
                                            answers: [.init(id: "quit", title: BCDDuoFeatures.active && model.activeEntry?.desktop == true ? "Close Windows" : "Quit game", destructive: true)])),
         ]))
         return out
@@ -520,11 +520,11 @@ struct BCDSessionLiveLayer: View {
             rows.append(BCDMenuRow(id: "cloud.status", title: text, symbol: "arrow.up.circle", kind: .note(.soft)))
         case .done(let count)?:
             working = true
-            rows.append(BCDMenuRow(id: "cloud.status", title: count == 0 ? "Nothing new to upload. syt is closing…"
-                                    : "\(count) save\(count == 1 ? "" : "s") sent to Steam Cloud. syt is closing…",
+            rows.append(BCDMenuRow(id: "cloud.status", title: count == 0 ? "Nothing new to upload. Silverspot is closing…"
+                                    : "\(count) save\(count == 1 ? "" : "s") sent to Steam Cloud. Silverspot is closing…",
                                    symbol: "checkmark.circle.fill", kind: .note(.good)))
         case .failed(let message)?:
-            rows.append(BCDMenuRow(id: "cloud.status", title: "The upload didn't go through, so syt stays open. " + message,
+            rows.append(BCDMenuRow(id: "cloud.status", title: "The upload didn't go through, so Silverspot stays open. " + message,
                                    symbol: "exclamationmark.triangle.fill", kind: .note(.warm)))
         case .conflict(let count)?:
             rows.append(BCDMenuRow(id: "cloud.status",
@@ -533,13 +533,13 @@ struct BCDSessionLiveLayer: View {
             rows.append(BCDMenuRow(id: "cloud.replace", title: "Replace the cloud's saves and close", symbol: "icloud.and.arrow.up",
                                    kind: .action(destructive: true),
                                    confirm: BCDConfirm(title: "Replace Steam Cloud's saves with this device's?",
-                                                       message: "This changes Steam Cloud for all your devices. syt first keeps a copy of the cloud's saves in Files › syt › Steam Cloud Backups.",
+                                                       message: "This changes Steam Cloud for all your devices. Silverspot first keeps a copy of the cloud's saves in Files › Silverspot › Steam Cloud Backups.",
                                                        answers: [.init(id: "replace", title: "Replace and close", destructive: true)])))
         case nil:
             break
         }
-        rows.insert(BCDMenuRow(id: "cloud.upload", title: "Upload saves and close syt",
-                               detail: "Save in the game first. syt sends this game's saves to Steam Cloud, then closes. Steam in this session signs out as the upload starts.",
+        rows.insert(BCDMenuRow(id: "cloud.upload", title: "Upload saves and close Silverspot",
+                               detail: "Save in the game first. Silverspot sends this game's saves to Steam Cloud, then closes. Steam in this session signs out as the upload starts.",
                                symbol: "icloud.and.arrow.up", kind: .action(), enabled: !working), at: 0)
         return BCDMenuSection(id: "cloud", title: "Steam Cloud", rows: rows)
     }
@@ -613,7 +613,7 @@ struct BCDSessionLiveLayer: View {
                                          kind: .choice(BCDLivePadMode.choices(padMode).map { BCDChoice(id: $0.0, title: $0.1) }, selected: padMode)))
             if GamepadInput.enabled {
                 let live = BCDLivePadMode.isLive(padMode)
-                controller.append(BCDMenuRow(id: "pad.api.status", title: live ? "Live in this session" : "Needs a restart: quit syt, then start this game again",
+                controller.append(BCDMenuRow(id: "pad.api.status", title: live ? "Live in this session" : "Needs a restart: quit Silverspot, then start this game again",
                                              symbol: live ? "checkmark.circle" : "arrow.clockwise.circle", kind: .note(live ? .good : .warm)))
             }
             controller.append(BCDMenuRow(id: "pad.api.note", title: BCDLivePadMode.note(), kind: .note(.soft)))
@@ -647,10 +647,10 @@ struct BCDSessionLiveLayer: View {
         }
         out.append(BCDMenuSection(id: "screenshot", title: "Screenshot", rows: [
             BCDMenuRow(id: "shot", title: "Take a screenshot",
-                       detail: "The game's picture, without the menu, the HUD or the touch controls. It is kept in Files › syt › Screenshots, and you can send it with a log from Settings › Logs.",
+                       detail: "The game's picture, without the menu, the HUD or the touch controls. It is kept in Files › Silverspot › Screenshots, and you can send it with a log from Settings › Logs.",
                        symbol: "camera", kind: .action()),
             BCDMenuRow(id: "shot.photos", title: "Also add it to Photos",
-                       detail: "syt only adds pictures; it never reads your photos. The first time, iOS asks you.", kind: .toggle(BCDScreenshotLive.toPhotos)),
+                       detail: "Silverspot only adds pictures; it never reads your photos. The first time, iOS asks you.", kind: .toggle(BCDScreenshotLive.toPhotos)),
         ]))
         out.append(BCDMenuSection(id: "log", title: "Log", rows: [
             BCDMenuRow(id: "log", title: "Live log", symbol: "text.alignleft", kind: .page("log", value: nil)),

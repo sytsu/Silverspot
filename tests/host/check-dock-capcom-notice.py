@@ -6,7 +6,7 @@
 
 Resident Evil 4 D8RPHE, Monster Hunter Rise Q6WDVC, Mega Man Zero/ZX Legacy Collection Z3F8AX (42 logs since 2026-10-17): Capcom's
 codec notice (.NET WinForms) cannot run under Wine Mono and installs nothing, so every Capcom game's first Dock start was installs-only
-("This start runs only the installs. Restart syt after them"). Checks:
+("This start runs only the installs. Restart Silverspot after them"). Checks:
   - isCapcomCodecNotice matches only InstallerMessage.exe (any case, any folder);
   - the plan marks it provided while MADEIRA_DOCK_INSTALLERMESSAGE_PROVIDED is on (default on, read through flag(); 0 = as before);
   - its log line names it before the DirectX branch; provider() calls it BCD's;

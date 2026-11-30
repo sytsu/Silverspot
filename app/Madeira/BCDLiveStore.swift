@@ -222,7 +222,7 @@ import os
 
     // MARK: - Games, downloads, accounts
 
-    /// syt: the artwork lookup and the player's own pictures ask for a rebuild (BCDArtworkMatcherLive.swift, BCDCustomArt.swift).
+    /// Silverspot: the artwork lookup and the player's own pictures ask for a rebuild (BCDArtworkMatcherLive.swift, BCDCustomArt.swift).
     func rebuildForArtwork() { rebuild() }
 
     private func rebuild() {
@@ -264,7 +264,7 @@ import os
         itchMerge(&games)
         eaMerge(&games)
         amazonMerge(&games)   // BCDAmazon/: nothing while the store is off
-        fillArtwork(&games)   // syt: pictures by title for games that have none (BCDArtworkMatcherLive.swift)
+        fillArtwork(&games)   // Silverspot: pictures by title for games that have none (BCDArtworkMatcherLive.swift)
         games.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         if store.games != games { store.games = games }
 
@@ -673,7 +673,7 @@ import os
                 // Steam's records changed under the card: BCD reads them again at once (the
                 // classic library's pull to refresh), so the card shows what is there now.
                 refreshLibrary()
-                library.error = "Steam no longer lists this game as installed. syt is reading Steam's installs again; try once more in a moment."
+                library.error = "Steam no longer lists this game as installed. Silverspot is reading Steam's installs again; try once more in a moment."
                 return
             }
             let title = SteamOwnedLibrary.enabled ? SteamOwnedLibrary.shared.game(appID)?.name ?? installed.name : installed.name
@@ -766,7 +766,7 @@ import os
         guard case .steam(let appID)? = BCDLiveID.parse(game.id) else { return }
         guard let installed = SteamGamesModel.shared.games.first(where: { $0.id == appID }),
               SteamOwnedLibrary.enabled, SteamInstallPaths.isManaged(library: installed.library) else {
-            settled { LibraryModel.shared.error = "syt checks only the Steam games it downloaded itself." }
+            settled { LibraryModel.shared.error = "Silverspot checks only the Steam games it downloaded itself." }
             return
         }
         SteamOwnedLibrary.shared.repair(appID)
@@ -785,7 +785,7 @@ import os
             settled {
                 guard let installed = SteamGamesModel.shared.games.first(where: { $0.id == appID }),
                       SteamInstallPaths.isManaged(library: installed.library) else {
-                    LibraryModel.shared.error = "syt removes only the Steam games it downloaded itself."
+                    LibraryModel.shared.error = "Silverspot removes only the Steam games it downloaded itself."
                     return
                 }
                 SteamOwnedLibrary.shared.uninstall(installed)

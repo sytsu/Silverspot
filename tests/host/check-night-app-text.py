@@ -7,7 +7,7 @@
   A5 S1   [game-cfg] note: for a line of a game's config that is a program pair with no key (Fallout 3 GOTY K2J61G, YBZ3HX), compiled and driven.
   G3 S11  the Qt language chooser language_setup.exe is not offered as the game by the folder scan (DOOM 3: BFG Edition DVXP0H, RATRZ0).
   A5 S12  the starting screen says so when Low Power Mode is on (Borderlands GOTY Enhanced WK5EAC): words in BCDStartHints, shown by the live layer and the preview.
-  A5 S14  the game page's "Start over with syt's settings" row is the same confirmed reset as Reset to Recommended; the page's footer says what stays.
+  A5 S14  the game page's "Start over with Silverspot's settings" row is the same confirmed reset as Reset to Recommended; the page's footer says what stays.
   T2 S-PERF1  the Resolution row's note says, on an iPad only, that a lower Resolution is the first thing to try.
   T2 S-LOG1  "Wine still running after 1200s" is not an error and "Wine finished" is not printed while the game runs (Fallout: New Vegas 2FMXYN).
   T1 S2 / T3 S3  the memory-kill advice (AutoTune.swift): checked in tests/host/autotune_glue_checks.swift, run by check-autotune.py.
@@ -59,7 +59,7 @@ func require(_ condition: @autoclosure () -> Bool, _ label: String) {
 @main struct Checks {
     static func main() {
         let n = GameConfigNotes.notes(["FalloutLauncher.exe": "Fallout3.exe"])
-        require(n == ["\"FalloutLauncher.exe=Fallout3.exe\" is a line without a key; a program swap is written env.MADEIRA_SPAWN_SWAP = FalloutLauncher.exe=Fallout3.exe (and it only changes a program that another program starts, not the one syt starts first)"],
+        require(n == ["\"FalloutLauncher.exe=Fallout3.exe\" is a line without a key; a program swap is written env.MADEIRA_SPAWN_SWAP = FalloutLauncher.exe=Fallout3.exe (and it only changes a program that another program starts, not the one Silverspot starts first)"],
                 "K2J61G: a pair pasted without its key is named, with the line it should be")
         require(GameConfigNotes.notes(["env.MADEIRA_SPAWN_SWAP": ""]) == ["env.MADEIRA_SPAWN_SWAP has no value; write it as env.MADEIRA_SPAWN_SWAP = launcher.exe=game.exe"]
                 && GameConfigNotes.notes(["env.MADEIRA_SPAWN_SWAP": "  "]).count == 1, "YBZ3HX: an empty program swap is named")
@@ -104,7 +104,7 @@ require('static let lowPower = "Low Power Mode is on, so this device slows its p
         'A5 S12: the words live in BCDStartHints (the preview shows the same), the live starting screen adds the note only with Low Power Mode on, one log line a start')
 
 # ------------------------------------------------------------------ A5 S14
-require('rows.append(BCDGameRow(id: "startover", title: "Start over with syt\'s settings", symbol: "arrow.counterclockwise",' in page
+require('rows.append(BCDGameRow(id: "startover", title: "Start over with Silverspot\'s settings", symbol: "arrow.counterclockwise",' in page
         and 'tone: .destructive, run: request(.resetToRecommended)))' in page[page.index('id: "startover"'):][:600]
         and page.index('id: "recommended", title: "Recommended settings"') < page.index('id: "startover"') < page.index('if let tuning = d.tuning {'),
         'A5 S14: the row asks the same confirmed request as Reset to Recommended (.resetToRecommended), right after Recommended settings, only where that row is')

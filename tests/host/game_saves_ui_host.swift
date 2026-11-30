@@ -46,7 +46,7 @@ do {
     check(ids.suffix(3).allSatisfy { $0.hasPrefix("savebackups.restore.") } && ids.count == 8, "one row per backup", "\(ids)")
     check(g.headline == "3 backups · on close", "headline: \(g.headline ?? "-")")
     let now = g.settings.first { $0.id == "savebackups.now" }!
-    check(now.note == "Copies the saves in 2 places into Files › syt › Save Backups › Foo.", "Back up now says where it copies to", now.note ?? "")
+    check(now.note == "Copies the saves in 2 places into Files › Silverspot › Save Backups › Foo.", "Back up now says where it copies to", now.note ?? "")
     let auto = g.settings.first { $0.id == "savebackups.auto" }!
     check(auto.value == "1" && auto.defaultValue == "0" && auto.choices.map(\.value) == ["0", "1"], "the automatic switch is off by default, on here")
     check(auto.choices[0].question == nil && auto.choices[1].question?.confirm == "Turn on" && auto.choices[1].question?.destructive == false, "only turning it on asks")

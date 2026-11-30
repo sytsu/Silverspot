@@ -140,7 +140,7 @@ enum BCDSaveRedirect {
     @discardableResult
     static func redirect(_ root: GameSaveRoot, game: String, title: String? = nil, drive: URL, folder: URL) throws -> (files: Int, bytes: Int64, place: String) {
         let fm = FileManager.default
-        guard isEligible(root) else { throw Failure(text: "syt moves only a folder under a user's Documents, Saved Games or AppData.") }
+        guard isEligible(root) else { throw Failure(text: "Silverspot moves only a folder under a user's Documents, Saved Games or AppData.") }
         let source = disk(root.path, drive: drive)
         guard let attributes = try? fm.attributesOfItem(atPath: source.path) else { throw Failure(text: "That folder is not in the prefix yet.") }
         guard (attributes[.type] as? FileAttributeType) == .typeDirectory else { throw Failure(text: "That place is already a link or not a folder.") }
@@ -179,7 +179,7 @@ enum BCDSaveRedirect {
         let fm = FileManager.default
         var list = records(in: folder)
         guard let index = list.firstIndex(where: { $0.game == game && $0.root.lowercased() == root.path.lowercased() }) else {
-            throw Failure(text: "syt has no record of that folder being moved.")
+            throw Failure(text: "Silverspot has no record of that folder being moved.")
         }
         let record = list[index]
         let held = folder.appendingPathComponent(record.place, isDirectory: true)

@@ -32,7 +32,7 @@ extension BCDGameSetup {
         guard let exe = environment("MADEIRA_EXE"), let args = environment("MADEIRA_ARGS") else { return lines }
         let mine = [entry.launchWindowsPath, entry.servicesScriptPath]
         guard mine.contains(where: { exe.caseInsensitiveCompare($0) == .orderedSame || args.range(of: $0, options: .caseInsensitive) != nil }) else {
-            lines.append("[game-start] \(title): this start is another program's (syt Host); left as it is")
+            lines.append("[game-start] \(title): this start is another program's (Silverspot Host); left as it is")
             return lines
         }
 

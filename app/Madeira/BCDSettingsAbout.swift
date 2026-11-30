@@ -36,7 +36,7 @@ struct BCDAboutSettings<Backend: BCDAboutBackend>: View {
             HStack(spacing: 16) {
                 BCDLogoMark(size: layout == .pad ? 72 : 60)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("syt").font(BCDStyle.title(layout == .pad ? 32 : 26))
+                    Text("Silverspot").font(BCDStyle.title(layout == .pad ? 32 : 26))
                     // BCD is in alpha (owner, 2026-10-21): said next to the version, as on GitHub's releases.
                     Text("Version \(backend.version) (\(backend.build)) · alpha").font(BCDStyle.label(15)).monospacedDigit()
                     if let stamp = backend.stamp, !stamp.isEmpty {
@@ -49,7 +49,7 @@ struct BCDAboutSettings<Backend: BCDAboutBackend>: View {
             .accessibilityElement(children: .combine)
             BCDSettingsGroup {
                 BCDSettingsActionRow(id: BCDSettingsID.control(.about, "updates"), title: "Updates",
-                                     note: "Whether a newer syt is out, and checking by itself.", symbol: "arrow.down.circle") {
+                                     note: "Whether a newer Silverspot is out, and checking by itself.", symbol: "arrow.down.circle") {
                     model.go(to: .updates)
                 }
             }
@@ -63,7 +63,7 @@ struct BCDAboutSettings<Backend: BCDAboutBackend>: View {
             if !backend.licences.isEmpty {
                 licenceTexts
             }
-            BCDSettingsGroup(footer: "Adds Developer to the list: the Windows desktop, syt's log and a controller check.") {
+            BCDSettingsGroup(footer: "Adds Developer to the list: the Windows desktop, Silverspot's log and a controller check.") {
                 BCDSettingsToggleRow(id: BCDSettingsID.control(.about, "developer"), title: "Developer options",
                                      isOn: model.developerShown) { model.showDeveloper($0) }
             }
@@ -72,7 +72,7 @@ struct BCDAboutSettings<Backend: BCDAboutBackend>: View {
 
     private var licenceTexts: some View {
         BCDSettingsGroup(title: "License texts",
-                         footer: "The licenses of syt and of the projects it is built on, as they ship inside the app.") {
+                         footer: "The licenses of Silverspot and of the projects it is built on, as they ship inside the app.") {
             ForEach(backend.licences) { licence in
                 BCDSettingsActionRow(id: BCDSettingsID.control(.about, "licence.\(licence.id)"), title: licence.title,
                                      symbol: "doc.text") {

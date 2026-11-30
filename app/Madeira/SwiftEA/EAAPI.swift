@@ -44,7 +44,7 @@ enum EAAPIError: LocalizedError, Equatable {
             return "EA's server answered with HTTP \(status). Try again later."
         case .graphQL(let message): return "EA's server declined the request: \(message)"
         case .invalid(let what): return "EA sent an unexpected answer (\(what))."
-        case .noBuild: return "EA has no PC build of this game for syt to download."
+        case .noBuild: return "EA has no PC build of this game for Silverspot to download."
         case .noLauncher: return "The game's files downloaded, but they do not say which program starts the game (__Installer/installerdata.xml). Add the game with Add a game in the Library and choose its .exe."
         case .license(let reason): return "EA did not give this game a licence (\(reason)). Check that your account owns it and try again."
         }

@@ -1490,7 +1490,7 @@ struct AutoTuneState: Codable, Equatable {
 
     /// The words that start the advice for a "known" failure: a crash BCD fixed in a build, or one no setting and no known build changes
     /// (Valve's copy protection refusing the game's program, an open bug of BCD's).
-    var knownLead: String { knownLeadText ?? (knownNoFix == true ? "No setting changes this" : "A crash in syt itself, not a setting") }
+    var knownLead: String { knownLeadText ?? (knownNoFix == true ? "No setting changes this" : "A crash in Silverspot itself, not a setting") }
     /// What to tell the user about a "known" failure.
     var knownAdvice: String {
         var text = "\(knownLead): \(knownReason ?? known ?? "")"
@@ -1498,7 +1498,7 @@ struct AutoTuneState: Codable, Equatable {
             if let ran = knownBuild, ran >= fixed {
                 text += " Build \(fixed) fixed this crash, yet build \(ran) still showed it: export the report to send it."
             } else {
-                text += " Fixed in build \(fixed): update syt."
+                text += " Fixed in build \(fixed): update Silverspot."
             }
         }
         return text

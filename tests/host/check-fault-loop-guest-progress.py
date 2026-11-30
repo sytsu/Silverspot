@@ -164,7 +164,7 @@ int main(int argc, char **argv)
 cc = os.environ.get('CC', 'cc')
 flags = ['-std=gnu11', '-O1', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter', '-Wno-unused-variable', '-Wno-unused-function',
          '-Wno-unused-but-set-variable', '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-omit-frame-pointer']
-# syt (2026-11-30): x86_64-host harness code (its arm thread-state accessors are stand-ins an Apple Silicon SDK defines as macros):
+# Silverspot (2026-11-30): x86_64-host harness code (its arm thread-state accessors are stand-ins an Apple Silicon SDK defines as macros):
 # on an Apple Silicon Mac it is built for x86_64 and Rosetta runs it.
 if sys.platform == 'darwin' and platform.machine() == 'arm64':
     flags += ['-arch', 'x86_64']

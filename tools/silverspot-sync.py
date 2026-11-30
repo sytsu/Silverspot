@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# syt: brings in BCD's newest source (thebcd69/bcd-games, main) and keeps syt on top of it.
+# Silverspot: brings in BCD's newest source (thebcd69/bcd-games, main) and keeps Silverspot on top of it.
 #   1. merge BCD's main into the current branch (diff3 conflicts);
-#   2. syt's README stays syt's (KEEP_WHOLE); a conflict where syt's side differs from the common base only by the syt rename (tools/syt-brand.py) takes BCD's side,
-#      renamed; syt's app icon keeps syt's; any other conflict stops the sync (exit 2) and lists the files;
-#   3. tools/syt-brand.py renames the new BCD text, committed with the merge.
-# Prints "synced=0|1" and "bcd=<sha>" for the workflow (.github/workflows/syt-sync.yml).
+#   2. Silverspot's README stays Silverspot's (KEEP_WHOLE); a conflict where Silverspot's side differs from the common base only by the Silverspot rename (tools/silverspot-brand.py) takes BCD's side,
+#      renamed; Silverspot's app icon keeps Silverspot's; any other conflict stops the sync (exit 2) and lists the files;
+#   3. tools/silverspot-brand.py renames the new BCD text, committed with the merge.
+# Prints "synced=0|1" and "bcd=<sha>" for the workflow (.github/workflows/silverspot-sync.yml).
 import pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 UPSTREAM = "https://github.com/thebcd69/bcd-games"
 KEEP_OURS = ("app/Madeira/Assets.xcassets/AppIcon.appiconset/", "app/Madeira/Assets.xcassets/BCDLogo.imageset/")
-# Files that stay syt's whole, even where BCD's changes would merge cleanly: syt's own README (BCD's is linked from it).
+# Files that stay Silverspot's whole, even where BCD's changes would merge cleanly: Silverspot's own README (BCD's is linked from it).
 KEEP_WHOLE = ("README.md",)
 import importlib.util
 sys.dont_write_bytecode = True   # no tools/__pycache__ in the merge's tree
-spec = importlib.util.spec_from_file_location("brand", ROOT / "tools" / "syt-brand.py")
+spec = importlib.util.spec_from_file_location("brand", ROOT / "tools" / "silverspot-brand.py")
 brand = importlib.util.module_from_spec(spec); spec.loader.exec_module(brand)
 
 
@@ -82,10 +82,10 @@ def main():
     # BCD's own README, as BCD publishes it, is README-BCD.md here (its checks read it under that name).
     (ROOT / "README-BCD.md").write_text(git("show", f"{bcd}:README.md").stdout)
     git("add", "--", "README-BCD.md")
-    git("commit", "--no-edit", "-m", f"Merge BCD {bcd[:7]} into syt")
-    subprocess.run([sys.executable, str(ROOT / "tools" / "syt-brand.py")], cwd=ROOT, check=True)
+    git("commit", "--no-edit", "-m", f"Merge BCD {bcd[:7]} into Silverspot")
+    subprocess.run([sys.executable, str(ROOT / "tools" / "silverspot-brand.py")], cwd=ROOT, check=True)
     if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
-        git("commit", "-am", "syt: rename BCD's new text to syt (tools/syt-brand.py)")
+        git("commit", "-am", "Silverspot: rename BCD's new text to Silverspot (tools/silverspot-brand.py)")
     print("synced=1")
 
 

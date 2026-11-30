@@ -118,7 +118,7 @@ final class AmazonAuth {
 
     /// The code from the sign-in sheet: this device is registered with Amazon and the tokens are kept. Throws with a message for the player.
     func finishLogin(code: String) async throws {
-        guard let pending else { throw AmazonAuthError.rejected("the sign-in page was not opened from syt") }
+        guard let pending else { throw AmazonAuthError.rejected("the sign-in page was not opened from Silverspot") }
         let tokens = try await register(code: code, pending: pending)
         store.save(tokens)
         self.pending = nil

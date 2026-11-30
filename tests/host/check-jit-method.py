@@ -175,7 +175,7 @@ project = (root / "app/Madeira.xcodeproj/project.pbxproj").read_text()
 helper_source = (root / "app/MadeiraJITHelper/MadeiraJITHelper.swift").read_text()
 require(project.count('PRODUCT_BUNDLE_IDENTIFIER = "$(MADEIRA_BUNDLE_IDENTIFIER)";') == 2
         and project.count('PRODUCT_BUNDLE_IDENTIFIER = "$(MADEIRA_BUNDLE_IDENTIFIER).JITHelper";') == 2
-        and project.count("MADEIRA_BUNDLE_IDENTIFIER = com.sytsu.syt;") == 2   # syt: the app is syt (was com.thebcd69.bcd, owner 2026-10-18)
+        and project.count("MADEIRA_BUNDLE_IDENTIFIER = com.sytsu.silverspot;") == 2   # Silverspot: the app is Silverspot (was com.thebcd69.bcd, owner 2026-10-18)
         and "AppExtensionPoint" not in helper_source,
         "one setting, MADEIRA_BUNDLE_IDENTIFIER, names the app and the helper")
 
@@ -192,9 +192,9 @@ require("if let jitProblem { jitConnectionActions(jitProblem, retry: enableJIT) 
 require('.alert(jitProblem == nil ? "Library" : "Enabling JIT Failed"' in front
         and "presenting(watching(shell))" in front,
         "the library's error alert is on the whole shell, shown over Settings as well")
-require('URL(string: "localdevvpn://enable?scheme=syt")' in setup   # syt: returns to syt's own scheme
+require('URL(string: "localdevvpn://enable?scheme=Silverspot")' in setup   # Silverspot: returns to Silverspot's own scheme
         and "localdevvpn" in app_plist["LSApplicationQueriesSchemes"]
-        and any("syt" in t.get("CFBundleURLSchemes", []) for t in app_plist.get("CFBundleURLTypes", [])),
+        and any("silverspot" in t.get("CFBundleURLSchemes", []) for t in app_plist.get("CFBundleURLTypes", [])),
         "LocalDevVPN opens to connect and returns to Madeira's own URL scheme")
 
 # Play without JIT runs Enable JIT, then starts the game, once: only with the debugger

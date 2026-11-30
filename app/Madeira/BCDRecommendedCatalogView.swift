@@ -108,7 +108,7 @@ struct BCDRecommendedSettings: View {
         case .loading:
             note("Reading the list…")
         case .missing:
-            note("This copy of syt has no recommended list.")
+            note("This copy of Silverspot has no recommended list.")
         case .ready(let catalog):
             if let id = openRule, let rule = catalog.rule(id: id) {
                 RuleDetail(rule: rule, catalog: catalog, backend: backend, copied: $copied, back: { openRule = nil })
@@ -487,7 +487,7 @@ private struct RuleDetail: View {
             id: "rdr2-other", title: "Red Dead Redemption 2 (not Steam)", version: 7,
             programs: [.init(name: "rdr2.exe", steam: false, beside: "playrdr2.exe"), .init(name: "playrdr2.exe", steam: false)],
             lines: lines(["d3d12-caps-log = 2", "env.STEAM_IDENTITY = none", "env.BCD_EPIC_HOST_START = 1"]),
-            notes: ["Epic's RDR2 starts through syt Host."]))
+            notes: ["Epic's RDR2 starts through Silverspot Host."]))
         rules.append(BCDRecommendedRule(
             id: "hollow-knight", title: "Hollow Knight", version: 3, steamAppIDs: [367520], steamFolders: ["hollow knight"],
             programs: [.init(name: "hollow_knight.exe")], lines: lines(["fastsync = 0", "env.REAL_SUSPEND = 1"]),
@@ -505,7 +505,7 @@ private struct RuleDetail: View {
         rules.append(BCDRecommendedRule(
             id: "cyberpunk-2077", title: "Cyberpunk 2077", version: 9, steamAppIDs: [1091500], steamFolders: ["cyberpunk 2077"],
             programs: [.init(name: "cyberpunk2077.exe")], lines: lines(["vram-mb = 4096", "swap-mb = 4096"]),
-            notes: ["Steam 1091500 through syt Dock; a GOG copy."]))
+            notes: ["Steam 1091500 through Silverspot Dock; a GOG copy."]))
         rules.append(BCDRecommendedRule(
             id: "dark-souls-iii", title: "DARK SOULS III", version: 4, steamAppIDs: [374320], steamFolders: ["dark souls iii"],
             programs: [.init(name: "darksoulsiii.exe")], lines: lines(["env.SRV_GETDESC_RESOLVE = 1"]),

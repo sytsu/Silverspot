@@ -233,7 +233,7 @@ enum BCDPrefixKit {
     static func inspect(zip url: URL) throws -> (made: String, users: [String], files: Int) {
         let zip = try SaveZipReader(url: url)
         guard let entry = zip.entries.first(where: { $0.name == manifestName }), let data = try? zip.extract(entry), let info = readManifest(data) else {
-            throw Failure(text: "That zip was not made by syt's prefix export.")
+            throw Failure(text: "That zip was not made by Silverspot's prefix export.")
         }
         let files = zip.entries.filter { !$0.name.hasSuffix("/") && $0.name != manifestName && GameSaveRules.safeParts($0.name).map(allowed) == true }.count
         return (info.made, info.users, files)
@@ -255,7 +255,7 @@ enum BCDPrefixKit {
             try data.write(to: target, options: .atomic)
             written += 1
         }
-        guard written > 0 else { throw Failure(text: "That zip holds no files syt takes.") }
+        guard written > 0 else { throw Failure(text: "That zip holds no files Silverspot takes.") }
         return (written, refused)
     }
 
@@ -292,7 +292,7 @@ enum BCDPrefixKit {
     static func reinstallSystemFiles(prefix: URL, template: URL) throws -> Int {
         let fm = FileManager.default
         let windows = template.appendingPathComponent("drive_c/windows")
-        guard let walk = fm.enumerator(atPath: windows.path) else { throw Failure(text: "syt's template has no Windows folder.") }
+        guard let walk = fm.enumerator(atPath: windows.path) else { throw Failure(text: "Silverspot's template has no Windows folder.") }
         var put = 0
         while let rel = walk.nextObject() as? String {
             let type = walk.fileAttributes?[.type] as? FileAttributeType

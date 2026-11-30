@@ -21,8 +21,8 @@ concurrency:
 jobs:
   build:
     # madeira-bcd: runs only in the owner's repository; a fork's run is skipped.
-    if: github.repository == 'thebcd69/madeira-bcd' || github.repository == 'sytsu/syt'   # syt: builds and releases here too
-    runs-on: macos-26   # syt: the iOS 26 SDK the interface needs (as syt-preview.yml)
+    if: github.repository == 'thebcd69/madeira-bcd' || github.repository == 'sytsu/Silverspot'   # Silverspot: builds and releases here too
+    runs-on: macos-26   # Silverspot: the iOS 26 SDK the interface needs (as silverspot-preview.yml)
     # contents: write only so the token can see DRAFT releases, which is where
     # the Metal Shader Converter installer is kept (drafts are not public).
     # Nothing in this job creates, edits or pushes anything.
@@ -35,14 +35,14 @@ jobs:
         with:
           submodules: recursive
 
-      # syt: BCD's overlay checks compare against upstream DXMT's and FEX's base commits, which BCD's public forks do not carry.
-      - name: syt base commits from upstream
-        if: github.repository == 'sytsu/syt'
-        run: bash tools/syt-fetch-bases.sh
+      # Silverspot: BCD's overlay checks compare against upstream DXMT's and FEX's base commits, which BCD's public forks do not carry.
+      - name: Silverspot base commits from upstream
+        if: github.repository == 'sytsu/Silverspot'
+        run: bash tools/silverspot-fetch-bases.sh
 
-      # syt: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
-      - name: syt Rosetta for x86_64 host harnesses
-        if: github.repository == 'sytsu/syt'
+      # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
+      - name: Silverspot Rosetta for x86_64 host harnesses
+        if: github.repository == 'sytsu/Silverspot'
         run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
 
       # ContentView.swift uses glassEffect(.regular, in:), which needs the
@@ -6153,7 +6153,7 @@ jobs:
         run: |
           /usr/libexec/PlistBuddy \
             -c "Set :CFBundleShortVersionString 0.1.${{ steps.bn.outputs.n }}" \
-            -c "Set :CFBundleVersion ${{ github.repository == 'sytsu/syt' && '$GITHUB_RUN_NUMBER' || steps.bn.outputs.n }}" \
+            -c "Set :CFBundleVersion ${{ github.repository == 'sytsu/Silverspot' && '$GITHUB_RUN_NUMBER' || steps.bn.outputs.n }}" \
             app/Madeira/Info.plist
           echo "::notice::version 0.1.${{ steps.bn.outputs.n }} (build ${{ steps.bn.outputs.n }})"
           # madeira-bcd: which commit and run this IPA is; the D3D12 shader
@@ -6297,22 +6297,22 @@ jobs:
       # owner's PRIVATE bucket, never in the repository) and put both signed IPAs
       # plus installation pages (7-day pre-signed links) in the same bucket.
       # A signing/upload failure is caught by the private-bucket gate below.
-      # syt: the IPA as a GitHub release, syt.ipa, tagged v0.1.<BCD build>.<run> (BCDUpdates.swift compares these numbers).
-      - name: syt release
-        if: github.repository == 'sytsu/syt'
+      # Silverspot: the IPA as a GitHub release, Silverspot.ipa, tagged v0.1.<BCD build>.<run> (BCDUpdates.swift compares these numbers).
+      - name: Silverspot release
+        if: github.repository == 'sytsu/Silverspot'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           n=${{ steps.bn.outputs.n }}; r=$GITHUB_RUN_NUMBER
-          cp "build-out/Madeira-0.1.$n-unsigned.ipa" syt.ipa
+          cp "build-out/Madeira-0.1.$n-unsigned.ipa" Silverspot.ipa
           pre=""; [ "$GITHUB_REF_NAME" = "main" ] || pre="--prerelease"
-          gh release create "v0.1.$n.$r" syt.ipa --target "$GITHUB_SHA" $pre \
-            --title "syt 0.1.$n ($r)" \
-            --notes "syt on BCD 0.1.$n, unsigned: sign it with SideStore, AltStore or LiveContainer. Built from $GITHUB_SHA on $GITHUB_REF_NAME."
+          gh release create "v0.1.$n.$r" Silverspot.ipa --target "$GITHUB_SHA" $pre \
+            --title "Silverspot 0.1.$n ($r)" \
+            --notes "Silverspot on BCD 0.1.$n, unsigned: sign it with SideStore, AltStore or LiveContainer. Built from $GITHUB_SHA on $GITHUB_REF_NAME."
 
       - name: Sign for OTA install (private bucket)
-        if: github.repository != 'sytsu/syt'
+        if: github.repository != 'sytsu/Silverspot'
         id: ota
         continue-on-error: true
         env:
@@ -6336,7 +6336,7 @@ jobs:
       # private R2 bucket (the OTA step above). If that step did not succeed,
       # the build fails here instead of keeping the IPA somewhere public.
       - name: Check the IPA reached the private bucket
-        if: steps.ota.outcome != 'success' && github.repository != 'sytsu/syt'
+        if: steps.ota.outcome != 'success' && github.repository != 'sytsu/Silverspot'
         run: |
           echo "::error::OTA signing/upload did not succeed: this build's IPA was not kept anywhere (no GitHub artifact by design)"
           exit 1

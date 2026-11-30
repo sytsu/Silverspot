@@ -284,9 +284,9 @@ require('backend.signInEpic()' in epic_card and accounts.count('backend.signOutE
         and 'confirmingEpicSignOut = true' in epic_card and 'if confirmingEpicSignOut {' in block(accounts, 'private func closeInner() -> Bool'),
         'Accounts: Epic Games signs in from its card and signs out only from its question; B closes the question')
 epic_words = ' '.join(strings['BCDAccounts.swift'])
-require('syt ends its Epic sign-in on this ' in epic_words and 'forgets the list of your Epic games.' in epic_words
+require('Silverspot ends its Epic sign-in on this ' in epic_words and 'forgets the list of your Epic games.' in epic_words
         and 'Use Safari' in epic_words and 'Sign in to Epic Games' in epic_words and 'Signed in' in epic_words
-        and 'syt never sees your password' in epic_words and "syt installs the ones it can run, and says why when it can't." in epic_words
+        and 'Silverspot never sees your password' in epic_words and "Silverspot installs the ones it can run, and says why when it can't." in epic_words
         and 'Sign in to see the games you own on Epic Games and install them.' in epic_words and 'comes in a later update' not in epic_words,
         "Accounts: Epic's card says what signing out does, that the password goes to Epic's page, that a Google sign-in may need Use Safari and that BCD installs what it can run")
 gog_card = block(accounts, 'private var gogCard: some View')
@@ -295,7 +295,7 @@ require('backend.signInGOG()' in gog_card and accounts.count('backend.signOutGOG
         and 'confirmingGOGSignOut = true' in gog_card and 'if confirmingGOGSignOut {' in block(accounts, 'private func closeInner() -> Bool'),
         'Accounts: GOG signs in from its card and signs out only from its question; B closes the question')
 gog_words = ' '.join(strings['BCDAccounts.swift'])
-require('syt forgets your GOG sign-in. GOG has no way to end it from outside; it lapses by itself. Installed games stay.' in gog_words
+require('Silverspot forgets your GOG sign-in. GOG has no way to end it from outside; it lapses by itself. Installed games stay.' in gog_words
         and 'Use Safari' in gog_words and 'Sign in to GOG' in gog_words and 'Signed in' in gog_words,
         "Accounts: GOG's card says what signing out does and that a Google sign-in may need Use Safari")
 require('BCDLiveStore.shared.signIn(.gog)' in live_accounts and 'BCDLiveStore.shared.signOut(.gog)' in live_accounts
@@ -425,8 +425,8 @@ require(lc_look[lc_look.index('{') + 1:].lstrip().startswith('guard getenv("LC_H
         'LiveContainer: the app uses the tested readiness rules for the lookup result')
 pairing = (app / 'JITPairing.swift').read_text()
 network = (app / 'JITNetwork.swift').read_text()
-require('majorVersion: 27' in block(pairing, 'static var isSupported: Bool') and 'static let hostName = "syt"' in pairing,
-        'JIT rules mirror the app: pairing on the device needs iOS 27, and Settings calls it "Pair with syt" (JITPairing.swift)')
+require('majorVersion: 27' in block(pairing, 'static var isSupported: Bool') and 'static let hostName = "Silverspot"' in pairing,
+        'JIT rules mirror the app: pairing on the device needs iOS 27, and Settings calls it "Pair with Silverspot" (JITPairing.swift)')
 require('majorVersion: 27' in block(network, 'static var supported: Bool'),
         'JIT rules mirror the app: the JIT shortcut needs iOS 27 (JITNetwork.swift)')
 jit = code['BCDJIT.swift']

@@ -326,7 +326,7 @@ extension BCDGamePageLive {
             }.value
             guard let self else { return }
             guard let made else {
-                self.setupNote(game, id, "This program has no icon syt can read.")
+                self.setupNote(game, id, "This program has no icon Silverspot can read.")
                 return
             }
             let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("bcd-icon-cover-\(UUID().uuidString).png")
@@ -358,7 +358,7 @@ extension BCDGamePageLive {
                 do {
                     if value == "files" {
                         let moved = try BCDSaveRedirect.redirect(root, game: key, title: title, drive: drive, folder: folder)
-                        return "Moved \(moved.files) file\(moved.files == 1 ? "" : "s") (\(BCDFormat.bytes(moved.bytes))) to Files › syt › Game Saves › \(moved.place.replacingOccurrences(of: "/", with: " › "))."
+                        return "Moved \(moved.files) file\(moved.files == 1 ? "" : "s") (\(BCDFormat.bytes(moved.bytes))) to Files › Silverspot › Game Saves › \(moved.place.replacingOccurrences(of: "/", with: " › "))."
                     }
                     try BCDSaveRedirect.restore(root, game: key, drive: drive, folder: folder)
                     return "The folder is back in the prefix."
@@ -389,7 +389,7 @@ extension BCDGamePageLive {
             let opened = file.startAccessingSecurityScopedResource()
             defer { if opened { file.stopAccessingSecurityScopedResource() } }
             guard let data = BCDWallpaper.bmp(from: file, width: size.width, height: size.height) else {
-                throw BCDGameError("syt couldn't read this picture. Choose a JPEG, PNG or HEIC picture under 40 MB.")
+                throw BCDGameError("Silverspot couldn't read this picture. Choose a JPEG, PNG or HEIC picture under 40 MB.")
             }
             try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: target, options: .atomic)

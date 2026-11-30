@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// syt FORK-ONLY: syt's own log intake, a Cloudflare Worker. BCD runs a Worker of its own at this path but does not publish it;
-// this one was written for syt (2026-11-29) from the app's side (LogUpload.swift, FeedbackUpload.swift) and BCD's checks
+// Silverspot FORK-ONLY: Silverspot's own log intake, a Cloudflare Worker. BCD runs a Worker of its own at this path but does not publish it;
+// this one was written for Silverspot (2026-11-29) from the app's side (LogUpload.swift, FeedbackUpload.swift) and BCD's checks
 // (tests/host/check-log-upload.py, check-feedback.py, check-feedback-attach.py, check-bcd-screenshot.py).
 //
 //   POST /v1/logs       a scrubbed, gzip'ed session log (Send Log); answers {code}

@@ -315,8 +315,8 @@ func window(_ image: String, _ w: Int, _ h: Int, visible: Bool = true, drawn: Bo
         let listed = online.merging(["session-requested-app-entitled": "1", "session-subscription-count": "12",
                                      "session-requested-app-listed": "1"]) { $1 }
         let launched = listed.merging(["launch-client-error": "0"]) { $1 }
-        require(text([:]) == "syt Dock is starting…", "no field yet: the host is starting")
-        require(text([:], waited: 29) == "syt Dock is starting…" && text([:], waited: 30) == "syt Dock is still starting…",
+        require(text([:]) == "Silverspot Dock is starting…", "no field yet: the host is starting")
+        require(text([:], waited: 29) == "Silverspot Dock is starting…" && text([:], waited: 30) == "Silverspot Dock is still starting…",
                 "after 30 s without its first field the host is late")
         require(text(started) == "Loading Valve's Steam client…" && text(loaded) == "Loading Valve's Steam client…", "host started: Valve's client loads")
         require(text(started, waited: 300) == "Loading Valve's Steam client…", "late only matters before the host's first field")
@@ -376,7 +376,7 @@ func window(_ image: String, _ w: Int, _ h: Int, visible: Bool = true, drawn: Bo
         require(D.hostStarted(["probe-start-bits": "64"]) && !D.hostStarted([:]), "host start")
         require(D.failure(result: nil, words: nil, launching: true) == nil, "no result: the start goes on")
         require(D.failure(result: 0, words: nil, launching: false) == nil, "a normal end after the game's window is not a failure")
-        require(D.failure(result: 0, words: nil, launching: true) == "syt Dock ended before any game window showed up. Export the diagnostic log to see why.",
+        require(D.failure(result: 0, words: nil, launching: true) == "Silverspot Dock ended before any game window showed up. Export the diagnostic log to see why.",
                 "a normal end before any game window is")
         require(D.failure(result: 35, words: "words", launching: false) == "words", "a failure keeps the report's words")
 

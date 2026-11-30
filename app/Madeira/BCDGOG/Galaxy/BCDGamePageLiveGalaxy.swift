@@ -17,8 +17,8 @@ extension BCDGamePageLive {
         guard game.store == .gog, BCDGOG.enabled, BCDGOG.shared.record(forEntry: entry) != nil else { return nil }
         let on = BCDGOGGalaxy.isOn(entry)
         let note = "For a GOG game that has achievements, statistics or leaderboards (it looks for GOG Galaxy while it runs). On: while this game runs, "
-            + "syt answers the game in GOG Galaxy's place and sends its achievements, statistics, leaderboard scores and play time to your GOG account, "
-            + "signed in as the account syt is signed in to. Off (the default): the game finds no GOG Galaxy, as before. No overlay, no friends, "
+            + "Silverspot answers the game in GOG Galaxy's place and sends its achievements, statistics, leaderboard scores and play time to your GOG account, "
+            + "signed in as the account Silverspot is signed in to. Off (the default): the game finds no GOG Galaxy, as before. No overlay, no friends, "
             + "no multiplayer through Galaxy, no cloud saves. Experimental. From the game's next start."
         return BCDGameSettingGroup(id: "gog-galaxy", title: "GOG Galaxy", symbol: "trophy", settings: [
             BCDGameSetting(id: Self.galaxySetting, title: "Achievements and leaderboards (experimental)", kind: .toggle,

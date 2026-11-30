@@ -99,8 +99,8 @@ struct SigningStatus {
         let known = jit_cs_status(&flags)
         return SigningStatus(known: known, flags: flags)
     }
-    static let notDebuggableMessage = "This copy of syt can't use JIT. It was signed without get-task-allow (a distribution or "
-        + "enterprise certificate), which keeps any debugger from attaching. Reinstall syt signed with a development "
+    static let notDebuggableMessage = "This copy of Silverspot can't use JIT. It was signed without get-task-allow (a distribution or "
+        + "enterprise certificate), which keeps any debugger from attaching. Reinstall Silverspot signed with a development "
         + "certificate, for example through SideStore, AltStore or Xcode, and then enable JIT."
 }
 

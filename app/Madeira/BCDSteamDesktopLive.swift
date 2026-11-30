@@ -215,7 +215,7 @@ import SwiftUI
         if error is CancellationError {
             LogStore.shared.log("[steam-desktop] install: \(pausedInBackground ? "stopped because BCD was not on screen" : "cancelled") "
                                 + "(what is in the package folder stays for the next try)")
-            if pausedInBackground { state.error = "The download stopped because syt was not on screen. Install goes on where it stopped." }
+            if pausedInBackground { state.error = "The download stopped because Silverspot was not on screen. Install goes on where it stopped." }
         } else {
             let failure = error as? SteamDesktopInstaller.Failure
             LogStore.shared.log("[steam-desktop] install failed: \(failure?.logReason ?? "other")")
@@ -519,14 +519,14 @@ import SwiftUI
         let own = chosen.isEmpty ? nil : try? String(contentsOfFile: chosen, encoding: .utf8)
         let text = SteamDesktopProfile.sessionFile(own: own)
         guard let folder = MadeiraConfig.gameURL?.deletingLastPathComponent() else {
-            return ["[steam-desktop] settings: no place for the session's file; this session runs without syt's settings"]
+            return ["[steam-desktop] settings: no place for the session's file; this session runs without Silverspot's settings"]
         }
         let url = folder.appendingPathComponent(SteamDesktopProfile.fileName)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try text.write(to: url, atomically: true, encoding: .utf8)
         } catch {
-            return ["[steam-desktop] settings: the session's file could not be written; this session runs without syt's settings"]
+            return ["[steam-desktop] settings: the session's file could not be written; this session runs without Silverspot's settings"]
         }
         setenv("MADEIRA_CFG_GAME", url.path, 1)
         return [SteamDesktopProfile.effectiveLine(sessionFile: text)]

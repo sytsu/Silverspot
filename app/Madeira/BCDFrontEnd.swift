@@ -328,7 +328,7 @@ enum BCDTab: String, CaseIterable, Identifiable {
 }
 
 // Native Duo navigation; the original interface above remains the fallback.
-// syt (2026-11-28): Search is a tab of its own, the round glass button at the end of the tab bar (Apple Music's).
+// Silverspot (2026-11-28): Search is a tab of its own, the round glass button at the end of the tab bar (Apple Music's).
 private enum BCDDuoTab: String, CaseIterable, Identifiable {
     case home, library, downloads, settings, search
     var id: String { rawValue }
@@ -366,7 +366,7 @@ private struct BCDDuoFrontEnd: View {
         self.store = store
         var first = BCDDuoTab(rawValue: tab.rawValue)!
 #if BCD_PREVIEW
-        // syt: -BCDTab search photographs the Search tab (tools/ui-preview.py --screens search).
+        // Silverspot: -BCDTab search photographs the Search tab (tools/ui-preview.py --screens search).
         if UserDefaults.standard.string(forKey: "BCDTab") == "search" { first = .search }
 #endif
         _tab = State(initialValue: first)
@@ -394,8 +394,8 @@ private struct BCDDuoFrontEnd: View {
         .onChange(of: store.restartMessage) { _, message in
             guard let message else { return }
             store.restartMessage = nil
-            cardMenu.confirm(BCDGameQuestion(title: "Close syt to restart?", message: message,
-                confirm: "Close syt", destructive: false, defaultCancel: true)) { store.closeForRestart?() }
+            cardMenu.confirm(BCDGameQuestion(title: "Close Silverspot to restart?", message: message,
+                confirm: "Close Silverspot", destructive: false, defaultCancel: true)) { store.closeForRestart?() }
         }
         .simultaneousGesture(TapGesture().onEnded { focus.touched() })
         .onChange(of: store.inGame) { _, playing in
@@ -436,20 +436,20 @@ private struct BCDDuoFrontEnd: View {
             Tab(BCDDuoTab.downloads.title, systemImage: BCDDuoTab.downloads.symbol, value: BCDDuoTab.downloads) { tabPage(.downloads) }
                 .badge(store.downloads.count)
             Tab(BCDDuoTab.settings.title, systemImage: BCDDuoTab.settings.symbol, value: BCDDuoTab.settings) { tabPage(.settings) }
-            // syt: Search as Apple Music has it, a round button of its own at the end of the glass tab bar.
+            // Silverspot: Search as Apple Music has it, a round button of its own at the end of the glass tab bar.
             Tab(value: BCDDuoTab.search, role: .search) { tabPage(.search) }
         }
         .tabViewStyle(.sidebarAdaptable)
         // The foldable iPhone's inner display keeps its sidebar; every other device opens on the floating glass tab bar (Apple Music's).
         .defaultAdaptableTabBarPlacement(BCDDuoFeatures.foldableDuo ? .sidebar : .tabBar)
         .tabViewSidebarHeader {
-            Label("syt", systemImage: "gamecontroller.fill")
+            Label("Silverspot", systemImage: "gamecontroller.fill")
                 .font(.title2.bold()).padding(.vertical, 12)
         }
         .tabViewSidebarFooter {
             jitStatus.padding(.vertical, 10)
         }
-        // syt: the tab bar shrinks as a page scrolls, and the mini player rides above it (iOS 26; BCDGlass.swift).
+        // Silverspot: the tab bar shrinks as a page scrolls, and the mini player rides above it (iOS 26; BCDGlass.swift).
         .modifier(BCDGlassTabChrome(store: store, openGame: openFromMiniPlayer, openDownloads: { select(.downloads) }))
     }
 
@@ -493,7 +493,7 @@ private struct BCDDuoFrontEnd: View {
                 ToolbarItem(placement: .topBarLeading) {
                     jitStatus
                 }
-                // syt: offline mode at hand (BCDOffline.swift), as an airplane beside the JIT state.
+                // Silverspot: offline mode at hand (BCDOffline.swift), as an airplane beside the JIT state.
                 ToolbarItem(placement: .topBarLeading) {
                     BCDOfflineToolbarButton()
                 }

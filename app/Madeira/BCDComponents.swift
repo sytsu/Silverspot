@@ -160,7 +160,7 @@ struct BCDArtPlaceholder: View {
         if BCDDuoFeatures.active { calm } else { tinted }
     }
 
-    /// syt: in the native interface a game without pictures is a plain grey tile with its name, until the artwork matcher
+    /// Silverspot: in the native interface a game without pictures is a plain grey tile with its name, until the artwork matcher
     /// (BCDArtworkMatcher.swift) finds its cover: no colour or giant letter standing in for art that is not there.
     private var calm: some View {
         GeometryReader { proxy in
@@ -239,7 +239,7 @@ struct BCDCoverCard: View {
     var body: some View {
         let lit = focus.controllerActive && focus.focused == focusID
         // A tap opens the game; a long press opens its menu (BCDMenu.swift), and X does when the ring is on the card.
-        // syt: the Liquid Glass interface draws covers as Apple Music draws album art: no coloured glow behind them (which also saves
+        // Silverspot: the Liquid Glass interface draws covers as Apple Music draws album art: no coloured glow behind them (which also saves
         // the glow pictures' memory), a lighter veil on a game that is not installed, smaller corners and a quieter edge.
         let glass = BCDDuoFeatures.active
         BCDGameButton(gameID: game.id, tap: open) {
@@ -383,7 +383,7 @@ struct BCDGameStatusLine: View {
     var compact = false
     var body: some View {
         HStack(spacing: compact ? 5 : 6) {
-            // syt: the native interface writes the state without a coloured dot; only a state that needs attention has a colour.
+            // Silverspot: the native interface writes the state without a coloured dot; only a state that needs attention has a colour.
             if !BCDDuoFeatures.active, let color = dot { Circle().fill(color).frame(width: compact ? 7 : 8, height: compact ? 7 : 8) }
             if compact, case .notInstalled = game.state { Image(systemName: "arrow.down.circle").font(.system(size: 11, weight: .semibold)) }
             Text(compact ? short : text).lineLimit(1).minimumScaleFactor(compact ? 0.8 : 1)
@@ -394,7 +394,7 @@ struct BCDGameStatusLine: View {
         .font(BCDStyle.body(compact ? 12 : 13))
         .foregroundStyle(BCDDuoFeatures.active ? calmColor : (dot == nil ? BCDStyle.textSoft : (compact ? BCDStyle.textSoft : BCDStyle.text)))
     }
-    /// syt: grey for every state but the two that ask for something: an update (amber) and a game that needs a look (red).
+    /// Silverspot: grey for every state but the two that ask for something: an update (amber) and a game that needs a look (red).
     private var calmColor: Color {
         switch game.state {
         case .updateAvailable: return BCDStyle.amber
@@ -445,7 +445,7 @@ struct BCDEyebrow: View {
     let text: String
     var body: some View {
         if BCDDuoFeatures.active {
-            // syt: in the native interface a section's label is written as a sentence, small and grey, as iOS's own lists do.
+            // Silverspot: in the native interface a section's label is written as a sentence, small and grey, as iOS's own lists do.
             Text(text.prefix(1).uppercased() + text.dropFirst())
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(BCDStyle.textSoft)

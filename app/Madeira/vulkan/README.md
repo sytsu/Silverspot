@@ -1,6 +1,6 @@
 # Windows Vulkan modules
 
-*syt: BCD tracks this README but does not publish it; written for syt from `tools/build-vulkan-dlls.sh`.*
+*Silverspot: BCD tracks this README but does not publish it; written for Silverspot from `tools/build-vulkan-dlls.sh`.*
 
 Wine's `winevulkan.dll` and `vulkan-1.dll`, built in CI by `tools/build-vulkan-dlls.sh` (`build/wine-pe/build-modules.sh
 winevulkan vulkan-1`) and not committed:

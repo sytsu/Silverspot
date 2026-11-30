@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# syt FORK-ONLY: sorts pulled logs (tools/pull-logs.py's tree: <dir>/<day>/<code>.txt with a .json record) by how they failed.
-# BCD keeps a tool of its own at this path but does not publish it; this one was written for syt (2026-11-29) from BCD's check
+# Silverspot FORK-ONLY: sorts pulled logs (tools/pull-logs.py's tree: <dir>/<day>/<code>.txt with a .json record) by how they failed.
+# BCD keeps a tool of its own at this path but does not publish it; this one was written for Silverspot (2026-11-29) from BCD's check
 # (tests/host/check-cluster-logs.py). Triage only.
 #
 # A log's signature is its first exception that is not a thread's own teardown after it exited cleanly: "av:read@host~BD1:9B2" is
 # an access violation reading 0x9B2 (a null pointer and an offset) at a host address ending in BD1. A log whose session summary
 # says it played (60 s and 600 frames or more; a partial summary counts) gets "played+" in front and is listed after the failures.
-#   tools/cluster-logs.py --dir ~/syt-logs [--json]
+#   tools/cluster-logs.py --dir ~/silverspot-logs [--json]
 import argparse
 import importlib.util
 import json
@@ -63,7 +63,7 @@ def entries(root):
 
 def main():
     ap = argparse.ArgumentParser(description="Sort pulled logs by how they failed.")
-    ap.add_argument("--dir", default=str(Path.home() / "syt-logs"))
+    ap.add_argument("--dir", default=str(Path.home() / "silverspot-logs"))
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     all_ = list(entries(a.dir))

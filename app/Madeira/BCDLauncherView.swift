@@ -43,7 +43,7 @@ struct BCDLauncherPanel: View {
             BCDSectionKit.Headline(text: "Downloading \(download.what)", symbol: "arrow.down.circle", tone: .info,
                                    detail: download.what == "the installer"
                                        ? "From \(spec.hosts.sorted().first ?? "\(spec.company)'s server"), over HTTPS."
-                                       : "The installer shows a web page, which Wine needs this for. syt downloads it once, from \(BCDGeckoPin.hosts.sorted().first ?? "WineHQ").")
+                                       : "The installer shows a web page, which Wine needs this for. Silverspot downloads it once, from \(BCDGeckoPin.hosts.sorted().first ?? "WineHQ").")
             VStack(alignment: .leading, spacing: 6) {
                 BCDProgressBar(fraction: download.fraction)
                 Text(Self.bytesLine(download)).bcdFont(.body, 13).foregroundStyle(BCDStyle.textSoft)
@@ -56,7 +56,7 @@ struct BCDLauncherPanel: View {
                                    detail: "Open it, then sign in and install your games in its own window.")
         } else {
             BCDSectionKit.Headline(text: "\(spec.namedFirst) isn't installed yet", symbol: "arrow.down.circle", tone: .info,
-                                   detail: "syt downloads \(spec.companyPossessive) installer (\(spec.sizeHint)) and runs it. You sign in afterwards, in \(spec.named)'s own window.")
+                                   detail: "Silverspot downloads \(spec.companyPossessive) installer (\(spec.sizeHint)) and runs it. You sign in afterwards, in \(spec.named)'s own window.")
         }
     }
 
@@ -92,12 +92,12 @@ struct BCDLauncherPanel: View {
                 BCDSectionKit.Note(text: "Experimental: \(spec.named) may not start, sign in or install games on every device.",
                                    symbol: "exclamationmark.triangle", tone: .warn)
             }
-            BCDSectionKit.Note(text: "syt never sees your \(spec.title) login: you sign in in its own window.", symbol: "lock")
+            BCDSectionKit.Note(text: "Silverspot never sees your \(spec.title) login: you sign in in its own window.", symbol: "lock")
             BCDSectionKit.Note(text: status.installed
-                               ? "syt starts one program each time it opens. To open \(spec.named) after another session, swipe syt away in the app switcher and open it again."
-                               : "The installer opens \(spec.named) itself when it finishes. Leave from syt's menu when you are done; to open it later, swipe syt away in the app switcher and open it again.",
+                               ? "Silverspot starts one program each time it opens. To open \(spec.named) after another session, swipe Silverspot away in the app switcher and open it again."
+                               : "The installer opens \(spec.named) itself when it finishes. Leave from Silverspot's menu when you are done; to open it later, swipe Silverspot away in the app switcher and open it again.",
                                symbol: "arrow.counterclockwise")
-            BCDSectionKit.Note(text: "Games you install from \(spec.named) stay inside its window; syt doesn't list them here.", symbol: "info.circle")
+            BCDSectionKit.Note(text: "Games you install from \(spec.named) stay inside its window; Silverspot doesn't list them here.", symbol: "info.circle")
         }
     }
 }

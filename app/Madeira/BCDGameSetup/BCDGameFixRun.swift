@@ -178,20 +178,20 @@ enum BCDGameFixRunner {
         func parts(_ path: String) -> [String]? { BCDFixPaths.resolve(path, ctx) }
         switch fix.action {
         case .ini(let path, _, _, _), .iniRemove(let path, _, _):
-            guard let p = parts(path) else { return "the file's place is not one syt can find (use %GAME%, %DOCUMENTS%, %APPDATA%, ... or C:\\...)" }
-            return BCDFixPaths.mayWriteFile(p, ctx) ? nil : "syt does not edit that place"
+            guard let p = parts(path) else { return "the file's place is not one Silverspot can find (use %GAME%, %DOCUMENTS%, %APPDATA%, ... or C:\\...)" }
+            return BCDFixPaths.mayWriteFile(p, ctx) ? nil : "Silverspot does not edit that place"
         case .write(let path, _, _):
-            guard let p = parts(path) else { return "the file's place is not one syt can find" }
-            return BCDFixPaths.mayWriteFile(p, ctx) ? nil : "syt does not write that place or a program"
+            guard let p = parts(path) else { return "the file's place is not one Silverspot can find" }
+            return BCDFixPaths.mayWriteFile(p, ctx) ? nil : "Silverspot does not write that place or a program"
         case .delete(let path):
-            guard let p = parts(path) else { return "the place is not one syt can find" }
+            guard let p = parts(path) else { return "the place is not one Silverspot can find" }
             return BCDFixPaths.mayDelete(p, ctx) ? nil : "BCD takes aside only a file or folder inside the game's folder, a user's folders, ProgramData or Program Files"
         case .redist(let source, _, let destination, _):
-            guard let s = parts(source), BCDFixPaths.zone(s, ctx) != nil else { return "the redistributable's place is not one syt can find" }
+            guard let s = parts(source), BCDFixPaths.zone(s, ctx) != nil else { return "the redistributable's place is not one Silverspot can find" }
             guard let d = parts(destination), BCDFixPaths.mayPlaceLibrary(d, ctx) else { return "a DLL goes only into the game's own folder" }
             return nil
         case .registry(let key, _, _), .registryDelete(let key, _):
-            return BCDRegKey.parse(key) == nil ? "the registry key is not one syt changes" : nil
+            return BCDRegKey.parse(key) == nil ? "the registry key is not one Silverspot changes" : nil
         }
     }
 
@@ -268,7 +268,7 @@ enum BCDGameFixRunner {
             var text = "", encoding = BCDIniText.Encoding.utf8
             let existed = fm.fileExists(atPath: file.path)
             if existed {
-                guard let data = try? Data(contentsOf: file), let decoded = BCDIniText.decode(data) else { throw FixError("\(file.lastPathComponent) is not a text file syt edits") }
+                guard let data = try? Data(contentsOf: file), let decoded = BCDIniText.decode(data) else { throw FixError("\(file.lastPathComponent) is not a text file Silverspot edits") }
                 text = decoded.text; encoding = decoded.encoding
             }
             let edited = BCDIniText.set(text, section: section, key: key, value: value)
@@ -281,7 +281,7 @@ enum BCDGameFixRunner {
         case .iniRemove(let path, let section, let key):
             let file = try url(path, s)
             guard fm.fileExists(atPath: file.path) else { return .unchanged }
-            guard let data = try? Data(contentsOf: file), let decoded = BCDIniText.decode(data) else { throw FixError("\(file.lastPathComponent) is not a text file syt edits") }
+            guard let data = try? Data(contentsOf: file), let decoded = BCDIniText.decode(data) else { throw FixError("\(file.lastPathComponent) is not a text file Silverspot edits") }
             let edited = BCDIniText.remove(decoded.text, section: section, key: key)
             if edited == decoded.text { return .unchanged }
             guard let bytes = BCDIniText.encode(edited, decoded.encoding) else { throw FixError("the text cannot be written in the file's encoding") }

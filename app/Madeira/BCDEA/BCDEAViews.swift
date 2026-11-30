@@ -38,16 +38,16 @@ struct BCDEACard: View {
     var body: some View {
         BCDSectionKit.Card(eyebrow: "EA games (experimental)", symbol: "flask") {
             BCDSectionKit.SwitchRow(
-                title: "Use EA games in syt",
+                title: "Use EA games in Silverspot",
                 detail: EALibrary.enabled
                     ? "On. Your EA games are in the Library, under EA games."
-                    : "Off. syt does not contact EA.",
+                    : "Off. Silverspot does not contact EA.",
                 isOn: EALibrary.enabled, id: Self.prefix + "switch") { BCDEAActions.setEnabled($0) }
             if EALibrary.enabled {
                 BCDEAAccount(ea: EALibrary.shared)
             }
             BCDSectionKit.Note(
-                text: "Experimental. syt signs in to your EA account itself, downloads your EA games from EA's servers and starts them without the EA app, standing in for the EA app's local service while a game runs. EA does not make or support this, and it may not work for every game. Games that need EA's kernel anti-cheat (Battlefield 2042 and later, EA SPORTS FC, Madden) cannot run. Cloud saves, friends and the overlay are not there. The EA app itself, run through Wine, is separate: see the EA app in the Library.",
+                text: "Experimental. Silverspot signs in to your EA account itself, downloads your EA games from EA's servers and starts them without the EA app, standing in for the EA app's local service while a game runs. EA does not make or support this, and it may not work for every game. Games that need EA's kernel anti-cheat (Battlefield 2042 and later, EA SPORTS FC, Madden) cannot run. Cloud saves, friends and the overlay are not there. The EA app itself, run through Wine, is separate: see the EA app in the Library.",
                 symbol: "flask")
         }
     }
@@ -76,7 +76,7 @@ private struct BCDEAAccount: View {
                 if ui.question == "ea.signout" {
                     BCDSectionKit.Confirm(
                         title: "Sign out of EA?",
-                        message: "syt removes the EA sign-in from this \(BCDSectionKit.deviceWord)'s Keychain and forgets the list of your EA games. Installed games stay, but they need the sign-in to start.",
+                        message: "Silverspot removes the EA sign-in from this \(BCDSectionKit.deviceWord)'s Keychain and forgets the list of your EA games. Installed games stay, but they need the sign-in to start.",
                         choices: [
                             .init(title: "Sign out", kind: .danger, id: Self.prefix + "signout.confirm") {
                                 _ = ui.close(focusing: Self.prefix + "signin")
@@ -94,11 +94,11 @@ private struct BCDEAAccount: View {
                     }
                 }
             } else {
-                Text("Sign in to see the games your EA account owns, download them and play them in syt.")
+                Text("Sign in to see the games your EA account owns, download them and play them in Silverspot.")
                     .bcdFont(.body, 14).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
                 BCDSectionKit.ActionButton(title: "Sign in to EA", symbol: "person.crop.circle.badge.plus", kind: .primary, fill: true,
                                            id: Self.prefix + "signin") { BCDLiveStore.shared.signIn(.ea) }
-                BCDSectionKit.Note(text: "You sign in on EA's own page: syt never sees your password. If the page cannot finish inside syt, tap Use Safari at the top of EA's sign-in page.",
+                BCDSectionKit.Note(text: "You sign in on EA's own page: Silverspot never sees your password. If the page cannot finish inside Silverspot, tap Use Safari at the top of EA's sign-in page.",
                                    symbol: "safari")
             }
         }

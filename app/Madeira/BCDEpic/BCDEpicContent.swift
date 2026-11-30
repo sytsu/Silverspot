@@ -28,8 +28,8 @@ enum BCDEpicContentError: Error, Equatable, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noBuild: return "Epic doesn't offer a Windows download of this game right now."
-        case .badAsset: return "Epic's answer about this game's download wasn't what syt expects (it may have changed). Try again later."
-        case .noManifest: return "syt couldn't download the game's file list from any of Epic's servers. Check the connection and try again."
+        case .badAsset: return "Epic's answer about this game's download wasn't what Silverspot expects (it may have changed). Try again later."
+        case .noManifest: return "Silverspot couldn't download the game's file list from any of Epic's servers. Check the connection and try again."
         case .manifestHash: return "The game's file list from Epic's servers didn't match its checksum. Try again later."
         }
     }

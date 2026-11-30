@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# syt: runs the host checks that .github/workflows/build-ipa.yml runs (every "python3 tests/host/..." command in it), one shard of
-# them, and prints one RESULT line per check, then the end of the output of each failed one. .github/workflows/syt-checks.yml
-# runs it on syt and on the BCD commit syt is built on, so a check that fails on syt alone is syt's to fix, and one that fails on
+# Silverspot: runs the host checks that .github/workflows/build-ipa.yml runs (every "python3 tests/host/..." command in it), one shard of
+# them, and prints one RESULT line per check, then the end of the output of each failed one. .github/workflows/silverspot-checks.yml
+# runs it on Silverspot and on the BCD commit Silverspot is built on, so a check that fails on Silverspot alone is Silverspot's to fix, and one that fails on
 # BCD too is BCD's (BCD's public source lacks some of the files its checks read: docs, the log intake, local tools).
-#   tools/syt-run-checks.py --list                  the commands
-#   tools/syt-run-checks.py --shard 2 --of 6 [--out results.json]
+#   tools/silverspot-run-checks.py --list                  the commands
+#   tools/silverspot-run-checks.py --shard 2 --of 6 [--out results.json]
 import json, os, pathlib, re, shlex, subprocess, sys, time
 
 ROOT = pathlib.Path.cwd()

@@ -271,10 +271,10 @@ enum BCDDownloadNotes {
     /// it picks up again when BCD is back. Either way a download waits while a game runs.
     static func background(continues: Bool) -> String {
         if continues {
-            return "You can leave syt while a game downloads: it goes on in the background, and iOS shows its progress. "
+            return "You can leave Silverspot while a game downloads: it goes on in the background, and iOS shows its progress. "
                 + "Downloads wait while a game runs and carry on when it closes. Plug in the charger for big ones."
         }
-        return "If you leave syt, a download pauses soon after and picks up again when you come back. "
+        return "If you leave Silverspot, a download pauses soon after and picks up again when you come back. "
             + "Downloads also wait while a game runs. Plug in the charger for big ones."
     }
 }

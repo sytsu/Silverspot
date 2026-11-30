@@ -70,7 +70,7 @@ struct BCDPreviewSettingsSection: View {
         HStack(spacing: 0) {
             if layout != .phonePortrait {
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(["Accounts", "JIT", "syt Dock", "Memory", "Storage"], id: \.self) { name in
+                    ForEach(["Accounts", "JIT", "Silverspot Dock", "Memory", "Storage"], id: \.self) { name in
                         Text(name).font(BCDStyle.label(15)).padding(.horizontal, 12).padding(.vertical, 8)
                     }
                     Spacer()
@@ -80,7 +80,7 @@ struct BCDPreviewSettingsSection: View {
             }
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(section == "jit" ? "JIT" : section == "dock" ? "syt Dock" : "Accounts")
+                    Text(section == "jit" ? "JIT" : section == "dock" ? "Silverspot Dock" : "Accounts")
                         .font(BCDStyle.title(layout == .pad ? 32 : 24))
                     content(scrolls: false)
                 }

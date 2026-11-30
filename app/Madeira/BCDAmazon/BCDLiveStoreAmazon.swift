@@ -177,7 +177,7 @@ extension BCDLiveStore {
     /// For the game's page: what to know about an installed Amazon game.
     func amazonNote(_ id: String) -> String? {
         guard AmazonLibrary.enabled, let game = Self.amazonGame(id), AmazonLibrary.shared.installed[game] != nil else { return nil }
-        return "syt starts the program the game's own fuel.json names, without the Amazon Games app. A game that needs the Amazon Games app running may not start."
+        return "Silverspot starts the program the game's own fuel.json names, without the Amazon Games app. A game that needs the Amazon Games app running may not start."
     }
 
     /// For the game's page: the library entry an installed Amazon game is, or nil.

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright 2026 creeper4004
 # BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
-# syt (modified 2026-11-29): the first-start profile is the first bundled one (Slate), as BCDTheme.swift now picks.
+# Silverspot (modified 2026-11-29): the first-start profile is the first bundled one (Slate), as BCDTheme.swift now picks.
 """Exercise the real palette and profile store on the host without the game engine."""
 import subprocess
 import tempfile
@@ -20,7 +20,7 @@ let suite = "bcd-theme-test-" + UUID().uuidString
 let defaults = UserDefaults(suiteName: suite)!
 defer { defaults.removePersistentDomain(forName: suite) }
 let store = BCDThemeStore(defaults: defaults, presets: presets)
-require(store.current == presets[0], "syt: the first bundled profile (Slate) on first start")
+require(store.current == presets[0], "Silverspot: the first bundled profile (Slate) on first start")
 var updates = 0
 withObservationTracking { _ = store.current.rgb("accent").hex } onChange: { updates += 1 }
 store.select("ocean")

@@ -72,6 +72,6 @@ enum BCDOpenURL {
 
     /// The question's words.
     static func message(game: String, url: URL) -> String {
-        "\(game) wants to open a web page:\n\n\(shown(url))\n\nOpen shows it inside syt, so the game keeps running."
+        "\(game) wants to open a web page:\n\n\(shown(url))\n\nOpen shows it inside Silverspot, so the game keeps running."
     }
 }

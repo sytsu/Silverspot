@@ -61,29 +61,29 @@ struct BCDSteamDesktopState: Equatable {
 enum BCDSteamDesktopWords {
     static let title = "Steam for Windows (experimental)"
     static let switchTitle = "Steam for Windows"
-    static let switchDetail = "Valve's own Steam client, with its window, store and library, in a Windows desktop inside syt. "
-        + "Experimental: it needs far more memory than syt Dock, and an update from Valve can break it. syt Dock stays the way "
+    static let switchDetail = "Valve's own Steam client, with its window, store and library, in a Windows desktop inside Silverspot. "
+        + "Experimental: it needs far more memory than Silverspot Dock, and an update from Valve can break it. Silverspot Dock stays the way "
         + "your Steam games start."
     /// Owner, 2026-11-22: Steam for Windows is for looking around, not for playing (docs/STEAM_DESKTOP.md, "Scope").
     static let notForPlaying = "Not for playing games. Use it for the store, your library, Friends, the Workshop and Steam's "
-        + "settings. A game started from it runs inside Steam's session, without the settings syt gives that game, and heavy games "
-        + "don't fit beside Steam's window. Play your games through syt Dock."
+        + "settings. A game started from it runs inside Steam's session, without the settings Silverspot gives that game, and heavy games "
+        + "don't fit beside Steam's window. Play your games through Silverspot Dock."
     static let devices = "Made for devices with a large address space and a memory limit of 6 GB or more, such as an 8 GB iPhone "
         + "signed with the larger memory limit or an M-series iPad. On others Steam's window may not come up."
-    static let install = "syt gets steam.exe from Valve's own update servers (about 3 MB) and checks it against Valve's list of "
+    static let install = "Silverspot gets steam.exe from Valve's own update servers (about 3 MB) and checks it against Valve's list of "
         + "client files. Steam then brings itself up to date at its first start."
-    static let packagesTitle = "Download the client's files with syt first"
+    static let packagesTitle = "Download the client's files with Silverspot first"
     static let packagesDetail = "About 260 MB more, from the same servers, each file checked. Steam then only unpacks them at its "
         + "first start. Off: Steam downloads them itself inside the session, which is slower and has to stay on screen."
-    static let shareTitle = "Share games with syt Dock"
-    static let shareDetail = "Games syt Dock installed, on this device and on your external drives, show as installed in Steam "
-        + "for Windows. Games you install in Steam for Windows show in your library and start through syt Dock. There is one copy "
-        + "of each game, used by both. Steam downloads no DLC you didn't choose in syt, and syt keeps the DLC you add or remove in "
+    static let shareTitle = "Share games with Silverspot Dock"
+    static let shareDetail = "Games Silverspot Dock installed, on this device and on your external drives, show as installed in Steam "
+        + "for Windows. Games you install in Steam for Windows show in your library and start through Silverspot Dock. There is one copy "
+        + "of each game, used by both. Steam downloads no DLC you didn't choose in Silverspot, and Silverspot keeps the DLC you add or remove in "
         + "Steam. Steam may update or check the games. Takes effect at the next start."
-    static let signIn = "You sign in in Steam's own window; syt hands it no sign-in. While it runs, syt's own Steam connection and "
+    static let signIn = "You sign in in Steam's own window; Silverspot hands it no sign-in. While it runs, Silverspot's own Steam connection and "
         + "downloads wait. It is also in the Library, as \(title)."
     static let afterOpen = "Games you start from Steam share this one session and its settings. To start another game through "
-        + "syt Dock afterwards, restart syt."
+        + "Silverspot Dock afterwards, restart Silverspot."
 
     static func installed(version: String?, diskBytes: Int64?) -> String {
         var text = version.map { "Installed (Valve's client \($0))" } ?? "Installed (Steam updates itself at its first start)"
@@ -101,8 +101,8 @@ enum BCDSteamDesktopWords {
 /// B button take them in.
 struct BCDSteamDesktopCard<Backend: BCDSteamDesktopBackend>: View {
     @ObservedObject var backend: Backend
-    /// syt: the Steam Deck interface (deckInterfaceKey, the key the Steam for Windows session reads).
-    @AppStorage("syt.steamDesktop.deckUI") private var deckInterface = true
+    /// Silverspot: the Steam Deck interface (deckInterfaceKey, the key the Steam for Windows session reads).
+    @AppStorage("silverspot.steamDesktop.deckUI") private var deckInterface = true
 
     static var prefix: String { "settings.dock.steam-desktop." }
     private var state: BCDSteamDesktopState { backend.state }

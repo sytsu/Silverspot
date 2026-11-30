@@ -19,7 +19,7 @@
 import Foundation
 
 enum FeedbackUpload {
-    static let endpoint = URL(string: "https://syt-logs.sytsu.workers.dev/v1/feedback")!
+    static let endpoint = URL(string: "https://silverspot-logs.sytsu.workers.dev/v1/feedback")!
     static let intake = "madeira-bcd/2"
     private static let historyKey = "madeira.bcd.feedback.sent"
     private static let kept = 20
@@ -55,7 +55,7 @@ enum FeedbackUpload {
             case .problem(.bodyTooLarge): return "That message is too long to send. Shorten it a little."
             case .problem(.badKind): return "Choose Bug, Idea or Other."
             case .refused(429, _): return "You have sent a few just now. Wait a minute and try again."
-            case .refused(403, _): return "The server did not accept this version of syt."
+            case .refused(403, _): return "The server did not accept this version of Silverspot."
             case .refused(let status, _) where status >= 500: return "The server had a problem. Try again in a while."
             case .refused(let status, let why): return "The server refused it (\(status)\(why.isEmpty ? "" : ": " + why))."
             case .noCode: return "The server did not answer with a code."

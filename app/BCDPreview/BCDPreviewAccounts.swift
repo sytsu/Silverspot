@@ -74,7 +74,7 @@ import UIKit
     /// A QR code that says only that it is a sample.
     static let sampleCode: UIImage? = {
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data("syt preview: a sample, not a sign-in".utf8)
+        filter.message = Data("Silverspot preview: a sample, not a sign-in".utf8)
         filter.correctionLevel = "M"
         guard let output = filter.outputImage,
               let image = CIContext(options: [.useSoftwareRenderer: true]).createCGImage(output, from: output.extent) else { return nil }

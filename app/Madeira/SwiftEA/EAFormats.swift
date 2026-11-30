@@ -443,7 +443,7 @@ enum EAZipError: LocalizedError, Equatable {
     case bad(String)
     var errorDescription: String? {
         switch self {
-        case .noDirectory: return "EA's build file is not a zip syt can read (no central directory)."
+        case .noDirectory: return "EA's build file is not a zip Silverspot can read (no central directory)."
         case .bad(let what): return "EA's build file could not be read (\(what))."
         }
     }

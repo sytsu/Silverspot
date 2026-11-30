@@ -50,12 +50,12 @@ python3 tests/host/check-vcruntime.py --strict
 A file whose certificate offset equals its own length has had the signature
 truncated off and is no longer an unmodified Microsoft binary.
 
-## syt and BCD
+## Silverspot and BCD
 
-*syt: BCD keeps its copy of these notes in its own repository but does not publish it; this file is Madeira's
-(GPL-3.0-or-later, Madeira contributors) with this section added for syt.*
+*Silverspot: BCD keeps its copy of these notes in its own repository but does not publish it; this file is Madeira's
+(GPL-3.0-or-later, Madeira contributors) with this section added for Silverspot.*
 
-A build without the DLLs is the normal case. syt (as BCD) then downloads `vc_redist.x64.exe` from Microsoft on the device, after
+A build without the DLLs is the normal case. Silverspot (as BCD) then downloads `vc_redist.x64.exe` from Microsoft on the device, after
 the player accepts Microsoft's licence terms, takes the fourteen x64 DLLs out of its cabinets (`BCDCab.c`), checks them and keeps
 them byte for byte in `Library/Application Support/VCRuntime/x86_64` (`VCRuntimeDownload.swift`). On a Mac, the same files for a
 bundled build come from the script above, which needs `cabextract` (and `msitools` when a layer is an MSI): it writes them to

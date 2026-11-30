@@ -190,9 +190,9 @@ pure = "\n".join(braced(stik, sig) for sig in (
     "static func readiness(", "static func attachPoll(", "static func poolMB(forLimitMB"))
 attach_enum = stik[stik.index("enum AttachPoll: Equatable"):]
 attach_enum = attach_enum[:attach_enum.index("\n")] + "\n"
-OLD_TEXT = ("JIT is on, but StikDebug isn't attached to syt, so syt can't set up the JIT memory. "
-            "That happens when JIT is turned on from StikDebug's app list. Use Enable JIT in syt instead: StikDebug "
-            "then attaches with syt's script and brings you back, ready for the game.")
+OLD_TEXT = ("JIT is on, but StikDebug isn't attached to Silverspot, so Silverspot can't set up the JIT memory. "
+            "That happens when JIT is turned on from StikDebug's app list. Use Enable JIT in Silverspot instead: StikDebug "
+            "then attaches with Silverspot's script and brings you back, ready for the game.")
 swift_test = r'''
 import Foundation
 enum MadeiraConfig { static func flag(_ name: String, fallback: Bool = true) -> Bool { fallback } }

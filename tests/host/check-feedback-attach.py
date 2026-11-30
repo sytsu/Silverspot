@@ -76,7 +76,7 @@ check('BCDSettingsToggleRow(id: BCDSettingsID.control(.feedback, "log")' in row,
 send_block = block(view, "private var sendBlock: some View")
 check("Text(BCDFeedbackRules.privacy)" in send_block and "if backend.newestLog != nil && draft.attachLog {" in send_block
       and "Text(BCDFeedbackAttach.privacyWithLog)" in send_block, "the privacy line, and a second line while a log goes along")
-check('static let privacy = "syt sends what you write, the syt build, the iOS version and the device model. No name or account."' in view,
+check('static let privacy = "Silverspot sends what you write, the Silverspot build, the iOS version and the device model. No name or account."' in view,
       "the privacy line itself is word for word what it was")
 lf = block(live, "final class BCDFeedbackLive: BCDFeedbackBackend")
 check("guard draft.attachLog, let url = newest else { return post(kind, text, log: nil) }" in lf

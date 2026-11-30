@@ -241,7 +241,7 @@ final class BCDLosslessLive: ObservableObject {
                 return
             }
             guard BCDLosslessShaders.container(from: data) != nil else {
-                message = "This version of Lossless Scaling does not have the frame generation shaders syt knows (LSFG 3.1)."
+                message = "This version of Lossless Scaling does not have the frame generation shaders Silverspot knows (LSFG 3.1)."
                 return
             }
             busy = "Sealing the file on this device\u{2026}"

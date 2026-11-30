@@ -24,8 +24,8 @@ enum ItchArchiveError: LocalizedError {
         switch self {
         case .notZip: return "This download is not a .zip archive."
         case .damaged(let what): return "The downloaded archive is damaged (\(what)). Download it again."
-        case .unsupported(let what): return "syt cannot unpack this archive yet (\(what))."
-        case .unsafeName(let name): return "The archive has a file syt will not unpack (\(name))."
+        case .unsupported(let what): return "Silverspot cannot unpack this archive yet (\(what))."
+        case .unsafeName(let name): return "The archive has a file Silverspot will not unpack (\(name))."
         }
     }
 

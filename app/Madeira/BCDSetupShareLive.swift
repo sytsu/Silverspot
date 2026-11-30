@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Copyright 2026 syt contributors
+// Copyright 2026 Silverspot contributors
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
 import Foundation
 
-// syt: Share setup and Import setup on a game's page (Madeira 0.2.0 has Share Setup; BCD had none). The file is JSON:
-//   {"format": "syt-setup", "version": 1, "game": "...", "steamAppID": 620, "resolution": "1280x720", "display": "fit",
+// Silverspot: Share setup and Import setup on a game's page (Madeira 0.2.0 has Share Setup; BCD had none). The file is JSON:
+//   {"format": "silverspot-setup", "version": 1, "game": "...", "steamAppID": 620, "resolution": "1280x720", "display": "fit",
 //    "fpsMode": 1, "config": "<the game's own config lines>"}
 // Import puts the config over the game's own file and takes the resolution, scaling and frame-rate limit. Lines that would change
 // what the session starts or where (the program, its arguments and folder, the Steam identity, BCD Host's request) never come in
 // from a shared file, and a file over 256 KB is refused.
 
 struct BCDSharedSetup: Codable {
-    var format = "syt-setup"
+    var format = "silverspot-setup"
     var version = 1
     var game: String
     var steamAppID: Int?
@@ -45,7 +45,7 @@ extension BCDGamePageLive {
                                    fpsMode: entry.fpsMode, config: BCDSharedSetup.cleaned(config).text)
         let bad = CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters)
         let name = game.title.unicodeScalars.map { bad.contains($0) ? "_" : String($0) }.joined().prefix(60)
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).sytsetup.json")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).silverspot-setup.json")
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -62,7 +62,7 @@ extension BCDGamePageLive {
         let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         guard size <= 256 << 10 else { throw BCDGameError("That file is too big to be a setup.") }
         let data = try Data(contentsOf: file)
-        guard let setup = try? JSONDecoder().decode(BCDSharedSetup.self, from: data), setup.format == "syt-setup", setup.version == 1 else {
+        guard let setup = try? JSONDecoder().decode(BCDSharedSetup.self, from: data), setup.format == "silverspot-setup", setup.version == 1 else {
             throw BCDGameError("That file isn't a shared setup. Use Share setup on a game's page to make one.")
         }
         let (config, dropped) = BCDSharedSetup.cleaned(setup.config)

@@ -292,7 +292,7 @@ func dateChecks() {
         let sekiro = BCDGame(id: "steam.814380", title: "Sekiro", store: .steam, state: .ready, size: 15_000_000_000)
         p = plan(sekiro, nil, fourGB)
         check("a 4 GB-limit device and a large game: the note before Play (not a warning)",
-              p.notes.count == 1 && p.notes[0].text.hasPrefix("iOS lets apps use about ") && p.notes[0].text.contains("syt tries a swap file next")
+              p.notes.count == 1 && p.notes[0].text.hasPrefix("iOS lets apps use about ") && p.notes[0].text.contains("Silverspot tries a swap file next")
               && !p.notes[0].warning, p)
         let small = BCDGame(id: "steam.105600", title: "Terraria", store: .steam, state: .ready, size: 500_000_000)
         p = plan(small, nil, fourGB)
@@ -307,7 +307,7 @@ func dateChecks() {
         p = plan(folderGame, nil, tiny)
         check("a 2.3 GB-limit device and an entry of unknown size: the note before Play, with the graphics hint (not a warning)",
               p.notes.count == 1 && p.notes[0].text.hasPrefix("iOS lets apps use about ") && p.notes[0].text.contains("which is little for most PC games")
-              && p.notes[0].text.contains("syt tries a swap file next") && p.notes[0].text.contains("lowest graphics settings") && !p.notes[0].warning, p)
+              && p.notes[0].text.contains("Silverspot tries a swap file next") && p.notes[0].text.contains("lowest graphics settings") && !p.notes[0].warning, p)
         p = plan(sekiro, nil, tiny)
         check("a large game on the 2.3 GB device: the same note, once", p.notes.count == 1 && p.notes[0].text.contains("which is little for most PC games"), p)
         p = plan(small, nil, tiny)
@@ -373,7 +373,7 @@ func dateChecks() {
         check("a switch reads On or Off", avx.summary == "On" && avx.changed)
         let display = BCDGameSettingGroup(id: "display", title: "Display", symbol: "display", settings: [fps, avx])
         check("a section's line: its changed settings, else BCD's own", display.summary == "AVX on"
-              && BCDGameSettingGroup(id: "x", title: "X", symbol: "x", settings: [fps]).summary == "As syt sets it", display.summary)
+              && BCDGameSettingGroup(id: "x", title: "X", symbol: "x", settings: [fps]).summary == "As Silverspot sets it", display.summary)
         check("Steam Cloud in a word or two", BCDCloudSaves.differ(2).summary == "2 differ" && BCDCloudSaves.synced(matching: 0).summary == "No saves yet")
 
         // The facts.
@@ -594,7 +594,7 @@ func dateChecks() {
               && BCDGameAction.keepCloud(fromCloud: true).question(for: epicInstalled, details: epicCloudDetails)?.message.contains("Epic Cloud Backups") == true)
         check("Steam's questions are the ones they were",
               BCDGameAction.keepCloud(fromCloud: true).question(for: BCDGame(id: "steam.1", title: "S", store: .steam, state: .ready, size: nil), details: BCDGameDetails())?.message
-              == "Where the copies differ, Steam Cloud's replace the ones on this device. syt backs up this device's copies first, in Files › syt › Steam Cloud Backups.")
+              == "Where the copies differ, Steam Cloud's replace the ones on this device. Silverspot backs up this device's copies first, in Files › Silverspot › Steam Cloud Backups.")
         let epicConflict = BCDCloudConflict(name: "slot1.sav", cloudDate: Date(timeIntervalSince1970: 100), cloudBytes: 2048, deviceDate: Date(timeIntervalSince1970: 50), deviceBytes: 1024)
         check("a differing save names the store's cloud", epicConflict.lines("Epic Cloud").cloud.hasPrefix("Epic Cloud: ") && epicConflict.lines.cloud.hasPrefix("Steam Cloud: "))
         var epicDiffer = epicCloudDetails
@@ -606,7 +606,7 @@ func dateChecks() {
         // Install; with neither, the page is what it was.
         let epicGame = BCDGame(id: "epic.Fixture", title: "Fixture", store: .epic, state: .notInstalled, size: 4_000_000_000)
         var epicBlocked = BCDGameDetails()
-        epicBlocked.installBlocker = "This game comes with Easy Anti-Cheat anti-cheat, which can't run in syt."
+        epicBlocked.installBlocker = "This game comes with Easy Anti-Cheat anti-cheat, which can't run in Silverspot."
         let blockedPlan = BCDGamePagePlan(game: epicGame, download: nil, system: system, otherDownloads: false, details: epicBlocked)
         check("Epic: a game BCD cannot install has no Install, no size line and its reason as a warning",
               blockedPlan.main == nil && blockedPlan.others.isEmpty && blockedPlan.installLine == nil && blockedPlan.progress == nil
@@ -640,7 +640,7 @@ func dateChecks() {
         await settle()
         check("... a newer list the game took: Updated, without a question", model.pending == nil && model.messages["recommended"] == "Updated: 2 changes",
               model.messages)
-        check("the list's source line", BCDGameRecommendation(title: nil, version: 3).source == "List 3, built into this version of syt."
+        check("the list's source line", BCDGameRecommendation(title: nil, version: 3).source == "List 3, built into this version of Silverspot."
               && BCDGameRecommendation(title: nil, version: 4, downloaded: true).source == "List 4, downloaded.")
 
         // Game config: saved as typed, and the count of its settings.
@@ -674,7 +674,7 @@ func dateChecks() {
                   && !BCDGameAction.setCover(URL(fileURLWithPath: "/x")).closesPage)
 
         // A row that opens a screen.
-        let binds = BCDGameSetting(id: "binds", title: "Controller binds", kind: .opens(.section("binds")), value: "2 changed", defaultValue: "syt's layout")
+        let binds = BCDGameSetting(id: "binds", title: "Controller binds", kind: .opens(.section("binds")), value: "2 changed", defaultValue: "Silverspot's layout")
         check("a row that opens a screen says what it holds, and is marked when it is not the default",
               binds.summary == "2 changed" && binds.changed
                   && !BCDGameSetting(id: "c", title: "c", kind: .opens(.coverPicture)).changed)
