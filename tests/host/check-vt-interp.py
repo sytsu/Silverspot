@@ -248,10 +248,40 @@ int main(void) {
                  "-framework", "CoreVideo", "-framework", "CoreMedia", "-framework", "IOSurface", "-framework", "VideoToolbox"]
         b = subprocess.run([cc, "-x", "objective-c", str(t / "h.m"), "-o", str(t / "h")] + flags, capture_output=True, text=True)
         if check("the script's block and hook lines compile on the host with the stand-ins", b.returncode == 0):
+            # Silverspot: phases 2 to 4 play a game's frames on the clock and the engine counts its pictures from the rate it measures.
+            # GitHub's macOS runners are VMs whose timed waits can wake tens of ms late, which turns an 80 FPS game into a slow one. How
+            # late this host wakes is measured first (and again at the top timer-latency tier); past 1 ms those three phases are skipped
+            # with a note, and the others still run.
+            (t / "late.c").write_text("#include <stdio.h>\n#include <time.h>\n#include <unistd.h>\nint main(void) {\n"
+                                      "  double late = 0; struct timespec a, b;\n"
+                                      "  for (int i = 0; i < 12; i++) { clock_gettime(CLOCK_MONOTONIC, &a); usleep(5000); clock_gettime(CLOCK_MONOTONIC, &b);\n"
+                                      "    late += (b.tv_sec - a.tv_sec) * 1e3 + (b.tv_nsec - a.tv_nsec) / 1e6 - 5.0; }\n"
+                                      "  printf(\"%.3f\\n\", late / 12); return 0; }\n")
+            prefix, late = [], 99.0
+            if subprocess.run([cc, str(t / "late.c"), "-o", str(t / "late")], capture_output=True).returncode == 0:
+                for pre in ([], ["taskpolicy", "-l", "0"]):
+                    if pre and not shutil.which(pre[0]):
+                        continue
+                    lr = subprocess.run(pre + [str(t / "late")], capture_output=True, text=True)
+                    try:
+                        v = float(lr.stdout)
+                    except ValueError:
+                        continue
+                    if v < late:
+                        prefix, late = pre, v
+                    if late <= 1.0:
+                        break
+            if late > 1.0:
+                print(f"note: this host wakes {late:.1f} ms late from a timed wait; phases 2 to 4 time a game's frames on the clock and are skipped")
+            elif prefix:
+                print(f"note: the harness runs at the top timer-latency tier ({' '.join(prefix)}), where this host wakes {late:.2f} ms late")
             for phase, what in ((0, "the key is not set"), (1, "the key without present-fx"), (2, "one picture: the whole life of a session"),
                                 (3, "three pictures, 4:2:0 buffers, an sRGB layer, MetalFX upscaling"), (4, "what VideoToolbox or the picture do not allow"),
                                 (5, "the device probe")):
-                r = subprocess.run([str(t / "h"), str(phase)], capture_output=True, text=True, timeout=300)
+                if late > 1.0 and phase in (2, 3, 4):
+                    print(f"SKIP: harness phase {phase} ({what}): timed on the clock, and this host's waits are late")
+                    continue
+                r = subprocess.run(prefix + [str(t / "h"), str(phase)], capture_output=True, text=True, timeout=300)
                 print("\n".join(l for l in r.stdout.splitlines() if l.startswith(("ok  ", "FAIL", "     "))))
                 if r.returncode:
                     print(r.stderr[-1500:])
