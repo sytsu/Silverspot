@@ -46,6 +46,19 @@ jobs:
         run: |
           git submodule update --init --depth 1 dxmt FEX || git submodule update --init dxmt FEX
 
+      - name: Playport's whole Mesa series, then BCD's own five, on a clean Mesa
+        run: |
+          python3 build/mesa-ios/fetch-playport.py "$RUNNER_TEMP/clean"
+          SRC="$RUNNER_TEMP/clean/mesa-b39d173ca9369c19fda2635be6655d308067e52d"
+          ok=0; bad=0
+          for f in $(grep -v '^#' "$RUNNER_TEMP/pp/mesa/series" | awk 'NF {print $1}'); do
+            if patch -d "$SRC" -p1 --forward -s < "$RUNNER_TEMP/pp/mesa/$f" > /tmp/o 2>&1; then ok=$((ok+1)); else bad=$((bad+1)); echo "PPFAIL $f :: $(head -3 /tmp/o | tr '\n' ' ')"; fi
+          done
+          echo "===== playport series: $ok applied, $bad failed"
+          for p in build/mesa-ios/playport-patches/003[2-6]-*.patch; do
+            if patch -d "$SRC" -p1 --forward --dry-run -s < "$p" > /tmp/o 2>&1; then patch -d "$SRC" -p1 --forward -s < "$p"; echo "BCDOK $(basename $p)"; else echo "BCDFAIL $(basename $p) :: $(head -4 /tmp/o | tr '\n' ' ')"; fi
+          done
+
       - name: Try Playport's patches
         run: |
           python3 - "$RUNNER_TEMP/pp" <<'PY'
