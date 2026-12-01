@@ -6,6 +6,14 @@ name: Build Madeira IPA (unsigned)
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        # Silverspot: macos-26 runners are often out of capacity (the job is cancelled unstarted after 15 min); macos-15 has
+        # Xcode 26 installed too (the "Select newest Xcode" step picks it), as BCD built.
+        description: "macOS runner"
+        default: macos-26
+        type: choice
+        options: [macos-26, macos-15]
   # Paused while builds run on the owner's Mac (2026-10-13). To build on push
   # to main again, uncomment the three lines below.
   # push:
@@ -22,7 +30,7 @@ jobs:
   build:
     # madeira-bcd: runs only in the owner's repository; a fork's run is skipped.
     if: github.repository == 'thebcd69/madeira-bcd' || github.repository == 'sytsu/Silverspot'   # Silverspot: builds and releases here too
-    runs-on: macos-26   # Silverspot: the iOS 26 SDK the interface needs (as silverspot-preview.yml)
+    runs-on: ${{ github.event.inputs.runner || 'macos-26' }}   # Silverspot: the iOS 26 SDK the interface needs (as silverspot-preview.yml)
     # contents: write only so the token can see DRAFT releases, which is where
     # the Metal Shader Converter installer is kept (drafts are not public).
     # Nothing in this job creates, edits or pushes anything.
