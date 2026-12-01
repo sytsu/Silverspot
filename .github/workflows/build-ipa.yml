@@ -5321,9 +5321,24 @@ jobs:
           path: wine/build-arm64ec
           key: wine-arm64ec-${{ steps.winerev.outputs.sha }}-v1
 
+      # Silverspot: tools/patch-wine-gl-null-sync.py (round 707) edits dlls/opengl32/unix_private.h, the unix side, and the extra-DLL
+      # script builds opengl32-optin.dll (the PE side, which never includes that header) only from an opengl32 the pin left as it is.
+      # The header is put back for that step and patched again right after it.
+      - name: Put back opengl32's unix header for the opt-in DLL (Silverspot)
+        run: |
+          if ! git -C wine diff --quiet -- dlls/opengl32/unix_private.h; then
+            git -C wine checkout -- dlls/opengl32/unix_private.h
+            echo "SILVERSPOT_GL_NULL_SYNC_AGAIN=1" >> "$GITHUB_ENV"
+          fi
+          git -C wine diff --stat -- dlls/opengl32
+
       - name: Build extra Wine DLLs for arm64ec
         continue-on-error: true
         run: bash tools/build-wine-extra-dlls.sh "$GITHUB_WORKSPACE/wine/build-native"
+
+      - name: Patch opengl32's NULL sync again (Silverspot)
+        if: always() && env.SILVERSPOT_GL_NULL_SYNC_AGAIN == '1'
+        run: python3 tools/patch-wine-gl-null-sync.py wine
 
       # madeira-bcd (build 663): the 64-bit kernel32 whose GetTickCount and GetTickCount64 read KUSER_SHARED_DATA where BCD keeps it,
       # not at 0x7ffe0000, where every read was a Mach exception (RDR2: about 20,000 a second). Built by the step above next to the shipped
