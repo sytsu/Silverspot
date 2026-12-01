@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Silverspot: the Vulkan backend's Direct3D DLLs (DXVK and vkd3d-proton, build/silverspot-vulkan-pe/build.sh) built on Linux and kept as
+# the asset vulkan-pe.tar.gz of the draft release "silverspot-vulkan-pe" (never published). The IPA build takes them from there
+# (its step "Silverspot Vulkan backend"); a run here is needed only when the build script or the patches change.
+name: Silverspot Vulkan backend
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          V=20260421
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/m.tar.xz" "https://github.com/mstorsjo/llvm-mingw/releases/download/$V/llvm-mingw-$V-ucrt-ubuntu-22.04-x86_64.tar.xz"
+          tar -xf "$RUNNER_TEMP/m.tar.xz" -C "$RUNNER_TEMP"
+          echo "MINGW=$RUNNER_TEMP/llvm-mingw-$V-ucrt-ubuntu-22.04-x86_64/bin" >> "$GITHUB_ENV"
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build glslang-tools >/dev/null
+          pip install --user -q 'meson>=1.4'
+
+      - name: Build
+        run: |
+          bash build/silverspot-vulkan-pe/build.sh "$RUNNER_TEMP/work" "$RUNNER_TEMP/out"
+          H=$(cat build/silverspot-vulkan-pe/build.sh build/silverspot-vulkan-pe/patches/*/*.patch | sha256sum | cut -c1-16)
+          echo "recipe $H" >> "$RUNNER_TEMP/out/VERSIONS"
+          tar -C "$RUNNER_TEMP/out" -czf "$RUNNER_TEMP/vulkan-pe.tar.gz" .
+          cat "$RUNNER_TEMP/out/VERSIONS"; ls -la "$RUNNER_TEMP"/out/*/
+
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view silverspot-vulkan-pe >/dev/null 2>&1 || gh release create silverspot-vulkan-pe --draft --title "Silverspot Vulkan backend (DXVK, vkd3d-proton)" --notes "Built DLLs the IPA build takes. Not a release."
+          gh release upload silverspot-vulkan-pe --clobber "$RUNNER_TEMP/vulkan-pe.tar.gz"
