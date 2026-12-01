@@ -135,6 +135,8 @@ ENGINE_BOUND |= {"BCDSteamDesktopLive.swift"}
 ENGINE_BOUND |= {"BCDRecommendedCatalogLive.swift"}
 # Silverspot: Files & Mods on the engine (BCDModsLive.swift names BCDGamePageLive, LibraryEntry and ItchArchive).
 ENGINE_BOUND |= {"BCDModsLive.swift", "BCDSpeedProfileLive.swift", "BCDSetupShareLive.swift", "BCDArtworkMatcherLive.swift"}
+# Silverspot: its own files the preview takes (UI only: no engine type).
+SILVERSPOT_PREVIEW = ["SilverspotAppIcon.swift", "SilverspotSettingsRows.swift"]
 SCREENS += ["ingame-menu", "starting", "overlay"]
 
 
@@ -190,7 +192,7 @@ def _build(out):
     app.mkdir(parents=True)
     sdk = run(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-path"]).strip()
     arch = "arm64" if os.uname().machine == "arm64" else "x86_64"
-    sources = sorted(p for p in APP.glob("BCD*.swift") if p.name not in ENGINE_BOUND) + sorted(PREVIEW.glob("*.swift"))
+    sources = sorted(p for p in APP.glob("BCD*.swift") if p.name not in ENGINE_BOUND) + [APP / n for n in SILVERSPOT_PREVIEW if (APP / n).exists()] + sorted(PREVIEW.glob("*.swift"))
     run(["xcrun", "swiftc", "-target", f"{arch}-apple-ios18.0-simulator", "-sdk", sdk, "-parse-as-library",
          "-module-name", "BCDPreview", "-Onone", "-wmo", "-D", "BCD_PREVIEW", "-o", str(app / "BCDPreview")] + [str(s) for s in sources])
     assets = out / "Assets.xcassets"
@@ -271,7 +273,7 @@ def _build_key():
     for name in ("SDKSettings.json", "SDKSettings.plist"):
         path = sdk / name
         add(name, path.read_bytes() if path.exists() else b"absent")
-    sources = sorted(p for p in APP.glob("BCD*.swift") if p.name not in ENGINE_BOUND) + sorted(PREVIEW.glob("*.swift"))
+    sources = sorted(p for p in APP.glob("BCD*.swift") if p.name not in ENGINE_BOUND) + [APP / n for n in SILVERSPOT_PREVIEW if (APP / n).exists()] + sorted(PREVIEW.glob("*.swift"))
     for path in sources:
         add(str(path.relative_to(ROOT)), path.read_bytes())
     for name in ("BCDLogo.imageset", "AppIcon.appiconset"):

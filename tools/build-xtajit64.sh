@@ -266,10 +266,11 @@ python3 "$R/tools/patch-fex-ios-ec-exit-pool.py" "$R/FEX"
 # Silverspot: FEX keeps translated blocks between starts (off unless the app sets SILVERSPOT_FEX_IRCACHE)
 python3 "$R/tools/patch-fex-ios-ircache.py" "$R/FEX" || echo "::warning::the translation cache was not applied (FEX anchor changed); xtajit64.dll is built without it"
 build
-rm -f FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.h FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp   # Silverspot
-git -C FEX checkout -- FEXCore/Source/CMakeLists.txt   # Silverspot
 git -C FEX checkout -- "$CPUF" Source/Windows/ARM64EC/Module.cpp Source/Windows/ARM64EC/Module.S Source/Windows/Common/InvalidationTracker.h Source/Windows/Common/InvalidationTracker.cpp FEXCore/Source/Interface/IR/PassManager.cpp Source/Windows/Common/Priv.h FEXCore/Source/Interface/Core/CPUID.cpp Source/Windows/ARM64EC/IosJitAlias.cpp FEXCore/include/FEXCore/Core/CoreState.h FEXCore/Source/Interface/Core/JIT/BranchOps.cpp Source/Windows/ARM64EC/libarm64ecfex.def FEXCore/include/FEXCore/Debug/InternalThreadState.h FEXCore/Source/Interface/Core/Core.cpp Source/Windows/Common/CallRetStack.h FEXCore/Source/Interface/Core/Dispatcher/Dispatcher.cpp FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.h FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.cpp FEXCore/Source/Interface/Core/JIT/JIT.cpp FEXCore/Source/Interface/Core/JIT/MiscOps.cpp FEXCore/Source/Interface/Core/JIT/AtomicOps.cpp FEXCore/include/FEXCore/Utils/ThreadPoolAllocator.h FEXCore/Source/Interface/IR/IntrusiveIRList.h FEXCore/Source/Interface/IR/IREmitter.h FEXCore/Source/Interface/Core/OpcodeDispatcher.h FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp FEXCore/Source/Interface/Core/Frontend.h FEXCore/Source/Interface/Core/Frontend.cpp FEXCore/Source/Interface/Core/X86Tables/SecondaryTables.cpp FEXCore/Source/Utils/AllocWatch.cpp FEXCore/Source/Interface/Core/JIT/JITClass.h
 git -C FEX/External/rpmalloc checkout -- rpmalloc/rpmalloc.c
+# Silverspot: the translation cache's files (tools/patch-fex-ios-ircache.py)
+rm -f FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.h FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp
+git -C FEX checkout -- FEXCore/Source/CMakeLists.txt
 cp "$B/Bin/libarm64ecfex.dll" "$SHIP"
 cp "$B/Bin/libarm64ecfex.dll" "$AVX"
 echo "::notice::xtajit64.dll (and xtajit64-avx.dll) built from FEX $(git -C FEX rev-parse --short HEAD) with the map-notification and IntervalsLock self-deadlock fixes, IRCapRIP out of the game's TLS, the TSD-slot TEB for the WinAPI shims, the CPUID index wrap, and the MADEIRA_FEX_AVX opt-in, and shipped"

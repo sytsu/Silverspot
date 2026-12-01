@@ -21,5 +21,19 @@ enum SilverspotFastLoad {
             setenv(item.name, item.value, 0)
             LogStore.shared.log("[fast-load] Silverspot: \(item.name)=\(item.value) (bcd.cfg env.\(item.name) = 0 turns it off)")
         }
+        // The translation cache (tools/patch-fex-ios-ircache.py): FEX keeps each translated block in C:\ProgramData\Silverspot\
+        // TranslationCache, so a game started again skips translating the code it ran before.
+        if SilverspotTranslationCache.on, getenv(SilverspotTranslationCache.env) == nil {
+            if let folder = translationCacheFolder {   // FEX makes only the last folder of the path
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            }
+            setenv(SilverspotTranslationCache.env, SilverspotTranslationCache.windowsPath, 0)
+            LogStore.shared.log("[fast-load] Silverspot: translation cache on (\(SilverspotTranslationCache.windowsPath))")
+        }
+    }
+
+    /// The folder on this device: drive C: of the Windows prefix.
+    static var translationCacheFolder: URL? {
+        GameLibrary.driveC?.appendingPathComponent("ProgramData/Silverspot/TranslationCache", isDirectory: true)
     }
 }

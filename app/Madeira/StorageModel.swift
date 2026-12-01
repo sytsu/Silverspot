@@ -51,6 +51,10 @@ final class StorageModel: ObservableObject {
         StorageItem(id: "sc11", title: "D3D11 shader cache",
                     detail: "DXMT's compiled shaders", deletable: true,
                     urls: { [StorageModel.documents?.appendingPathComponent("shadercache", isDirectory: true)].compactMap { $0 } }),
+        // Silverspot: FEX's translation cache (SilverspotFastLoad.swift)
+        StorageItem(id: "fexcache", title: "Translation cache",
+                    detail: "Game code already translated; deleting it makes the next start translate it again", deletable: true,
+                    urls: { [SilverspotFastLoad.translationCacheFolder].compactMap { $0 } }),
         StorageItem(id: "drive", title: "Windows drive (C:)",
                     detail: "Games, saves and the Windows files", deletable: false,
                     urls: { [GameLibrary.driveC].compactMap { $0 } }),
