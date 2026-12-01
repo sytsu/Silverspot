@@ -104,6 +104,7 @@ import UserNotifications
 
     /// One download ended. `queueEmpty`: nothing else is waiting.
     func downloadEnded(appID: Int, name: String, outcome: Outcome, queueEmpty: Bool) {
+        if case .completed = outcome { SilverspotPrepare.shared.downloaded(appID: appID, name: name) }   // Silverspot: prepare it for a fast start
         if isBackground {
             switch outcome {
             case .completed: notify("\(name) is ready", body: "Finished downloading from Steam. Open Silverspot to play.")

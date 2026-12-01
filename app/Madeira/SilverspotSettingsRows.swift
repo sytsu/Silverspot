@@ -15,11 +15,19 @@ enum SilverspotTranslationCache {
         get { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
+
+    /// A Steam game that finishes downloading is prepared for a fast start (SilverspotPrepare.swift). On unless turned off.
+    static let afterDownloadKey = "silverspot.prepare.afterDownload"
+    static var afterDownload: Bool {
+        get { UserDefaults.standard.object(forKey: afterDownloadKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: afterDownloadKey) }
+    }
 }
 
 /// Settings › Storage › Faster starts: the translation cache's switch.
 struct SilverspotTranslationCacheRows: View {
     @State private var on = SilverspotTranslationCache.on
+    @State private var afterDownload = SilverspotTranslationCache.afterDownload
 
     var body: some View {
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "translation-cache"), title: "Keep translated game code",
@@ -28,6 +36,12 @@ struct SilverspotTranslationCacheRows: View {
                              isOn: on) { value in
             SilverspotTranslationCache.on = value
             on = value
+        }
+        BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "prepare-after-download"), title: "Prepare a game after it downloads",
+                             note: "When a Steam download finishes, Silverspot starts the game once with its sound off and closes it by itself, so its code is translated before you play. You can lock your phone meanwhile. Any game: its page › Faster starts.",
+                             isOn: afterDownload) { value in
+            SilverspotTranslationCache.afterDownload = value
+            afterDownload = value
         }
     }
 }

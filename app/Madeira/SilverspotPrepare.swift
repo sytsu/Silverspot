@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Silverspot (2026-12-01): Prepare for a fast start.
+//
+// The translation cache (SilverspotSettingsRows.swift, tools/patch-fex-ios-ircache.py) keeps every block of a game's code FEX has
+// translated, so the second start skips that work. Preparing does the first start for the player: the game starts as usual, may be
+// left alone with the screen locked (it keeps running in the background with its sound off, as Settings › Memory & performance ›
+// In the background does, held under the same CPU cap), and Silverspot closes it by itself once it stops translating new code: three
+// minutes at least, then a minute and a half in which the cache did not grow, and twenty minutes at most. What was translated stays;
+// the next real start of the game begins with it. In the background iOS lets the game do CPU work only (loading, translating,
+// decompressing); its first frames wait until Silverspot is on the screen again, so a game that loads while it draws gets further
+// when the screen stays on.
+//
+// Log tag: [prepare].
+
+import Foundation
+import UIKit
+import UserNotifications
+
+@MainActor final class SilverspotPrepare {
+    static let shared = SilverspotPrepare()
+
+    /// Minutes the prepared game may keep running in the background, and the bounds of a run.
+    static let backgroundMinutes = 25
+    static let minimumSeconds: TimeInterval = 180
+    static let quietSeconds: TimeInterval = 90
+    static let maximumSeconds: TimeInterval = 20 * 60
+
+    private struct Run {
+        let gameID: String
+        let title: String
+        let asked: Date
+        var started: Date?
+        var lastGrowth: Date?
+        var cacheBytes: Int64 = 0
+        var quitAsked: Date?
+    }
+
+    private var run: Run?
+    private var timer: Timer?
+    /// What the game page's row says for a game, by game id (the last run's outcome).
+    private(set) var notes: [String: String] = [:]
+    var onChange: (() -> Void)?
+
+    static let rowID = "silverspot.prepare.run"
+    private static let preparedKey = "silverspot.prepare.done"
+
+    var preparing: String? { run?.gameID }
+
+    /// When the game was last prepared (or played far enough to count), nil if never.
+    static func preparedAt(_ gameID: String) -> Date? {
+        (UserDefaults.standard.dictionary(forKey: preparedKey)?[gameID] as? Double).map(Date.init(timeIntervalSince1970:))
+    }
+
+    private static func markPrepared(_ gameID: String) {
+        var all = UserDefaults.standard.dictionary(forKey: preparedKey) ?? [:]
+        all[gameID] = Date().timeIntervalSince1970
+        UserDefaults.standard.set(all, forKey: preparedKey)
+    }
+
+    private func log(_ line: String) { LogStore.shared.log("[prepare] " + line) }
+
+    // MARK: After a download
+
+    /// Steam games downloaded and not prepared yet, newest last: prepared when Silverspot is in front and nothing runs.
+    private var pending: [Int] = []
+    private var activeWatch: NSObjectProtocol?
+
+    private init() {
+        activeWatch = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { SilverspotPrepare.shared.startPending(after: 4) }
+        }
+    }
+
+    /// A Steam download finished (SteamDownloadBackground.downloadEnded).
+    func downloaded(appID: Int, name: String) {
+        guard SilverspotTranslationCache.afterDownload else { return }
+        pending.removeAll { $0 == appID }
+        pending.append(appID)
+        log("\(name) finished downloading; preparing it for a fast start when Silverspot is in front and nothing runs")
+        if UIApplication.shared.applicationState == .active { startPending(after: 3) }
+        else { Self.notify("\(name) is downloaded", "Open Silverspot to prepare it for a fast first start.") }
+    }
+
+    private func startPending(after seconds: Double) {
+        guard !pending.isEmpty else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            MainActor.assumeIsolated {
+                let me = SilverspotPrepare.shared
+                guard me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active,
+                      let appID = me.pending.last else { return }
+                me.pending.removeLast()
+                guard let game = BCDLiveStore.shared.store.games.first(where: { $0.id == BCDLiveID.steam(appID) }), game.state.isInstalled else {
+                    me.log("Steam app \(appID) is not in the library as installed; not prepared")
+                    return
+                }
+                me.start(game, title: game.title)
+            }
+        }
+    }
+
+    private func say(_ gameID: String, _ text: String) {
+        notes[gameID] = text
+        onChange?()
+    }
+
+    /// Starts the game to fill the translation cache. Says why when it cannot.
+    func start(_ game: BCDGame, title: String) {
+        guard run == nil else { say(game.id, "Another game is being prepared."); return }
+        guard LibraryModel.shared.current == nil else { say(game.id, "Close the game that is running first."); return }
+        if !SilverspotTranslationCache.on {
+            SilverspotTranslationCache.on = true
+            log("turned the translation cache on to prepare \(title)")
+        }
+        run = Run(gameID: game.id, title: title, asked: Date())
+        log("\(title): starting it to translate its code (closed by itself when done)")
+        say(game.id, "Starting… You can lock your phone: Silverspot closes the game by itself when it is ready.")
+        BCDLiveStore.shared.play(game)
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+    }
+
+    /// Stops preparing (the game page's row while it runs): the game is asked to close.
+    func cancel() {
+        guard let run else { return }
+        log("\(run.title): stopped by the player")
+        finish(prepared: false, reason: "Stopped. What was translated so far is kept.")
+    }
+
+    private func tick() {
+        guard var current = run else { timer?.invalidate(); timer = nil; return }
+        let now = Date()
+        let running = LibraryModel.shared.current != nil
+        guard let started = current.started else {
+            if running {
+                current.started = now
+                current.lastGrowth = now
+                current.cacheBytes = Self.cacheBytes()
+                run = current
+                keepRunningInBackground()
+                LibraryModel.shared.sessionMessage = "Preparing \(current.title) for a fast start. You can lock your phone; Silverspot closes the game when it is ready."
+                log("\(current.title): running; translation cache \(current.cacheBytes / 1024) KB")
+            } else if now.timeIntervalSince(current.asked) > 180 {
+                log("\(current.title): the game did not start within 3 min; not prepared")
+                self.run = nil
+                timer?.invalidate(); timer = nil
+                say(current.gameID, "The game did not start. Try Play once, then prepare it.")
+            }
+            return
+        }
+        if !running {
+            // The game ended (by itself, by the player, or after Silverspot asked it to).
+            let enough = now.timeIntervalSince(started) >= 60
+            log("\(current.title): the game ended after \(Int(now.timeIntervalSince(started))) s" + (enough ? "; prepared" : ""))
+            if enough { Self.markPrepared(current.gameID) }
+            self.run = nil
+            timer?.invalidate(); timer = nil
+            say(current.gameID, enough ? "Prepared. Its next start reuses the code translated now." : "The game closed before it got far. Try again.")
+            if enough { Self.notify("\(current.title) is ready", "Its next start reuses the code Silverspot translated.") }
+            return
+        }
+        if let asked = current.quitAsked {
+            // Asked to close 20 s ago and still running: end the session the way "End the game now" does.
+            if now.timeIntervalSince(asked) > 20 {
+                current.quitAsked = .distantFuture
+                run = current
+                log("\(current.title): still running 20 s after the close request; ending the session")
+                DispatchQueue.global(qos: .userInitiated).async { _ = wine_session_dock_game_quit(0) }
+            }
+            return
+        }
+        let bytes = Self.cacheBytes()
+        if bytes > current.cacheBytes { current.cacheBytes = bytes; current.lastGrowth = now }
+        run = current
+        let elapsed = now.timeIntervalSince(started)
+        let quiet = now.timeIntervalSince(current.lastGrowth ?? started)
+        if (elapsed >= Self.minimumSeconds && quiet >= Self.quietSeconds) || elapsed >= Self.maximumSeconds {
+            log("\(current.title): done after \(Int(elapsed)) s (cache \(bytes / 1024) KB, no new code for \(Int(quiet)) s); closing the game")
+            Self.markPrepared(current.gameID)
+            finish(prepared: true, reason: "Prepared. Its next start reuses the code translated now.")
+        }
+    }
+
+    private func finish(prepared: Bool, reason: String) {
+        guard var current = run else { return }
+        current.quitAsked = Date()
+        run = current
+        say(current.gameID, reason)
+        LibraryModel.shared.requestQuit()
+        if prepared { Self.notify("\(current.title) is ready", "Its next start reuses the code Silverspot translated.") }
+    }
+
+    /// The session keeps running in the background with its sound off: the running game's own lines (the file
+    /// MADEIRA_CFG_GAME names, read by BackgroundRun while the session runs) get background-run and background-sound, in a copy
+    /// of their own, so the game's file is never changed.
+    private func keepRunningInBackground() {
+        let extra = "\n# Silverspot: Prepare for a fast start\nbackground-run = \(Self.backgroundMinutes)\nbackground-sound = 0\n"
+        let base = getenv("MADEIRA_CFG_GAME").map { String(cString: $0) }
+        let text = (base.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? "") + extra
+        guard let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("silverspot-prepare.cfg") else { return }
+        do {
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            setenv("MADEIRA_CFG_GAME", url.path, 1)
+        } catch {
+            log("cannot keep the game running in the background: \(error.localizedDescription)")
+        }
+    }
+
+    nonisolated static func cacheBytes() -> Int64 {
+        guard let folder = SilverspotFastLoad.translationCacheFolder,
+              let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
+        return files.reduce(Int64(0)) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+    }
+
+    private static func notify(_ title: String, _ body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "silverspot.prepare", content: content, trigger: nil))
+    }
+}
+
+// MARK: The game page
+
+extension BCDGamePageLive {
+    /// Silverspot's "Faster starts" section: prepare the game, or stop preparing it.
+    func silverspotPrepareGroup(_ game: BCDGame) -> BCDGameSettingGroup {
+        let prepare = SilverspotPrepare.shared
+        let note = prepare.notes[game.id]
+        let busy = prepare.preparing == game.id
+        let when = SilverspotPrepare.preparedAt(game.id).map { "Last prepared \(BCDFormat.dateTime($0))." }
+        let row = BCDGameSetting(
+            id: SilverspotPrepare.rowID, title: busy ? "Stop preparing" : "Prepare for a fast start", kind: .action,
+            note: note ?? (busy ? "Running now. Silverspot closes the game by itself when it stops translating new code."
+                : "Starts the game once so Silverspot translates its code ahead of time; you can lock your phone while it runs. "
+                  + "It closes by itself after 3 to 20 minutes. " + (when ?? "")),
+            question: busy ? nil : BCDGameQuestion(
+                title: "Prepare \(game.title)?",
+                message: "The game starts as usual. You can leave it, or lock your phone: it keeps running with its sound off, and Silverspot closes it when it has translated what it ran. Its next start is faster.",
+                confirm: "Prepare", destructive: false))
+        return BCDGameSettingGroup(id: "silverspot.prepare", title: "Faster starts", symbol: "bolt.fill", settings: [row],
+                                   headline: when ?? "Not prepared yet")
+    }
+
+    /// The section's row: true when `setting` was it.
+    func silverspotPrepareSet(_ setting: String, for game: BCDGame) -> Bool {
+        guard setting == SilverspotPrepare.rowID else { return false }
+        let prepare = SilverspotPrepare.shared
+        prepare.onChange = { [weak self] in self?.onChange?() }
+        if prepare.preparing == game.id { prepare.cancel() } else { prepare.start(game, title: game.title) }
+        return true
+    }
+}
