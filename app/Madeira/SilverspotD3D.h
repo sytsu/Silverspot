@@ -13,7 +13,8 @@
 //
 // The memory DXVK reports: KosmicKrisp says 8 GiB, which a game sizes its textures by; Silverspot reports 3/8 of the phone's memory
 // (at least 768 MB, at most 4 GB, in steps of 512 MB) through DXVK_CONFIG's dxgi.maxDeviceMemory and KosmicKrisp's PLAYPORT_VK_HEAP_MB
-// and PLAYPORT_VK_BUDGET_MB (silverspot-kk 0036 and 0064), each only when nothing set it. Log tag: [WineProc] d3d=.
+// and PLAYPORT_VK_BUDGET_MB (silverspot-kk 0036 and 0064), each only when nothing set it; DXVK's tiler mode is off (DXVK_CONFIG, as
+// Playport starts it). Log tag: [WineProc] d3d=.
 
 #import <Foundation/Foundation.h>
 #include <stdio.h>
@@ -112,8 +113,10 @@ static void silverspot_d3d_session_setup(NSFileManager *fm, NSString *prefix, NS
     if (!getenv("PLAYPORT_VK_HEAP_MB")) setenv("PLAYPORT_VK_HEAP_MB", v, 1);
     if (!getenv("PLAYPORT_VK_BUDGET_MB")) setenv("PLAYPORT_VK_BUDGET_MB", v, 1);
     if (!getenv("DXVK_CONFIG")) {
-        char cfg[64];
-        snprintf(cfg, sizeof(cfg), "dxgi.maxDeviceMemory = %llu", mb);
+        /* dxvk.tilerMode off: on KosmicKrisp it recorded each render pass into a secondary command buffer the driver then copied
+         * (Playport's decision 0066). */
+        char cfg[96];
+        snprintf(cfg, sizeof(cfg), "dxgi.maxDeviceMemory = %llu; dxvk.tilerMode = False", mb);
         setenv("DXVK_CONFIG", cfg, 1);
     }
     dprintf(STDERR_FILENO, "[WineProc] d3d=%s d3d12=%s: Vulkan memory reported as %llu MB of %llu\n", d3d[0] ? d3d : "-", d3d12[0] ? d3d12 : "-", mb, mem);
