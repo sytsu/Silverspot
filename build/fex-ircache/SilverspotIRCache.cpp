@@ -1,0 +1,408 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Silverspot (2026-12-01): FEX's translation of a game's x86 code kept between starts. See SilverspotIRCache.h.
+//
+// One file per bucket (everything that changes translation, hashed) in the folder SILVERSPOT_FEX_IRCACHE names. The file is a run of
+// records, each [magic, size, key, checksum of the payload, payload]; it is read once at start into an index (key -> offset) and
+// appended to as blocks are translated. A record that does not check out ends the scan, and a lookup checks its record again before
+// use, so a torn write (two processes of one game appending at once) costs entries, never wrong code.
+#include "Interface/Core/SilverspotIRCache.h"
+
+#include "Interface/Context/Context.h"
+#include "Interface/Core/Frontend.h"
+
+#include <FEXCore/Debug/InternalThreadState.h>
+#include <FEXCore/HLE/SyscallHandler.h>
+#include <FEXCore/Utils/LogManager.h>
+#include <FEXCore/fextl/fmt.h>
+#include <FEXCore/fextl/string.h>
+#include <FEXCore/fextl/unordered_map.h>
+
+#include <atomic>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <xxhash.h>
+
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#endif
+
+namespace FEXCore::SilverspotIRCache {
+namespace {
+  constexpr uint32_t Magic = 0x52495353; // "SSIR"
+  constexpr uint64_t MaxFileBytes = 384ull << 20;
+  constexpr uint32_t MaxRecordBytes = 4u << 20;
+
+  struct RecordHeader {
+    uint32_t Magic;
+    uint32_t PayloadSize;
+    uint64_t Key;
+    uint64_t Checksum;
+  };
+
+  struct PayloadHeader {
+    uint64_t TotalInstructions;
+    uint64_t TotalInstructionsLength;
+    uint64_t StartAddr;
+    uint64_t Length;
+    uint64_t GuestHash;
+    uint64_t DataSize;
+    uint64_t ListSize;
+    uint32_t RangeCount;
+    uint32_t EntryCount;
+    uint32_t PageCount;
+    uint32_t Pad;
+  };
+
+  struct Entry {
+    uint64_t Offset; // of the payload
+    uint32_t Size;
+  };
+
+  std::mutex Lock;
+  bool On = false;
+  bool Initialized = false;
+  uint64_t Bucket = 0;
+  FILE* File = nullptr; // read and appended, under Lock
+  uint64_t FileBytes = 0;
+  fextl::unordered_map<uint64_t, Entry>* Index = nullptr;
+  // A hit's IR stays in its thread's buffer until that thread's next hit (the backend compiles from it after GenerateIR returns).
+  fextl::unordered_map<const void*, fextl::vector<uint64_t>>* Buffers = nullptr;
+  std::atomic<uint64_t> Hits {0}, Misses {0}, Stores {0}, Refused {0};
+
+  uint64_t Hash(const void* Data, size_t Size, uint64_t Seed = 0) {
+    return XXH3_64bits_withSeed(Data, Size, Seed);
+  }
+
+  void Mix(XXH3_state_t* S, const void* Data, size_t Size) {
+    XXH3_64bits_update(S, Data, Size);
+  }
+
+  void MixEnv(XXH3_state_t* S, const char* Name) {
+    const char* Value = getenv(Name);
+    Mix(S, Name, strlen(Name));
+    if (Value) {
+      Mix(S, "=", 1);
+      Mix(S, Value, strlen(Value));
+    }
+    Mix(S, ";", 1);
+  }
+
+  void MakeDir(const fextl::string& Path) {
+#ifdef _WIN32
+    _mkdir(Path.c_str());
+#else
+    mkdir(Path.c_str(), 0755);
+#endif
+  }
+
+  uint64_t GuestHash(const fextl::vector<std::pair<uint64_t, uint64_t>>& Ranges, uint64_t GuestBase) {
+    XXH3_state_t S;
+    XXH3_64bits_reset(&S);
+    for (auto& [Start, Size] : Ranges) {
+      Mix(&S, &Start, sizeof(Start));
+      Mix(&S, reinterpret_cast<const void*>(GuestBase + Start), Size);
+    }
+    return XXH3_64bits_digest(&S);
+  }
+
+  // The file a block belongs to, at the address it has in this run. Code outside an image is never kept.
+  bool BlockKey(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst,
+                bool MonoBackpatcher, uint64_t& Key, uint64_t& ImageBegin, uint64_t& ImageEnd) {
+    if (!CTX->SyscallHandler) {
+      return false;
+    }
+    auto Region = CTX->SyscallHandler->LookupExecutableFileSection(Thread, GuestRIP);
+    if (!Region || Region->FileStartVA == 0 || Region->FileInfo.FileId == 0) {
+      return false;
+    }
+    ImageBegin = Region->BeginVA;
+    ImageEnd = Region->EndVA;
+    struct {
+      uint64_t Bucket;
+      uint64_t FileId;
+      uint64_t FileStartVA;
+      uint64_t GuestRIP;
+      uint64_t MaxInst;
+      uint64_t Flags;
+    } K = {Bucket, Region->FileInfo.FileId, Region->FileStartVA, GuestRIP, MaxInst, (MonoBackpatcher ? 1u : 0u) | (CTX->AreMonoHacksActive() ? 2u : 0u)};
+    Key = Hash(&K, sizeof(K));
+    return true;
+  }
+
+  bool HotPage(FEXCore::Context::ContextImpl* CTX, const fextl::set<uint64_t>& Pages) {
+    if (!(CTX->Config.SMCChecks == FEXCore::Config::CONFIG_SMC_MTRACK) || !CTX->SyscallHandler) {
+      return false;
+    }
+    for (auto Page : Pages) {
+      if (CTX->SyscallHandler->IsHotSMCCodePage(Page)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void Scan() {
+    fseek(File, 0, SEEK_END);
+    const long End = ftell(File);
+    fseek(File, 0, SEEK_SET);
+    uint64_t Offset = 0;
+    fextl::vector<uint8_t> Payload;
+    while (End > 0 && Offset + sizeof(RecordHeader) <= static_cast<uint64_t>(End)) {
+      RecordHeader H;
+      if (fread(&H, sizeof(H), 1, File) != 1 || H.Magic != Magic || H.PayloadSize == 0 || H.PayloadSize > MaxRecordBytes ||
+          Offset + sizeof(H) + H.PayloadSize > static_cast<uint64_t>(End)) {
+        break;
+      }
+      Payload.resize(H.PayloadSize);
+      if (fread(Payload.data(), H.PayloadSize, 1, File) != 1 || Hash(Payload.data(), Payload.size()) != H.Checksum) {
+        break;
+      }
+      (*Index)[H.Key] = Entry {Offset + sizeof(H), H.PayloadSize};
+      Offset += sizeof(H) + H.PayloadSize;
+    }
+    // Anything after the last good record (a torn write) is left behind: new records go after it and are found by the next scan
+    // only if that scan reaches them, so cut it off.
+    FileBytes = Offset;
+    fseek(File, static_cast<long>(Offset), SEEK_SET);
+  }
+} // namespace
+
+bool Enabled() {
+  return On;
+}
+
+void Init(FEXCore::Context::ContextImpl* CTX) {
+  std::lock_guard Guard(Lock);
+  if (Initialized) {
+    return;
+  }
+  Initialized = true;
+  const char* Folder = getenv("SILVERSPOT_FEX_IRCACHE");
+  if (!Folder || !*Folder || getenv("MADEIRA_IRCAP_RVA") || CTX->Config.GDBSymbols() || CTX->Config.SingleStepConfig()) {
+    return;
+  }
+
+  // Everything that changes how x86 code is translated picks its own file.
+  XXH3_state_t S;
+  XXH3_64bits_reset(&S);
+  static const char Build[] = "silverspot-ircache-v1 " __DATE__ " " __TIME__;
+  Mix(&S, Build, sizeof(Build));
+  const uintptr_t Self = reinterpret_cast<uintptr_t>(&Init); // this FEX module's own address: a module moved elsewhere starts over
+  Mix(&S, &Self, sizeof(Self));
+  const uint64_t Opts[] = {
+    CTX->Config.Is64BitMode(),
+    CTX->Config.Multiblock(),
+    CTX->Config.TSOEnabled(),
+    CTX->Config.VectorTSOEnabled(),
+    CTX->Config.MemcpySetTSOEnabled(),
+    static_cast<uint64_t>(CTX->Config.SMCChecks()),
+    static_cast<uint64_t>(CTX->Config.MaxInstPerBlock()),
+    CTX->Config.x87ReducedPrecision(),
+    CTX->Config.StrictInProcessSplitLocks(),
+    CTX->Config.MonoHacks(),
+    static_cast<uint64_t>(CTX->GetGuestBase()),
+  };
+  Mix(&S, Opts, sizeof(Opts));
+  const auto& HF = CTX->HostFeatures;
+  const uint8_t Features[] = {
+    HF.SupportsAES,    HF.SupportsCRC,   HF.SupportsAtomics, HF.SupportsRCPC,   HF.SupportsTSOImm9, HF.SupportsRAND,
+    HF.SupportsAVX,    HF.SupportsSVE128, HF.SupportsSVE256, HF.SupportsSHA,    HF.SupportsPMULL_128Bit, HF.SupportsCSSC,
+    HF.SupportsFCMA,   HF.SupportsFlagM, HF.SupportsFlagM2,  HF.SupportsRPRES,  HF.SupportsAFP,     HF.SupportsFloatExceptions,
+    HF.SupportsFRINTTS, HF.SupportsMOPS, HF.SupportsWFXT,    HF.SupportsECV,    HF.SupportsCPUIndexInTPIDRRO,
+    static_cast<uint8_t>(HF.HostType),
+  };
+  Mix(&S, Features, sizeof(Features));
+  static const char* const Env[] = {
+    "FEX_SMCCHECKS", "FEX_HOSTFEATURES", "FEX_GUEST32BASE", "FEX_MULTIBLOCK", "FEX_TSOENABLED", "FEX_VECTORTSOENABLED",
+    "FEX_MEMCPYSETTSOENABLED", "FEX_HALFBARRIERTSOENABLED", "FEX_X87REDUCEDPRECISION", "FEX_MAXINST", "FEX_PARANOIDTSO",
+    "FEX_MONOHACKS", "FEX_STRICTINPROCESSSPLITLOCKS", "STEAM_FEX_MULTIBLOCK", "STEAM_FEX_TSOENABLED", "MADEIRA_FEX_AVX",
+    "MADEIRA_FEX_BRANCH_HISTORY", "MADEIRA_FEX_CALLRET_ELIDE", "MADEIRA_FEX_CALLRET_LEAN", "MADEIRA_FEX_CPUID_CLASSIC",
+    "MADEIRA_FEX_EC_BITMAP_CACHE", "MADEIRA_FEX_EC_EXIT_LEAN", "MADEIRA_FEX_EC_EXIT_POOL", "MADEIRA_FEX_EC_RET",
+    "MADEIRA_FEX_EC_RET_DIRECT", "MADEIRA_FEX_KEEP_DEAD_LOADS", "MADEIRA_FEX_SMC_FASTPATH", "MADEIRA_FEX_SPLIT_LOCK",
+    "MADEIRA_FEX_X87_EXACT_INT64", "MADEIRA_LAUNCHER_FULL_SMC", "MADEIRA_MONO_BP_UNLOCKED_MISS", "MADEIRA_NO_DFE",
+    "MADEIRA_SMC_HOT_PAGE", "MADEIRA_STRICT_SPLITLOCK", "MADEIRA_IR_TOPO", "MADEIRA_IR_TOPO_MIN", "MADEIRA_FEX_SECTION_SKIP",
+  };
+  for (auto* Name : Env) {
+    MixEnv(&S, Name);
+  }
+  Bucket = XXH3_64bits_digest(&S);
+
+  fextl::string Path = Folder;
+  if (!Path.empty() && Path.back() != '\\' && Path.back() != '/') {
+    Path += '\\';
+  }
+  MakeDir(Path);
+  Path += CTX->Config.Is64BitMode() ? "x64-" : "x86-";
+  Path += fextl::fmt::format("{:016x}.ssir", Bucket);
+  File = fopen(Path.c_str(), "r+b");
+  if (!File) {
+    File = fopen(Path.c_str(), "w+b");
+  }
+  if (!File) {
+    LogMan::Msg::EFmt("[ircache] silverspot: cannot open {}: off", Path);
+    return;
+  }
+  Index = new fextl::unordered_map<uint64_t, Entry>();
+  Buffers = new fextl::unordered_map<const void*, fextl::vector<uint64_t>>();
+  Scan();
+  On = true;
+  LogMan::Msg::IFmt("[ircache] silverspot-ircache-v1 on: {} blocks kept from earlier runs, {} KB, bucket {:016x}", Index->size(),
+                    FileBytes / 1024, Bucket);
+}
+
+bool Lookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst,
+            bool MonoBackpatcher, Hit& Out) {
+  if (!On) {
+    return false;
+  }
+  uint64_t Key, ImageBegin, ImageEnd;
+  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd)) {
+    return false;
+  }
+
+  std::lock_guard Guard(Lock);
+  auto It = Index->find(Key);
+  if (It == Index->end()) {
+    Misses.fetch_add(1, std::memory_order_relaxed);
+    return false;
+  }
+  auto& Buffer = (*Buffers)[Thread];
+  const uint32_t Size = It->second.Size;
+  Buffer.resize((Size + 15) / 8 + 2);
+  uint8_t* Bytes = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(Buffer.data()) + 15) & ~uintptr_t {15});
+  RecordHeader H;
+  const long At = static_cast<long>(It->second.Offset - sizeof(H));
+  if (fseek(File, At, SEEK_SET) != 0 || fread(&H, sizeof(H), 1, File) != 1 || H.Magic != Magic || H.Key != Key || H.PayloadSize != Size ||
+      fread(Bytes, Size, 1, File) != 1 || Hash(Bytes, Size) != H.Checksum) {
+    Index->erase(It);
+    fseek(File, static_cast<long>(FileBytes), SEEK_SET);
+    return false;
+  }
+  fseek(File, static_cast<long>(FileBytes), SEEK_SET);
+
+  PayloadHeader P;
+  memcpy(&P, Bytes, sizeof(P));
+  const uint8_t* Cursor = Bytes + sizeof(P);
+  fextl::vector<std::pair<uint64_t, uint64_t>> Ranges(P.RangeCount);
+  memcpy(Ranges.data(), Cursor, P.RangeCount * sizeof(Ranges[0]));
+  Cursor += P.RangeCount * sizeof(Ranges[0]);
+  for (auto& [Start, Length] : Ranges) {
+    if (Start < ImageBegin || Start + Length > ImageEnd) {
+      return false; // the image is not where it was: translate again
+    }
+  }
+  Out.EntryPoints.clear();
+  Out.CodePages.clear();
+  for (uint32_t i = 0; i < P.EntryCount; ++i, Cursor += 8) {
+    uint64_t V;
+    memcpy(&V, Cursor, 8);
+    Out.EntryPoints.insert(V);
+  }
+  for (uint32_t i = 0; i < P.PageCount; ++i, Cursor += 8) {
+    uint64_t V;
+    memcpy(&V, Cursor, 8);
+    Out.CodePages.insert(V);
+  }
+  if (HotPage(CTX, Out.CodePages) || GuestHash(Ranges, CTX->GetGuestBase()) != P.GuestHash) {
+    Refused.fetch_add(1, std::memory_order_relaxed);
+    return false;
+  }
+  // The IR: 16-byte aligned data, then the list.
+  const uint64_t Skip = (16 - (reinterpret_cast<uintptr_t>(Cursor) & 15)) & 15;
+  Cursor += Skip;
+  Out.Data = const_cast<uint8_t*>(Cursor);
+  Out.DataSize = P.DataSize;
+  Cursor += (P.DataSize + 15) & ~uint64_t {15};
+  Out.List = const_cast<uint8_t*>(Cursor);
+  Out.ListSize = P.ListSize;
+  Out.TotalInstructions = P.TotalInstructions;
+  Out.TotalInstructionsLength = P.TotalInstructionsLength;
+  Out.StartAddr = P.StartAddr;
+  Out.Length = P.Length;
+  const uint64_t N = Hits.fetch_add(1, std::memory_order_relaxed) + 1;
+  if (N == 1 || N == 1000 || N == 10000 || N == 100000) {
+    LogMan::Msg::IFmt("[ircache] {} blocks from earlier runs reused ({} new, {} changed since)", N, Misses.load(), Refused.load());
+  }
+  return true;
+}
+
+void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst,
+           bool MonoBackpatcher, const void* Data, uint64_t DataSize, const void* List, uint64_t ListSize, uint64_t TotalInstructions,
+           uint64_t TotalInstructionsLength, uint64_t StartAddr, uint64_t Length, const fextl::vector<std::pair<uint64_t, uint64_t>>& Blocks,
+           const fextl::set<uint64_t>& EntryPoints, const fextl::set<uint64_t>& CodePages) {
+  if (!On || Blocks.empty() || DataSize == 0 || ListSize == 0) {
+    return;
+  }
+  uint64_t Key, ImageBegin, ImageEnd;
+  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd)) {
+    return;
+  }
+  for (auto& [Start, Size] : Blocks) {
+    if (Start < ImageBegin || Start + Size > ImageEnd) {
+      return; // a block that runs out of the image (or into another) is not kept
+    }
+  }
+  if (HotPage(CTX, CodePages)) {
+    return;
+  }
+
+  PayloadHeader P {};
+  P.TotalInstructions = TotalInstructions;
+  P.TotalInstructionsLength = TotalInstructionsLength;
+  P.StartAddr = StartAddr;
+  P.Length = Length;
+  P.GuestHash = GuestHash(Blocks, CTX->GetGuestBase());
+  P.DataSize = DataSize;
+  P.ListSize = ListSize;
+  P.RangeCount = static_cast<uint32_t>(Blocks.size());
+  P.EntryCount = static_cast<uint32_t>(EntryPoints.size());
+  P.PageCount = static_cast<uint32_t>(CodePages.size());
+
+  fextl::vector<uint8_t> Payload;
+  const uint64_t Fixed = sizeof(P) + Blocks.size() * 16 + (EntryPoints.size() + CodePages.size()) * 8;
+  const uint64_t Total = Fixed + 15 + ((DataSize + 15) & ~uint64_t {15}) + ListSize;
+  if (Total > MaxRecordBytes) {
+    return;
+  }
+  Payload.reserve(Total);
+  auto Put = [&](const void* V, size_t N) {
+    Payload.insert(Payload.end(), reinterpret_cast<const uint8_t*>(V), reinterpret_cast<const uint8_t*>(V) + N);
+  };
+  Put(&P, sizeof(P));
+  Put(Blocks.data(), Blocks.size() * 16);
+  for (auto V : EntryPoints) {
+    Put(&V, 8);
+  }
+  for (auto V : CodePages) {
+    Put(&V, 8);
+  }
+
+  std::lock_guard Guard(Lock);
+  if (Index->count(Key) || FileBytes + sizeof(RecordHeader) + Total > MaxFileBytes) {
+    return;
+  }
+  // The payload starts right after the record header, which is 8-byte aligned in the file and read into a 16-byte aligned buffer:
+  // pad so the IR data lands on 16 bytes there too.
+  const uint64_t Skip = (16 - ((Payload.size()) & 15)) & 15;
+  Payload.insert(Payload.end(), Skip, 0);
+  Put(Data, DataSize);
+  Payload.insert(Payload.end(), ((DataSize + 15) & ~uint64_t {15}) - DataSize, 0);
+  Put(List, ListSize);
+
+  RecordHeader H {Magic, static_cast<uint32_t>(Payload.size()), Key, Hash(Payload.data(), Payload.size())};
+  fseek(File, static_cast<long>(FileBytes), SEEK_SET);
+  if (fwrite(&H, sizeof(H), 1, File) != 1 || fwrite(Payload.data(), Payload.size(), 1, File) != 1) {
+    On = false; // a full disk: stop, the entries written so far stay good
+    return;
+  }
+  fflush(File);
+  (*Index)[Key] = Entry {FileBytes + sizeof(H), static_cast<uint32_t>(Payload.size())};
+  FileBytes += sizeof(H) + Payload.size();
+  Stores.fetch_add(1, std::memory_order_relaxed);
+}
+
+} // namespace FEXCore::SilverspotIRCache
