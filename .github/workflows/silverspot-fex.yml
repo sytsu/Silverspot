@@ -40,11 +40,18 @@ jobs:
           bash tools/build-xtajit64.sh 2>&1 | tail -80
           ls -la app/Madeira/arm64ec-windows/xtajit64.dll FEX/build-arm64ec/Bin/*.dll 2>/dev/null || true
 
+      - name: Build xtajit.dll (WOW64)
+        run: |
+          set -o pipefail
+          bash tools/build-xtajit-wow64.sh 2>&1 | tail -40
+          ls -la FEX/build-wow64/Bin/*.dll 2>/dev/null || true
+
       - name: Errors
         if: failure()
         run: |
           grep -h -B2 -A6 "error" FEX/build-arm64ec.build.log 2>/dev/null | head -150 || true
           tail -40 FEX/build-arm64ec.cfg.log 2>/dev/null || true
+          grep -h -B2 -A6 "error" FEX/build-wow64.build.log 2>/dev/null | head -100 || true
 
       - uses: actions/upload-artifact@v4
         if: success()
