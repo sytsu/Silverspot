@@ -73,6 +73,10 @@ python3 "$R/tools/patch-fex-ios-dep-promote-stale.py" "$R/FEX" || echo "::warnin
 python3 "$R/tools/patch-fex-ios-repne-bit-ops.py" "$R/FEX" || echo "::warning::the REP/REPNE bit-op decode entries were not applied (FEX anchor changed); xtajit.dll is built without them"
 restore() { git -C "$R/FEX" checkout -- "$CPUIDF" Source/Windows/Common/Priv.h Source/Windows/WOW64/Module.cpp "$OPDISPF" FEXCore/Source/Interface/Core/Core.cpp FEXCore/Source/Interface/Core/JIT/MiscOps.cpp FEXCore/Source/Interface/Core/JIT/AtomicOps.cpp FEXCore/include/FEXCore/Utils/ThreadPoolAllocator.h FEXCore/Source/Interface/IR/IntrusiveIRList.h FEXCore/Source/Interface/IR/IREmitter.h FEXCore/Source/Interface/Core/OpcodeDispatcher.h FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp FEXCore/Source/Interface/Core/Frontend.h FEXCore/Source/Interface/Core/Frontend.cpp FEXCore/Source/Interface/Core/JIT/JIT.cpp Source/Windows/Common/InvalidationTracker.cpp FEXCore/Source/Interface/Core/X86Tables/SecondaryTables.cpp; }
 trap restore EXIT
+# Silverspot: the translation cache for 32-bit games too (tools/patch-fex-ios-ircache.py; it names its files x86-*), after BCD's patches;
+# its two files and the CMake line go again on exit with the rest.
+python3 "$R/tools/patch-fex-ios-ircache.py" "$R/FEX" || echo "::warning::the translation cache was not applied (FEX anchor changed); xtajit.dll is built without it"
+trap 'restore; git -C "$R/FEX" checkout -- FEXCore/Source/CMakeLists.txt; rm -f "$R"/FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.h "$R"/FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp' EXIT
 
 cmake -S "$R/FEX" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TOOLCHAIN_FILE="$R/FEX/Data/CMake/toolchain_mingw.cmake" \
