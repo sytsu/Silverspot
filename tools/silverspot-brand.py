@@ -12,7 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIRS = [ROOT / "app" / "Madeira", ROOT / "app" / "BCDPreview"]
 SKIP_FILES = {"AutoTuneRules.generated.swift", "ConfigCatalog.generated.swift"}
 LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"')
-WORD = re.compile(r"\bBCD\b")
+WORD = re.compile(r"(?:\b|(?<=\\[ntr]))BCD\b")   # also right after an escape such as \n in a literal
 # Lines whose strings are not shown to the player, or must keep the name.
 KEEP_LINE = re.compile(
     r"LogStore\.shared\.log|logStore\.log|\blog\(|fputs|os_log|NSLog|SteamLog|BCDEpicLog|print\(|LOG\("

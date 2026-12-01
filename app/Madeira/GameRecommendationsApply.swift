@@ -301,7 +301,7 @@ enum BCDGraphicsTip {
     private static let shownKey = "bcd.lowGraphicsTip.shown"
     static let title = "Before you play"
     static let message = "This is a demanding game. In the game's own graphics settings, set everything to the lowest "
-        + "preset (Very Low, or Low where there is no Very Low). If the game offers AMD FSR, set it to Performance.\n\nBCD's recommended settings limit it to 30 FPS; you can change the limit on the game's page."
+        + "preset (Very Low, or Low where there is no Very Low). If the game offers AMD FSR, set it to Performance.\n\nSilverspot's recommended settings limit it to 30 FPS; you can change the limit on the game's page."
 
     /// True when the tip is due before this start.
     static func due(_ entry: LibraryEntry) -> Bool {

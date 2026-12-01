@@ -56,7 +56,7 @@ def main():
         for l in r.get("fails", []):
             print("  ! " + l[:400])
         print("\n".join(l for l in r["tail"].splitlines() if l.strip())[-(6000 if "--only" in args else 1200):])
-    print(f"\nsyt-run-checks: shard {shard}/{of}: {len(results) - len(failed)} passed, {len(failed)} failed")
+    print(f"\nsilverspot-run-checks: shard {shard}/{of}: {len(results) - len(failed)} passed, {len(failed)} failed")
     if out:
         pathlib.Path(out).write_text(json.dumps(results))
 
