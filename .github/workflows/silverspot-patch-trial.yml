@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Silverspot: which of Playport's patches (github.com/playportdev/playport, patches/) apply on top of BCD's trees. Mesa: the pinned
+# Mesa with BCD's KosmicKrisp series (build/mesa-ios/playport-patches); DXMT and FEX: the pinned submodules. Each Playport patch whose
+# subject BCD's series does not already carry is tried in Playport's order and kept when it applies; the log ends with OK / FAIL per
+# patch. Linux only: nothing is built.
+name: Silverspot patch trial
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Playport ref (branch, tag or commit)"
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Playport's series
+        env:
+          PP_REF: ${{ github.event.inputs.ref }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pp"
+          for s in mesa dxmt fex; do
+            mkdir -p "$RUNNER_TEMP/pp/$s"
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/pp/$s/series" "https://raw.githubusercontent.com/playportdev/playport/$PP_REF/patches/$s/series"
+            grep -v '^#' "$RUNNER_TEMP/pp/$s/series" | awk 'NF {print $1}' | while read -r f; do
+              curl -fsSL --retry 3 -o "$RUNNER_TEMP/pp/$s/$f" "https://raw.githubusercontent.com/playportdev/playport/$PP_REF/patches/$s/$f"
+            done
+          done
+
+      - name: Mesa with BCD's KosmicKrisp series
+        run: |
+          python3 build/mesa-ios/fetch-playport.py "$RUNNER_TEMP/mesa"
+          SRC="$RUNNER_TEMP/mesa/mesa-b39d173ca9369c19fda2635be6655d308067e52d"
+          for p in build/mesa-ios/playport-patches/*.patch; do patch -d "$SRC" -p1 --forward -s < "$p"; done
+          echo "MESA_SRC=$SRC" >> "$GITHUB_ENV"
+
+      - name: DXMT and FEX at their pins
+        run: |
+          git submodule update --init --depth 1 dxmt FEX || git submodule update --init dxmt FEX
+
+      - name: Try Playport's patches
+        run: |
+          python3 - "$RUNNER_TEMP/pp" <<'PY'
+          import pathlib, re, subprocess, sys
+          pp = pathlib.Path(sys.argv[1])
+          def subject(text):
+              m = re.search(r'^Subject: (?:\[PATCH[^\]]*\] )?(.*(?:\n [^\n]*)*)', text, re.M)
+              return re.sub(r'\s+', ' ', m.group(1)).strip().lower() if m else ''
+          have = {subject(p.read_text(errors='replace')) for p in pathlib.Path('build/mesa-ios/playport-patches').glob('*.patch')}
+          trees = {'mesa': __import__('os').environ['MESA_SRC'], 'dxmt': 'dxmt', 'fex': 'FEX'}
+          for name, tree in trees.items():
+              series = [l.split()[0] for l in (pp / name / 'series').read_text().splitlines() if l.strip() and not l.startswith('#')]
+              ok = fail = skip = 0
+              print(f'===== {name}: {len(series)} patches')
+              for f in series:
+                  p = pp / name / f
+                  text = p.read_text(errors='replace')
+                  if name == 'mesa' and subject(text) in have:
+                      skip += 1; print(f'HAVE {name}/{f}'); continue
+                  dry = subprocess.run(['patch', '-d', tree, '-p1', '--forward', '--dry-run', '-s'], input=text, text=True, capture_output=True)
+                  if dry.returncode == 0:
+                      subprocess.run(['patch', '-d', tree, '-p1', '--forward', '-s'], input=text, text=True, check=True, capture_output=True)
+                      ok += 1; print(f'OK   {name}/{f}')
+                  else:
+                      fail += 1; print(f'FAIL {name}/{f} :: ' + ' | '.join((dry.stdout + dry.stderr).strip().splitlines()[:3]))
+              print(f'===== {name}: {ok} applied, {fail} failed, {skip} already in BCD')
+          PY
