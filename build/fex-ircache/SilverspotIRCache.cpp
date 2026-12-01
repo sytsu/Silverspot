@@ -5,6 +5,9 @@
 // records, each [magic, size, key, checksum of the payload, payload]; it is read once at start into an index (key -> offset) and
 // appended to as blocks are translated. A record that does not check out ends the scan, and a lookup checks its record again before
 // use, so a torn write (two processes of one game appending at once) costs entries, never wrong code.
+#define XXH_STATIC_LINKING_ONLY // XXH3_state_t on the stack
+#include <xxhash.h>
+
 #include "Interface/Core/SilverspotIRCache.h"
 
 #include "Interface/Context/Context.h"
