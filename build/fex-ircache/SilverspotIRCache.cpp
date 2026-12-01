@@ -185,7 +185,8 @@ void Init(FEXCore::Context::ContextImpl* CTX) {
   }
   Initialized = true;
   const char* Folder = getenv("SILVERSPOT_FEX_IRCACHE");
-  if (!Folder || !*Folder || getenv("MADEIRA_IRCAP_RVA") || CTX->Config.GDBSymbols() || CTX->Config.SingleStepConfig()) {
+  static const char* const IRCapture = "MADEIRA_IRCAP_RVA"; // BCD's IR capture (a diagnostic): nothing is kept while it runs
+  if (!Folder || !*Folder || getenv(IRCapture) || CTX->Config.GDBSymbols() || CTX->Config.SingleStepConfig()) {
     return;
   }
 
