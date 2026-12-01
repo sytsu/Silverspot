@@ -47,7 +47,9 @@ if [ ! -f "$SRC/src/kosmickrisp/meson.build" ]; then
     exit 1
 fi
 
-if [ "${KK_PROFILE:-madeira}" = playport ]; then
+if [ "${KK_PROFILE:-madeira}" = playport ] && [ "${SILVERSPOT_KK_SERIES:-bcd}" = full ]; then
+    set -- "$HERE"/silverspot-kk/*.patch   # Silverspot: Playport's whole series, then BCD's own five rebased (build-kosmickrisp-bcd.sh)
+elif [ "${KK_PROFILE:-madeira}" = playport ]; then
     set -- "$HERE"/playport-patches/*.patch
 else
     set -- "$HERE"/kosmickrisp-patches/kosmickrisp-ios-*.patch

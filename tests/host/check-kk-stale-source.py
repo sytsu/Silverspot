@@ -104,7 +104,10 @@ with tempfile.TemporaryDirectory(prefix="kk-stale-") as d:
     check(fresh.exists() and not r.stdout, "...and a tree it just patched passes the check", r.stdout)
 
 wrap = (MESA / "build-kosmickrisp-bcd.sh").read_text()
-check('    SRC="$KK_WORK/mesa-$MESA_PLAYPORT"\n    sh "$HERE/kk-stale-source.sh" "$SRC" "$HERE/playport-patches"' in wrap
+# Silverspot: the playport profile checks the tree against the series it applies (silverspot-kk unless SILVERSPOT_KK_SERIES=bcd).
+check(('    SRC="$KK_WORK/mesa-$MESA_PLAYPORT"\n    sh "$HERE/kk-stale-source.sh" "$SRC" "$HERE/playport-patches"' in wrap
+       or ('    SRC="$KK_WORK/mesa-$MESA_PLAYPORT"\n' in wrap and '        sh "$HERE/kk-stale-source.sh" "$SRC" "$HERE/silverspot-kk"\n' in wrap
+           and '    sh "$HERE/kk-stale-source.sh" "$SRC" "$HERE/playport-patches"' in wrap))
       and '    SRC="$KK_WORK/mesa-$MESA_RELEASE"\n    sh "$HERE/kk-stale-source.sh" "$SRC" "$HERE/kosmickrisp-patches"' in wrap,
       "build-kosmickrisp-bcd.sh checks the tree of either profile before its recipe unpacks and patches it")
 wf = (R / ".github/workflows/build-ipa.yml").read_text()

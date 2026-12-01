@@ -122,8 +122,18 @@ mkdir -p "$KK_WORK" "$OUT" "$R/app/Madeira/licenses"
 
 if [ "$PROFILE" = playport ]; then
     SRC="$KK_WORK/mesa-$MESA_PLAYPORT"
+    # Silverspot: Playport's whole Mesa series and BCD's own five rebased onto it (silverspot-kk/, README there), unless
+    # SILVERSPOT_KK_SERIES=bcd builds BCD's series. silverspot-kk series hash 6940819028a0a391 (tests/host/check-silverspot-kk.py keeps
+    # it current; this script is in the KosmicKrisp cache key, so a changed series is a fresh build).
+    if [ "${SILVERSPOT_KK_SERIES:-full}" = full ] && [ -d "$HERE/silverspot-kk" ]; then
+        sh "$HERE/kk-stale-source.sh" "$SRC" "$HERE/silverspot-kk"
+        PATCHES=$(ls "$HERE"/silverspot-kk/*.patch | wc -l | tr -d ' ')
+        export SILVERSPOT_KK_SERIES=full
+    else
     sh "$HERE/kk-stale-source.sh" "$SRC" "$HERE/playport-patches"   # build 676: a changed patch means a fresh tree
     PATCHES=$(ls "$HERE"/playport-patches/*.patch | wc -l | tr -d ' ')
+    export SILVERSPOT_KK_SERIES=bcd
+    fi
     # fetch-playport.py (run by the recipe) downloads the archive of that commit, checks its SHA-256 and unpacks it once.
     bash "$HERE/build-playport-kosmickrisp.sh"
 else
