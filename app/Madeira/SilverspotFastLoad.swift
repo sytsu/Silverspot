@@ -12,6 +12,9 @@ import Foundation
 //   is trusted for 1 s while Wine created, renamed or deleted nothing, then one check of the directory decides.
 // - MADEIRA_SRV_FGETPATH (2026-12-01): the Wine server names a file it has just opened from its descriptor (one call) instead of
 //   realpath, which checks the path one folder at a time (~0.5 ms a file on the device). The same path; realpath stays the fallback.
+// - MESA_SHADER_CACHE_DIR (2026-12-01): KosmicKrisp's and Zink's compiled shaders and pipelines go to Application Support, which iOS
+//   keeps, instead of Library/Caches, which iOS empties when storage runs low (every shader is then compiled again, mid-game, as
+//   stutter). 1 GB at most; Settings > Storage can delete it. Not backed up.
 enum SilverspotFastLoad {
     static let defaults: [(name: String, value: String)] = [("MADEIRA_DIRCACHE", "1"), ("MADEIRA_SRV_FGETPATH", "1")]
 
@@ -30,6 +33,22 @@ enum SilverspotFastLoad {
             setenv(SilverspotTranslationCache.env, SilverspotTranslationCache.windowsPath, 0)
             LogStore.shared.log("[fast-load] Silverspot: translation cache on (\(SilverspotTranslationCache.windowsPath))")
         }
+        if getenv("MESA_SHADER_CACHE_DIR") == nil, let folder = shaderCacheFolder {
+            var url = folder
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? url.setResourceValues(values)
+            setenv("MESA_SHADER_CACHE_DIR", folder.path, 0)
+            setenv("MESA_SHADER_CACHE_MAX_SIZE", "1G", 0)
+            LogStore.shared.log("[fast-load] Silverspot: Vulkan and OpenGL shader cache kept in \(folder.path) (1 GB)")
+        }
+    }
+
+    /// Where KosmicKrisp and Zink keep compiled shaders (MESA_SHADER_CACHE_DIR).
+    static var shaderCacheFolder: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Silverspot/ShaderCache", isDirectory: true)
     }
 
     /// The folder on this device: drive C: of the Windows prefix.
