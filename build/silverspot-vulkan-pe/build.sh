@@ -11,7 +11,7 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=$(realpath -m "$1"); OUT=$(realpath -m "$2")
-MINGW=${MINGW:?MINGW names llvm-mingw's bin folder}
+MINGW=${MINGW:?MINGW names the bin folder of llvm-mingw}
 JOBS=${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu)}
 DXVK_PIN=e5ffd0fe5e5d62e68b2831d1285b51e61bb454d8         # Playport's pins.lock (2026-12-01)
 VKD3D_PIN=31d1f89ca5b3f2fd3b6f025c8e6f73ed3eaa852b
