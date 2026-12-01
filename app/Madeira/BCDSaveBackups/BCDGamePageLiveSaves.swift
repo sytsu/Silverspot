@@ -42,7 +42,8 @@ extension BCDGamePageLive {
             BCDSaveBackupItem(id: $0.name, date: $0.date, kind: $0.kind.rawValue, bytes: $0.bytes)
         }
         state.older = max(0, all.count - state.backups.count)
-        return SilverspotLocalSaves.extend(BCDGameSaves.group(state), appID: entry.steamAppID, cloudAvailable: SteamOwnedLibrary.cloudEnabled)
+        return SilverspotLocalSaves.extend(BCDGameSaves.group(state), appID: entry.steamAppID, cloudAvailable: SteamOwnedLibrary.cloudEnabled,
+                                           notes: state.notes, busy: state.busy)
     }
 
     /// The section's settings: true when `setting` was one of them.
@@ -56,10 +57,21 @@ extension BCDGamePageLive {
             GameSaveStore.update(key) { $0.automatic = on }
             SilverspotLocalSaves.setAutomatic(key, on)
             say(game, setting, on ? "On. After a session in which the game changed its saves, Silverspot makes an Automatic backup." : "Off.")
-        case SilverspotLocalSaves.whereID:
+        case SilverspotLocalSaves.cloudID:
             guard let id = entry.steamAppID else { break }
-            SilverspotLocalSaves.setLocalOnly(id, value == "local")
-            say(game, setting, value == "local" ? "This device only. Steam Cloud leaves this game's saves alone." : "Steam Cloud and this device.")
+            SilverspotLocalSaves.setLocalOnly(id, value != "1")
+            say(game, setting, value == "1" ? "On: this phone and Steam Cloud share this game's saves."
+                                            : "Off: kept separate. Nothing is copied between this phone and Steam Cloud.")
+        case SilverspotLocalSaves.modeID:
+            guard let id = entry.steamAppID else { break }
+            SilverspotLocalSaves.setManual(id, value == "manual")
+            say(game, setting, value == "manual" ? "Only when you choose. Nothing moves on its own." : "Automatically, before Play and after the game.")
+        case SilverspotLocalSaves.upID, SilverspotLocalSaves.downID:
+            guard let id = entry.steamAppID else { break }
+            let up = setting == SilverspotLocalSaves.upID
+            run(game, setting, working: up ? "Copying to Steam Cloud…" : "Copying to this phone…") {
+                await SteamOwnedLibrary.shared.silverspotCopy(id, toCloud: up)
+            }
         case BCDGameSaves.now:
             run(game, setting, working: "Packing the saves…") { [self] in try await manualBackup(entry) }
         case BCDGameSaves.find:

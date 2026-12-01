@@ -776,6 +776,7 @@ final class SteamOwnedLibrary: ObservableObject {
         guard !cloudBusy.contains(appID) else { return }
         cloudBusy.insert(appID)
         defer { cloudBusy.remove(appID) }
+        if Self.silverspotManual(appID) { _ = await checkCloud(appID); return }   // Silverspot: copies only when chosen on the game's page
         guard let plan = await checkCloud(appID), Self.cloudAutomatic else { return }
         var changed = false
         if !plan.download.isEmpty { changed = await download(appID, plan.download) || changed }
@@ -983,6 +984,7 @@ final class SteamOwnedLibrary: ObservableObject {
     func cloudHold(_ appID: Int) -> CloudHold? {
         guard Self.cloudEnabled else { noteCloudOff(); return nil }
         guard !Self.silverspotLocalOnly(appID) else { return nil }   // Silverspot: saves kept on this device only
+        guard !Self.silverspotManual(appID) else { return nil }   // Silverspot: copied only when chosen, so Play neither waits nor asks
         guard Self.cloudPlayCheck, signedIn, !inSession else { return nil }
         if cloudBusy.contains(appID) { return .syncing }
         guard let state = cloud[appID] else { return .stale }
@@ -1690,5 +1692,37 @@ extension SteamOwnedLibrary {
     nonisolated static func silverspotLocalOnly(_ appID: Int) -> Bool {
         // Through CoreFoundation's preferences (the same store), so this file's one use of the defaults stays the install targets.
         ((CFPreferencesCopyAppValue("silverspot.saves.localOnly" as CFString, kCFPreferencesCurrentApplication) as? [String]) ?? []).contains(String(appID))
+    }
+
+    /// Silverspot: a Steam game whose saves move only when the game's page says so (BCDLocalSaves.swift's list).
+    nonisolated static func silverspotManual(_ appID: Int) -> Bool {
+        ((CFPreferencesCopyAppValue("silverspot.saves.cloudManual" as CFString, kCFPreferencesCurrentApplication) as? [String]) ?? []).contains(String(appID))
+    }
+
+    /// Silverspot: one copy the player chose on the game's page. `toCloud`: this phone's saves replace Steam Cloud's (the cloud's
+    /// replaced copies are kept in the backup's cloud folder; saves only in Steam Cloud stay there). Otherwise Steam Cloud's saves
+    /// replace this phone's (the replaced files are backed up first; saves only on this phone stay). Returns what happened, in words.
+    func silverspotCopy(_ appID: Int, toCloud: Bool) async -> String {
+        guard Self.cloudEnabled else { return "Steam Cloud saves are off (Settings › Accounts)." }
+        guard signedIn else { return "Sign in to Steam first (Settings › Accounts)." }
+        guard !inSession else { return "Close the game first, then copy." }
+        guard !cloudBusy.contains(appID) else { return "Steam Cloud is busy with this game. Try again in a moment." }
+        cloudBusy.insert(appID)
+        defer { cloudBusy.remove(appID) }
+        guard await checkCloud(appID) != nil, let state = cloud[appID] else {
+            if case .failed(let message)? = cloud[appID]?.phase { return message }
+            return "Could not reach Steam Cloud."
+        }
+        let wanted = toCloud
+            ? state.audit.entries.filter { ($0.kind == .differ || $0.kind == .localOnly) && !$0.localSHA.isEmpty }
+            : state.audit.entries.filter { $0.kind == .differ || $0.kind == .cloudOnly }
+        SteamLog.event("[steam-cloud] app=\(appID) silverspot-copy to=\(toCloud ? "cloud" : "device") files=\(wanted.count)")
+        guard !wanted.isEmpty else { return toCloud ? "Steam Cloud already has this phone's saves." : "This phone already has Steam Cloud's saves." }
+        let moved = toCloud ? await upload(appID, wanted) : await download(appID, wanted)
+        let problem = cloud[appID]?.problem
+        _ = await checkCloud(appID)
+        guard moved else { return problem ?? (toCloud ? "Could not copy to Steam Cloud." : "Could not copy from Steam Cloud.") }
+        let n = wanted.count, files = "\(n) save file\(n == 1 ? "" : "s")"
+        return toCloud ? "Copied \(files) from this phone to Steam Cloud." : "Copied \(files) from Steam Cloud to this phone. The files they replaced are backed up."
     }
 }
