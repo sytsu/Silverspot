@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Silverspot: builds the ARM64EC FEX module (xtajit64.dll, tools/build-xtajit64.sh) on Linux with llvm-mingw, the way the IPA build
+# does on the Mac, for quick work on FEX: minutes instead of the whole IPA. Nothing is shipped; the DLL is an artifact.
+name: Silverspot FEX build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arm64ec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: FEX at its pin, with its own submodules
+        run: |
+          git submodule update --init --depth 1 FEX || git submodule update --init FEX
+          for s in External/vixl Source/Common/cpp-optparse External/fmt External/drm-headers External/xxhash External/Vulkan-Headers \
+                   External/jemalloc_glibc External/tracy External/zydis External/unordered_dense External/rpmalloc External/range-v3 External/Catch2; do
+            git -C FEX submodule update --init --depth 1 --recursive "$s" || git -C FEX submodule update --init --recursive "$s"
+          done
+
+      - name: llvm-mingw
+        run: |
+          V=20260421
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/m.tar.xz" "https://github.com/mstorsjo/llvm-mingw/releases/download/$V/llvm-mingw-$V-ucrt-ubuntu-22.04-x86_64.tar.xz"
+          tar -xf "$RUNNER_TEMP/m.tar.xz" -C "$RUNNER_TEMP"
+          echo "MINGW=$RUNNER_TEMP/llvm-mingw-$V-ucrt-ubuntu-22.04-x86_64/bin" >> "$GITHUB_ENV"
+          sudo apt-get install -y ninja-build >/dev/null
+
+      - name: Build xtajit64.dll
+        run: |
+          set -o pipefail
+          bash tools/build-xtajit64.sh 2>&1 | tail -80
+          ls -la app/Madeira/arm64ec-windows/xtajit64.dll FEX/build-arm64ec/Bin/*.dll 2>/dev/null || true
+
+      - name: Errors
+        if: failure()
+        run: |
+          grep -h -B2 -A6 "error" FEX/build-arm64ec.build.log 2>/dev/null | head -150 || true
+          tail -40 FEX/build-arm64ec.cfg.log 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: xtajit64
+          path: FEX/build-arm64ec/Bin/*.dll
