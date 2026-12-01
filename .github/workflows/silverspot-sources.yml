@@ -22,7 +22,7 @@ jobs:
           python3 build/mesa-ios/fetch-playport.py "$RUNNER_TEMP/mesa"
           SRC="$RUNNER_TEMP/mesa/mesa-b39d173ca9369c19fda2635be6655d308067e52d"
           for p in build/mesa-ios/playport-patches/*.patch; do patch -d "$SRC" -p1 --forward -s < "$p"; done
-          tar -C "$RUNNER_TEMP/mesa" -czf "$RUNNER_TEMP/mesa-kk.tar.gz" --exclude='.madeira-*' "$(basename "$SRC")/src" "$(basename "$SRC")/include" "$(basename "$SRC")/meson.build" "$(basename "$SRC")/meson_options.txt"
+          tar -C "$RUNNER_TEMP/mesa" -czf "$RUNNER_TEMP/mesa-kk.tar.gz" --exclude='.madeira-*' "$(basename "$SRC")/src" "$(basename "$SRC")/include" "$(basename "$SRC")/meson.build" "$(basename "$SRC")/meson.options"
 
       - name: FEX, DXMT and Wine at their pins
         run: |
