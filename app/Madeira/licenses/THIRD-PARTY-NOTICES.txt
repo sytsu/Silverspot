@@ -160,6 +160,12 @@ Separate libraries for BCD's OpenGL (opt-in per game: a game whose gl-backend se
 - MoltenVK 1.4.2 (Khronos Group; The Brenwill Workshop Ltd), Apache-2.0 (MoltenVK-Apache-2.0.txt): gl/libMoltenVK.dylib, unmodified.
   It contains SPIRV-Cross and SPIRV-Tools (Apache-2.0: SPIRV-Cross-Apache-2.0.txt, SPIRV-Tools-Apache-2.0.txt) and cereal
   (BSD-3-Clause: cereal-BSD-3-Clause.txt).
+- DXVK (https://github.com/doitsujin/dxvk, zlib licence, Copyright (c) 2017 Philip Rebohle, 2019 Joshua Ashton, 2019 Robin
+  Kertels, 2023 Jeffrey Ellison; legal/LICENSES/zlib-DXVK.txt) and vkd3d-proton (https://github.com/HansKristian-Work/vkd3d-proton,
+  LGPL-2.1-or-later, the vkd3d-proton project authors; legal/LICENSES/LGPL-2.1-vkd3d-proton.txt), with the Playport authors' patches
+  under those same licences: vulkan/silverspot/, when this build has it, separate DLLs a game uses only with d3d = dxvk or
+  d3d12 = vkd3d. Source: those projects' commits named in vulkan/silverspot/VERSIONS plus build/silverspot-vulkan-pe in
+  Silverspot's repository.
 - Mesa KosmicKrisp (https://mesa3d.org; Mesa's Vulkan on Metal 4 by LunarG and Google, at Mesa commit b39d173c), MIT and other
   permissive licences (legal/LICENSES/MIT-Mesa-KosmicKrisp.txt, KosmicKrisp-Mesa-license.rst): gl/libvulkan_kosmickrisp.dylib, when this build has it, built from that source with the
   Playport authors' patches (build/mesa-ios/playport-patches, offered under MIT). Used only by a game whose vulkan setting is

@@ -37,6 +37,7 @@
 #include "../../build/madeira_redact.h"   /* the arguments are logged with credential-like values redacted */
 #include "BCDGraphicsRoutes.h"   /* madeira-bcd (round 602): env.MADEIRA_D3D8 = d3d9 and env.MADEIRA_DDRAW = cnc replace Wine's d3d8.dll and ddraw.dll in syswow64 */
 #include "BCDJapanese.h"   /* madeira-bcd (upstream Madeira #567 by nekodesusan-prog): env.MADEIRA_JAPANESE = 1, a game's Japanese locale and font */
+#include "SilverspotD3D.h"   /* Silverspot: d3d = dxvk and d3d12 = vkd3d, the Vulkan backend's Direct3D */
 #include <sys/stat.h>
 #include <pwd.h>
 #include <limits.h>
@@ -3545,6 +3546,9 @@ static void *wine_process_thread(void *arg) {
                 dprintf(STDERR_FILENO, "[shell-dir] ml719 %d repaired, %d already good\n",
                         repaired, already);
             }
+
+            /* Silverspot: d3d = dxvk / d3d12 = vkd3d (SilverspotD3D.h), after every other link of the Direct3D DLLs. */
+            silverspot_d3d_session_setup(fm, prefix, bundlePath, use_arm64ec);
 
             /* madeira-bcd: the same folders for the user Wine actually runs as.
              * ml719 covers C:\users\madeira (the template's user), but Wine

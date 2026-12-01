@@ -291,3 +291,5 @@ app/Madeira/vulkan/i386-windows/
 
 # the rebuilt 64-bit Wine set (tools/build-wine-fresh-dlls.sh): its source tree and build trees, kept between builds like wine/build-arm64ec
 wine-fresh/
+# Silverspot: the Vulkan backend DLLs (DXVK, vkd3d-proton), taken by the IPA build from the silverspot-vulkan-pe release
+app/Madeira/vulkan/silverspot/

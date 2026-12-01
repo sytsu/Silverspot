@@ -158,6 +158,10 @@ import UniformTypeIdentifiers
             if !desktop, let sound = d.groups.lastIndex(where: { $0.id == "sound" }) { d.groups[sound].settings += soundSettings(entry) }   // round 604: BCDGamePageLiveSound.swift (audio delay, volume, resume)
             if !desktop { d.groups.append(saveBackupsGroup(game, entry)) }   // round 603: BCDSaveBackups/BCDGamePageLiveSaves.swift
             if !desktop { d.groups.append(silverspotPrepareGroup(game)) }   // Silverspot: Prepare for a fast start (SilverspotPrepare.swift)
+            if !desktop, let g = d.groups.firstIndex(where: { $0.settings.contains { $0.id == "vulkan.driver" } }),
+               let at = d.groups[g].settings.firstIndex(where: { $0.id == "vulkan.driver" }) {
+                d.groups[g].settings.insert(contentsOf: silverspotBackendRows(entry), at: at + 1)   // Silverspot: DXVK / vkd3d-proton (SilverspotBackend.swift)
+            }
             if !desktop { d.groups.append(helpGroup(game, entry)) }   // round 604: BCDGamePageLiveHelp.swift (debug run, game feedback, launch check)
             if !desktop { d.groups.append(libraryGroup(entry, gog: game.store == .gog || game.store == .epic)) }
             // An itch.io or EA game's name and pictures are the store's too: its Library group is GOG's and Epic's (no Name or Find on Steam row).
@@ -1108,6 +1112,7 @@ import UniformTypeIdentifiers
         if SilverspotCustomArt.handle(setting, gameID: game.id) { return }   // Silverspot: Remove your banner / logo picture
         if saveBackupsSet(setting, to: value, for: game) { return }   // round 603: the "Save backups" section's rows
         if silverspotPrepareSet(setting, for: game) { return }   // Silverspot: Prepare for a fast start
+        if silverspotBackendSet(setting, to: value, for: game) { return }   // Silverspot: the Vulkan backend's rows
         if midiSet(setting, to: value, for: game) { return }   // round 603: the Sound section's MIDI music row
         if inputSet(setting, to: value, for: game) { return }   // round 604: BCDInputPage.swift's rows (turbo and macros, ...)
         if setupSet(setting, to: value, for: game) { return }   // round 604: the setup sections' rows (BCDGameSetup/BCDGamePageLiveSetup.swift)

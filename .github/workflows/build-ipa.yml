@@ -3196,6 +3196,31 @@ jobs:
           echo "SILVERSPOT_MSC_IOS_SHA256=$(shasum -a 256 "$LIB" | cut -d' ' -f1)" >> "$GITHUB_ENV"
           echo "::notice::Metal Shader Converter for iOS taken from BCD's release ($(wc -c < "$LIB" | tr -d ' ') bytes)"
 
+      # Silverspot: the Vulkan backend's Direct3D DLLs (DXVK, vkd3d-proton; build/silverspot-vulkan-pe), built on Linux by the
+      # "Silverspot Vulkan backend" workflow and kept on its draft release. Taken only when they were built from this tree's recipe (the
+      # hash of build.sh and the patches); otherwise, or when the release is missing, the IPA has no vulkan/silverspot and every game
+      # keeps DXMT (d3d = dxvk then logs that this build has none).
+      - name: Silverspot Vulkan backend (DXVK and vkd3d-proton from the silverspot-vulkan-pe draft release)
+        if: github.repository == 'sytsu/Silverspot'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          want=$(cat build/silverspot-vulkan-pe/build.sh build/silverspot-vulkan-pe/patches/*/*.patch | shasum -a 256 | cut -c1-16)
+          id=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.tag_name == "silverspot-vulkan-pe") | .assets[] | select(.name == "vulkan-pe.tar.gz") | .id' | head -1)
+          if [ -z "$id" ]; then echo "::warning::no silverspot-vulkan-pe release: this IPA has no DXVK or vkd3d-proton (run the Silverspot Vulkan backend workflow)"; exit 0; fi
+          T=$(mktemp -d)
+          gh api -H 'Accept: application/octet-stream' "repos/${{ github.repository }}/releases/assets/$id" > "$T/v.tar.gz"
+          mkdir "$T/v" && tar -xzf "$T/v.tar.gz" -C "$T/v"
+          if ! grep -qx "recipe $want" "$T/v/VERSIONS"; then
+            echo "::warning::the release's DLLs were built from another recipe ($(grep recipe "$T/v/VERSIONS"), this tree $want): this IPA has no DXVK or vkd3d-proton"
+            exit 0
+          fi
+          rm -rf app/Madeira/vulkan/silverspot && mkdir -p app/Madeira/vulkan/silverspot
+          cp -R "$T/v/arm64ec-windows" "$T/v/i386-windows" "$T/v/VERSIONS" app/Madeira/vulkan/silverspot/
+          echo "::notice::Vulkan backend: $(find app/Madeira/vulkan/silverspot -name '*.dll' | wc -l | tr -d ' ') DLLs, $(du -sh app/Madeira/vulkan/silverspot | cut -f1); $(head -2 "$T/v/VERSIONS" | tr '\n' ';')"
+
       - name: Locate Metal Shader Converter headers
         shell: bash
         run: |
