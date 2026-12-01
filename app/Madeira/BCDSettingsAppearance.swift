@@ -36,6 +36,9 @@ struct BCDAppearanceSettings: View {
                     glassChoice = glass
                 }
             }
+            BCDSettingsGroup(title: "App icon", footer: "The butterfly in the colors of Andy Warhol's Silverspot (1983), which he printed in several versions: eight single colors and ten prints. iOS says so when the icon changes.") {
+                SilverspotAppIconRows(id: { id($0) })   // Silverspot
+            }
             BCDSettingsGroup(title: "Artwork", footer: "Silverspot asks Steam's public store for the cover of a game that has none. A cover you choose on a game's page always wins.") {
                 BCDArtworkSettingsRows(id: { id($0) })
             }

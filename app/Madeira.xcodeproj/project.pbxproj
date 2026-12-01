@@ -356,6 +356,7 @@
 		A1005118 /* BCDPauseGate.c in Sources */ = {isa = PBXBuildFile; fileRef = A2005118 /* BCDPauseGate.c */; };
 		A1004711 /* BCDGPUCardsLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2004711 /* BCDGPUCardsLive.swift */; };
 		A15E7E8C /* SilverspotFastLoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E8C /* SilverspotFastLoad.swift */; };
+		A15E7E8D /* SilverspotAppIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E8D /* SilverspotAppIcon.swift */; };
 		A15E7F51 /* BCDCustomArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7F51 /* BCDCustomArt.swift */; };
 		A15E7927 /* BCDLocalSaves.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7927 /* BCDLocalSaves.swift */; };
 		A15E7F2B /* BCDArtworkMatcherLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7F2B /* BCDArtworkMatcherLive.swift */; };
@@ -897,6 +898,7 @@
 		A2005119 /* BCDPauseGate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BCDPauseGate.h; sourceTree = "<group>"; };
 		A2004711 /* BCDGPUCardsLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDGPUCardsLive.swift; sourceTree = "<group>"; };
 		A25E7E8C /* SilverspotFastLoad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotFastLoad.swift; sourceTree = "<group>"; };
+		A25E7E8D /* SilverspotAppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotAppIcon.swift; sourceTree = "<group>"; };
 		A25E7F51 /* BCDCustomArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDCustomArt.swift; sourceTree = "<group>"; };
 		A25E7927 /* BCDLocalSaves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDLocalSaves.swift; sourceTree = "<group>"; };
 		A25E7F2B /* BCDArtworkMatcherLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BCDArtworkMatcherLive.swift; sourceTree = "<group>"; };
@@ -1433,6 +1435,7 @@
 				A2005119 /* BCDPauseGate.h */,
 				A2004711 /* BCDGPUCardsLive.swift */,
 				A25E7E8C /* SilverspotFastLoad.swift */,
+				A25E7E8D /* SilverspotAppIcon.swift */,
 				A25E7F51 /* BCDCustomArt.swift */,
 				A25E7927 /* BCDLocalSaves.swift */,
 				A25E7F2B /* BCDArtworkMatcherLive.swift */,
@@ -2134,6 +2137,7 @@
 				A1005118 /* BCDPauseGate.c in Sources */,
 				A1004711 /* BCDGPUCardsLive.swift in Sources */,
 				A15E7E8C /* SilverspotFastLoad.swift in Sources */,
+				A15E7E8D /* SilverspotAppIcon.swift in Sources */,
 				A15E7F51 /* BCDCustomArt.swift in Sources */,
 				A15E7927 /* BCDLocalSaves.swift in Sources */,
 				A15E7F2B /* BCDArtworkMatcherLive.swift in Sources */,
@@ -2358,6 +2362,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Madeira/Madeira.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
@@ -2412,6 +2417,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Madeira/Madeira.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 4;
