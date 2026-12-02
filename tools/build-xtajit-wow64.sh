@@ -75,7 +75,7 @@ restore() { git -C "$R/FEX" checkout -- "$CPUIDF" Source/Windows/Common/Priv.h S
 trap restore EXIT
 # Silverspot: the translation cache for 32-bit games too (tools/patch-fex-ios-ircache.py; it names its files x86-*), after BCD's patches;
 # its two files and the CMake line go again on exit with the rest.
-python3 "$R/tools/patch-fex-ios-ircache.py" "$R/FEX" || echo "::warning::the translation cache was not applied (FEX anchor changed); xtajit.dll is built without it"
+python3 "$R"/tools/patch-fex-ios-ircache.py "$R/FEX" || echo "::warning::the translation cache was not applied (FEX anchor changed); xtajit.dll is built without it"
 trap 'restore; git -C "$R/FEX" checkout -- FEXCore/Source/CMakeLists.txt; rm -f "$R"/FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.h "$R"/FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp' EXIT
 
 cmake -S "$R/FEX" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release \
