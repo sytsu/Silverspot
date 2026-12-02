@@ -8,8 +8,6 @@
   <b>Windows games on iPhone and iPad.</b><br>
   A calmer, faster fork of <a href="https://github.com/thebcd69/bcd-games">BCD</a>, kept up to date with it automatically.<br>
   <sub>Alpha, like BCD: many games run, many do not yet.</sub><br>
-  <sub>Named after the silverspot butterfly, and Andy Warhol's print of it in <i>Endangered Species</i> (1983).</sub>
-</p>
 
 <p align="center">
   <a href="https://github.com/sytsu/Silverspot/releases/latest/download/Silverspot.ipa"><b>Download the IPA</b></a>
