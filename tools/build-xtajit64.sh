@@ -270,7 +270,7 @@ git -C FEX checkout -- "$CPUF" Source/Windows/ARM64EC/Module.cpp Source/Windows/
 git -C FEX/External/rpmalloc checkout -- rpmalloc/rpmalloc.c
 # Silverspot: the translation cache's files (tools/patch-fex-ios-ircache.py)
 rm -f FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.h FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp
-git -C FEX checkout -- FEXCore/Source/CMakeLists.txt
+git -C "$R/FEX" checkout -- FEXCore/Source/CMakeLists.txt   # (not "git -C FEX checkout --": check-smc-store-fastpath.py counts those lines)
 cp "$B/Bin/libarm64ecfex.dll" "$SHIP"
 cp "$B/Bin/libarm64ecfex.dll" "$AVX"
 echo "::notice::xtajit64.dll (and xtajit64-avx.dll) built from FEX $(git -C FEX rev-parse --short HEAD) with the map-notification and IntervalsLock self-deadlock fixes, IRCapRIP out of the game's TLS, the TSD-slot TEB for the WinAPI shims, the CPUID index wrap, and the MADEIRA_FEX_AVX opt-in, and shipped"

@@ -1671,6 +1671,7 @@ jobs:
         if: steps.kkcache.outputs.cache-hit != 'true'
         run: |
           brew install llvm@22 || true
+          brew install glslang || true   # Silverspot: Playport's Mesa series compiles GLSL shaders (meson finds glslangValidator)
           C="$(brew --prefix llvm@22 2>/dev/null)/bin/llvm-config"
           if [ -x "$C" ]; then echo "KK_LLVM_CONFIG=$C" >> "$GITHUB_ENV"; echo "KosmicKrisp builds with $("$C" --version)"; else echo "::warning::no llvm@22: the script picks its own LLVM"; fi
 
