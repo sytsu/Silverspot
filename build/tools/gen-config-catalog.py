@@ -64,6 +64,13 @@ OVERLAY = {
                 "note": "Default off (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
                         "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
                         "Not tried on a device yet."},
+    # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
+    "rewarm-after-update": {"category": "App & front end", "title": "Prepare games again after an iOS update",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotRewarm.swift"],
+                "note": "After an iOS update or on a new GPU, every game's saved Metal pipelines stop matching and its next start compiles "
+                        "them again. 1: Silverspot prepares the most recently played such game by itself when it comes to the front with "
+                        "nothing running (one game per visit). 0 (default): the game page offers Prepare. Logs [rewarm]. Not tried on a "
+                        "device yet."},
     # Silverspot (2026-12-04): opt-in compatibility reports (app/Madeira/SilverspotCompat.swift, bcd-logs/worker, brief X1).
     "compat-reports": {"category": "App & front end", "title": "Compatibility reports",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotCompat.swift"],

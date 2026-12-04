@@ -24,6 +24,7 @@ enum SilverspotDefaults {
 
     /// Writes the file and points the engine at it. Before Wine starts.
     static func apply() {
+        SilverspotRewarm.check()   // S3: an iOS update or a new GPU marks every game for re-warming (SilverspotRewarm.swift)
         guard let file else { return }
         let lines = lines()
         let text = "# Silverspot's defaults (SilverspotDefaults.swift). bcd.cfg and a game's own lines win over these.\n"

@@ -228,3 +228,11 @@ reached (frames for 30 s), average fps and minutes. No account, name, path or lo
 (`npx wrangler deploy` in `bcd-logs/worker`). Check: `tests/host/check-silverspot-compat.py` (runs the worker's node tests).
 - **Modified:** `bcd-logs/worker/worker.js` and `worker.test.mjs` (`POST /v1/compat`, `GET /v1/compat/<id>`, a 200 MB trim),
   `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`compat-reports`).
+
+### Getting ready after an iOS update (brief S3, app side)
+`SilverspotRewarm.swift`: a stamp of iOS build, app build and Metal device, compared at launch and each start. An iOS or GPU change
+marks every game that started before; its game page shows "Getting ready after the update" with Prepare, and its next steady start
+clears the mark. `rewarm-after-update = 1` (catalog key, default off) prepares the most recently played marked game by itself, one per
+visit. The offline rebuild from pipeline lists is engine work, noted in `docs/silverspot/shader-caches.md`. Check:
+`tests/host/check-silverspot-rewarm.py`.
+- **Modified:** `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`rewarm-after-update`).

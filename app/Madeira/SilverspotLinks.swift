@@ -161,6 +161,8 @@ import UniformTypeIdentifiers
     func start() {
         guard !started else { return }
         started = true
+        SilverspotRewarm.check()   // S3: at launch, so the game pages and rewarm-after-update know at once (SilverspotRewarm.swift)
+        SilverspotRewarm.startAutomatic()
         let center = NotificationCenter.default
         center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { SilverspotLinks.shared.refresh() }

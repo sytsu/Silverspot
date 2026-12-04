@@ -247,6 +247,13 @@ extension BCDGamePageLive {
         // The launch timeline's last start of this game (SilverspotLaunchTimeline.swift).
         var rows = [row]
         if let skip = silverspotSkipIntroRow(game) { rows.append(skip) }   // SilverspotSkipIntro.swift
+        // After an iOS update or a new GPU (SilverspotRewarm.swift): saved pipelines no longer match until the game runs again.
+        let rewarm = SilverspotRewarm.isMarked(game.id)
+        if rewarm {
+            rows.insert(BCDGameSetting(id: "silverspot.rewarm", title: "Getting ready after the update", kind: .info, value: "Needed",
+                                       note: "Since \(SilverspotRewarm.why), this game's saved Metal pipelines no longer match, so its next start "
+                                         + "compiles them again and may stutter. Prepare does that now, before you play."), at: 1)
+        }
         // Other players' compatibility reports (SilverspotCompat.swift; only with compat-reports = 1).
         if let compat = SilverspotCompat.shared.line(for: game.id, refreshed: { [weak self] in self?.onChange?() }) {
             rows.append(BCDGameSetting(id: "silverspot.compat", title: "Other players", kind: .info, value: compat.value, note: compat.note))
@@ -257,7 +264,7 @@ extension BCDGamePageLive {
                                        note: SilverspotLaunchTimeline.summary(last) + "."))
         }
         return BCDGameSettingGroup(id: "silverspot.prepare", title: "Faster starts", symbol: "bolt.fill", settings: rows,
-                                   headline: when ?? "Not prepared yet")
+                                   headline: rewarm ? "Getting ready after the update" : (when ?? "Not prepared yet"))
     }
 
     /// The section's row: true when `setting` was it.

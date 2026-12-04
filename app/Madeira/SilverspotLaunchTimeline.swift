@@ -182,6 +182,7 @@ final class SilverspotLaunchTimeline {
         signingIn = false
         lock.unlock()
         r.ended = how
+        if how == "loaded" { SilverspotRewarm.warmed(r.game) }   // S3: its pipelines are compiled again after an iOS update
         r.total = r.stages["loaded"] ?? Date().timeIntervalSince(startedAt)
         if let p = Self.pipelineStats() {
             r.pipelines = Int(p.0 &- pipelinesAtStart.0)

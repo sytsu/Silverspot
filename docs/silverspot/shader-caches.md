@@ -31,3 +31,14 @@
   `$SILVERSPOT_CFG_DEFAULTS`, read by `build/madeira_cfg.h` before bcd.cfg). Validation: start GTA V Enhanced or RDR2 twice with it
   off, twice with it on; the second start's `[pso-archive] ... N pipelines found ..., M not` line should show at least 90 % found and
   `[launch-timeline]`'s `pipeline-s` should fall. Then make it the default in `SilverspotDefaults.lines()`.
+
+## After an iOS update (brief S3)
+
+`SilverspotRewarm.swift` compares a stamp (iOS version and build, app build, Metal device) at launch and at each start. An iOS or GPU
+change marks every game that has started before; the game page says "Getting ready after the update" and offers Prepare, and a start
+that reaches steady frames clears the mark. `rewarm-after-update = 1` prepares the most recently played marked game by itself.
+
+Still to do for the brief's offline rebuild: madeira-d3d12 and DXMT would each keep a pipeline list next to their archives
+(descriptors plus the hashes of the AIR libraries they use, both valid across an OS update) and rebuild into a fresh archive on an
+`MTL4Compiler` at utility QoS. That is engine work inside the submodules, to be done as build-time patches with a device to test on;
+harvest with one serializer per thread (a crash was reported with many threads on one `MTL4PipelineDataSetSerializer`).
