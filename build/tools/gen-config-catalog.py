@@ -64,6 +64,14 @@ OVERLAY = {
                 "note": "Default off (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
                         "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
                         "Not tried on a device yet."},
+    # Silverspot (2026-12-04): Graphics: Automatic (app/Madeira/SilverspotGraphicsAuto.swift, brief G3).
+    "graphics-auto": {"category": "Graphics", "title": "Graphics: Automatic (Direct3D backend per game)",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotGraphicsAuto.swift"],
+                "note": "1: at each start Silverspot picks the game's Direct3D backend: its measured list, then Direct3D 9 through DXVK "
+                        "(as Playport does; Direct3D 10, 11 and 12 keep the default), and after a start that showed no picture the "
+                        "other backend; two such starts put the game back on the default. Needs the Vulkan backend and KosmicKrisp "
+                        "(iOS 26, Metal 4). A game's own d3d, d3d12 or vulkan line wins; graphics-auto = 0 in a game's file leaves it out. "
+                        "Logs [graphics-auto]. Not tried on a device yet."},
     # Silverspot (2026-12-04): Steam download speed (app/Madeira/SilverspotDownloadPace.swift, brief D1).
     "env.SILVERSPOT_DOWNLOAD_CONCURRENCY": {"category": "Steam & Dock", "title": "Steam downloads: chunks at once",
                 "kind": "choice", "default": "",

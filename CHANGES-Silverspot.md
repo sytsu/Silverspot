@@ -185,3 +185,12 @@ a device. Check: `tests/host/check-silverspot-download-pace.py`.
   loop, keeping a slow drive's and a PC's numbers; per-chunk wait, work and failures; the summary line), `MadeiraApp.swift` (hands
   bcd.cfg to the pace), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (three keys),
   `tests/host/check-steam-library.py` (builds the new file with the downloader).
+
+### Graphics: Automatic (brief G3)
+`SilverspotGraphicsAuto.swift`, off until bcd.cfg says `graphics-auto = 1` (catalog key). At each start it picks the game's Direct3D
+backend: Silverspot's measured list (empty until device A/B tests), then Direct3D 9 through DXVK as Playport does (Direct3D 10, 11
+and 12 keep the default until measured), then, after a start that showed no picture (launch timeline: no first frame), the other
+backend; two such starts return the game to the default for good. The choice is written as Silverspot's defaults (`d3d = dxvk`,
+`d3d12 = vkd3d`, `vulkan = kosmickrisp`), so bcd.cfg and the game's own lines win. Only with the Vulkan backend and KosmicKrisp.
+Memory: Application Support/Silverspot/GraphicsAuto.json. Check: `tests/host/check-silverspot-graphics-auto.py`.
+- **Modified:** `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`graphics-auto`).
