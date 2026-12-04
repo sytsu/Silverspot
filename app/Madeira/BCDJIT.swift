@@ -273,6 +273,7 @@ struct BCDJITSection<Backend: BCDJITBackend>: View {
                 if BCDJITRules.builtInBlock(platform) == nil { pairingCard }
                 vpnCard
                 BCDCellularJITSettingsCard(prefix: Self.prefix)   // Silverspot: Enable JIT on cellular data and offline (BCDCellularJIT.swift)
+                SilverspotJITDiagnosticsCard()   // Silverspot (2026-12-04): the last Enable JIT's method and result (SilverspotJITDiagnostics.swift)
                 if BCDJITRules.shortcutAvailable(platform) || state.shortcutOn { shortcutCard }
             }
         }

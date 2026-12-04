@@ -136,7 +136,7 @@ ENGINE_BOUND |= {"BCDRecommendedCatalogLive.swift"}
 # Silverspot: Files & Mods on the engine (BCDModsLive.swift names BCDGamePageLive, LibraryEntry and ItchArchive).
 ENGINE_BOUND |= {"BCDModsLive.swift", "BCDSpeedProfileLive.swift", "BCDSetupShareLive.swift", "BCDArtworkMatcherLive.swift"}
 # Silverspot: its own files the preview takes (UI only: no engine type).
-SILVERSPOT_PREVIEW = ["SilverspotAppIcon.swift", "SilverspotSettingsRows.swift", "SilverspotSteamOnly.swift"]
+SILVERSPOT_PREVIEW = ["SilverspotAppIcon.swift", "SilverspotSettingsRows.swift", "SilverspotSteamOnly.swift", "SilverspotJITDiagnostics.swift"]
 SCREENS += ["ingame-menu", "starting", "overlay"]
 
 

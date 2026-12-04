@@ -1326,6 +1326,11 @@ struct ContentView: View {
 
         jitCoordinator.enable { result in
             if case .success = result { jitCoordinator.noteJITResult(success: true) } else { jitCoordinator.noteJITResult(success: false) }   // Silverspot: the cellular card
+            // Silverspot (2026-12-04): the method and result, logged and kept for Settings › JIT's diagnostics card (SilverspotJITDiagnostics.swift).
+            let silverspotFailure: String? = { if case .failure(let e) = result { return e.localizedDescription }; return nil }()
+            SilverspotJITDiagnostics.note(method: jitCoordinator.resolvedMethod.title, ok: silverspotFailure == nil, reason: silverspotFailure ?? "",
+                                          device: "iOS \(JITNoDebuggerPool.osMajor) on \(JITNoDebuggerPool.machine): \(JITNoDebuggerPool.current.reason)",
+                                          log: { logStore.log($0) })
             switch result {
             case .success:
                 jitStatus = .available

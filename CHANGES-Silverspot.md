@@ -194,3 +194,12 @@ backend; two such starts return the game to the default for good. The choice is 
 `d3d12 = vkd3d`, `vulkan = kosmickrisp`), so bcd.cfg and the game's own lines win. Only with the Vulkan backend and KosmicKrisp.
 Memory: Application Support/Silverspot/GraphicsAuto.json. Check: `tests/host/check-silverspot-graphics-auto.py`.
 - **Modified:** `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`graphics-auto`).
+
+### JIT diagnostics and iOS 27 (brief J1)
+`SilverspotJITDiagnostics.swift` (preview-safe): each Enable JIT result logs `[jit] method= result= reason= device=` and Settings › JIT
+gets a Diagnostics card (last attempt, last success, last failure and why). The debugger-free pool's TXM gate was compared with
+StikDebug's iOS 27 rule: Silverspot refuses on every iOS 27 device, stricter than StikDebug (which exempts iPad8,11/12), and safe;
+unchanged. The StikJIT framework comes from BCD with each sync. Notes: `docs/silverspot/jit-ios27.md`. Check:
+`tests/host/check-silverspot-jit-diagnostics.py`.
+- **Modified:** `ContentView.swift` (`enableJIT` hands its result on), `BCDJIT.swift` (the card), `tools/ui-preview.py` (builds the file),
+  `README.md` (iOS 27 under JIT).

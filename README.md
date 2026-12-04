@@ -88,7 +88,9 @@ change to BCD's files is listed, dated, in [CHANGES-silverspot.md](CHANGES-silve
 - **iPhone or iPad on iOS / iPadOS 18 or later, with an A13 chip or newer.** Games with geometry shaders or
   tessellation need an A14 or newer; the heaviest games need an A17 Pro or M-series chip and plenty of memory.
 - **JIT.** iOS 26 or later on A15 / M2 and newer: the built-in helper or StikDebug. iOS 18, and iOS 26 on older
-  chips: StikDebug, with "Always Run Scripts" on.
+  chips: StikDebug, with "Always Run Scripts" on. iOS 27: every device is treated as a TXM device, so StikDebug runs
+  Silverspot's script without that switch. Settings › JIT › Diagnostics shows the method the last Enable JIT used and
+  why it last failed.
 - **A way to install the IPA:** SideStore, AltStore, LiveContainer or your own signing. GetMoreRam adds the
   Increased Memory Limit entitlement for big games.
 - **Room:** each game needs its full install size on the device.
