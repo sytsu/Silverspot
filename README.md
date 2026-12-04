@@ -29,12 +29,10 @@
   <tr>
     <td><img src="docs/screenshots/iPhone_17_Pro_Max--home--portrait.jpg" alt="Home"></td>
     <td><img src="docs/screenshots/iPhone_17_Pro_Max--library--portrait.jpg" alt="Library"></td>
-    <td><img src="docs/screenshots/iPhone_17_Pro_Max--game-367520--portrait.jpg" alt="A game's page"></td>
-    <td><img src="docs/screenshots/iPhone_17_Pro_Max--downloads--portrait.jpg" alt="Downloads"></td>
+    <td><img src="docs/screenshots/iPhone_17_Pro_Max--game-620--portrait.jpg" alt="A game's page"></td>
+    <td><img src="docs/screenshots/iPhone_17_Pro_Max--search--portrait.jpg" alt="Search"></td>
   </tr>
 </table>
-
-<p align="center"><img src="docs/screenshots/iPad_Pro_13-inch_M5--home--landscape.jpg" width="820" alt="Home on iPad"></p>
 
 Silverspot runs Windows PC games on iOS and iPadOS. Wine provides Windows, FEX runs x86 and x64 code on Apple's chips,
 and DXMT plus BCD's Direct3D 12 runtime draw with Metal. It is a Steam app: it signs in to Steam, downloads the

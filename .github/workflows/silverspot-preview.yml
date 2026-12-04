@@ -12,6 +12,11 @@ on:
       - 'tools/silverspot-*.py'
       - '.github/workflows/silverspot-preview.yml'
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macOS runner (macos-15 when no macos-26 runner is free)'
+        required: false
+        default: 'macos-26'
 
 permissions:
   contents: read
@@ -22,7 +27,7 @@ concurrency:
 
 jobs:
   typecheck:
-    runs-on: macos-26
+    runs-on: ${{ github.event.inputs.runner || 'macos-26' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +51,7 @@ jobs:
           retention-days: 7
 
   preview:
-    runs-on: macos-26
+    runs-on: ${{ github.event.inputs.runner || 'macos-26' }}
     timeout-minutes: 90
     # contents: write only to commit the screenshots to docs/screenshots on this same branch (a cloud session reads them there).
     permissions:
