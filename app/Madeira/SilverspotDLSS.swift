@@ -31,7 +31,7 @@ enum SilverspotDLSS {
     /// Whether this GPU has MetalFX's temporal scaler, and its largest scale (input to output).
     static let temporal: (supported: Bool, maxScale: Float) = {
         guard let device = MTLCreateSystemDefaultDevice(), MTLFXTemporalScalerDescriptor.supportsDevice(device) else { return (false, 0) }
-        if #available(iOS 17.0, *) { return (true, MTLFXTemporalScalerDescriptor.supportedInputContentMaxScale(for: device)) }
+        if #available(iOS 17.0, *) { return (true, MTLFXTemporalScalerDescriptor.supportedInputContentMaxScale(device: device)) }
         return (true, 2)
     }()
 

@@ -100,7 +100,10 @@ final class SilverspotCompat: @unchecked Sendable {
     }
 
     static func build(_ appID: Int) -> Int? {
-        SteamInstallFiles.buildID(appID: appID, steamApps: SteamOwnedLibrary.steamApps)
+        // SteamOwnedLibrary is main-actor; the report is made on the main thread (its timer), but say so rather than assume it.
+        let steamApps: URL = Thread.isMainThread ? MainActor.assumeIsolated { SteamOwnedLibrary.steamApps }
+                                                 : DispatchQueue.main.sync { MainActor.assumeIsolated { SteamOwnedLibrary.steamApps } }
+        return SteamInstallFiles.buildID(appID: appID, steamApps: steamApps)
     }
 
     /// The first 16 hex digits of SHA-256 over the game's settings file (nothing of it leaves the device).
