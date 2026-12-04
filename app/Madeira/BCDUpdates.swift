@@ -165,11 +165,15 @@ struct BCDUpdateChip: View {
 
     var body: some View {
         if checker.showsChip && BCDDuoFeatures.active {
-            // Silverspot: in the native interface the update is a quiet link in the toolbar, not an outlined chip.
+            // Silverspot: in the native interface the update is a toolbar button, not an outlined chip. The toolbar keeps it out
+            // of its shared glass (BCD's check pins that), so on iOS 26 it gets a glass circle of its own, as the bar's other buttons.
             Button(action: open) {
                 Label(compact ? "Update" : "Update available", systemImage: "arrow.down.circle")
-                    .font(.system(size: 15, weight: .medium))
+                    .labelStyle(.iconOnly)
+                    .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(BCDStyle.lavender)
+                    .frame(width: 44, height: 44)
+                    .modifier(SilverspotToolbarGlass())
                     .fixedSize()
             }
             .buttonStyle(.plain)
@@ -195,5 +199,13 @@ struct BCDUpdateChip: View {
             .accessibilityLabel("Update available")
             .accessibilityHint("Opens Settings at Updates")
         }
+    }
+}
+
+/// Silverspot: the update button's own glass circle on iOS 26, where the toolbar's other buttons sit in glass; before iOS 26 the
+/// toolbar has no glass, and neither has this button.
+private struct SilverspotToolbarGlass: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) { content.bcdGlass(in: Circle(), interactive: true) } else { content }
     }
 }

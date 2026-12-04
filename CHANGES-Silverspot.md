@@ -304,3 +304,9 @@ check-d3d11-src-fixes.py's chain on a copy no longer writes into the dxmt submod
 `<bundle id>.download.prepare`, under BCD's `.download.*`: check-steam-library.py permits only that and `.pairing.*` in Info.plist.
 - **Modified:** `app/Madeira/Info.plist` (Silverspot's `.prepare.*` line removed), `app/Madeira/SilverspotPrepareTask.swift`,
   `tools/patch-winemetal-pipeline-count.py`.
+
+### The update button in glass (2026-12-04)
+In the native interface the toolbar's "Update available" button (a down arrow) stood bare beside the JIT and Library buttons, which
+sit in iOS 26's glass. The toolbar keeps it out of its shared glass (BCD's check-bcd-foldable.py pins that line), so the button now
+draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before iOS 26 nothing changes.
+- **Modified:** `app/Madeira/BCDUpdates.swift` (the native branch of `BCDUpdateChip`, Silverspot's own).
