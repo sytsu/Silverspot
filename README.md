@@ -44,9 +44,6 @@ change to BCD's files is listed, dated, in [CHANGES-silverspot.md](CHANGES-silve
 ## What Silverspot adds
 
 **Looks**
-- **A calm interface** (default from iOS 26; Settings › Appearance › Interface switches back to Classic): Home with
-  one Continue card and shelves, a Library of covers with plain text tabs, and a plain Search list. The Slate colour
-  profile is neutral greys and one blue accent, so the game artwork is the colour on screen.
 - **Artwork by title.** A game with no pictures (added from Files) gets its cover, banner
   and logo from Steam's public store, matched by title. Only confident matches are used.
 - **Your own pictures.** Choose a game's cover, banner and logo from Files on its page, and remove them again.
