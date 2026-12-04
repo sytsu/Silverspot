@@ -242,6 +242,7 @@ extension BCDGamePageLive {
                 confirm: "Prepare", destructive: false))
         // The launch timeline's last start of this game (SilverspotLaunchTimeline.swift).
         var rows = [row]
+        if let skip = silverspotSkipIntroRow(game) { rows.append(skip) }   // SilverspotSkipIntro.swift
         if let last = SilverspotLaunchTimeline.last(game.id) {
             rows.append(BCDGameSetting(id: "silverspot.timeline", title: "Last start", kind: .info,
                                        value: last.ended == "loaded" ? "\(Int(last.total.rounded())) s" : "Closed",

@@ -149,3 +149,10 @@ and says what backups keep. OpenGL's cache follows MESA_SHADER_CACHE_DIR (confir
   (**modified**) reads it first, so bcd.cfg and a game's lines win. Settings › Storage › Faster starts › "Keep compiled Direct3D 12
   pipelines" sets `pso-archive = 1` there (off until tried on a device). `tests/host/check-silverspot-defaults.py`,
   `docs/silverspot/shader-caches.md` (where each cache lives; DXMT already has v0.71's caches; how to validate).
+
+### Skip intro videos (brief L3)
+A game's rule: its own file (`skip-intro = args:<flags>`, `hide:<path>`, `1`, `0`), else `-novid` for Source and Source 2 games (on
+by default), else Silverspot's list by App ID (Unreal Engine 3 games with `-nostartupmovies`, off until the game page turns it on).
+Flags go after the game's arguments in MADEIRA_ARGS for a program started directly; hide rules rename files to `*.silverspot-hidden`
+and back, at every start. The game page's Faster starts section has the switch where a rule exists. New: `SilverspotSkipIntro.swift`,
+`tests/host/check-silverspot-skip-intro.py`. No BCD file changed beyond the workflow's check list.

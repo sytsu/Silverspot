@@ -56,6 +56,7 @@ jobs:
           python3 tests/host/check-silverspot-launch-timeline.py
           python3 tests/host/check-silverspot-backup.py
           python3 tests/host/check-silverspot-defaults.py
+          python3 tests/host/check-silverspot-skip-intro.py
 
       # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
       - name: Silverspot Rosetta for x86_64 host harnesses

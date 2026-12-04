@@ -50,6 +50,7 @@ enum SilverspotFastLoad {
         if SilverspotTranslationCache.dxmt64 { setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0) }
         SilverspotBackup.apply()   // games and caches out of backups (SilverspotBackup.swift)
         SilverspotDefaults.apply()   // Silverspot's defaults for engine keys (SilverspotDefaults.swift)
+        SilverspotSkipIntro.applyAtStart()   // intro videos skipped (SilverspotSkipIntro.swift)
     }
 
     /// DXMT's caches were in Library/Caches/dxmt, which iOS empties when storage runs low: moved once to Application Support/Silverspot/
