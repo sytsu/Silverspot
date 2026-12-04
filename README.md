@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Windows games on iPhone and iPad.</b><br>
-  A calmer, faster fork of <a href="https://github.com/thebcd69/bcd-games">BCD</a>, kept up to date with it automatically.<br>
+  A fork of <a href="https://github.com/thebcd69/bcd-games">BCD</a>, kept up to date with it automatically.<br>
   <sub>Alpha, like BCD: many games run, many do not yet.</sub><br>
 
 <p align="center">
