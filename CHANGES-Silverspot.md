@@ -203,3 +203,10 @@ unchanged. The StikJIT framework comes from BCD with each sync. Notes: `docs/sil
 `tests/host/check-silverspot-jit-diagnostics.py`.
 - **Modified:** `ContentView.swift` (`enableJIT` hands its result on), `BCDJIT.swift` (the card), `tools/ui-preview.py` (builds the file),
   `README.md` (iOS 27 under JIT).
+
+### Research notes (briefs S4, C2, I2)
+`docs/silverspot/metal4-unspecialized.md` (S4: how to count shared shader pairs, go/no-go; not measured, needs a device),
+`docs/silverspot/code-maps.md` (C2: the vendored FEX already writes code maps; a map is module hashes plus block offsets, so a
+shared map per Steam build is sound once paths are relative; the Windows loader's use of a cache is still a TODO in this tree),
+`docs/silverspot/widgets-and-controls.md` (I2: extensions cost free-account App IDs and never load in LiveContainer; I1's App
+Shortcuts already reach Control Center through its Shortcut control). No code.
