@@ -260,3 +260,14 @@ them and taken away when the switch is off. A crash turns it off. Not tried on a
 `tests/host/check-silverspot-optiscaler.py`.
 - **Modified:** `app/Madeira/BCDGamePageLive.swift` (the Direct3D group gets `silverspotUpscalerRows`), `build/tools/gen-config-catalog.py`
   and `ConfigCatalog.generated.swift` (`optiscaler`), `.github/workflows/build-ipa.yml` (the check).
+
+### FEX: upstream's faster PMULHRSW, and the 2611.1 rebase deferred (brief C1)
+`tools/patch-fex-ios-upstream-pmulhrsw.py`: upstream FEX commit 61d94ac11 ("Potential improvement for *PMULHRSW", FEX-2609) applied at build time
+to the pinned FEX (c2c6997): new IR ops `VRSHRN` / `VRSHRNPair` and SMULL + RSHRN #15 for (V)PMULHRSW, two IR ops instead of five
+(64-bit) and three instead of nine (128/256-bit), same results. Always on (no new behaviour, only fewer instructions); not measured on a
+device. The full rebase onto FEX-2611.1 and its disk cache is not done: BCD's FEX carries about 40 iOS overlays and its own JIT alias
+and code-cache changes, and upstream's SMC (179b4423a) and JIT-lock (6734c9ed3, c9c5a75b7) commits do not apply to them; Silverspot's
+own translation cache (`patch-fex-ios-ircache.py`) stays. `docs/silverspot/fex-upstream.md`. Check:
+`tests/host/check-silverspot-fex-pmulhrsw.py`.
+- **Modified:** `tools/build-xtajit64.sh` and `tools/build-xtajit-wow64.sh` (run the patch after the translation cache, restore its three
+  files), `.github/workflows/build-ipa.yml` (the check).
