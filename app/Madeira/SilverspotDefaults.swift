@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Silverspot (2026-12-04): Silverspot's own defaults for engine keys (bcd.cfg's keys, not env lines), in a file the engine reads first.
+
+import Foundation
+
+// build/madeira_cfg.h reads $SILVERSPOT_CFG_DEFAULTS before bcd.cfg and the game's own lines, so a line in either always wins. The
+// file (Application Support/Silverspot/defaults.cfg) is written before each game starts (SilverspotFastLoad.apply) from the switches
+// Silverspot shows in Settings. Keys only: env.NAME lines are exported by WineProcessBridge from bcd.cfg and are not read here.
+enum SilverspotDefaults {
+    static var file: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Silverspot/defaults.cfg")
+    }
+
+    /// The lines Silverspot sets now (key, value).
+    static func lines() -> [(String, String)] {
+        var out: [(String, String)] = []
+        // Direct3D 12 pipelines kept in Metal binary archives (brief S1; madeira-d3d12's pso-archive). Off until tried on a device.
+        if SilverspotTranslationCache.psoArchive { out.append(("pso-archive", "1")) }
+        return out
+    }
+
+    /// Writes the file and points the engine at it. Before Wine starts.
+    static func apply() {
+        guard let file else { return }
+        let lines = lines()
+        let text = "# Silverspot's defaults (SilverspotDefaults.swift). bcd.cfg and a game's own lines win over these.\n"
+            + lines.map { "\($0.0) = \($0.1)\n" }.joined()
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? text.data(using: .utf8)?.write(to: file, options: .atomic)
+        setenv("SILVERSPOT_CFG_DEFAULTS", file.path, 1)
+        if !lines.isEmpty { LogStore.shared.log("[defaults] Silverspot: " + lines.map { "\($0.0) = \($0.1)" }.joined(separator: ", ") + " (bcd.cfg wins)") }
+    }
+}

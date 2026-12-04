@@ -155,6 +155,10 @@ static int madeira_cfg_get(const char *key, char *out, size_t cap)
 
     buf = (char *)malloc(MADEIRA_CFG_MAX);
     if (!buf) return 0;
+    {   /* Silverspot (2026-12-04): its own defaults (SilverspotDefaults.swift writes the file), read first so bcd.cfg and the game's lines win */
+        const char *defaults = getenv("SILVERSPOT_CFG_DEFAULTS");
+        if (defaults && *defaults && madeira_cfg__scan(defaults, key, out, cap, buf) == 1) found = 1;
+    }
     strcat(path, "/" MADEIRA_CFG_FILE);
     if (madeira_cfg__scan(path, key, out, cap, buf) == 1) found = 1;   /* -1: no bcd.cfg, every key unset */
     game = getenv("MADEIRA_CFG_GAME");   /* set by the app for a library game's own lines; not a bcd.cfg option */

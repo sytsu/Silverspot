@@ -23,6 +23,13 @@ enum SilverspotTranslationCache {
         set { UserDefaults.standard.set(newValue, forKey: dxmt64Key) }
     }
 
+    /// Direct3D 12 pipelines kept in Metal binary archives (pso-archive through SilverspotDefaults). Off until tried on a device.
+    static let psoArchiveKey = "silverspot.psoArchive"
+    static var psoArchive: Bool {
+        get { UserDefaults.standard.bool(forKey: psoArchiveKey) }
+        set { UserDefaults.standard.set(newValue, forKey: psoArchiveKey) }
+    }
+
     /// A Steam game that finishes downloading is prepared for a fast start (SilverspotPrepare.swift). On unless turned off.
     static let afterDownloadKey = "silverspot.prepare.afterDownload"
     static var afterDownload: Bool {
@@ -36,6 +43,7 @@ struct SilverspotTranslationCacheRows: View {
     @State private var on = SilverspotTranslationCache.on
     @State private var afterDownload = SilverspotTranslationCache.afterDownload
     @State private var dxmt64 = SilverspotTranslationCache.dxmt64
+    @State private var psoArchive = SilverspotTranslationCache.psoArchive
 
     var body: some View {
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "translation-cache"), title: "Keep translated game code",
@@ -56,6 +64,12 @@ struct SilverspotTranslationCacheRows: View {
                              isOn: dxmt64) { value in
             SilverspotTranslationCache.dxmt64 = value
             dxmt64 = value
+        }
+        BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "pso-archive"), title: "Keep compiled Direct3D 12 pipelines",
+                             note: "Experimental, not tried on a device yet. Direct3D 12 games keep the pipelines they compile in archives of their own, so a second start finds them instead of compiling each again (hundreds of milliseconds each). The launch log's [pso-archive] and [launch-timeline] lines show how many were found. A pso-archive line in bcd.cfg or a game's file wins. From the next start.",
+                             isOn: psoArchive) { value in
+            SilverspotTranslationCache.psoArchive = value
+            psoArchive = value
         }
     }
 }

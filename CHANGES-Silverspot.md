@@ -143,3 +143,9 @@ and says what backups keep. OpenGL's cache follows MESA_SHADER_CACHE_DIR (confir
 - **Modified:** `MadeiraApp.swift` (marks at start), `StorageModel.swift` (the DXMT cache item), `BCDSettingsSections.swift` (its words;
   the cache rows), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`env.SILVERSPOT_DXMT_CACHE_HOME`,
   `env.SILVERSPOT_DXMT_CACHE_64`, the OpenGL cache note), `.github/workflows/build-ipa.yml` (the patch).
+
+### Silverspot's defaults and the pipeline archive switch (brief S1)
+- **New:** `SilverspotDefaults.swift` writes Application Support/Silverspot/defaults.cfg before each start; `build/madeira_cfg.h`
+  (**modified**) reads it first, so bcd.cfg and a game's lines win. Settings › Storage › Faster starts › "Keep compiled Direct3D 12
+  pipelines" sets `pso-archive = 1` there (off until tried on a device). `tests/host/check-silverspot-defaults.py`,
+  `docs/silverspot/shader-caches.md` (where each cache lives; DXMT already has v0.71's caches; how to validate).

@@ -359,6 +359,7 @@
 		A15E7E8D /* SilverspotAppIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E8D /* SilverspotAppIcon.swift */; };
 		A15E7E8F /* SilverspotPrepare.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E8F /* SilverspotPrepare.swift */; };
 		A15E7E90 /* SilverspotBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E90 /* SilverspotBackend.swift */; };
+		B1000008 /* SilverspotDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000008 /* SilverspotDefaults.swift */; };
 		B1000007 /* SilverspotBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000007 /* SilverspotBackup.swift */; };
 		B1000006 /* SilverspotLaunchTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000006 /* SilverspotLaunchTimeline.swift */; };
 		B1000000 /* SilverspotSteamOnly.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000000 /* SilverspotSteamOnly.swift */; };
@@ -907,6 +908,7 @@
 		A25E7E8D /* SilverspotAppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotAppIcon.swift; sourceTree = "<group>"; };
 		A25E7E8F /* SilverspotPrepare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotPrepare.swift; sourceTree = "<group>"; };
 		A25E7E90 /* SilverspotBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotBackend.swift; sourceTree = "<group>"; };
+		B2000008 /* SilverspotDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotDefaults.swift; sourceTree = "<group>"; };
 		B2000007 /* SilverspotBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotBackup.swift; sourceTree = "<group>"; };
 		B2000006 /* SilverspotLaunchTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotLaunchTimeline.swift; sourceTree = "<group>"; };
 		B2000000 /* SilverspotSteamOnly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotSteamOnly.swift; sourceTree = "<group>"; };
@@ -1450,6 +1452,7 @@
 				A25E7E8D /* SilverspotAppIcon.swift */,
 				A25E7E8F /* SilverspotPrepare.swift */,
 				A25E7E90 /* SilverspotBackend.swift */,
+				B2000008 /* SilverspotDefaults.swift */,
 				B2000007 /* SilverspotBackup.swift */,
 				B2000006 /* SilverspotLaunchTimeline.swift */,
 				B2000000 /* SilverspotSteamOnly.swift */,
@@ -2158,6 +2161,7 @@
 				A15E7E8D /* SilverspotAppIcon.swift in Sources */,
 				A15E7E8F /* SilverspotPrepare.swift in Sources */,
 				A15E7E90 /* SilverspotBackend.swift in Sources */,
+				B1000008 /* SilverspotDefaults.swift in Sources */,
 				B1000007 /* SilverspotBackup.swift in Sources */,
 				B1000006 /* SilverspotLaunchTimeline.swift in Sources */,
 				B1000000 /* SilverspotSteamOnly.swift in Sources */,
