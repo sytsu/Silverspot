@@ -78,7 +78,9 @@ trap restore EXIT
 python3 "$R"/tools/patch-fex-ios-ircache.py "$R/FEX" || echo "::warning::the translation cache was not applied (FEX anchor changed); xtajit.dll is built without it"
 # Silverspot (2026-12-04, brief C1): upstream FEX 61d94ac11's shorter PMULHRSW (tools/patch-fex-ios-upstream-pmulhrsw.py).
 python3 "$R"/tools/patch-fex-ios-upstream-pmulhrsw.py "$R/FEX" || echo "::warning::the upstream PMULHRSW lowering was not applied (FEX anchor changed); xtajit.dll is built without it"
-trap 'restore; git -C "$R/FEX" checkout -- FEXCore/Source/CMakeLists.txt FEXCore/Source/Interface/IR/IR.json FEXCore/Source/Interface/Core/JIT/VectorOps.cpp FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp; rm -f "$R"/FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.h "$R"/FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp' EXIT
+# Opt-in: MADEIRA_FEX_PCMPX_INLINE=1, the SSE4.2 string instructions inline (tools/patch-fex-ios-upstream-pcmpxstrx.py).
+python3 "$R"/tools/patch-fex-ios-upstream-pcmpxstrx.py "$R/FEX" || echo "::warning::the upstream inline PCMPxSTRx was not applied (FEX anchor changed); xtajit.dll is built without it"
+trap 'restore; git -C "$R/FEX" checkout -- FEXCore/Source/CMakeLists.txt FEXCore/Source/Interface/IR/IR.json FEXCore/Source/Interface/Core/JIT/VectorOps.cpp FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp FEXCore/Source/Interface/Core/CPUBackend.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/InterpreterFallbacks.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/StringCompareFallbacks.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h FEXCore/Source/Interface/Core/OpcodeDispatcher.h FEXCore/Source/Interface/IR/IRDumper.cpp FEXCore/include/FEXCore/IR/IR.h; rm -f "$R"/FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.h "$R"/FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp' EXIT
 
 cmake -S "$R/FEX" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TOOLCHAIN_FILE="$R/FEX/Data/CMake/toolchain_mingw.cmake" \

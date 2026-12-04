@@ -1,0 +1,602 @@
+From 638329278cb81ae1f30032c110d428e33c7f4250 Mon Sep 17 00:00:00 2001
+From: Justin Becker <jubecker@nvidia.com>
+Date: Mon, 14 Sep 2026 13:15:36 -0700
+Subject: [PATCH] Inlined PCMPXSTRX Improves performance for SSE4.2 String
+ operations by ~10x by emitting inline ASM instead of jumping to a C++ helper.
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Performance numbers from a simple microbenchmark vs the existing C++ implementation:
+|               | Equal Any | Ranges | Equal Each | Equal Ordered |
+|---------------|-----------|--------|------------|---------------|
+| **pcmpestri** | 13.40×    | 9.71×  | 19.38×     | 14.07×        |
+| **pcmpestrm** | 13.12×    | 9.54×  | 18.73×     | 13.80×        |
+| **pcmpistri** | 11.75×    | 9.19×  | 17.63×     | 12.80×        |
+| **pcmpistrm** | 11.39×    | 8.83×  | 16.31×     | 12.26×        |
+---
+ FEXCore/Source/Interface/Core/CPUBackend.cpp  |   1 +
+ .../Fallbacks/InterpreterFallbacks.cpp        |   1 +
+ .../Fallbacks/StringCompareFallbacks.cpp      |   1 +
+ .../Interpreter/Fallbacks/VectorFallbacks.h   |  46 +--
+ .../Source/Interface/Core/JIT/VectorOps.cpp   |  40 +++
+ .../Source/Interface/Core/OpcodeDispatcher.h  |   5 +
+ .../Core/OpcodeDispatcher/Vector.cpp          | 302 ++++++++++++++----
+ FEXCore/Source/Interface/IR/IR.json           |  14 +-
+ FEXCore/Source/Interface/IR/IRDumper.cpp      |   2 +
+ FEXCore/include/FEXCore/IR/IR.h               |   1 +
+ 10 files changed, 329 insertions(+), 84 deletions(-)
+
+diff --git a/FEXCore/Source/Interface/Core/CPUBackend.cpp b/FEXCore/Source/Interface/Core/CPUBackend.cpp
+index ed77028c6..ac39051ed 100644
+--- a/FEXCore/Source/Interface/Core/CPUBackend.cpp
++++ b/FEXCore/Source/Interface/Core/CPUBackend.cpp
+@@ -16,6 +16,7 @@ namespace CPU {
+   constexpr static uint64_t NamedVectorConstants[FEXCore::IR::NamedVectorConstant::NAMED_VECTOR_CONST_POOL_MAX][2] = {
+     {0x0003'0002'0001'0000ULL, 0x0007'0006'0005'0004ULL}, // NAMED_VECTOR_INCREMENTAL_U16_INDEX
+     {0x000B'000A'0009'0008ULL, 0x000F'000E'000D'000CULL}, // NAMED_VECTOR_INCREMENTAL_U16_INDEX_UPPER
++    {0x0706'0504'0302'0100ULL, 0x0F0E'0D0C'0B0A'0908ULL}, // NAMED_VECTOR_INCREMENTAL_U8_INDEX
+     {0x0000'0000'8000'0000ULL, 0x0000'0000'8000'0000ULL}, // NAMED_VECTOR_PADDSUBPS_INVERT
+     {0x0000'0000'8000'0000ULL, 0x0000'0000'8000'0000ULL}, // NAMED_VECTOR_PADDSUBPS_INVERT_UPPER
+     {0x8000'0000'0000'0000ULL, 0x0000'0000'0000'0000ULL}, // NAMED_VECTOR_PADDSUBPD_INVERT
+diff --git a/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/InterpreterFallbacks.cpp b/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/InterpreterFallbacks.cpp
+index a5dcd286f..f203ba928 100644
+--- a/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/InterpreterFallbacks.cpp
++++ b/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/InterpreterFallbacks.cpp
+@@ -100,6 +100,7 @@ void InterpreterOps::FillFallbackIndexPointers(Core::FallbackABIInfo* Info, uint
+                                   reinterpret_cast<uint64_t>(&FEXCore::CPU::OpHandlers<IR::OP_F64SCALE>::handle)};
+ 
+   // SSE4.2 string instructions
++  // NOTE: Currently unused. See VectorFallbacks.h.
+   Info[Core::OPINDEX_VPCMPESTRX] = {ABIHandlers[FABI_I32_I64_I64_V128_V128_I16],
+                                     reinterpret_cast<uint64_t>(&FEXCore::CPU::OpHandlers<IR::OP_VPCMPESTRX>::handle)};
+   Info[Core::OPINDEX_VPCMPISTRX] = {ABIHandlers[FABI_I32_V128_V128_I16],
+diff --git a/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/StringCompareFallbacks.cpp b/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/StringCompareFallbacks.cpp
+index 8658a3e54..0801c363f 100644
+--- a/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/StringCompareFallbacks.cpp
++++ b/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/StringCompareFallbacks.cpp
+@@ -8,6 +8,7 @@
+ 
+ #include <cstring>
+ 
++// NOTE: Currently unused. See VectorFallbacks.h.
+ namespace FEXCore::CPU {
+ #ifdef ARCHITECTURE_arm64
+ FEXCORE_PRESERVE_ALL_ATTR static int32_t GetImplicitLength(FEXCore::VectorRegType data, uint16_t control) {
+diff --git a/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h b/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h
+index 391c7246d..b19771245 100644
+--- a/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h
++++ b/FEXCore/Source/Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h
+@@ -13,29 +13,33 @@
+ 
+ namespace FEXCore::CPU {
+ 
++// PCMPXSTRX control byte fields
++enum class AggregationOp {
++  EqualAny = 0b00,
++  Ranges = 0b01,
++  EqualEach = 0b10,
++  EqualOrdered = 0b11,
++};
++
++enum class SourceData {
++  U8,
++  U16,
++  S8,
++  S16,
++};
++
++enum class Polarity {
++  Positive,
++  Negative,
++  PositiveMasked,
++  NegativeMasked,
++};
++
++// NB: The fallback handlers for the *PMCP*STR* instructions
++// are no longer used since we now emit inline ASM for them.
++// We preserve this as a reference implementation.
+ template<>
+ struct OpHandlers<IR::OP_VPCMPESTRX> {
+-  enum class AggregationOp {
+-    EqualAny = 0b00,
+-    Ranges = 0b01,
+-    EqualEach = 0b10,
+-    EqualOrdered = 0b11,
+-  };
+-
+-  enum class SourceData {
+-    U8,
+-    U16,
+-    S8,
+-    S16,
+-  };
+-
+-  enum class Polarity {
+-    Positive,
+-    Negative,
+-    PositiveMasked,
+-    NegativeMasked,
+-  };
+-
+   FEXCORE_PRESERVE_ALL_ATTR static uint32_t handle(uint64_t RAX, uint64_t RDX, VectorRegType lhs_v, VectorRegType rhs_v, uint16_t control) {
+     __uint128_t lhs;
+     memcpy(&lhs, &lhs_v, sizeof(lhs));
+diff --git a/FEXCore/Source/Interface/Core/JIT/VectorOps.cpp b/FEXCore/Source/Interface/Core/JIT/VectorOps.cpp
+index b07de9ac5..43e38d8dd 100644
+--- a/FEXCore/Source/Interface/Core/JIT/VectorOps.cpp
++++ b/FEXCore/Source/Interface/Core/JIT/VectorOps.cpp
+@@ -2169,6 +2169,46 @@ DEF_OP(VCMPGT) {
+   }
+ }
+ 
++DEF_OP(VUCMPGT) {
++  const auto Op = IROp->C<IR::IROp_VUCMPGT>();
++  const auto OpSize = IROp->Size;
++
++  const auto ElementSize = Op->Header.ElementSize;
++  const auto SubRegSize = ConvertSubRegSizePair16(IROp);
++  const auto IsScalar = ElementSize == OpSize;
++  const auto Is256Bit = OpSize == IR::OpSize::i256Bit;
++  LOGMAN_THROW_A_FMT(!Is256Bit || HostSupportsSVE256, "Need SVE256 support in order to use {} with 256-bit operation", __func__);
++
++  const auto Dst = GetVReg(Node);
++  const auto Vector1 = GetVReg(Op->Vector1);
++  const auto Vector2 = GetVReg(Op->Vector2);
++
++  if (HostSupportsSVE256 && Is256Bit) {
++    const auto Mask = PRED_TMP_32B.Zeroing();
++    const auto ComparePred = ARMEmitter::PReg::p0;
++
++    // FIXME: We should rework this op to avoid the NZCV spill/fill dance.
++    mrs(TMP1, ARMEmitter::SystemRegister::NZCV);
++
++    // General idea is to compare for unsigned greater-than, bitwise NOT
++    // the valid values, then ORR the NOTed values with the original
++    // values to form entries that are all 1s.
++    cmphi(SubRegSize.Vector, ComparePred, Mask, Vector1.Z(), Vector2.Z());
++    not_(SubRegSize.Vector, VTMP1.Z(), ComparePred.Merging(), Vector1.Z());
++    movprfx(SubRegSize.Vector, Dst.Z(), ComparePred.Zeroing(), Vector1.Z());
++    orr(SubRegSize.Vector, Dst.Z(), ComparePred.Merging(), Dst.Z(), VTMP1.Z());
++
++    // Restore NZCV
++    msr(ARMEmitter::SystemRegister::NZCV, TMP1);
++  } else {
++    if (IsScalar) {
++      cmhi(SubRegSize.Scalar, Dst, Vector1, Vector2);
++    } else {
++      cmhi(SubRegSize.Vector, Dst.Q(), Vector1.Q(), Vector2.Q());
++    }
++  }
++}
++
+ DEF_OP(VCMPGTZ) {
+   const auto Op = IROp->C<IR::IROp_VCMPGTZ>();
+   const auto OpSize = IROp->Size;
+diff --git a/FEXCore/Source/Interface/Core/OpcodeDispatcher.h b/FEXCore/Source/Interface/Core/OpcodeDispatcher.h
+index 5e57fc081..019028221 100644
+--- a/FEXCore/Source/Interface/Core/OpcodeDispatcher.h
++++ b/FEXCore/Source/Interface/Core/OpcodeDispatcher.h
+@@ -1392,6 +1392,11 @@ private:
+                     const X86Tables::DecodedOperand& Imm, bool IsAVX);
+ 
+   void PCMPXSTRXOpImpl(OpcodeArgs, bool IsExplicit, bool IsMask, bool IsAVX);
++  Ref PCMPXSTRXSaturateExplicitLength(IR::OpSize ElementSize, IR::OpSize LengthSize, Ref RawLength);
++  Ref PCMPXSTRXEqualAny(IR::OpSize ElementSize, Ref Src1, Ref Src2, Ref Src1ValidElements, Ref Src2ValidElements);
++  Ref PCMPXSTRXRanges(IR::OpSize ElementSize, Ref Src1, Ref Src2, Ref Src1ValidElements, Ref Src2ValidElements, bool IsSigned);
++  Ref PCMPXSTRXEqualEach(IR::OpSize ElementSize, Ref Src1, Ref Src2, Ref Src1ValidElements, Ref Src2ValidElements);
++  Ref PCMPXSTRXEqualOrdered(IR::OpSize ElementSize, Ref Src1, Ref Src2, Ref Src1Length, Ref Src2Length, Ref Src1ValidElements, Ref Indices);
+ 
+   Ref PHADDSOpImpl(OpSize Size, Ref Src1, Ref Src2);
+ 
+diff --git a/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp b/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp
+index 6cf764f45..1ae077130 100644
+--- a/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp
++++ b/FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp
+@@ -8,6 +8,7 @@ $end_info$
+ 
+ #include "Interface/Context/Context.h"
+ #include "Interface/Core/OpcodeDispatcher.h"
++#include "Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h"
+ #include "Interface/Core/X86Tables/X86Tables.h"
+ #include "Interface/IR/IR.h"
+ 
+@@ -5450,6 +5451,103 @@ void OpDispatchBuilder::VPERMILRegOp(OpcodeArgs, IR::OpSize ElementSize) {
+   StoreResultFPR(Op, Result);
+ }
+ 
++// Computes the number of valid elements in a string for the explicit case,
++// where "valid" means that the character is not after the Nth character in the string.
++Ref OpDispatchBuilder::PCMPXSTRXSaturateExplicitLength(OpSize ElementSize, OpSize LengthSize, Ref RawLength) {
++  const uint32_t NumElements = IR::NumElements(OpSize::i128Bit, ElementSize);
++
++  SaveNZCV();
++  _SubNZCV(LengthSize, RawLength, Constant(0));
++  Ref AbsLength = _Neg(LengthSize, RawLength, CondClass::MI);
++  return _Select(OpSize::i32Bit, LengthSize, CondClass::ULT, AbsLength, Constant(NumElements), AbsLength, Constant(NumElements));
++}
++
++Ref OpDispatchBuilder::PCMPXSTRXEqualAny(OpSize ElementSize, Ref Src1, Ref Src2, Ref Src1ValidElements, Ref Src2ValidElements) {
++  const uint32_t NumElements = IR::NumElements(OpSize::i128Bit, ElementSize);
++
++  // Replace the invalid Src1 elements with Src1[0] so they can't add matches of their own.
++  Ref Src1Element0 = _VDupElement(OpSize::i128Bit, ElementSize, Src1, 0);
++  Ref SanitizedSrc1 = _VBSL(OpSize::i128Bit, Src1ValidElements, Src1, Src1Element0);
++
++  // A Src2 element matches if it equals any Src1 element.
++  Ref Matches = _VCMPEQ(OpSize::i128Bit, ElementSize, Src2, Src1Element0);
++  for (uint32_t i = 1; i < NumElements; i++) {
++    Ref Src1Element = _VDupElement(OpSize::i128Bit, ElementSize, SanitizedSrc1, i);
++    Ref ElementMatches = _VCMPEQ(OpSize::i128Bit, ElementSize, Src2, Src1Element);
++    Matches = _VOr(OpSize::i128Bit, Matches, ElementMatches);
++  }
++
++  // An empty Src1 matches nothing, and invalid Src2 elements never match.
++  Ref Src1NotEmpty = _VDupElement(OpSize::i128Bit, ElementSize, Src1ValidElements, 0);
++  Matches = _VAnd(OpSize::i128Bit, Matches, Src1NotEmpty);
++  return _VAnd(OpSize::i128Bit, Matches, Src2ValidElements);
++}
++
++Ref OpDispatchBuilder::PCMPXSTRXRanges(OpSize ElementSize, Ref Src1, Ref Src2, Ref Src1ValidElements, Ref Src2ValidElements, bool IsSigned) {
++  const uint32_t NumElements = IR::NumElements(OpSize::i128Bit, ElementSize);
++
++  // Signed or unsigned greater than, depending on the source data format.
++  const auto GreaterThan = [&](Ref Lhs, Ref Rhs) {
++    return IsSigned ? _VCMPGT(OpSize::i128Bit, ElementSize, Lhs, Rhs) : _VUCMPGT(OpSize::i128Bit, ElementSize, Lhs, Rhs);
++  };
++
++  // A Src2 element matches if it is within any valid [Src1[2k], Src1[2k+1]] range.
++  Ref Result {};
++  for (uint32_t i = 0; i < NumElements; i += 2) {
++    Ref LowerBound = _VDupElement(OpSize::i128Bit, ElementSize, Src1, i);
++    Ref UpperBound = _VDupElement(OpSize::i128Bit, ElementSize, Src1, i + 1);
++    Ref BelowLower = GreaterThan(LowerBound, Src2);
++    Ref AboveUpper = GreaterThan(Src2, UpperBound);
++    Ref OutsideRange = _VOr(OpSize::i128Bit, BelowLower, AboveUpper);
++
++    // A range is only valid if its upper bound is a valid Src1 element.
++    Ref RangeValid = _VDupElement(OpSize::i128Bit, ElementSize, Src1ValidElements, i + 1);
++    Ref InRange = _VAndn(OpSize::i128Bit, RangeValid, OutsideRange);
++    Result = Result ? _VOr(OpSize::i128Bit, Result, InRange) : InRange;
++  }
++
++  // Invalid Src2 elements never match.
++  return _VAnd(OpSize::i128Bit, Result, Src2ValidElements);
++}
++
++Ref OpDispatchBuilder::PCMPXSTRXEqualEach(OpSize ElementSize, Ref Src1, Ref Src2, Ref Src1ValidElements, Ref Src2ValidElements) {
++  // Elements match when both are valid and equal, or when both are invalid.
++  Ref Equal = _VCMPEQ(OpSize::i128Bit, ElementSize, Src1, Src2);
++  Ref BothValid = _VAnd(OpSize::i128Bit, Src1ValidElements, Src2ValidElements);
++  Ref EitherValid = _VOr(OpSize::i128Bit, Src1ValidElements, Src2ValidElements);
++  Ref ValidMatches = _VAnd(OpSize::i128Bit, Equal, BothValid);
++  return _VOrn(OpSize::i128Bit, ValidMatches, EitherValid);
++}
++
++Ref OpDispatchBuilder::PCMPXSTRXEqualOrdered(OpSize ElementSize, Ref Src1, Ref Src2, Ref Src1Length, Ref Src2Length, Ref Src1ValidElements,
++                                             Ref Indices) {
++  const uint32_t NumElements = IR::NumElements(OpSize::i128Bit, ElementSize);
++
++  // Row i: does Src1[i] match at each start position? Rows past the needle length are forced to
++  // match, so ANDing all rows together leaves the positions where the whole needle matches.
++  Ref Result {};
++  for (uint32_t i = 0; i < NumElements; i++) {
++    Ref Needle = _VDupElement(OpSize::i128Bit, ElementSize, Src1, i);
++    Ref Haystack = i == 0 ? Src2 : _VExtr(OpSize::i128Bit, ElementSize, Needle, Src2, i);
++    Ref Row = _VCMPEQ(OpSize::i128Bit, ElementSize, Haystack, Needle);
++
++    // Row | ~RowValid: the row itself for valid needle elements, all ones otherwise.
++    Ref RowValid = _VDupElement(OpSize::i128Bit, ElementSize, Src1ValidElements, i);
++    Row = _VOrn(OpSize::i128Bit, Row, RowValid);
++
++    Result = Result ? _VAnd(OpSize::i128Bit, Result, Row) : Row;
++  }
++
++  // Clear positions that run into invalid Src2 elements, unless Src2 is fully valid or Src1 is empty.
++  Ref FirstClearedPosition = Add(OpSize::i32Bit, _Sub(OpSize::i32Bit, Src2Length, Src1Length), 1);
++  FirstClearedPosition =
++    _Select(OpSize::i32Bit, OpSize::i32Bit, CondClass::ULT, Src2Length, Constant(NumElements), FirstClearedPosition, Constant(NumElements));
++  FirstClearedPosition =
++    _Select(OpSize::i32Bit, OpSize::i32Bit, CondClass::EQ, Src1Length, Constant(0), Constant(NumElements), FirstClearedPosition);
++  Ref FirstClearedPositionVector = _VDupFromGPR(OpSize::i128Bit, ElementSize, FirstClearedPosition);
++  return _VAnd(OpSize::i128Bit, Result, _VCMPGT(OpSize::i128Bit, ElementSize, FirstClearedPositionVector, Indices));
++}
++
+ void OpDispatchBuilder::PCMPXSTRXOpImpl(OpcodeArgs, bool IsExplicit, bool IsMask, bool IsAVX) {
+   const uint16_t Control = Op->Src[1].Literal();
+ 
+@@ -5462,84 +5560,166 @@ void OpDispatchBuilder::PCMPXSTRXOpImpl(OpcodeArgs, bool IsExplicit, bool IsMask
+   Ref Src1 = LoadSourceFPR_WithOpSize(Op, Op->Dest, OpSize::i128Bit, Op->Flags);
+   Ref Src2 = LoadSourceFPR_WithOpSize(Op, Op->Src[0], OpSize::i128Bit, Op->Flags, {.Align = OpSize::i8Bit});
+ 
+-  Ref IntermediateResult {};
++  // Parse the immediate control bits.
++  // See section 4.1 in Intel SDM for details.
++  const auto Format = static_cast<CPU::SourceData>(Control & 0b11);
++  const auto Aggregation = static_cast<CPU::AggregationOp>((Control >> 2) & 0b11);
++  const auto Polarity = static_cast<CPU::Polarity>((Control >> 4) & 0b11);
++  const bool OutputSelection = (Control & (1 << 6)) != 0;
++
++  // Helper constants
++  const bool IsWords = Format == CPU::SourceData::U16 || Format == CPU::SourceData::S16;
++  const bool IsSigned = Format == CPU::SourceData::S8 || Format == CPU::SourceData::S16;
++  const auto ElementSize = IsWords ? OpSize::i16Bit : OpSize::i8Bit;
++  const bool IsEqualOrdered = Aggregation == CPU::AggregationOp::EqualOrdered;
++  const bool NeedsSrc1ValidElements = true;
++  const bool NeedsSrc2ValidElements = !IsEqualOrdered || Polarity == CPU::Polarity::NegativeMasked;
++  const uint32_t NumElements = IR::NumElements(OpSize::i128Bit, ElementSize);
++
++  // Load a vector where each element contains the value of its own index
++  Ref Indices = LoadAndCacheNamedVectorConstant(OpSize::i128Bit, IsWords ? NAMED_VECTOR_INCREMENTAL_U16_INDEX : NAMED_VECTOR_INCREMENTAL_U8_INDEX);
++
++  // Helper lambda that computes the lowest index element set "all high" in mask.
++  Ref VecNumElements {};
++  const auto LowestIndex = [&](Ref Mask) {
++    if (!VecNumElements) {
++      VecNumElements = _VectorImm(OpSize::i128Bit, ElementSize, NumElements);
++    }
++    Ref Candidates = _VBSL(OpSize::i128Bit, Mask, Indices, VecNumElements);
++    return _VUMinV(OpSize::i128Bit, ElementSize, Candidates);
++  };
++
++  Ref Src1Length {};
++  Ref Src2Length {};
++  Ref Src2LengthVector {};
++  Ref Src1ValidElementsMask {};
++
++  // Compute the valid element masks for the two source strings.
+   if (IsExplicit) {
+-    // Will be 4 in the absence of a REX.W bit and 8 in the presence of a REX.W bit.
+-    //
+-    // While the control bit immediate for the instruction itself is only ever 8 bits
+-    // in size, we use it as a 16-bit value so that we can use the 8th bit to signify
+-    // whether or not RAX and RDX should be interpreted as a 64-bit value.
+-    const auto SrcSize = OpSizeFromSrc(Op);
+-    const auto Is64Bit = SrcSize == OpSize::i64Bit;
+-    const auto NewControl = uint16_t(Control | (uint16_t(Is64Bit) << 8));
++    const auto LengthSize = OpSizeFromSrc(Op);
+ 
+-    Ref SrcRAX = LoadGPRRegister(X86State::REG_RAX);
+-    Ref SrcRDX = LoadGPRRegister(X86State::REG_RDX);
++    Src1Length = PCMPXSTRXSaturateExplicitLength(ElementSize, LengthSize, LoadGPRRegister(X86State::REG_RAX));
++    Src2Length = PCMPXSTRXSaturateExplicitLength(ElementSize, LengthSize, LoadGPRRegister(X86State::REG_RDX));
+ 
+-    IntermediateResult = _VPCMPESTRX(Src1, Src2, SrcRAX, SrcRDX, NewControl);
++    if (NeedsSrc1ValidElements) {
++      Src1ValidElementsMask = _VCMPGT(OpSize::i128Bit, ElementSize, _VDupFromGPR(OpSize::i128Bit, ElementSize, Src1Length), Indices);
++    }
++    if (NeedsSrc2ValidElements) {
++      Src2LengthVector = _VDupFromGPR(OpSize::i128Bit, ElementSize, Src2Length);
++    }
+   } else {
+-    IntermediateResult = _VPCMPISTRX(Src1, Src2, Control);
++    // Get index of the first NUL element, to determine length of input strings.
++    Ref Src1FirstNull = LowestIndex(_VCMPEQZ(OpSize::i128Bit, ElementSize, Src1));
++    Ref Src2FirstNull = LowestIndex(_VCMPEQZ(OpSize::i128Bit, ElementSize, Src2));
++    Src1Length = _VExtractToGPR(OpSize::i128Bit, ElementSize, Src1FirstNull, 0);
++    Src2Length = _VExtractToGPR(OpSize::i128Bit, ElementSize, Src2FirstNull, 0);
++
++    if (NeedsSrc1ValidElements) {
++      // If the index in the lane is less than the index of the first NUL, then it's a valid element.
++      Src1ValidElementsMask = _VCMPGT(OpSize::i128Bit, ElementSize, _VDupElement(OpSize::i128Bit, ElementSize, Src1FirstNull, 0), Indices);
++    }
++    if (NeedsSrc2ValidElements) {
++      Src2LengthVector = _VDupElement(OpSize::i128Bit, ElementSize, Src2FirstNull, 0);
++    }
++  }
++
++  Ref Src1HasInvalidElements = Select01(OpSize::i32Bit, CondClass::ULT, Src1Length, Constant(NumElements));
++  Ref Src2HasInvalidElements = Select01(OpSize::i32Bit, CondClass::ULT, Src2Length, Constant(NumElements));
++  Ref Src2ValidElementsMask = NeedsSrc2ValidElements ? _VCMPGT(OpSize::i128Bit, ElementSize, Src2LengthVector, Indices) : nullptr;
++
++  // Perform the aggregation operations, see section 4.1.3 in the Intel SDM.
++  Ref Matches {};
++  switch (Aggregation) {
++  case CPU::AggregationOp::EqualAny:
++    Matches = PCMPXSTRXEqualAny(ElementSize, Src1, Src2, Src1ValidElementsMask, Src2ValidElementsMask);
++    break;
++  case CPU::AggregationOp::Ranges:
++    Matches = PCMPXSTRXRanges(ElementSize, Src1, Src2, Src1ValidElementsMask, Src2ValidElementsMask, IsSigned);
++    break;
++  case CPU::AggregationOp::EqualEach:
++    Matches = PCMPXSTRXEqualEach(ElementSize, Src1, Src2, Src1ValidElementsMask, Src2ValidElementsMask);
++    break;
++  case CPU::AggregationOp::EqualOrdered:
++    Matches = PCMPXSTRXEqualOrdered(ElementSize, Src1, Src2, Src1Length, Src2Length, Src1ValidElementsMask, Indices);
++    break;
+   }
+ 
++  // Invert the matches if the polarity is negative or negative masked,
++  // see section 4.1.4 in the Intel SDM.
++  if (Polarity == CPU::Polarity::Negative) {
++    Matches = _VNot(OpSize::i128Bit, Matches);
++  } else if (Polarity == CPU::Polarity::NegativeMasked) {
++    Matches = _VXor(OpSize::i128Bit, Matches, Src2ValidElementsMask);
++  }
++
++  // Compute the flags and result
++  Ref CF {};
++  Ref OF {};
++
++  // PCMPESTRM and PCMPISTRM
++  // These instructions return a mask of the matching elements.
+   if (IsMask) {
+-    // For the masked variant of the instructions, if control[6] is set, then we
+-    // need to expand the intermediate result into a byte or word mask (depending
+-    // on data size specified in control[1]) along the entire length of XMM0,
+-    // where set bits in the intermediate result set the corresponding entry
+-    // in XMM0 to all 1s and unset bits set the corresponding entry to all 0s.
+-    //
+-    // If control[6] is not set, then we just store the intermediate result as-is
+-    // into the least significant bits of XMM0 and zero extend it.
+-    const auto IsExpandedMask = (Control & 0b0100'0000) != 0;
+-
+-    if (IsExpandedMask) {
+-      // We need to iterate over the intermediate result and
+-      // expand the mask into XMM0 elements.
+-      const auto ElementSize = 1U << (Control & 1);
+-      const auto NumElements = 16U >> (Control & 1);
+-
+-      Ref Result = LoadZeroVector(OpSize::i128Bit);
+-      for (uint32_t i = 0; i < NumElements; i++) {
+-        Ref SignBit = _Sbfe(OpSize::i64Bit, 1, i, IntermediateResult);
+-        Result = _VInsGPR(OpSize::i128Bit, IR::SizeToOpSize(ElementSize), i, Result, SignBit);
+-      }
++    Ref Result = Matches;
++    // Byte/word mask rather than a bit mask.
++    if (OutputSelection) {
++      // Result is already a byte/word mask, so just compute flags.
++      // CF set when no elements matched
++      // OF is set when the first element matched.
++      Ref AnyMatch = _VExtractToGPR(OpSize::i128Bit, ElementSize, _VUMaxV(OpSize::i128Bit, ElementSize, Matches), 0);
++      CF = Select01(OpSize::i32Bit, CondClass::EQ, AnyMatch, Constant(0));
++      OF = _And(OpSize::i64Bit, _VExtractToGPR(OpSize::i128Bit, ElementSize, Matches, 0), Constant(1));
+ 
+-      if (IsAVX) {
+-        StoreXMMRegister(0, Result);
+-      } else {
+-        StoreXMMRegister_WithAVXInsert(VectorOpType::SSE, 0, Result);
+-      }
+     } else {
+-      // We insert the intermediate result as-is.
+-      Ref Result = _VCastFromGPR(OpSize::i128Bit, OpSize::i16Bit, IntermediateResult);
+-
+-      if (IsAVX) {
+-        StoreXMMRegister(0, Result);
+-      } else {
+-        StoreXMMRegister_WithAVXInsert(VectorOpType::SSE, 0, Result);
+-      }
++      // Convert per element vector to a bit mask with one bit per lane.
++      Ref BitPositions = LoadAndCacheNamedVectorConstant(OpSize::i128Bit, NAMED_VECTOR_MOVMASKB);
++      Ref Zero = LoadZeroVector(OpSize::i128Bit);
++
++      // If the elements are words, truncate to bytes first.
++      Result = IsWords ? _VUnZip(OpSize::i128Bit, OpSize::i8Bit, Matches, Zero) : Matches;
++      // Now repeat this pattern until we collapse each byte into a single bit.
++      Result = _VAnd(OpSize::i128Bit, Result, BitPositions);
++      Result = _VAddP(OpSize::i128Bit, OpSize::i8Bit, Result, Zero);
++      Result = _VAddP(OpSize::i128Bit, OpSize::i8Bit, Result, Zero);
++      Result = _VAddP(OpSize::i128Bit, OpSize::i8Bit, Result, Zero);
++
++      // Compute the flags from the bit mask in Result
++      Ref BitMask = _VExtractToGPR(OpSize::i128Bit, IsWords ? OpSize::i8Bit : OpSize::i16Bit, Result, 0);
++      CF = Select01(OpSize::i32Bit, CondClass::EQ, BitMask, Constant(0));
++      OF = _And(OpSize::i64Bit, BitMask, Constant(1));
+     }
+-  } else {
+-    Ref ZeroConst = Constant(0);
+ 
+-    // For the indexed variant of the instructions, if control[6] is set, then we
+-    // store the index of the most significant bit into ECX. If it's not set,
+-    // then we store the least significant bit.
+-    const auto UseMSBIndex = (Control & 0b0100'0000) != 0;
++    StoreXMMRegister_WithAVXInsert(IsAVX ? VectorOpType::AVX : VectorOpType::SSE, 0, Result);
+ 
+-    Ref ResultNoFlags = _Bfe(OpSize::i32Bit, 16, 0, IntermediateResult);
+-
+-    Ref IfZero = Constant(16 >> (Control & 1));
+-    Ref IfNotZero = UseMSBIndex ? _FindMSB(IR::OpSize::i32Bit, ResultNoFlags) : _FindLSB(IR::OpSize::i32Bit, ResultNoFlags);
+-    Ref Result = _Select(OpSize::i64Bit, OpSize::i64Bit, CondClass::EQ, ResultNoFlags, ZeroConst, IfZero, IfNotZero);
++    // PCMPESTRI and PCMPISTRI
++    // These instructions return either the index of the first match
++    // or the number of elements in the string if no match.
++  } else {
++    Ref LowestMatch = _VExtractToGPR(OpSize::i128Bit, ElementSize, LowestIndex(Matches), 0);
++    CF = Select01(OpSize::i32Bit, CondClass::EQ, LowestMatch, Constant(NumElements));
++    OF = Select01(OpSize::i32Bit, CondClass::EQ, LowestMatch, Constant(0));
++
++    Ref Result = LowestMatch;
++    // Most significant rather than least significant index.
++    if (OutputSelection) {
++      // The max is also 0 when nothing matched, LowestMatch tells those apart.
++      Ref Candidates = _VAnd(OpSize::i128Bit, Indices, Matches);
++      Ref HighestMatchVector = _VUMaxV(OpSize::i128Bit, ElementSize, Candidates);
++      Ref HighestMatch = _VExtractToGPR(OpSize::i128Bit, ElementSize, HighestMatchVector, 0);
++      Result = _Select(OpSize::i32Bit, OpSize::i32Bit, CondClass::EQ, LowestMatch, Constant(NumElements), Constant(NumElements), HighestMatch);
++    }
+ 
+     // Store the result, it is already zero-extended to 64-bit implicitly.
+     StoreGPRRegister(X86State::REG_RCX, Result);
+   }
+ 
+-  // Set all of the necessary flags. NZCV stored in bits 28...31 like the hw op.
+-  SetNZCV(IntermediateResult);
+-  CFInverted = false;
++  // SF/ZF are set when Src1/Src2 respectively have invalid elements.
++  Ref SF = Src1HasInvalidElements;
++  Ref ZF = Src2HasInvalidElements;
++  Ref NZCV = _Orlshl(OpSize::i64Bit, _Lshl(OpSize::i64Bit, OF, Constant(28)), CF, 29);
++  NZCV = _Orlshl(OpSize::i64Bit, NZCV, ZF, 30);
++  NZCV = _Orlshl(OpSize::i64Bit, NZCV, SF, 31);
++  SetNZCV(NZCV);
++  CFInverted = true;
+   ZeroPF_AF();
+ }
+ 
+diff --git a/FEXCore/Source/Interface/IR/IR.json b/FEXCore/Source/Interface/IR/IR.json
+index 5e10eec00..172d62dd7 100644
+--- a/FEXCore/Source/Interface/IR/IR.json
++++ b/FEXCore/Source/Interface/IR/IR.json
+@@ -2518,6 +2518,14 @@
+         "DestSize": "RegisterSize",
+         "ElementSize": "ElementSize"
+       },
++      "FPR = VUCMPGT OpSize:#RegisterSize, OpSize:#ElementSize, FPR:$Vector1, FPR:$Vector2": {
++        "Desc": ["Vector compare unsigned greater than",
++                 "Each element is compared, if the result is true then the resulting element is ~0, else zero"
++                ],
++
++        "DestSize": "RegisterSize",
++        "ElementSize": "ElementSize"
++      },
+       "FPR = VFCMPEQ OpSize:#RegisterSize, OpSize:#ElementSize, FPR:$Vector1, FPR:$Vector2": {
+         "DestSize": "RegisterSize",
+         "ElementSize": "ElementSize"
+@@ -2585,7 +2593,8 @@
+       },
+ 
+       "GPR = VPCMPESTRX FPR:$LHS, FPR:$RHS, GPR:$RAX, GPR:$RDX, u16:$Control": {
+-        "Desc": ["Performs intermediate behavior analogous to the x86 PCMPESTRI/PCMPESTRM instruction",
++        "Desc": ["NOTE: Currently unused. The OpcodeDispatcher implements the SSE4.2 string instructions inline.",
++                 "Performs intermediate behavior analogous to the x86 PCMPESTRI/PCMPESTRM instruction",
+                  "This will return the intermediate result of a PCMPESTR-type operation, but NOT the final",
+                  "result. This must be derived from the intermediate result",
+ 
+@@ -2597,7 +2606,8 @@
+         "JITDispatch": false
+       },
+       "GPR = VPCMPISTRX FPR:$LHS, FPR:$RHS, u8:$Control": {
+-        "Desc": ["Performs intermediate behavior analogous to the x86 PCMPISTRI/PCMPISTRM instruction",
++        "Desc": ["NOTE: Currently unused. The OpcodeDispatcher implements the SSE4.2 string instructions inline.",
++                 "Performs intermediate behavior analogous to the x86 PCMPISTRI/PCMPISTRM instruction",
+                  "This will return the intermediate result of a PCMPISTR-type operation, but NOT the final",
+                  "result. This must be derived from the intermediate result",
+ 
+diff --git a/FEXCore/Source/Interface/IR/IRDumper.cpp b/FEXCore/Source/Interface/IR/IRDumper.cpp
+index 32f49daaf..31ecddc9e 100644
+--- a/FEXCore/Source/Interface/IR/IRDumper.cpp
++++ b/FEXCore/Source/Interface/IR/IRDumper.cpp
+@@ -172,6 +172,8 @@ static void PrintArg(fextl::ostringstream* out, const IRListView*, NamedVectorCo
+         return "u16_incremental_index";
+       case NamedVectorConstant::NAMED_VECTOR_INCREMENTAL_U16_INDEX_UPPER:
+         return "u16_incremental_index_upper";
++      case NamedVectorConstant::NAMED_VECTOR_INCREMENTAL_U8_INDEX:
++        return "u8_incremental_index";
+       case NamedVectorConstant::NAMED_VECTOR_PADDSUBPS_INVERT:
+         return "addsubps_invert";
+       case NamedVectorConstant::NAMED_VECTOR_PADDSUBPS_INVERT_UPPER:
+diff --git a/FEXCore/include/FEXCore/IR/IR.h b/FEXCore/include/FEXCore/IR/IR.h
+index ca43d18ed..37a581cd3 100644
+--- a/FEXCore/include/FEXCore/IR/IR.h
++++ b/FEXCore/include/FEXCore/IR/IR.h
+@@ -15,6 +15,7 @@ namespace FEXCore::IR {
+ enum NamedVectorConstant : uint8_t {
+   NAMED_VECTOR_INCREMENTAL_U16_INDEX = 0,
+   NAMED_VECTOR_INCREMENTAL_U16_INDEX_UPPER,
++  NAMED_VECTOR_INCREMENTAL_U8_INDEX,
+   NAMED_VECTOR_PADDSUBPS_INVERT,
+   NAMED_VECTOR_PADDSUBPS_INVERT_UPPER,
+   NAMED_VECTOR_PADDSUBPD_INVERT,
+-- 
+2.43.0
+

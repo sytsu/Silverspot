@@ -12,9 +12,17 @@
 - `OpcodeDispatcher/Vector.cpp`: `PMULHRSWOpImpl` = `VSMull(2)` then `VRSHRN(Pair) #15`. Before: shift right 14, add a vector of ones,
   shift right 1 and narrow (a constant load too).
 
-Same results for every pair of words: `(a*b + 2^14) >> 15` both ways (`tests/host/check-silverspot-fex-pmulhrsw.py` compares them).
+Same results for every pair of words: `(a*b + 2^14) >> 15` both ways (`tests/host/check-silverspot-fex-upstream.py` compares them).
 Used by video decoders, audio mixers and some engines' skinning; upstream saw up to 2x in code that leans on it. The IR op numbers move,
 so the translation cache starts empty after this build (its files are keyed by the build's date and time anyway).
+
+## Done, opt-in: inline SSE4.2 string instructions (FEX-2609, 638329278)
+`tools/patch-fex-ios-upstream-pcmpxstrx.py` applies `tools/fex-upstream/638329278-pcmpxstrx.patch` (upstream's change minus its
+unit-test JSON) after the PMULHRSW patch. PCMPESTRI/M and PCMPISTRI/M become inline vector code (new IR op `VUCMPGT`, a byte-index
+constant) instead of a call into `VPCMP?STRX`'s C++ helper. Upstream's microbenchmark: about 10x per instruction. The old dispatcher
+body is kept as `SilverspotPCMPXSTRXHelperOpImpl` and stays in use unless `MADEIRA_FEX_PCMPX_INLINE=1` (catalog
+`env.MADEIRA_FEX_PCMPX_INLINE`, default off). Try it on a game that parses a lot of text at load (JSON/XML configs, Unity/Unreal
+asset tables) and compare the launch timeline's load stage with it on and off.
 
 ## Not done, and why
 | Upstream | What | Why not here |

@@ -268,6 +268,11 @@ to the pinned FEX (c2c6997): new IR ops `VRSHRN` / `VRSHRNPair` and SMULL + RSHR
 device. The full rebase onto FEX-2611.1 and its disk cache is not done: BCD's FEX carries about 40 iOS overlays and its own JIT alias
 and code-cache changes, and upstream's SMC (179b4423a) and JIT-lock (6734c9ed3, c9c5a75b7) commits do not apply to them; Silverspot's
 own translation cache (`patch-fex-ios-ircache.py`) stays. `docs/silverspot/fex-upstream.md`. Check:
-`tests/host/check-silverspot-fex-pmulhrsw.py`.
-- **Modified:** `tools/build-xtajit64.sh` and `tools/build-xtajit-wow64.sh` (run the patch after the translation cache, restore its three
-  files), `.github/workflows/build-ipa.yml` (the check).
+`tests/host/check-silverspot-fex-upstream.py`.
+Also `tools/patch-fex-ios-upstream-pcmpxstrx.py`: upstream 638329278 (FEX-2609, `tools/fex-upstream/638329278-pcmpxstrx.patch`
+without its unit tests) translates PCMPESTRI/M and PCMPISTRI/M inline instead of one helper call each (upstream: about 10x on those
+instructions). Behind `env.MADEIRA_FEX_PCMPX_INLINE` (catalog, default off): without it the old translation, kept beside the new one,
+is used. Not tried on a device.
+- **Modified:** `tools/build-xtajit64.sh` and `tools/build-xtajit-wow64.sh` (run both patches after the translation cache, restore the
+  files they touch), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`env.MADEIRA_FEX_PCMPX_INLINE`),
+  `.github/workflows/build-ipa.yml` (the check).
