@@ -210,3 +210,12 @@ unchanged. The StikJIT framework comes from BCD with each sync. Notes: `docs/sil
 shared map per Steam build is sound once paths are relative; the Windows loader's use of a cache is still a TODO in this tree),
 `docs/silverspot/widgets-and-controls.md` (I2: extensions cost free-account App IDs and never load in LiveContainer; I1's App
 Shortcuts already reach Control Center through its Shortcut control). No code.
+
+### Startup reads recorded and read ahead (brief L4)
+`SilverspotReadAhead.swift`, off until bcd.cfg says `readahead = 1` (catalog key; a game's `readahead = 0` leaves it out). For the first
+60 s of a start it samples the files Silverspot's process holds open (Wine runs in-process; `proc_pidinfo` and `F_GETPATH` every
+0.25 s) and keeps regular files of 64 KB or more in first-seen order. At the next Play (the tap) a utility thread asks the kernel to
+read them ahead with `F_RDADVISE`: at most 128 MB a file, 1 GB in all, stopping under 1.5 GB of free memory. Sampling instead of
+`MADEIRA_FILE_TRACE`: the in-process Wine decides its trace switch once per app run, and the trace has no offsets either. Logs
+`[readahead]`. Check: `tests/host/check-silverspot-readahead.py`.
+- **Modified:** `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`readahead`).

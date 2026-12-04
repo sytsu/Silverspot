@@ -133,6 +133,7 @@ final class SilverspotLaunchTimeline {
         let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        SilverspotReadAhead.shared.begin(game: game?.id)   // L4: read the last start's files ahead, record this one's (off by default)
     }
 
     /// The starting screen's step, once a second (BCDSessionLive.startingInfo): a Dock start's sign-in.
@@ -172,6 +173,7 @@ final class SilverspotLaunchTimeline {
     /// Ends the open start: the counts, the log line and the file.
     func finish(_ how: String) {
         timer?.invalidate(); timer = nil
+        SilverspotReadAhead.shared.end()
         Self.listening = false
         lock.lock()
         guard var r = record else { lock.unlock(); return }

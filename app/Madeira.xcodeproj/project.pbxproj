@@ -359,6 +359,7 @@
 		A15E7E8D /* SilverspotAppIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E8D /* SilverspotAppIcon.swift */; };
 		A15E7E8F /* SilverspotPrepare.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E8F /* SilverspotPrepare.swift */; };
 		A15E7E90 /* SilverspotBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E90 /* SilverspotBackend.swift */; };
+		B1000012 /* SilverspotReadAhead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000012 /* SilverspotReadAhead.swift */; };
 		B100000F /* SilverspotJITDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000F /* SilverspotJITDiagnostics.swift */; };
 		B100000E /* SilverspotGraphicsAuto.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000E /* SilverspotGraphicsAuto.swift */; };
 		B100000D /* SilverspotDownloadPace.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000D /* SilverspotDownloadPace.swift */; };
@@ -915,6 +916,7 @@
 		A25E7E8D /* SilverspotAppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotAppIcon.swift; sourceTree = "<group>"; };
 		A25E7E8F /* SilverspotPrepare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotPrepare.swift; sourceTree = "<group>"; };
 		A25E7E90 /* SilverspotBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotBackend.swift; sourceTree = "<group>"; };
+		B2000012 /* SilverspotReadAhead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotReadAhead.swift; sourceTree = "<group>"; };
 		B200000F /* SilverspotJITDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotJITDiagnostics.swift; sourceTree = "<group>"; };
 		B200000E /* SilverspotGraphicsAuto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotGraphicsAuto.swift; sourceTree = "<group>"; };
 		B200000D /* SilverspotDownloadPace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotDownloadPace.swift; sourceTree = "<group>"; };
@@ -1466,6 +1468,7 @@
 				A25E7E8D /* SilverspotAppIcon.swift */,
 				A25E7E8F /* SilverspotPrepare.swift */,
 				A25E7E90 /* SilverspotBackend.swift */,
+				B2000012 /* SilverspotReadAhead.swift */,
 				B200000F /* SilverspotJITDiagnostics.swift */,
 				B200000E /* SilverspotGraphicsAuto.swift */,
 				B200000D /* SilverspotDownloadPace.swift */,
@@ -2182,6 +2185,7 @@
 				A15E7E8D /* SilverspotAppIcon.swift in Sources */,
 				A15E7E8F /* SilverspotPrepare.swift in Sources */,
 				A15E7E90 /* SilverspotBackend.swift in Sources */,
+				B1000012 /* SilverspotReadAhead.swift in Sources */,
 				B100000F /* SilverspotJITDiagnostics.swift in Sources */,
 				B100000E /* SilverspotGraphicsAuto.swift in Sources */,
 				B100000D /* SilverspotDownloadPace.swift in Sources */,
