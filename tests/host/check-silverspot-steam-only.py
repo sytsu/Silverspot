@@ -39,9 +39,9 @@ check("SilverspotSteamOnly.on ? AnyView(EmptyView())" in text("BCDAccountsLive.s
 check(".filter { SilverspotSteamOnly.lists($0.store) || $0.available }" in text("BCDLiveStore.swift"), "the account list is Steam's")
 check("BCDStoreFront.allCases.filter(SilverspotSteamOnly.lists)" in text("BCDLibraryView.swift"), "the library's chips are Steam's")
 check("hiddenInThisBuild = SilverspotSteamOnly.on" in text("BCDLaunchers.swift"), "the launchers are hidden")
-check("BCDRecommendedStore.allCases.filter(SilverspotSteamOnly.offers)" in text("BCDRecommendedCatalog.swift"),
+check(text("BCDRecommendedCatalogView.swift").count("BCDRecommendedFilter.choices.filter(SilverspotSteamOnly.offers)") == 2,
       "the recommended list has no Epic or GOG chip")
-check("SilverspotSteamOnly.accountsSubtitle" in text("BCDSettingsCore.swift"), "Settings › Accounts names Steam")
+check('case .accounts: return "Steam"   // Silverspot: Steam only' in text("BCDSettingsCore.swift"), "Settings › Accounts names Steam")
 sections = text("BCDSettingsSections.swift")
 check('("Epic Games", "Sign in' not in sections and '("GOG", "Sign in' not in sections, "Settings search has no Epic or GOG entry")
 check("SilverspotSteamOnly.swift" in (R / "app/Madeira.xcodeproj/project.pbxproj").read_text(), "the Xcode project builds it")

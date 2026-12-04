@@ -29,6 +29,10 @@ enum SilverspotSteamOnly {
     /// Whether the recommended list offers this store's chip.
     static func offers(_ store: BCDRecommendedStore) -> Bool { !on || store == .steam || store == .drmFree }
 
-    /// Settings › Accounts, under its name.
-    static let accountsSubtitle = "Steam"
+    /// The recommended list's chips (BCDRecommendedCatalogView: the model's own list stays whole, BCD's host check compiles it alone).
+    static func offers(_ filter: BCDRecommendedFilter) -> Bool {
+        if case .store(let store) = filter { return offers(store) }
+        return true
+    }
+
 }

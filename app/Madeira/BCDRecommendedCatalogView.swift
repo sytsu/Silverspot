@@ -203,7 +203,7 @@ struct BCDRecommendedSettings: View {
     /// Five chips. A controller sees one row: left and right change the filter, A moves to the next.
     private func filterRow(_ counts: [BCDRecommendedFilter: Int]) -> some View {
         HStack(spacing: 6) {
-            ForEach(BCDRecommendedFilter.choices) { choice in
+            ForEach(BCDRecommendedFilter.choices.filter(SilverspotSteamOnly.offers)) { choice in   // Silverspot: Steam only
                 let chosen = choice == filter
                 Button { filter = choice } label: {
                     VStack(spacing: 1) {
@@ -228,7 +228,7 @@ struct BCDRecommendedSettings: View {
     }
 
     private func stepFilter(_ delta: Int, wrap: Bool = false) {
-        let all = BCDRecommendedFilter.choices
+        let all = BCDRecommendedFilter.choices.filter(SilverspotSteamOnly.offers)   // Silverspot: Steam only
         let from = all.firstIndex(of: filter) ?? 0
         let to = wrap ? (from + delta + all.count) % all.count : min(max(from + delta, 0), all.count - 1)
         filter = all[to]

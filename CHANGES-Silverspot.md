@@ -109,7 +109,7 @@ store code stays in the source; `app/Madeira/SilverspotSteamOnly.swift` (new) tu
 `BCD_EPIC`, `BCD_ITCH`, `BCD_EA`, `BCD_AMAZON` = 0 unless bcd.cfg says otherwise). `tests/host/check-silverspot-steam-only.py` (new).
 - **Modified:** `MadeiraApp.swift` (calls it), `BCDAccounts.swift` (Epic's and GOG's cards only while on), `BCDAccountsLive.swift`
   (no itch.io, EA or Amazon cards), `BCDLiveStore.swift` (Steam's account only), `BCDLibraryView.swift` (Steam's chip only),
-  `BCDLaunchers.swift` (launchers hidden), `BCDRecommendedCatalog.swift` (no Epic or GOG chip), `BCDSettingsCore.swift`,
+  `BCDLaunchers.swift` (launchers hidden), `BCDRecommendedCatalogView.swift` (no Epic or GOG chip), `BCDSettingsCore.swift` (Accounts says "Steam"),
   `BCDSettingsSections.swift` and `BCDOffline.swift` (text names Steam alone), `README.md`.
 - **Modified:** `.github/workflows/build-ipa.yml` runs `tests/host/check-silverspot-*.py`; `tools/ui-preview.py` builds the file.
 
