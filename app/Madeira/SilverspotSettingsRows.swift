@@ -16,6 +16,13 @@ enum SilverspotTranslationCache {
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
+    /// 64-bit Direct3D 9 to 11 games keep DXMT's compiled shaders (env.SILVERSPOT_DXMT_CACHE_64). Off until tried on a device.
+    static let dxmt64Key = "silverspot.dxmtCache64"
+    static var dxmt64: Bool {
+        get { UserDefaults.standard.bool(forKey: dxmt64Key) }
+        set { UserDefaults.standard.set(newValue, forKey: dxmt64Key) }
+    }
+
     /// A Steam game that finishes downloading is prepared for a fast start (SilverspotPrepare.swift). On unless turned off.
     static let afterDownloadKey = "silverspot.prepare.afterDownload"
     static var afterDownload: Bool {
@@ -28,6 +35,7 @@ enum SilverspotTranslationCache {
 struct SilverspotTranslationCacheRows: View {
     @State private var on = SilverspotTranslationCache.on
     @State private var afterDownload = SilverspotTranslationCache.afterDownload
+    @State private var dxmt64 = SilverspotTranslationCache.dxmt64
 
     var body: some View {
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "translation-cache"), title: "Keep translated game code",
@@ -42,6 +50,65 @@ struct SilverspotTranslationCacheRows: View {
                              isOn: afterDownload) { value in
             SilverspotTranslationCache.afterDownload = value
             afterDownload = value
+        }
+        BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "dxmt-cache-64"), title: "Keep shaders of 64-bit Direct3D 11 games",
+                             note: "Experimental, not tried on a device yet. 64-bit Direct3D 9 to 11 games keep the shaders DXMT compiled, as 32-bit ones already do, so their next start compiles fewer. Turn it off if such a game starts drawing wrong. From the next start.",
+                             isOn: dxmt64) { value in
+            SilverspotTranslationCache.dxmt64 = value
+            dxmt64 = value
+        }
+    }
+}
+
+/// Settings › Storage › Faster starts (Silverspot, 2026-12-04): the shader and code caches each game has, largest first, with a Clear
+/// for each, and what backups keep. Foundation only, so the preview build takes it too.
+enum SilverspotCaches {
+    static var support: URL? { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first }
+    /// DXMT's caches, one folder per program (tools/patch-winemetal-cache-home.py): Application Support/Silverspot/DXMTCache/dxmt.
+    static var dxmt: URL? { support?.appendingPathComponent("Silverspot/DXMTCache/dxmt", isDirectory: true) }
+    static let backupNote = "Games and caches are not backed up to iCloud or a computer; saves and settings are."
+
+    struct Game: Identifiable, Equatable { var id: String { name }; var name: String; var bytes: Int64 }
+
+    static func games() -> [Game] {
+        let fm = FileManager.default
+        guard let dxmt, let names = try? fm.contentsOfDirectory(atPath: dxmt.path) else { return [] }
+        return names.map { Game(name: $0, bytes: size(dxmt.appendingPathComponent($0))) }.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
+    }
+
+    static func clear(_ name: String) {
+        guard let dxmt, !name.isEmpty, !name.contains("/") else { return }
+        try? FileManager.default.removeItem(at: dxmt.appendingPathComponent(name, isDirectory: true))
+    }
+
+    static func size(_ url: URL) -> Int64 {
+        guard let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.totalFileAllocatedSizeKey]) else { return 0 }
+        var total: Int64 = 0
+        for case let f as URL in e { total += Int64((try? f.resourceValues(forKeys: [.totalFileAllocatedSizeKey]))?.totalFileAllocatedSize ?? 0) }
+        return total
+    }
+}
+
+struct SilverspotCacheRows: View {
+    @State private var games: [SilverspotCaches.Game] = []
+
+    var body: some View {
+        ForEach(games) { game in
+            BCDSettingsActionRow(id: BCDSettingsID.control(.storage, "cache-" + game.name), title: "Clear shaders of \(game.name)",
+                                 note: ByteCountFormatter.string(fromByteCount: game.bytes, countStyle: .file)
+                                    + ". The next start compiles them again.", symbol: "trash", destructive: true) {
+                SilverspotCaches.clear(game.name)
+                refresh()
+            }
+        }
+        BCDSettingsInfoRow(title: "Backups", note: SilverspotCaches.backupNote, value: "")
+            .onAppear(perform: refresh)
+    }
+
+    private func refresh() {
+        DispatchQueue.global(qos: .utility).async {
+            let list = SilverspotCaches.games()
+            DispatchQueue.main.async { games = list }
         }
     }
 }

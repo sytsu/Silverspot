@@ -44,6 +44,26 @@ enum SilverspotFastLoad {
             setenv("MESA_SHADER_CACHE_MAX_SIZE", "1G", 0)
             LogStore.shared.log("[fast-load] Silverspot: Vulkan and OpenGL shader cache kept in \(folder.path) (1 GB)")
         }
+        moveDXMTCache()
+        // 64-bit Direct3D 9 to 11 games keep DXMT's shaders in the same folder (tools/patch-winemetal-cache-home.py), from Settings ›
+        // Storage › Faster starts. Off until tried on a device; bcd.cfg env.SILVERSPOT_DXMT_CACHE_64 wins.
+        if SilverspotTranslationCache.dxmt64 { setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0) }
+        SilverspotBackup.apply()   // games and caches out of backups (SilverspotBackup.swift)
+    }
+
+    /// DXMT's caches were in Library/Caches/dxmt, which iOS empties when storage runs low: moved once to Application Support/Silverspot/
+    /// DXMTCache/dxmt (where the patched winemetal looks now), unless that folder exists already.
+    static func moveDXMTCache() {
+        let fm = FileManager.default
+        guard let old = fm.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("dxmt", isDirectory: true),
+              let new = SilverspotCaches.dxmt, fm.fileExists(atPath: old.path), !fm.fileExists(atPath: new.path) else { return }
+        try? fm.createDirectory(at: new.deletingLastPathComponent(), withIntermediateDirectories: true)
+        do {
+            try fm.moveItem(at: old, to: new)
+            LogStore.shared.log("[fast-load] Silverspot: DXMT's shader cache moved from Library/Caches to \(new.path)")
+        } catch {
+            LogStore.shared.log("[fast-load] Silverspot: DXMT's shader cache stays in Library/Caches (\(error.localizedDescription))")
+        }
     }
 
     /// Where KosmicKrisp and Zink keep compiled shaders (MESA_SHADER_CACHE_DIR).

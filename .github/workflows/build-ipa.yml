@@ -54,6 +54,7 @@ jobs:
           python3 tests/host/check-silverspot-kk.py
           python3 tests/host/check-silverspot-steam-only.py
           python3 tests/host/check-silverspot-launch-timeline.py
+          python3 tests/host/check-silverspot-backup.py
 
       # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
       - name: Silverspot Rosetta for x86_64 host harnesses
@@ -3988,6 +3989,12 @@ jobs:
       # winemetal patch.
       - name: Patch winemetal pipeline count (Silverspot launch timeline)
         run: python3 tools/patch-winemetal-pipeline-count.py
+
+      # Silverspot (2026-12-04): DXMT's shader caches in Application Support/Silverspot/DXMTCache instead of Library/Caches, which iOS
+      # empties when storage runs low (env.SILVERSPOT_DXMT_CACHE_HOME = 0 goes back); env.SILVERSPOT_DXMT_CACHE_64 = 1 gives 64-bit games
+      # the folder too (off until tried on a device). Native only.
+      - name: Patch winemetal cache home (Silverspot)
+        run: python3 tools/patch-winemetal-cache-home.py
 
       # madeira-bcd: env.MADEIRA_X64_MACHINE = 1 (off by default): a 32-bit program that asks which machine is native
       # (IsWow64Process2, PROCESSOR_ARCHITEW6432) hears AMD64 instead of ARM64 (BeamNG.drive's launcher starts its

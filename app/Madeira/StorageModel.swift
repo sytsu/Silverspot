@@ -58,6 +58,11 @@ final class StorageModel: ObservableObject {
         StorageItem(id: "shadercache", title: "Shader cache (Vulkan, OpenGL)",
                     detail: "Shaders already compiled; deleting it makes games compile them again while they play", deletable: true,
                     urls: { [SilverspotFastLoad.shaderCacheFolder].compactMap { $0 } }),
+        // Silverspot: DXMT's caches (tools/patch-winemetal-cache-home.py), and where they were before
+        StorageItem(id: "dxmtcache", title: "Shader cache (Direct3D 9 to 11)",
+                    detail: "Shaders DXMT and Metal already compiled", deletable: true,
+                    urls: { [SilverspotCaches.dxmt?.deletingLastPathComponent(),
+                             FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("dxmt", isDirectory: true)].compactMap { $0 } }),
         StorageItem(id: "drive", title: "Windows drive (C:)",
                     detail: "Games, saves and the Windows files", deletable: false,
                     urls: { [GameLibrary.driveC].compactMap { $0 } }),

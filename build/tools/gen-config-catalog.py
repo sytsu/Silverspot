@@ -53,6 +53,17 @@ INT_READERS = {"madeira_cfg_int", "mad_cfg_int_pe"}
 # Titles, kinds and fixed choices for options with a dedicated Settings row.
 # "choices" are (value, label); the empty value means "remove the key".
 OVERLAY = {
+    # Silverspot (2026-12-04): DXMT's caches in Application Support (tools/patch-winemetal-cache-home.py, SilverspotFastLoad.swift).
+    "env.SILVERSPOT_DXMT_CACHE_HOME": {"category": "Direct3D 9/10/11 (DXMT)", "title": "DXMT shader cache in Application Support",
+                "kind": "bool", "default": "1",
+                "note": "Default on. DXMT's converted shaders and Metal's pipeline cache go to Application Support/Silverspot/DXMTCache, "
+                        "which iOS keeps and backups skip, instead of Library/Caches, which iOS empties when storage runs low. 0: Library/Caches "
+                        "as before."},
+    "env.SILVERSPOT_DXMT_CACHE_64": {"category": "Direct3D 9/10/11 (DXMT)", "title": "DXMT shader cache for 64-bit games",
+                "kind": "bool", "default": "0",
+                "note": "Default off (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
+                        "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
+                        "Not tried on a device yet."},
     # BCD in the background (Madeira #498; app/Madeira/BackgroundRun.swift, build/ntdll-unix/audio_null_ios.c). Off until
     # the player turns it on: Settings > Memory & performance > In the background writes background-run and background-download.
     "background-run": {"category": "App & front end", "title": "Keep a game running in the background (minutes)",
@@ -2003,8 +2014,9 @@ OVERLAY = {
                         "that need it are skipped. 0: MoltenVK's own default, no limit. An explicit env.MVK_CONFIG_METAL_COMPILE_TIMEOUT (ns) wins.",
                 "sources": ["build/win32u-unix/opengl_ios.c"]},
     "env.MADEIRA_GL_SHADER_CACHE": {"category": "Graphics", "title": "OpenGL: shader cache on disk", "kind": "bool", "default": "1",
-                "note": "On (default) for gl-backend = zink: Mesa keeps its converted shaders and Zink's pipeline data in the app's Caches folder, one "
-                        "folder per libOSMesa build (the folders of older builds are removed), up to 256 MB, so a second start converts far less. "
+                "note": "On (default) for gl-backend = zink: Mesa keeps its converted shaders and Zink's pipeline data in Application Support/Silverspot/"
+                        "ShaderCache (Silverspot sets MESA_SHADER_CACHE_DIR; the app's Caches folder without it), one "
+                        "folder per libOSMesa build (the folders of older builds are removed), up to 1 GB, so a second start converts far less. "
                         "0: no cache; every start converts and compiles all shaders again.",
                 "sources": ["build/win32u-unix/opengl_ios.c"]},
     "env.MADEIRA_GL_EMPTY_EXTENSIONS": {"category": "Graphics", "title": "OpenGL extension list: empty instead of none (64-bit, no OpenGL)",

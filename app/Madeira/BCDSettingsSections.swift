@@ -32,6 +32,7 @@ private let storageWords: [String: (String, String)] = [
     "sc12": ("Direct3D 12 shader cache", "Shaders already converted for Metal. After a clear, games convert them again and start slower once."),
     "sc11": ("Direct3D 11 shader cache", "Compiled shaders of Direct3D 9, 10 and 11 games."),
     "fexcache": ("Translation cache", "Game code Silverspot already translated. After a clear, games translate it again and start slower once."),
+    "dxmtcache": ("Shader cache (Direct3D 9 to 11)", "Shaders DXMT and Metal already compiled. After a clear, games compile them again and start slower once."),
     "shadercache": ("Shader cache (Vulkan, OpenGL)", "Shaders KosmicKrisp and Zink already compiled. After a clear, games compile them again while they play."),
     "drive": ("Drive C: (Windows)", "Your games, their saves and Windows' own files."),
     "mono": ("Wine Mono", "The .NET runtime. Remove it under .NET Framework."),
@@ -918,7 +919,7 @@ struct BCDStorageSettings<Backend: BCDStorageBackend>: View {
                                 + " Clearing never touches your games or their saves.") {
                 ForEach(backend.items) { item in itemRow(item) }
             }
-            BCDSettingsGroup(title: "Faster starts") { SilverspotTranslationCacheRows() }   // Silverspot
+            BCDSettingsGroup(title: "Faster starts") { SilverspotTranslationCacheRows(); SilverspotCacheRows() }   // Silverspot
         }
         .onAppear { backend.refresh() }
     }

@@ -132,3 +132,14 @@ starts section shows the last start. New: `SilverspotLaunchTimeline.swift`, `too
 `tools/silverspot-timeline.py` (reads the lines of a log), `tests/host/check-silverspot-launch-timeline.py`.
 - **Modified:** `BCDSessionRecorderLive.swift` (`winiosPhase` stamps), `BCDSessionLive.swift` (begin; the starting screen's stage
   note), `LogStore.swift` (the counts from log lines, only while a start is open), `.github/workflows/build-ipa.yml` (the patch).
+
+### Backups and cache home (brief L2, S2)
+Games, download staging and every cache are kept out of iCloud and computer backups at app start and before each game starts; saves,
+the registry and Steam's userdata stay in. DXMT's converted shaders and Metal's pipeline cache move from Library/Caches (which iOS
+empties when storage runs low) to Application Support/Silverspot/DXMTCache, moved once from the old place; 64-bit Direct3D 9 to 11
+games can use it too (a switch, off until tried on a device). Settings › Storage lists DXMT's cache, each game's shaders with a Clear,
+and says what backups keep. OpenGL's cache follows MESA_SHADER_CACHE_DIR (confirmed in `build/win32u-unix/opengl_ios.c`). New:
+`SilverspotBackup.swift`, `tools/patch-winemetal-cache-home.py`, `tests/host/check-silverspot-backup.py`.
+- **Modified:** `MadeiraApp.swift` (marks at start), `StorageModel.swift` (the DXMT cache item), `BCDSettingsSections.swift` (its words;
+  the cache rows), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`env.SILVERSPOT_DXMT_CACHE_HOME`,
+  `env.SILVERSPOT_DXMT_CACHE_64`, the OpenGL cache note), `.github/workflows/build-ipa.yml` (the patch).

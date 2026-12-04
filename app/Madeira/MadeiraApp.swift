@@ -18,6 +18,7 @@ struct MadeiraApp: App {
         // env.MTL_HUD_INSIGHTS_ENABLED = 1, which is exported later and wins.
         setenv("MTL_HUD_INSIGHTS_ENABLED", "0", 0)
         SilverspotSteamOnly.apply()   // Silverspot: Steam only; GOG, Epic, itch.io, EA and Amazon stay off (SilverspotSteamOnly.swift)
+        SilverspotBackup.apply()   // Silverspot: games and caches out of backups (SilverspotBackup.swift)
         // madeira-bcd (Porthole port, item 6): a Steam download to a slow external drive is written with fewer writers when bcd.cfg
         // says drive-gentle-writes = 1 (BCDDriveSpeed.swift). Without the line the answer is nil at once and nothing is measured.
         DepotDownloader.gentleChunks = { folder in
