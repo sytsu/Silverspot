@@ -112,6 +112,7 @@ import UserNotifications
             log("turned the translation cache on to prepare \(title)")
         }
         run = Run(gameID: game.id, title: title, asked: Date())
+        SilverspotPrepareTask.shared.begin(title: title)   // iOS 26: the system's progress view with Cancel
         log("\(title): starting it to translate its code (closed by itself when done)")
         say(game.id, "Starting… You can lock your phone: Silverspot closes the game by itself when it is ready.")
         BCDLiveStore.shared.play(game)
@@ -144,6 +145,7 @@ import UserNotifications
             } else if now.timeIntervalSince(current.asked) > 180 {
                 log("\(current.title): the game did not start within 3 min; not prepared")
                 self.run = nil
+                SilverspotPrepareTask.shared.end(success: false)
                 timer?.invalidate(); timer = nil
                 say(current.gameID, "The game did not start. Try Play once, then prepare it.")
             }
@@ -155,6 +157,7 @@ import UserNotifications
             log("\(current.title): the game ended after \(Int(now.timeIntervalSince(started))) s" + (enough ? "; prepared" : ""))
             if enough { Self.markPrepared(current.gameID) }
             self.run = nil
+            SilverspotPrepareTask.shared.end(success: enough)
             timer?.invalidate(); timer = nil
             say(current.gameID, enough ? "Prepared. Its next start reuses the code translated now." : "The game closed before it got far. Try again.")
             if enough { Self.notify("\(current.title) is ready", "Its next start reuses the code Silverspot translated.") }
@@ -175,6 +178,7 @@ import UserNotifications
         run = current
         let elapsed = now.timeIntervalSince(started)
         let quiet = now.timeIntervalSince(current.lastGrowth ?? started)
+        SilverspotPrepareTask.shared.progress(elapsed: elapsed, cap: Self.maximumSeconds)
         if (elapsed >= Self.minimumSeconds && quiet >= Self.quietSeconds) || elapsed >= Self.maximumSeconds {
             log("\(current.title): done after \(Int(elapsed)) s (cache \(bytes / 1024) KB, no new code for \(Int(quiet)) s); closing the game")
             Self.markPrepared(current.gameID)

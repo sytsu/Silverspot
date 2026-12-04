@@ -156,3 +156,10 @@ by default), else Silverspot's list by App ID (Unreal Engine 3 games with `-nost
 Flags go after the game's arguments in MADEIRA_ARGS for a program started directly; hide rules rename files to `*.silverspot-hidden`
 and back, at every start. The game page's Faster starts section has the switch where a rule exists. New: `SilverspotSkipIntro.swift`,
 `tests/host/check-silverspot-skip-intro.py`. No BCD file changed beyond the workflow's check list.
+
+### Prepare as a continued-processing task (brief L5)
+On iOS 26 Prepare is submitted as a `BGContinuedProcessingTask` (`<bundle id>.prepare.run`): the system's progress view shows the time
+against the 20-minute cap, the run keeps going with the screen locked, and the system's Cancel (or expiry) stops it as Stop does. A
+Prepare after a download in the background is not submitted from the download's task (a game cannot start while Silverspot is in the
+background); the notification asks to open Silverspot, as before. New: `SilverspotPrepareTask.swift`.
+- **Modified:** `Info.plist` (`$(PRODUCT_BUNDLE_IDENTIFIER).prepare.*` in BGTaskSchedulerPermittedIdentifiers).
