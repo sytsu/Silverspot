@@ -98,6 +98,9 @@ if all((fex / f).is_file() for f in PC_FILES) and (fex / ".git").exists():
         v = (tree / FILES[2]).read_text()
         check(v.count("void OpDispatchBuilder::SilverspotPCMPXSTRXHelperOpImpl(") == 1 and "_VPCMPISTRX(Src1, Src2, Control)" in v
               and "PCMPXSTRXEqualOrdered" in v and "if (!SilverspotPcmpxInline()) {" in v, "the old translation is kept for the switch's off state")
+        check("NAMED_VECTOR_INCREMENTAL_U8_INDEX" not in (tree / "FEXCore/include/FEXCore/IR/IR.h").read_text()
+              and "NAMED_VECTOR_INCREMENTAL_U8_INDEX" not in v and "_VUnZip(OpSize::i128Bit, OpSize::i8Bit," in v,
+              "no new named constant (CpuStateFrame keeps the offsets Module.S reads); the byte index comes from UZP1 of the u16 ones")
 else:
     print("skip the PCMPxSTRx apply: the pinned FEX is not checked out")
 DV_FILES = ["FEXCore/Source/Interface/Core/JIT/ALUOps.cpp", "FEXCore/Source/Interface/Core/JIT/JITClass.h"]

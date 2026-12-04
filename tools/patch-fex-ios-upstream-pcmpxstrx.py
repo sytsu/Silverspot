@@ -35,8 +35,20 @@ start = v.index(SIG)
 end = v.index("\n}\n", start) + 3
 old = v[start:end]
 
+# Upstream's change adds a named vector constant (bytes 0..15), which grows CpuStateFrame and moves the fields BCD's Module.S reads at
+# fixed offsets (IOS_FRAME_CPU_AREA and the rest). Its three hunks for that (IR.h, CPUBackend.cpp, IRDumper.cpp) are left out, and
+# the byte index is made from the two u16 index constants the pinned FEX has (UZP1 of their even bytes gives 0..15).
+EXCLUDE = ["FEXCore/include/FEXCore/IR/IR.h", "FEXCore/Source/Interface/Core/CPUBackend.cpp", "FEXCore/Source/Interface/IR/IRDumper.cpp"]
+U8_OLD = "Ref Indices = LoadAndCacheNamedVectorConstant(OpSize::i128Bit, IsWords ? NAMED_VECTOR_INCREMENTAL_U16_INDEX : NAMED_VECTOR_INCREMENTAL_U8_INDEX);\n"
+U8_NEW = ("Ref Indices = IsWords ? LoadAndCacheNamedVectorConstant(OpSize::i128Bit, NAMED_VECTOR_INCREMENTAL_U16_INDEX) :\n"
+          "                         _VUnZip(OpSize::i128Bit, OpSize::i8Bit,\n"
+          "                                 LoadAndCacheNamedVectorConstant(OpSize::i128Bit, NAMED_VECTOR_INCREMENTAL_U16_INDEX),\n"
+          "                                 LoadAndCacheNamedVectorConstant(OpSize::i128Bit, NAMED_VECTOR_INCREMENTAL_U16_INDEX_UPPER)); // "
+          + MARKER + ": bytes 0..15 without a new constant\n")
+
 def git_apply(*extra):
-    return subprocess.run(["git", "-C", str(root), "apply", *extra, str(patch)], capture_output=True, text=True)
+    return subprocess.run(["git", "-C", str(root), "apply", *[f"--exclude={e}" for e in EXCLUDE], *extra, str(patch)],
+                          capture_output=True, text=True)
 
 r = git_apply("--check")
 if r.returncode != 0:
@@ -57,6 +69,10 @@ ns = v.index("Ref OpDispatchBuilder::PCMPXSTRXSaturateExplicitLength(")
 ne = v.index("\n}\n", v.index(SIG)) + 3
 region, n = re.subn(r"(_V(?:And|Andn|Or|Orn|Xor|Not)\()([^,()]+), ", r"\1\2, OpSize::i8Bit, ", v[ns:ne])
 v = v[:ns] + region + v[ne:]
+if v.count(U8_OLD) != 1:
+    git_apply("-R")
+    print("patch-fex-ios-upstream-pcmpxstrx: not applied: upstream's byte-index constant load was not found (reverted)"); sys.exit(1)
+v = v.replace(U8_OLD, U8_NEW)
 
 helper = old.replace("void OpDispatchBuilder::PCMPXSTRXOpImpl(", "void OpDispatchBuilder::SilverspotPCMPXSTRXHelperOpImpl(", 1)
 gate = f"""// {MARKER} (tools/patch-fex-ios-upstream-pcmpxstrx.py): upstream FEX 638329278 inlines the SSE4.2 string instructions; the
