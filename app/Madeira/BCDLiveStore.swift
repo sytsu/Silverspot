@@ -43,6 +43,8 @@ import os
 
     /// ContentView's Play (launchLibraryEntry) and Enable JIT, from BCDLiveFrontEnd.
     private var launch: ((LibraryEntry) -> Void)?
+    /// Silverspot (2026-12-04): whether Play can start a game yet (SilverspotLinks waits for it at a cold start).
+    var canStart: Bool { launch != nil }
     private var requestJIT: (() -> Void)?
     /// ContentView's own BCD Dock start (BCDLiveFrontEnd hands it in): Settings › BCD Dock.
     var dockStart: ((DockGame, Bool) -> Void)?

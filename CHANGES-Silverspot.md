@@ -163,3 +163,13 @@ against the 20-minute cap, the run keeps going with the screen locked, and the s
 Prepare after a download in the background is not submitted from the download's task (a game cannot start while Silverspot is in the
 background); the notification asks to open Silverspot, as before. New: `SilverspotPrepareTask.swift`.
 - **Modified:** `Info.plist` (`$(PRODUCT_BUNDLE_IDENTIFIER).prepare.*` in BGTaskSchedulerPermittedIdentifiers).
+
+### App Intents, Spotlight and quick actions (brief I1)
+Shortcuts and Siri get Play Game, Continue Last Game, Prepare Game and Enable JIT (`SilverspotIntents.swift`: a `GameEntity` over the
+installed games, an `AppShortcutsProvider`). Spotlight lists installed games with Steam's header picture, and a result opens the game's
+page. A long press on the icon shows the last three games played and Enable JIT. Every way in ends in `SilverspotLinks.swift`, which
+waits for the library at a cold start; new links `silverspot://play?id=`, `game?id=`, `prepare?id=`, `continue`. All in the app (no
+extension). Check: `tests/host/check-silverspot-links.py`.
+- **Modified:** `SavesAndShortcuts.swift` (`ShortcutRouter.handle` asks `SilverspotLinks.handle` first), `MadeiraApp.swift`
+  (`onContinueUserActivity` for Spotlight), `BCDLiveStore.swift` (`canStart`), `BCDFrontEnd.swift` (both front ends open a game's page
+  on `SilverspotOpenGamePage`). `BCDOrientationDelegate` gets its scene configuration from an extension in `SilverspotLinks.swift`.

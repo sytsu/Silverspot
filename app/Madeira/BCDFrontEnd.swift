@@ -100,6 +100,13 @@ private struct BCDOriginalFrontEnd: View {
             cardMenu.store = store
             installButtons()
         }
+        // Silverspot (2026-12-04): Spotlight, a quick action or an App Intent opens a game's page (SilverspotLinks.swift).
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("SilverspotOpenGamePage"))) { note in
+            guard let game = store.games.first(where: { $0.id == note.object as? String }) else { return }
+            showSettings = false
+            tab = .home
+            DispatchQueue.main.async { cardMenu.openPage?(game) }
+        }
         .onChange(of: tab) { _, _ in installButtons() }
         // X shows while the ring is on a game's card.
         .onChange(of: focus.focused) { _, _ in installButtons() }
@@ -423,6 +430,10 @@ private struct BCDDuoFrontEnd: View {
             .tint(BCDStyle.lavender)
             .preferredColorScheme(.dark)
             .onAppear { focus.scope(to: tab.rawValue + "."); cardMenu.store = store; installButtons() }
+            // Silverspot (2026-12-04): Spotlight, a quick action or an App Intent opens a game's page (SilverspotLinks.swift).
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("SilverspotOpenGamePage"))) { note in
+                if let game = store.games.first(where: { $0.id == note.object as? String }) { openFromMiniPlayer(game) }
+            }
             .onChange(of: tab) { _, _ in DispatchQueue.main.async { installButtons() } }
             .onChange(of: focus.focused) { _, _ in installButtons() }
     }

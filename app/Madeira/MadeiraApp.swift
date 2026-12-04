@@ -64,6 +64,8 @@ struct MadeiraApp: App {
                 // madeira://jit-network/... (the Madeira JIT shortcut returning, JITNetwork.swift),
                 // else madeira://play?exe=... (Home Screen shortcuts, SavesAndShortcuts.swift).
                 .onOpenURL { url in if !JITNetworkShortcut.shared.handle(url) { ShortcutRouter.shared.handle(url) } }
+                // Silverspot (2026-12-04): a Spotlight result opens its game's page (SilverspotLinks.swift).
+                .onContinueUserActivity(SilverspotLinks.spotlightActivity) { SilverspotLinks.spotlight($0) }
         }
     }
 }

@@ -38,6 +38,7 @@ final class ShortcutRouter: ObservableObject {
     }
 
     func handle(_ url: URL) {
+        if SilverspotLinks.handle(url) { return }   // Silverspot (2026-12-04): play?id=, game?id=, prepare?id=, continue (SilverspotLinks.swift)
         // Silverspot (modified 2026-11-28): silverspot://enable-jit turns JIT on in one tap.
         if ["silverspot", "bcd", "madeira"].contains(url.scheme?.lowercased() ?? ""), ["enable-jit", "jit"].contains(url.host?.lowercased() ?? "") {
             LogStore.shared.log("[shortcut] asked to enable JIT")
