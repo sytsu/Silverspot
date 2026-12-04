@@ -7,7 +7,8 @@
 <p align="center">
   <b>Windows games on iPhone and iPad.</b><br>
   A fork of <a href="https://github.com/thebcd69/bcd-games">BCD</a>, kept up to date with it automatically.<br>
-  <sub>Alpha, like BCD: many games run, many do not yet.</sub><br>
+  <sub>Alpha, like BCD: many games run, many do not yet.</sub>
+</p>
 
 <p align="center">
   <a href="https://github.com/sytsu/Silverspot/releases/latest/download/Silverspot.ipa"><b>Download the IPA</b></a>
@@ -28,10 +29,12 @@
   <tr>
     <td><img src="docs/screenshots/iPhone_17_Pro_Max--home--portrait.jpg" alt="Home"></td>
     <td><img src="docs/screenshots/iPhone_17_Pro_Max--library--portrait.jpg" alt="Library"></td>
-    <td><img src="docs/screenshots/iPhone_17_Pro_Max--game-620--portrait.jpg" alt="A game's page"></td>
-    <td><img src="docs/screenshots/iPhone_17_Pro_Max--search--portrait.jpg" alt="Search"></td>
+    <td><img src="docs/screenshots/iPhone_17_Pro_Max--game-367520--portrait.jpg" alt="A game's page"></td>
+    <td><img src="docs/screenshots/iPhone_17_Pro_Max--downloads--portrait.jpg" alt="Downloads"></td>
   </tr>
 </table>
+
+<p align="center"><img src="docs/screenshots/iPad_Pro_13-inch_M5--home--landscape.jpg" width="820" alt="Home on iPad"></p>
 
 Silverspot runs Windows PC games on iOS and iPadOS. Wine provides Windows, FEX runs x86 and x64 code on Apple's chips,
 and DXMT plus BCD's Direct3D 12 runtime draw with Metal. It is a Steam app: it signs in to Steam, downloads the
@@ -39,7 +42,7 @@ games you own, and starts them directly or through Valve's own Steam client.
 
 All of that is [BCD](https://github.com/thebcd69/bcd-games) by thebcd69, itself a fork of
 [Madeira](https://github.com/willfaust/Madeira). Silverspot keeps everything BCD does and adds the list below. Every
-change to BCD's files is listed, dated, in [CHANGES-silverspot.md](CHANGES-silverspot.md).
+change to BCD's files is listed, dated, in [CHANGES-Silverspot.md](CHANGES-Silverspot.md).
 
 ## What Silverspot adds
 
@@ -74,6 +77,27 @@ change to BCD's files is listed, dated, in [CHANGES-silverspot.md](CHANGES-silve
   is kept), and turn mods (.zip, .7z or a folder) on and off with a switch. Mod-loader DLLs are found and loaded
   with one tap.
 - **Share setup / Import setup:** a game's settings as a file to send to someone else.
+
+**Starting faster**
+- **Launch timeline.** Every start is timed from Play to steady frames (Wine, Steam sign-in, shaders, first frame).
+  The starting screen names the stage; the game's page shows the last start.
+- **Prepare in the background.** On iOS 26 Prepare runs as a system background task with its own progress view.
+- **Skip intro videos** for games that support it (`-novid` for Source games, or a game's own rule).
+- **Getting ready after an iOS update:** after an iOS or GPU change a game's page offers Prepare before the next start.
+- **Caches out of backups.** Games, downloads and caches stay out of iCloud and computer backups; saves stay in.
+
+**Steam**
+- **Steam only.** GOG, Epic Games, itch.io, EA, Amazon and the Windows launchers are gone from the app.
+- **Download pace** for Steam downloads (`env.SILVERSPOT_DOWNLOAD_CONCURRENCY` in bcd.cfg).
+- **Shortcuts, Siri and Spotlight:** Play Game, Continue Last Game, Prepare Game and Enable JIT, and the installed
+  games in Spotlight, and the last three games played on the app icon's long press.
+
+**Experimental, off until turned on** (bcd.cfg or a game's Options)
+- **Graphics: Automatic** picks the Direct3D route per game (`graphics-auto = 1`).
+- **DLSS on MetalFX** (`dlss-metalfx = 1`) and **OptiScaler** as a per-game download (`optiscaler = 1`).
+- **Startup read-ahead** (`readahead = 1`) and **compatibility reports** (`compat-reports = 1`).
+- **Faster x86 emulation:** upstream FEX's quicker PMULHRSW is always on; its inline PCMPxSTRx and 64-bit division
+  are behind `env.MADEIRA_FEX_PCMPX_INLINE = 1` and `env.MADEIRA_FEX_INLINE_DIV = 1`.
 
 **Kept current**
 - **BCD's updates, automatically.** Every six hours Silverspot merges BCD's newest source, renames it to Silverspot, and builds
@@ -130,7 +154,7 @@ Silverspot is free software under the GNU General Public License, version 3 ([LI
 Converter Exception ([LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md)). BCD's files (marked "BCD Material") are under
 version 3 only, with additional terms under section 7 ([LICENSE-BCD.md](LICENSE-BCD.md)): **Includes work from
 BCD by thebcd69 (https://github.com/thebcd69/bcd-games).** Their copyright lines are kept, and every file Silverspot
-changed is listed in [CHANGES-silverspot.md](CHANGES-silverspot.md). Third-party components and their licences:
+changed is listed in [CHANGES-Silverspot.md](CHANGES-Silverspot.md). Third-party components and their licences:
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). There is no warranty.
 
 No Microsoft software is in the package: the Visual C++ runtime is downloaded from Microsoft inside the app after

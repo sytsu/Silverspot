@@ -78,6 +78,7 @@ extension BCDStore {
             store.finishedToday = [
                 BCDFinishedDownload(id: "367520", title: "Hollow Knight", bytes: 9_100_000_000, finished: now - 2 * h),
             ]
+            if UserDefaults.standard.bool(forKey: "SilverspotReadme") { store.silverspotReadme(now: now) }   // Silverspot: the README's library
         }
         store.accounts = [
             BCDAccount(store: .steam, name: empty ? nil : "player", available: true),

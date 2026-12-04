@@ -83,9 +83,11 @@ enum SilverspotSkipIntro {
 
     /// The game's own folder: steamapps/common/<name> for a Steam game, else the program's folder.
     static func root(ofProgram url: URL) -> URL {
-        let parts = url.pathComponents
-        if let i = parts.lastIndex(where: { $0.lowercased() == "common" }), i > 0, parts[i - 1].lowercased() == "steamapps", i + 1 < parts.count {
-            return parts[0...(i + 1)].reduce(URL(fileURLWithPath: "/")) { $0.appendingPathComponent($1) }
+        // On the path's text: rebuilding from pathComponents started with "/" twice on macOS (the host check's failure).
+        let path = url.path
+        if let r = path.range(of: "/steamapps/common/", options: [.caseInsensitive, .backwards]),
+           let name = path[r.upperBound...].split(separator: "/").first {
+            return URL(fileURLWithPath: String(path[..<r.upperBound]) + name, isDirectory: true)
         }
         return url.deletingLastPathComponent()
     }

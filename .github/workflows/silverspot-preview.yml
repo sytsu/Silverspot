@@ -76,10 +76,12 @@ jobs:
 
       - name: Build the preview and photograph it
         shell: bash
+        env:
+          SILVERSPOT_README: "1"   # the README's library: Steam and local games only (app/BCDPreview/SilverspotReadmeData.swift)
         run: |
           mkdir -p shots
           python3 tools/ui-preview.py --out shots \
-            --screens "${{ vars.SILVERSPOT_SCREENS || 'home,library,search,game-620,settings.appearance' }}" \
+            --screens "${{ vars.SILVERSPOT_SCREENS || 'home,library,game-367520,downloads,search,game-620,settings' }}" \
             --devices "${{ steps.sims.outputs.phone }}" --orient landscape,portrait > preview.log 2>&1 || { tail -c 6000 preview.log; exit 1; }
           tail -60 preview.log
           python3 tools/ui-preview.py --out shots \
@@ -102,7 +104,7 @@ jobs:
           retention-days: 7
 
       - name: Commit the screenshots to docs/screenshots on this branch
-        if: always() && github.event_name == 'push'
+        if: always()
         shell: bash
         run: |
           ls small/*.jpg >/dev/null 2>&1 || { echo "no screenshots"; exit 0; }

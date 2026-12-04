@@ -10,6 +10,10 @@ on:
         description: 'Only these checks (names, space separated), on Silverspot alone'
         required: false
         default: ''
+      runner:
+        description: 'macOS runner (macos-15 when no macos-26 runner is free)'
+        required: false
+        default: 'macos-26'
 
 concurrency:
   group: silverspot-checks-${{ github.ref }}-${{ github.event.inputs.only != '' }}
@@ -17,7 +21,7 @@ concurrency:
 
 jobs:
   checks:
-    runs-on: macos-26
+    runs-on: ${{ github.event.inputs.runner || 'macos-26' }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
