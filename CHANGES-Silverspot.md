@@ -289,12 +289,11 @@ the Steam-only filters moved out of files BCD's checks compile alone, and the ba
   `BCDRecommendedCatalog.swift` (BCD's line back), `BCDRecommendedCatalogView.swift`, `BCDSettingsCore.swift`, `madeira_d3d12.c`.
 
 ### README screenshots from a Steam-only library (2026-12-04)
-The README's pictures are taken with the preview's sample library cut to Steam games, Hollow Knight on the Home hero, and the iPad in
-landscape the right way up. `SILVERSPOT_README=1` (set by `silverspot-preview.yml`) passes `-SilverspotReadme YES`; the preview then
+The README's pictures are taken with the preview's sample library cut to its Steam games (each has Steam's pictures) and Hollow
+Knight on the Home hero; the iPad is left out (on iPadOS 26 the preview opens in a window and does not turn). `SILVERSPOT_README=1` (set by `silverspot-preview.yml`) passes `-SilverspotReadme YES`; the preview then
 calls `BCDStore.silverspotReadme(now:)`. The preview workflow also commits its screenshots when run by hand. The README gets a
 Steam-only feature list, fixed links to this file, and the game page and Downloads shots. A Steam game's root for skip-intro rules is
 found by text (`/steamapps/common/<name>`), as macOS rebuilt the path differently from Linux. `silverspot-checks.yml` takes a runner.
 - **New:** `app/BCDPreview/SilverspotReadmeData.swift`.
-- **Modified:** `app/BCDPreview/BCDPreviewData.swift` (one line), `tools/ui-preview.py` (the launch argument; iPad landscape rotation
-  in README mode), `.github/workflows/silverspot-preview.yml`, `.github/workflows/silverspot-checks.yml`, `README.md`,
+- **Modified:** `app/BCDPreview/BCDPreviewData.swift` (one line), `tools/ui-preview.py` (the launch argument), `.github/workflows/silverspot-preview.yml`, `.github/workflows/silverspot-checks.yml`, `README.md`,
   `app/Madeira/SilverspotSkipIntro.swift`.

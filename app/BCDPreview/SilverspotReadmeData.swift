@@ -5,16 +5,13 @@
 import Foundation
 
 extension BCDStore {
-    /// BCD's sample library as Silverspot shows it: Steam games and games added from Files only (Silverspot is a Steam app,
-    /// SilverspotSteamOnly), and a Steam game with its pictures as the last one played, so Home's top card shows art.
+    /// BCD's sample library cut to its Steam games (Silverspot is a Steam app; each has Steam's pictures), and Hollow Knight as
+    /// the last one played, so Home's top card shows art.
     /// BCD's own preview checks never pass the switch and keep the whole sample library.
     func silverspotReadme(now: Date) {
-        games = games.filter { SilverspotSteamOnly.lists($0.store) }
-        downloads = downloads.filter { SilverspotSteamOnly.lists($0.store) }
+        games = games.filter { $0.store == .steam }   // Steam games only: each has Steam's pictures
+        downloads = downloads.filter { $0.store == .steam }
         finishedToday = finishedToday.filter { done in games.contains { $0.id == done.id } }
-        let h: TimeInterval = 3600
-        for (id, hoursAgo) in [("367520", 0.2), ("wc3", 3.0)] {
-            if let i = games.firstIndex(where: { $0.id == id }) { games[i].lastPlayed = now - hoursAgo * h }
-        }
+        if let i = games.firstIndex(where: { $0.id == "367520" }) { games[i].lastPlayed = now - 12 * 60 }
     }
 }

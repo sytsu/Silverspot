@@ -404,8 +404,7 @@ def shoot(app, device, udid, screens, orients, focus_all, empty, out, press=None
                 console.kill()
             if orient == "landscape":
                 # simctl saves the panel as mounted (portrait); turn it the way the app stands.
-                # Silverspot: an iPad simulator stands the other way (its landscape shots came out on their side).
-                run(["sips", "-r", "90" if os.environ.get("SILVERSPOT_README") and "iPad" in device else "270", str(out / name)])
+                run(["sips", "-r", "270", str(out / name)])
             if stage:
                 # The window stands in the middle of the screen: keep only it (an iPad is 2x).
                 w, h = (float(v) for v in stage.partition(":")[0].lower().split("x"))

@@ -29,8 +29,8 @@
   <tr>
     <td><img src="docs/screenshots/iPhone_17_Pro_Max--home--portrait.jpg" alt="Home"></td>
     <td><img src="docs/screenshots/iPhone_17_Pro_Max--library--portrait.jpg" alt="Library"></td>
-    <td><img src="docs/screenshots/iPhone_17_Pro_Max--game-620--portrait.jpg" alt="A game's page"></td>
-    <td><img src="docs/screenshots/iPhone_17_Pro_Max--search--portrait.jpg" alt="Search"></td>
+    <td><img src="docs/screenshots/iPhone_17_Pro_Max--game-367520--portrait.jpg" alt="A game's page"></td>
+    <td><img src="docs/screenshots/iPhone_17_Pro_Max--downloads--portrait.jpg" alt="Downloads"></td>
   </tr>
 </table>
 
