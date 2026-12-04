@@ -277,7 +277,7 @@ import os
             BCDAccount(store: .steam, name: SteamSignInModel.shared.accountName, available: SteamSignIn.isEnabled || MadeiraDock.enabled),
             epicAccount(),
             gogAccount(),
-        ] + itchAccounts() + eaAccounts() + amazonAccounts()
+        ].filter { SilverspotSteamOnly.lists($0.store) || $0.available } + itchAccounts() + eaAccounts() + amazonAccounts()   // Silverspot: Steam only
         if store.accounts != accounts { store.accounts = accounts }
         noteSavesDiffer()
         refreshStorage()

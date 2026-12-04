@@ -268,8 +268,8 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
                 BCDOfflineCard(prefix: Self.prefix)   // Silverspot: offline mode (BCDOffline.swift)
                 steamCard
             } right: {
-                epicCard
-                gogCard
+                if !SilverspotSteamOnly.on || backend.epicAccount.available { epicCard }   // Silverspot: Steam only (SilverspotSteamOnly.swift)
+                if !SilverspotSteamOnly.on || backend.gogAccount.available { gogCard }
                 backend.extraStoreCards
                 keptNote
             }

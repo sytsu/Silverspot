@@ -71,7 +71,7 @@ enum BCDRecommendedFilter: Hashable, Identifiable {
         }
     }
 
-    static let choices: [BCDRecommendedFilter] = [.all] + BCDRecommendedStore.allCases.map { .store($0) }
+    static let choices: [BCDRecommendedFilter] = [.all] + BCDRecommendedStore.allCases.filter(SilverspotSteamOnly.offers).map { .store($0) }   // Silverspot: Steam only
 }
 
 // MARK: - A line and the builds that get it

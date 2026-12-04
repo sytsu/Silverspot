@@ -100,3 +100,25 @@ detail.
 - **Modified:** `tools/ui-preview.py` adds a whole-module build and the engine-bound files.
 - **Modified:** `app/BCDPreview/BCDPreviewApp.swift` (via `BCDFrontEnd.swift`): `-BCDTab search`
   opens the Search tab.
+
+## 2026-12-04
+
+### Steam only
+Silverspot is a Steam app: GOG, Epic Games, itch.io, EA, Amazon Games and the Windows launchers are off and out of sight. BCD's
+store code stays in the source; `app/Madeira/SilverspotSteamOnly.swift` (new) turns their engines off at start (`env.BCD_GOG`,
+`BCD_EPIC`, `BCD_ITCH`, `BCD_EA`, `BCD_AMAZON` = 0 unless bcd.cfg says otherwise). `tests/host/check-silverspot-steam-only.py` (new).
+- **Modified:** `MadeiraApp.swift` (calls it), `BCDAccounts.swift` (Epic's and GOG's cards only while on), `BCDAccountsLive.swift`
+  (no itch.io, EA or Amazon cards), `BCDLiveStore.swift` (Steam's account only), `BCDLibraryView.swift` (Steam's chip only),
+  `BCDLaunchers.swift` (launchers hidden), `BCDRecommendedCatalog.swift` (no Epic or GOG chip), `BCDSettingsCore.swift`,
+  `BCDSettingsSections.swift` and `BCDOffline.swift` (text names Steam alone), `README.md`.
+- **Modified:** `.github/workflows/build-ipa.yml` runs `tests/host/check-silverspot-*.py`; `tools/ui-preview.py` builds the file.
+
+### Earlier hooks, logged here (2026-11-29 to 2026-12-03)
+- `WineProcessBridge.m`: includes `SilverspotD3D.h` (new) and calls `silverspot_d3d_session_setup` (DXVK and vkd3d-proton on
+  KosmicKrisp, per game). `BCDGamePageLive.swift`: the backend rows (`SilverspotBackend.swift`, new) and Prepare's.
+- `StorageModel.swift`, `BCDSettingsSections.swift`: the shader cache item. `ContentView.swift`: `SilverspotFastLoad.apply()`.
+- `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`: the translation cache patch (`tools/patch-fex-ios-ircache.py`, new).
+- `build/mesa-ios/build-kosmickrisp.sh`, `build-kosmickrisp-bcd.sh`: the `silverspot-kk` series; `tests/host/check-kk-stale-source.py`
+  accepts it.
+- `.github/workflows/build-ipa.yml`: runner choice, glslang, the Vulkan backend step. `THIRD-PARTY-NOTICES.md` and its copies:
+  DXVK and vkd3d-proton.

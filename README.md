@@ -34,7 +34,7 @@
 </table>
 
 Silverspot runs Windows PC games on iOS and iPadOS. Wine provides Windows, FEX runs x86 and x64 code on Apple's chips,
-and DXMT plus BCD's Direct3D 12 runtime draw with Metal. It signs in to Steam, Epic Games and GOG, downloads the
+and DXMT plus BCD's Direct3D 12 runtime draw with Metal. It is a Steam app: it signs in to Steam, downloads the
 games you own, and starts them directly or through Valve's own Steam client.
 
 All of that is [BCD](https://github.com/thebcd69/bcd-games) by thebcd69, itself a fork of
@@ -47,7 +47,7 @@ change to BCD's files is listed, dated, in [CHANGES-silverspot.md](CHANGES-silve
 - **A calm interface** (default from iOS 26; Settings › Appearance › Interface switches back to Classic): Home with
   one Continue card and shelves, a Library of covers with plain text tabs, and a plain Search list. The Slate colour
   profile is neutral greys and one blue accent, so the game artwork is the colour on screen.
-- **Artwork by title.** A game with no pictures (added from Files, GOG, Epic, itch.io, EA) gets its cover, banner
+- **Artwork by title.** A game with no pictures (added from Files) gets its cover, banner
   and logo from Steam's public store, matched by title. Only confident matches are used.
 - **Your own pictures.** Choose a game's cover, banner and logo from Files on its page, and remove them again.
 - **Pinch to zoom** the library's cover grid.
@@ -137,8 +137,8 @@ changed is listed in [CHANGES-silverspot.md](CHANGES-silverspot.md). Third-party
 No Microsoft software is in the package: the Visual C++ runtime is downloaded from Microsoft inside the app after
 you accept its terms, and Wine Mono comes from WineHQ the same way.
 
-Steam and the Steam Deck are trademarks of Valve Corporation. Epic Games is a trademark of Epic Games, Inc. GOG is
-a trademark of GOG sp. z o.o. Windows, DirectX and Direct3D are trademarks of Microsoft. Apple, iPhone, iPad, iOS
+Steam and the Steam Deck are trademarks of Valve Corporation.
+Windows, DirectX and Direct3D are trademarks of Microsoft. Apple, iPhone, iPad, iOS
 and Metal are trademarks of Apple Inc. Silverspot is an independent project, not affiliated with or endorsed by any of
 them, or by the authors of BCD or Madeira.
 

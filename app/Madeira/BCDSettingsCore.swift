@@ -43,7 +43,7 @@ enum BCDSettingsSection: String, CaseIterable, Identifiable {
     /// One line under the title in the upright list.
     var summary: String {
         switch self {
-        case .accounts: return "Steam, Epic Games and GOG"
+        case .accounts: return SilverspotSteamOnly.on ? SilverspotSteamOnly.accountsSubtitle : "Steam, Epic Games and GOG"   // Silverspot: Steam only
         case .jit: return "How Silverspot gets JIT on this device"
         case .dock: return "Valve's client for your Steam games"
         case .memory: return "Limits, the swap file, sync, eco mode and the background"

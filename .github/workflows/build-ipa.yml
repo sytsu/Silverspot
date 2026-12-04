@@ -48,6 +48,12 @@ jobs:
         if: github.repository == 'sytsu/Silverspot'
         run: bash tools/silverspot-fetch-bases.sh
 
+      # Silverspot: its own host checks (tests/host/check-silverspot-*.py).
+      - name: Silverspot checks
+        run: |
+          python3 tests/host/check-silverspot-kk.py
+          python3 tests/host/check-silverspot-steam-only.py
+
       # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
       - name: Silverspot Rosetta for x86_64 host harnesses
         if: github.repository == 'sytsu/Silverspot'

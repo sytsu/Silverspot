@@ -381,7 +381,7 @@ enum BCDLibraryFilter: Identifiable, Hashable, CaseIterable {
     case all, installed, store(BCDStoreFront), launcher(String)
     /// The stores' chips, then one chip per launcher (BCDLauncherSpec.shown: Battle.net, EA app; none while they are hidden, build 600).
     static var allCases: [BCDLibraryFilter] {
-        [.all, .installed] + BCDStoreFront.allCases.map { .store($0) } + BCDLauncherSpec.shown.map { .launcher($0.id) }
+        [.all, .installed] + BCDStoreFront.allCases.filter(SilverspotSteamOnly.lists).map { .store($0) } + BCDLauncherSpec.shown.map { .launcher($0.id) }   // Silverspot: Steam only
     }
     var id: String { rawValue }
     var rawValue: String {
