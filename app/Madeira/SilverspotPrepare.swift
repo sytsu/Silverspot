@@ -247,6 +247,10 @@ extension BCDGamePageLive {
         // The launch timeline's last start of this game (SilverspotLaunchTimeline.swift).
         var rows = [row]
         if let skip = silverspotSkipIntroRow(game) { rows.append(skip) }   // SilverspotSkipIntro.swift
+        // Other players' compatibility reports (SilverspotCompat.swift; only with compat-reports = 1).
+        if let compat = SilverspotCompat.shared.line(for: game.id, refreshed: { [weak self] in self?.onChange?() }) {
+            rows.append(BCDGameSetting(id: "silverspot.compat", title: "Other players", kind: .info, value: compat.value, note: compat.note))
+        }
         if let last = SilverspotLaunchTimeline.last(game.id) {
             rows.append(BCDGameSetting(id: "silverspot.timeline", title: "Last start", kind: .info,
                                        value: last.ended == "loaded" ? "\(Int(last.total.rounded())) s" : "Closed",

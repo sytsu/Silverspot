@@ -152,3 +152,32 @@ test("the hourly trim removes the oldest past the budget, under its own prefix o
   assert.ok(e.LOGS.store.has("shots/2026-11-29/A4.jpg") && !e.LOGS.store.has("shots/2026-11-29/A0.jpg"));
   assert.ok(e.LOGS.store.has("logs/2026-11-29/B.gz"));
 });
+
+// Silverspot (2026-12-04): compatibility reports (brief X1).
+const report = (o = {}) => JSON.stringify({ game: 620, build: 1234, model: "iPhone17,1", ios: "26.2", app: "740", settings: "0123456789abcdef",
+                                            reached: true, fps: 44.6, minutes: 12, ...o });
+
+test("a compatibility report is stored under compat/<app>/<day>/<code>.json and summed per device model", async () => {
+  const e = env();
+  for (const r of [report(), report({ fps: 50 }), report({ model: "iPad16,3", reached: false, fps: 0 })]) {
+    assert.equal((await call(e, post("/v1/compat", r))).status, 200);
+  }
+  assert.equal([...e.LOGS.store.keys()].filter((k) => k.startsWith("compat/620/2026-11-29/")).length, 3);
+  const res = await call(e, new Request("https://x.test/v1/compat/620"));
+  assert.equal(res.status, 200);
+  const s = await res.json();
+  assert.equal(s.game, 620);
+  assert.deepEqual(s.models[0], { model: "iPhone17,1", reports: 2, reached: 2, fps: 50 });
+  assert.deepEqual(s.models[1], { model: "iPad16,3", reports: 1, reached: 0, fps: null });
+});
+
+test("a report with anything that could name a person, or out of range, is refused", async () => {
+  const e = env();
+  for (const bad of [report({ steamid: "765611" }), report({ model: "Ali's iPhone" }), report({ fps: 999 }), report({ minutes: 0 }),
+                     report({ game: "620" }), report({ settings: "C:/Users/ali" }), "not json"]) {
+    assert.equal((await call(e, post("/v1/compat", bad))).status, 400, bad);
+  }
+  assert.equal((await call(e, new Request("https://x.test/v1/compat", { method: "POST", body: report() }))).status, 403);
+  assert.equal(e.LOGS.store.size, 0);
+  assert.equal((await call(e, new Request("https://x.test/v1/compat/abc"))).status, 400);
+});

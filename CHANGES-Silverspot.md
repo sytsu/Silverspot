@@ -219,3 +219,12 @@ read them ahead with `F_RDADVISE`: at most 128 MB a file, 1 GB in all, stopping 
 `MADEIRA_FILE_TRACE`: the in-process Wine decides its trace switch once per app run, and the trace has no offsets either. Logs
 `[readahead]`. Check: `tests/host/check-silverspot-readahead.py`.
 - **Modified:** `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`readahead`).
+
+### Compatibility reports (brief X1)
+`SilverspotCompat.swift`, off until bcd.cfg says `compat-reports = 1` (catalog key). After a Steam session of a minute or more it sends
+one report to Silverspot's intake: App ID and build, device model, iOS and app versions, a hash of the game's settings file, gameplay
+reached (frames for 30 s), average fps and minutes. No account, name, path or log. The game page's Faster starts section shows
+"Other players" (this model first) from `GET /v1/compat/<id>`, cached 6 h. Off: nothing sent or fetched. The worker needs a redeploy
+(`npx wrangler deploy` in `bcd-logs/worker`). Check: `tests/host/check-silverspot-compat.py` (runs the worker's node tests).
+- **Modified:** `bcd-logs/worker/worker.js` and `worker.test.mjs` (`POST /v1/compat`, `GET /v1/compat/<id>`, a 200 MB trim),
+  `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`compat-reports`).

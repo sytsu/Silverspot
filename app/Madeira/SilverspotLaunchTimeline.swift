@@ -134,6 +134,7 @@ final class SilverspotLaunchTimeline {
         RunLoop.main.add(t, forMode: .common)
         timer = t
         SilverspotReadAhead.shared.begin(game: game?.id)   // L4: read the last start's files ahead, record this one's (off by default)
+        SilverspotCompat.shared.begin(game: game?.id)   // X1: an opt-in report at the session's end (off by default)
     }
 
     /// The starting screen's step, once a second (BCDSessionLive.startingInfo): a Dock start's sign-in.
