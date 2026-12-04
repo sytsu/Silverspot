@@ -240,7 +240,14 @@ extension BCDGamePageLive {
                 title: "Prepare \(game.title)?",
                 message: "The game starts as usual. You can leave it, or lock your phone: it keeps running with its sound off, and Silverspot closes it when it has translated what it ran. Its next start is faster.",
                 confirm: "Prepare", destructive: false))
-        return BCDGameSettingGroup(id: "silverspot.prepare", title: "Faster starts", symbol: "bolt.fill", settings: [row],
+        // The launch timeline's last start of this game (SilverspotLaunchTimeline.swift).
+        var rows = [row]
+        if let last = SilverspotLaunchTimeline.last(game.id) {
+            rows.append(BCDGameSetting(id: "silverspot.timeline", title: "Last start", kind: .info,
+                                       value: last.ended == "loaded" ? "\(Int(last.total.rounded())) s" : "Closed",
+                                       note: SilverspotLaunchTimeline.summary(last) + "."))
+        }
+        return BCDGameSettingGroup(id: "silverspot.prepare", title: "Faster starts", symbol: "bolt.fill", settings: rows,
                                    headline: when ?? "Not prepared yet")
     }
 

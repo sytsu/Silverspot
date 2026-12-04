@@ -122,3 +122,13 @@ store code stays in the source; `app/Madeira/SilverspotSteamOnly.swift` (new) tu
   accepts it.
 - `.github/workflows/build-ipa.yml`: runner choice, glslang, the Vulkan backend step. `THIRD-PARTY-NOTICES.md` and its copies:
   DXVK and vkd3d-proton.
+
+### Launch timeline (brief L1)
+Every start is stamped from Play to "loaded" (5 s of steady frames): environment, JIT pool, Wine server, Wine, Steam sign-in (Dock),
+Wine's process, first pipeline, first frame. Counted with it: Metal pipelines and their compile time, translation-cache blocks reused
+and new, Direct3D 12 archive hits and misses, bytes read. One `[launch-timeline]` log line and the last 10 starts per game in
+Application Support/Silverspot/Timelines. The starting screen names the stage ("Compiling shaders: 1,240"); the game page's Faster
+starts section shows the last start. New: `SilverspotLaunchTimeline.swift`, `tools/patch-winemetal-pipeline-count.py`,
+`tools/silverspot-timeline.py` (reads the lines of a log), `tests/host/check-silverspot-launch-timeline.py`.
+- **Modified:** `BCDSessionRecorderLive.swift` (`winiosPhase` stamps), `BCDSessionLive.swift` (begin; the starting screen's stage
+  note), `LogStore.swift` (the counts from log lines, only while a start is open), `.github/workflows/build-ipa.yml` (the patch).

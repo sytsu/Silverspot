@@ -116,6 +116,7 @@ struct BCDSessionLiveLayer: View {
         guard hud.starting == nil else { return }
         if ProcessInfo.processInfo.isLowPowerModeEnabled { LogStore.shared.log("[hint] low-power-mode: the starting screen says so") }   // night round 2026-11-11 (A5 S12)
         startingGame = BCDLiveSessionArt.game(for: model.activeEntry, dockAppID: dock.appID)
+        SilverspotLaunchTimeline.shared.begin(game: startingGame, startedAt: model.launchStartedAt)   // Silverspot: the launch timeline
         hud.starting = BCDStartingFeed(startingInfo())
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tickStarting() }
@@ -205,6 +206,8 @@ struct BCDSessionLiveLayer: View {
         if dock.failure == nil && info.seconds < BCDCrashRules.shortStart {
             info.notes.append(BCDStartNote(id: "stay-in-front", text: "Stay in Silverspot until the game's picture shows. iOS pauses a game that is started and then left."))
         }
+        SilverspotLaunchTimeline.shared.step(info.step)   // Silverspot: the launch timeline names the stage
+        if dock.failure == nil, let words = SilverspotLaunchTimeline.shared.stageWords() { info.notes.insert(BCDStartNote(id: "launch-stage", text: words), at: 0) }
         info.canShowDesktop = dock.holding && dock.failure == nil
         info.canShowGame = model.launchSlow && !dock.holding
         info.logShown = model.launchLogs

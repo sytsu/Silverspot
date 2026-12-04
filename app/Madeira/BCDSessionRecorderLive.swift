@@ -123,6 +123,7 @@ enum BCDBrkTrail {
 /// The engine thread's call: the phase on disk first, then the existing "[phase]" line.
 func winiosPhase(_ name: String) {
     BCDStartPhase.note(name)
+    SilverspotLaunchTimeline.phase(name)   // Silverspot: the launch timeline (SilverspotLaunchTimeline.swift)
     winios_phase(name)
 }
 

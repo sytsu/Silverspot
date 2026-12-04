@@ -53,6 +53,7 @@ jobs:
         run: |
           python3 tests/host/check-silverspot-kk.py
           python3 tests/host/check-silverspot-steam-only.py
+          python3 tests/host/check-silverspot-launch-timeline.py
 
       # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
       - name: Silverspot Rosetta for x86_64 host harnesses
@@ -3981,6 +3982,12 @@ jobs:
         run: python3 tests/host/check-frames-made.py
       - name: Patch winemetal to count the frames frame generation made apart
         run: python3 tools/patch-winemetal-frames-made.py
+
+      # Silverspot (2026-12-04): the launch timeline's pipeline count (app/Madeira/SilverspotLaunchTimeline.swift): every pipeline entry of
+      # winemetal's unix call tables is timed by a wrapper; silverspot_pipeline_stats() hands out the count and the time. After every other
+      # winemetal patch.
+      - name: Patch winemetal pipeline count (Silverspot launch timeline)
+        run: python3 tools/patch-winemetal-pipeline-count.py
 
       # madeira-bcd: env.MADEIRA_X64_MACHINE = 1 (off by default): a 32-bit program that asks which machine is native
       # (IsWow64Process2, PROCESSOR_ARCHITEW6432) hears AMD64 instead of ARM64 (BeamNG.drive's launcher starts its
