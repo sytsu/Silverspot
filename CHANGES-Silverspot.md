@@ -236,3 +236,16 @@ clears the mark. `rewarm-after-update = 1` (catalog key, default off) prepares t
 visit. The offline rebuild from pipeline lists is engine work, noted in `docs/silverspot/shader-caches.md`. Check:
 `tests/host/check-silverspot-rewarm.py`.
 - **Modified:** `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`rewarm-after-update`).
+
+### DLSS on MetalFX (brief G1)
+A game's `dlss-metalfx = 1` (catalog key, default off) turns on Report an NVIDIA GPU for the session and ships its DLSS calls to
+MetalFX's temporal scaler through `_nvngx.dll`, new in the build (`tools/build-dxmt-nvngx.sh`): DXMT's own NGX for Direct3D 11
+(patched in a copy by `tools/patch-dxmt-nvngx.py`: render scale clamped to the device's limit, `[dlss]` lines, no abort in
+GetScratchBufferSize) and Silverspot's Direct3D 12 half (`build/silverspot-nvngx/nvngx_d3d12.cpp`), which records a MetalFX temporal
+upscale into madeira-d3d12 (`silverspot_ngx_export.inc`, replayed by `silverspot_ngx_exec.inc`). No temporal scaler: `metalfx-upscale =
+fit` as Silverspot's default. A crash with DLSS on writes `dlss-metalfx = 0` into the game's file. `SilverspotDLSS.swift`;
+`docs/silverspot/dlss-metalfx.md`. Not tried on a device. Check: `tests/host/check-silverspot-dlss.py`.
+- **Modified:** `madeira-d3d12/src/pe/madeira_d3d12.c` (`MC_TSCALE` in `enum mad_ck`, `u.tscale` in `struct mad_cmd`, a
+  `mad_cmd_names` case, a replay case, the two `#include`s), `madeira-d3d12/src/pe/d3d12.def` (`MadeiraD3D12TemporalScale`),
+  `app/Madeira/Library.swift` (`SilverspotDLSS.sessionEnded()` in `finish`), `.github/workflows/build-ipa.yml` (the `_nvngx.dll` step),
+  `.gitignore` (its outputs), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`dlss-metalfx`).

@@ -189,9 +189,12 @@ app/Madeira/arm64ec-windows/kernel32-usd.dll
 # tools/build-wine-extra-dlls.sh output (Wine's ntdll with the executable section views and two code-probe recoveries,
 # env.MADEIRA_NTDLL_XSEC = 1; thebcd69/bcd-games#4 by mckenna654), built in CI next to the shipped ntdll.dll
 app/Madeira/arm64ec-windows/ntdll-xsec.dll
-# tools/build-dxmt-nvapi.sh output, built in CI
+# tools/build-dxmt-nvapi.sh and (Silverspot) tools/build-dxmt-nvngx.sh output, built in CI
 build/dxmt-nvapi/
+build/dxmt-nvngx/
 app/Madeira/arm64ec-windows/nvapi64.dll
+app/Madeira/arm64ec-windows/_nvngx.dll
+app/Madeira/arm64ec-windows/nvngx.dll
 # tools/build-dxgi-dll.sh output (DXMT dxgi.dll from source, IDXGIFactory7), built in CI
 build/dxmt-dxgi/
 app/Madeira/arm64ec-windows/dxgi-src.dll

@@ -2051,6 +2051,7 @@ enum mad_ck {
     MC_CBV_LATCH,   /* madeira-bcd static-cbv: a table's constant-buffer descriptors as they were when a draw was recorded */
     MC_DISCARD,     /* madeira-bcd rp-discard: a DiscardResource (u.discard); the replay only notes it */
     MC_WBI,         /* madeira-bcd: one WriteBufferImmediate value (u.wbi), written by a 4-byte blit copy */
+    MC_TSCALE,      /* Silverspot (2026-12-04): a MetalFX temporal upscale from _nvngx.dll (u.tscale; silverspot_ngx_exec.inc) */
 };
 struct mad_cmd {
     enum mad_ck kind;
@@ -2086,6 +2087,7 @@ struct mad_cmd {
         struct { UINT bp, index, data, n; UINT64 va; } latch;   /* madeira-bcd static-cbv: bind point (0 graphics, 1 compute), parameter, descriptors in cdata */
         struct { struct mad_resource *res; UINT whole; } discard;   /* madeira-bcd rp-discard: whole = every subresource, no rectangles */
         struct { struct mad_resource *res; UINT64 off; UINT32 value; UINT32 mode; } wbi;   /* madeira-bcd: WriteBufferImmediate */
+        struct { struct mad_resource *color, *output, *depth, *motion, *exposure; UINT w, h, flags; float jx, jy, mvx, mvy, pre; } tscale;   /* Silverspot: MC_TSCALE */
     } u;
 };
 
@@ -3850,6 +3852,7 @@ static int mad_cmd_names(const struct mad_cmd *c, const struct mad_resource *r) 
     case MC_CLEAR_RT: case MC_CLEAR_DS: return c->u.clear.res == r;
     case MC_DISCARD: return c->u.discard.res == r;
     case MC_WBI: return c->u.wbi.res == r;
+    case MC_TSCALE: return c->u.tscale.color == r || c->u.tscale.output == r || c->u.tscale.depth == r || c->u.tscale.motion == r || c->u.tscale.exposure == r;   /* Silverspot */
     default: return 0;
     }
 }
@@ -10468,6 +10471,7 @@ static void exec_resolve(struct mad_exec *e, const struct mad_cmd *c) {
     /* The command buffer keeps the view alive until it has run. */
     if (dview) NSObject_release(dview);
 }
+#include "silverspot_ngx_exec.inc"   /* Silverspot (2026-12-04): DLSS Super Resolution on MetalFX, replay (brief G1) */
 
 static volatile LONG g_cs_concurrent = -1;   /* madeira-duo cs-concurrent, see exec_dispatch */
 static void exec_dispatch(struct mad_exec *e, const struct mad_cmd *c) {
@@ -10982,6 +10986,7 @@ static void mad_exec_list(struct mad_queue *q, struct mad_list *l, obj_handle_t 
         case MC_DISPATCH: exec_dispatch(&e, c); if (g_vt_on > 0) { InterlockedIncrement(&g_vt_disp); InterlockedIncrement(&g_vt_disp_q[q->type & 3]); } break;   /* madeira-bcd vis-trace */
         case MC_RESOLVE: exec_resolve(&e, c); break;
         case MC_DISCARD: break;   /* madeira-bcd rp-discard: exec_rp_note above */
+        case MC_TSCALE: ss_exec_tscale(&e, c); break;   /* Silverspot: DLSS on MetalFX (silverspot_ngx_exec.inc) */
         }
         if (g_ffx_exp > 0 && c->kind == MC_DISPATCH) mad_ffx_after(&e, c);   /* madeira-bcd cs-split, fi-field-check */
         if (rs) {   /* madeira-bcd: replay split, summed per list */
@@ -24574,3 +24579,4 @@ HRESULT WINAPI D3D12CoreCreateLayeredDevice(const void *a, DWORD b, const void *
 }
 SIZE_T WINAPI D3D12CoreGetLayeredDeviceSize(const void *a, DWORD b) { (void)a; (void)b; return 0; }
 HRESULT WINAPI D3D12CoreRegisterLayers(const void *a, DWORD b) { (void)a; (void)b; return E_NOTIMPL; }
+#include "silverspot_ngx_export.inc"   /* Silverspot (2026-12-04): DLSS Super Resolution on MetalFX, recording (brief G1) */

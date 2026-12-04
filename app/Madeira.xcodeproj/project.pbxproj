@@ -359,6 +359,7 @@
 		A15E7E8D /* SilverspotAppIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E8D /* SilverspotAppIcon.swift */; };
 		A15E7E8F /* SilverspotPrepare.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E8F /* SilverspotPrepare.swift */; };
 		A15E7E90 /* SilverspotBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25E7E90 /* SilverspotBackend.swift */; };
+		B1000017 /* SilverspotDLSS.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000017 /* SilverspotDLSS.swift */; };
 		B1000015 /* SilverspotRewarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000015 /* SilverspotRewarm.swift */; };
 		B1000013 /* SilverspotCompat.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000013 /* SilverspotCompat.swift */; };
 		B1000012 /* SilverspotReadAhead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000012 /* SilverspotReadAhead.swift */; };
@@ -918,6 +919,7 @@
 		A25E7E8D /* SilverspotAppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotAppIcon.swift; sourceTree = "<group>"; };
 		A25E7E8F /* SilverspotPrepare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotPrepare.swift; sourceTree = "<group>"; };
 		A25E7E90 /* SilverspotBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotBackend.swift; sourceTree = "<group>"; };
+		B2000017 /* SilverspotDLSS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotDLSS.swift; sourceTree = "<group>"; };
 		B2000015 /* SilverspotRewarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotRewarm.swift; sourceTree = "<group>"; };
 		B2000013 /* SilverspotCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotCompat.swift; sourceTree = "<group>"; };
 		B2000012 /* SilverspotReadAhead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotReadAhead.swift; sourceTree = "<group>"; };
@@ -1472,6 +1474,7 @@
 				A25E7E8D /* SilverspotAppIcon.swift */,
 				A25E7E8F /* SilverspotPrepare.swift */,
 				A25E7E90 /* SilverspotBackend.swift */,
+				B2000017 /* SilverspotDLSS.swift */,
 				B2000015 /* SilverspotRewarm.swift */,
 				B2000013 /* SilverspotCompat.swift */,
 				B2000012 /* SilverspotReadAhead.swift */,
@@ -2191,6 +2194,7 @@
 				A15E7E8D /* SilverspotAppIcon.swift in Sources */,
 				A15E7E8F /* SilverspotPrepare.swift in Sources */,
 				A15E7E90 /* SilverspotBackend.swift in Sources */,
+				B1000017 /* SilverspotDLSS.swift in Sources */,
 				B1000015 /* SilverspotRewarm.swift in Sources */,
 				B1000013 /* SilverspotCompat.swift in Sources */,
 				B1000012 /* SilverspotReadAhead.swift in Sources */,

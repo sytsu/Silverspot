@@ -2042,6 +2042,7 @@ final class LibraryModel: ObservableObject {
         BCDSteamDesktopLive.sessionEnded()   // madeira-bcd (branch steam-client, M1): a Steam for Windows session's last lines, and BCD's own Steam connection may come back; any other session, nothing
         // madeira-bcd: auto-tune reads this session's log afterwards (AutoTune.swift); off, nothing.
         if AutoTune.enabled { autoTuneSessionEnded() }
+        SilverspotDLSS.sessionEnded()   // Silverspot (2026-12-04): a crash with DLSS on turns dlss-metalfx off for the game (SilverspotDLSS.swift)
         // madeira-bcd (round 603): the session's times for "Find where it saves", and, with the game's switch on, its saves backed up (BCDSaveBackups/GameSaveAuto.swift).
         GameSaveAuto.sessionEnded(activeEntry, started: launchStarted)
         var report = sawProcess ? exitReport() : nil

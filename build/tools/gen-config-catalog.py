@@ -92,6 +92,14 @@ OVERLAY = {
                         "other backend; two such starts put the game back on the default. Needs the Vulkan backend and KosmicKrisp "
                         "(iOS 26, Metal 4). A game's own d3d, d3d12 or vulkan line wins; graphics-auto = 0 in a game's file leaves it out. "
                         "Logs [graphics-auto]. Not tried on a device yet."},
+    # Silverspot (2026-12-04): DLSS Super Resolution on MetalFX (app/Madeira/SilverspotDLSS.swift, brief G1).
+    "dlss-metalfx": {"category": "Graphics", "title": "DLSS on MetalFX",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotDLSS.swift", "build/silverspot-nvngx/nvngx_d3d12.cpp",
+                                                            "madeira-d3d12/src/pe/silverspot_ngx_exec.inc", "dxmt/src/nvngx/nvngx.cpp"],
+                "note": "1 (best in a game's own file): the game's DLSS Super Resolution runs on MetalFX's temporal scaler, Direct3D 11 "
+                        "through DXMT and Direct3D 12 through madeira-d3d12. Turns on Report an NVIDIA GPU for the session; pick DLSS in "
+                        "the game's options. Without the temporal scaler the picture gets MetalFX spatial scaling instead. A crash with "
+                        "it on writes dlss-metalfx = 0 into the game's file. Logs [dlss]. Not tried on a device yet."},
     # Silverspot (2026-12-04): Steam download speed (app/Madeira/SilverspotDownloadPace.swift, brief D1).
     "env.SILVERSPOT_DOWNLOAD_CONCURRENCY": {"category": "Steam & Dock", "title": "Steam downloads: chunks at once",
                 "kind": "choice", "default": "",
