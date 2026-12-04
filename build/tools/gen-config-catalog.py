@@ -64,6 +64,22 @@ OVERLAY = {
                 "note": "Default off (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
                         "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
                         "Not tried on a device yet."},
+    # Silverspot (2026-12-04): Steam download speed (app/Madeira/SilverspotDownloadPace.swift, brief D1).
+    "env.SILVERSPOT_DOWNLOAD_CONCURRENCY": {"category": "Steam & Dock", "title": "Steam downloads: chunks at once",
+                "kind": "choice", "default": "",
+                "choices": [("", "8 (default)"), ("auto", "Automatic: more while it gets faster (8 to 24)"), ("16", "16"), ("24", "24")],
+                "sources": ["app/Madeira/SilverspotDownloadPace.swift"],
+                "note": "How many chunks a Steam download fetches at once. Automatic adds 4 while each step raises the speed by more than 5% "
+                        "and drops back after a slower step or repeated server failures. A slow drive (drive-gentle-writes) and a PC on the "
+                        "network keep their own number. Each download logs a [steam-download] line with its speed and per-server times. "
+                        "Not tried on a device yet."},
+    "env.SILVERSPOT_DOWNLOAD_LOW_DATA": {"category": "Steam & Dock", "title": "Steam downloads in Low Data Mode",
+                "kind": "bool", "default": "1", "sources": ["app/Madeira/SilverspotDownloadPace.swift"],
+                "note": "0: a Steam download waits while iOS's Low Data Mode is on (its chunks fail as not connected; Try again resumes). "
+                        "From the next app start."},
+    "env.SILVERSPOT_DOWNLOAD_CELLULAR": {"category": "Steam & Dock", "title": "Steam downloads on cellular data",
+                "kind": "bool", "default": "1", "sources": ["app/Madeira/SilverspotDownloadPace.swift"],
+                "note": "0: Steam downloads use Wi-Fi and wired networks only, not cellular data or a phone's hotspot. From the next app start."},
     # BCD in the background (Madeira #498; app/Madeira/BackgroundRun.swift, build/ntdll-unix/audio_null_ios.c). Off until
     # the player turns it on: Settings > Memory & performance > In the background writes background-run and background-download.
     "background-run": {"category": "App & front end", "title": "Keep a game running in the background (minutes)",

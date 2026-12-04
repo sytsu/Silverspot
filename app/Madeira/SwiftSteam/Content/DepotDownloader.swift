@@ -102,7 +102,13 @@ final class DepotDownloader {
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 300
-        config.httpMaximumConnectionsPerHost = 8
+        // Silverspot (2026-12-04): room for env.SILVERSPOT_DOWNLOAD_CONCURRENCY's chunks (8 as before without it), and Low Data Mode
+        // and cellular as bcd.cfg says (SilverspotDownloadPace.swift; both allowed without the keys).
+        config.httpMaximumConnectionsPerHost = SilverspotDownloadPace.connectionsPerHost
+        #if !os(Linux)
+        config.allowsConstrainedNetworkAccess = SilverspotDownloadPace.allowsLowData
+        config.allowsExpensiveNetworkAccess = SilverspotDownloadPace.allowsCellular
+        #endif
         return URLSession(configuration: config)
     }()
 
@@ -298,6 +304,10 @@ final class DepotDownloader {
         // madeira-bcd (Porthole port, item 6): with bcd.cfg drive-gentle-writes = 1 a slow external drive gets fewer writers
         // (BCDDriveSpeed.swift); nil, the usual number, in every other case and always without the key.
         let gentleChunks = await Self.gentleChunks?(installURL)
+        // Silverspot (2026-12-04): chunks in flight per env.SILVERSPOT_DOWNLOAD_CONCURRENCY, and the download's numbers (SilverspotDownloadPace).
+        let pace = SilverspotDownloadPace(fixed: gentleChunks)
+        SilverspotDownloadPace.active = pace
+        defer { SilverspotDownloadPace.active = nil }
         for (index, plan) in plans.enumerated() {
             let journal = try JournalWriter(url: prepared.journals[index])
             defer { journal.close() }
@@ -305,11 +315,13 @@ final class DepotDownloader {
             let paths = prepared.paths[index]
             // A PC answers many requests on one connection at once (for the depots it serves; the others keep the usual number).
             let maximum = peer?.serves(plan.depotID) == true ? 16 : maxConcurrentChunks, attempts = attemptsPerChunk
+            // Silverspot: the usual number becomes SilverspotDownloadPace's (a slow drive's and a PC's stay as they are).
+            let paced = gentleChunks == nil && peer?.serves(plan.depotID) != true
             try await withThrowingTaskGroup(of: (UInt64, UInt64, Bool).self) { group in
-                var next = 0
+                var next = 0, inFlight = 0
                 func enqueue() {
                     guard next < work.count else { return }
-                    let item = work[next]; next += 1
+                    let item = work[next]; next += 1; inFlight += 1
                     let chunk = plan.manifest.files[item.file].chunks[item.chunk]
                     let path = paths[item.file]
                     group.addTask {
@@ -318,7 +330,10 @@ final class DepotDownloader {
                     }
                 }
                 for _ in 0..<min(gentleChunks ?? maximum, work.count) { enqueue() }
+                if paced { while inFlight < pace.current, next < work.count { enqueue() } }
                 for try await (key, bytes, reused) in group {
+                    inFlight -= 1
+                    let want = pace.done(bytes: bytes)
                     journal.append(key)
                     state.doneBytes += bytes
                     if reused { state.reusedBytes += bytes }
@@ -337,11 +352,12 @@ final class DepotDownloader {
                         lastSnapshot = now
                         Self.saveSnapshot(state, journalDir: journalDir)
                     }
-                    enqueue()
+                    if paced { while inFlight < want, next < work.count { enqueue() } } else { enqueue() }
                 }
             }
         }
 
+        SteamLog.event(pace.summary(app: app.appID))   // Silverspot: speed, chunks in flight, per-server numbers
         if state.reusedBytes > 0 {
             SteamLog.event("[steam-depot] checked app=\(app.appID) reused-bytes=\(state.reusedBytes) fetched-bytes=\(state.doneBytes &- resumedBytes)")
         }
@@ -735,7 +751,9 @@ final class DepotDownloader {
             let url = "\(host)/depot/\(plan.depotID)/chunk/\(chunk.shaHex)\(plan.auth[host] ?? "")"
             let data: Data
             do {
+                let asked = SilverspotDownloadPace.now()   // Silverspot: per-server wait and the work after it
                 let encrypted = try await download(url)
+                let arrived = SilverspotDownloadPace.now()
                 data = try ContentDecryptor.processChunk(encryptedData: encrypted, depotKey: plan.key,
                                                          expectedCRC: chunk.crc,
                                                          expectedSize: Int(chunk.uncompressedSize))
@@ -744,11 +762,14 @@ final class DepotDownloader {
                 guard ChunkDigestCheck.shared.accept(data, sha: chunk.sha, depot: plan.depotID, host: host) else {
                     throw SteamError.checksumMismatch
                 }
+                SilverspotDownloadPace.active?.fetched(host: host, bytes: encrypted.count, waitNanos: arrived &- asked,
+                                                       workNanos: SilverspotDownloadPace.now() &- arrived)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
                 if Task.isCancelled { throw CancellationError() }
                 lastError = error
+                SilverspotDownloadPace.active?.failed(host: host)
                 plan.health.recordFailure(host, reason: failureReason(error))
                 SteamLog.trace("chunk attempt \(attempt + 1) failed: \(failureReason(error))")
                 if attempt + 1 < attempts { try await Task.sleep(nanoseconds: UInt64(attempt + 1) * 400_000_000) }

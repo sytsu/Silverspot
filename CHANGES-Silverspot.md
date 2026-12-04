@@ -173,3 +173,15 @@ extension). Check: `tests/host/check-silverspot-links.py`.
 - **Modified:** `SavesAndShortcuts.swift` (`ShortcutRouter.handle` asks `SilverspotLinks.handle` first), `MadeiraApp.swift`
   (`onContinueUserActivity` for Spotlight), `BCDLiveStore.swift` (`canStart`), `BCDFrontEnd.swift` (both front ends open a game's page
   on `SilverspotOpenGamePage`). `BCDOrientationDelegate` gets its scene configuration from an extension in `SilverspotLinks.swift`.
+
+### Steam download pace (brief D1)
+`SilverspotDownloadPace.swift`: bcd.cfg's `env.SILVERSPOT_DOWNLOAD_CONCURRENCY` sets the chunks in flight (unset: 8 as before; 1-32
+fixed; `auto` climbs from 8 by 4 while each 4-second step is more than 5% faster, at most 24, and backs off after a slower step or two
+server failures). `env.SILVERSPOT_DOWNLOAD_LOW_DATA = 0` and `env.SILVERSPOT_DOWNLOAD_CELLULAR = 0` turn off URLSession's constrained
+and expensive access. Each download logs `[steam-download] app= chunks= mb= seconds= mb/s= in-flight= work-s= hosts=host:chunks/median
+ms/failures`. Decrypt, decompress and SHA-1 already run on the cooperative pool (one thread per core). Default unchanged until tried on
+a device. Check: `tests/host/check-silverspot-download-pace.py`.
+- **Modified:** `SwiftSteam/Content/DepotDownloader.swift` (connections per host and the two network flags; the pace in the install
+  loop, keeping a slow drive's and a PC's numbers; per-chunk wait, work and failures; the summary line), `MadeiraApp.swift` (hands
+  bcd.cfg to the pace), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (three keys),
+  `tests/host/check-steam-library.py` (builds the new file with the downloader).

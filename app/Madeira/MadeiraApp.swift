@@ -27,6 +27,8 @@ struct MadeiraApp: App {
             if let line = decision.log { SteamLog.event(line) }
             return decision.limit
         }
+        // Silverspot (2026-12-04): Steam downloads read env.SILVERSPOT_DOWNLOAD_* from bcd.cfg (SilverspotDownloadPace.swift).
+        SilverspotDownloadPace.setting = { MadeiraConfig.get("env." + $0) ?? getenv($0).map { String(cString: $0) } }
         // ml1172: read the screen on the main thread; library entries, whose
         // default Resolution comes from it, are also made on other threads.
         _ = ResolutionChoices.screen
