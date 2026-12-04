@@ -37,7 +37,7 @@ enum SilverspotDLSS {
 
     /// What a game file and bcd.cfg ask for (the game's own line wins).
     static func wanted(_ profile: GameProfile?) -> Bool {
-        (profile?.get(key) ?? MadeiraConfig.get(key)) == "1"
+        (profile?.get(key) ?? MadeiraConfig.get(key)) == "1" || SilverspotOptiScaler.placedThisSession
     }
 
     /// At a start, before Wine (SilverspotDefaults.lines): the switches, and Silverspot's default lines (the spatial fallback).
@@ -75,6 +75,7 @@ enum SilverspotDLSS {
         active = nil
         var status: UInt32 = 0
         guard wine_crash_exit_status(&status) != 0 else { return }
+        SilverspotOptiScaler.crashed(path)
         GameProfile(windowsPath: path).set(key, "0")
         LogStore.shared.log("[dlss] the game crashed with DLSS on (status " + String(format: "0x%08X", status)
                             + "): dlss-metalfx = 0 in its own settings from now on; set it to 1 there to try again")

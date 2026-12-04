@@ -20,6 +20,8 @@ enum SilverspotDefaults {
         // Graphics: Automatic (brief G3; SilverspotGraphicsAuto.swift): the starting game's Direct3D backend. Off without graphics-auto = 1.
         out += SilverspotGraphicsAuto.linesAtStart()
         // DLSS on MetalFX (brief G1; SilverspotDLSS.swift): the NVIDIA switches for a game with dlss-metalfx = 1, or the spatial fallback line.
+        // OptiScaler (brief G2; SilverspotOptiScaler.swift), ahead of DLSS, which it turns on: a game with optiscaler = 1.
+        out += SilverspotOptiScaler.linesAtStart()
         out += SilverspotDLSS.linesAtStart()
         return out
     }

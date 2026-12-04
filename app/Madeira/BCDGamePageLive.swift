@@ -162,6 +162,9 @@ import UniformTypeIdentifiers
                let at = d.groups[g].settings.firstIndex(where: { $0.id == "vulkan.driver" }) {
                 d.groups[g].settings.insert(contentsOf: silverspotBackendRows(entry), at: at + 1)   // Silverspot: DXVK / vkd3d-proton (SilverspotBackend.swift)
             }
+            if !desktop, let g = d.groups.firstIndex(where: { $0.id == "direct3d" }) {
+                d.groups[g].settings += silverspotUpscalerRows(game, entry)   // Silverspot: DLSS on MetalFX and OptiScaler (SilverspotOptiScaler.swift)
+            }
             if !desktop { d.groups.append(helpGroup(game, entry)) }   // round 604: BCDGamePageLiveHelp.swift (debug run, game feedback, launch check)
             if !desktop { d.groups.append(libraryGroup(entry, gog: game.store == .gog || game.store == .epic)) }
             // An itch.io or EA game's name and pictures are the store's too: its Library group is GOG's and Epic's (no Name or Find on Steam row).

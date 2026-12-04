@@ -36,3 +36,23 @@ Warframe or Deadlock (Direct3D 11, named in DXMT's notes) and one Direct3D 12 DL
 Quality in its options. The log should show `[dlss] on`, `[dlss] optimal settings`, and for Direct3D 12 `[dlss] MetalFX temporal
 scaler ... made` and `[dlss] first MetalFX temporal upscale`. Done when both run faster than native resolution with no ghosting on a
 still scene.
+
+## OptiScaler (brief G2)
+
+For a game with only FSR or XeSS, OptiScaler can hand those calls to DLSS, and so to MetalFX through the path above.
+
+- **Licence:** OptiScaler is GPL-3.0, like Silverspot. Its release also carries Intel's XeSS, AMD's FidelityFX and Microsoft's
+  D3D12Core, each under its own redistributable licence (its `Licenses` folder). Nothing is bundled into the IPA.
+- **Package:** `.github/workflows/silverspot-optiscaler.yml` takes OptiScaler's release `.7z` for a tag (iOS cannot unpack `.7z`),
+  repacks the same files as `.tar.xz` with OptiScaler's licence and a note, and publishes it with upstream's source tarball as the
+  prerelease `optiscaler-<tag>` (never "latest"). v0.9.5 (`Optiscaler_0.9.5-final.20261116.7z`): 90,053,976 bytes, SHA-256
+  `328a1fd03b69aa9fef62dbff507de8ee19c2cdedf216701dadf287adf24ffe56`, pinned in `SilverspotOptiScaler.swift`.
+- **Per game:** the game page's Direct3D group has "DLSS on MetalFX" and "OptiScaler (FSR and XeSS to DLSS)" rows. Turning
+  OptiScaler on writes `optiscaler = 1` and starts the download (Wine Mono's `.tar.xz` reader, into Application Support, not backed
+  up). The row is locked for the Steam games in `SilverspotOptiScaler.online` and for a game whose folder holds an anti-cheat
+  program (`BCDProtection`).
+- **At a start:** only `OptiScaler.dll` (as `winmm.dll`, or `version.dll` when the game has its own `winmm.dll`) and `OptiScaler.ini`
+  (with `Dx11Upscaler=dlss` and `Dx12Upscaler=dlss`) go next to the program; `WINEDLLOVERRIDES` gets `winmm=n,b`; DLSS on MetalFX turns on
+  for the session. `silverspot-optiscaler.json` lists what was placed, and a start without `optiscaler = 1` takes those files away if
+  they are unchanged. A crash turns it off for the game. OptiScaler's own XeSS and FSR outputs are not placed.
+- **Done when** one FSR-only game reaches MetalFX through OptiScaler and DLSS on MetalFX: on a device, not tried yet.

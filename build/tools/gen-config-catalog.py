@@ -100,6 +100,13 @@ OVERLAY = {
                         "through DXMT and Direct3D 12 through madeira-d3d12. Turns on Report an NVIDIA GPU for the session; pick DLSS in "
                         "the game's options. Without the temporal scaler the picture gets MetalFX spatial scaling instead. A crash with "
                         "it on writes dlss-metalfx = 0 into the game's file. Logs [dlss]. Not tried on a device yet."},
+    # Silverspot (2026-12-04): OptiScaler as a per-game download (app/Madeira/SilverspotOptiScaler.swift, brief G2).
+    "optiscaler": {"category": "Graphics", "title": "OptiScaler (FSR and XeSS to DLSS on MetalFX)",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotOptiScaler.swift"],
+                "note": "1 in a game's own file: OptiScaler (GPL-3.0, downloaded once, about 86 MB) goes next to the game's program as "
+                        "winmm.dll with Dx11Upscaler and Dx12Upscaler set to dlss, and DLSS on MetalFX (dlss-metalfx) turns on, so a game "
+                        "with only FSR or XeSS reaches MetalFX. Refused for online games and games that ship anti-cheat (anti-cheat may "
+                        "ban players). Turned off after a crash. Logs [optiscaler]. Not tried on a device yet."},
     # Silverspot (2026-12-04): Steam download speed (app/Madeira/SilverspotDownloadPace.swift, brief D1).
     "env.SILVERSPOT_DOWNLOAD_CONCURRENCY": {"category": "Steam & Dock", "title": "Steam downloads: chunks at once",
                 "kind": "choice", "default": "",

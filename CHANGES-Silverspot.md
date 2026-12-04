@@ -249,3 +249,14 @@ fit` as Silverspot's default. A crash with DLSS on writes `dlss-metalfx = 0` int
   `mad_cmd_names` case, a replay case, the two `#include`s), `madeira-d3d12/src/pe/d3d12.def` (`MadeiraD3D12TemporalScale`),
   `app/Madeira/Library.swift` (`SilverspotDLSS.sessionEnded()` in `finish`), `.github/workflows/build-ipa.yml` (the `_nvngx.dll` step),
   `.gitignore` (its outputs), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`dlss-metalfx`).
+
+### OptiScaler as a per-game download (brief G2)
+`SilverspotOptiScaler.swift`: a game's `optiscaler = 1` (catalog key, default off; a row on the game page next to "DLSS on MetalFX")
+downloads OptiScaler v0.9.5 once (GPL-3.0; repacked unchanged as `.tar.xz` by `.github/workflows/silverspot-optiscaler.yml` and
+published with upstream's source as the prerelease `optiscaler-v0.9.5`; pinned by size and SHA-256) and, at each start, places
+`OptiScaler.dll` as `winmm.dll` with an `OptiScaler.ini` handing Direct3D 11 and 12 to DLSS, loads it with `WINEDLLOVERRIDES`, and
+turns on DLSS on MetalFX for the session. Refused for online games and games that ship anti-cheat. Placed files are listed beside
+them and taken away when the switch is off. A crash turns it off. Not tried on a device. `docs/silverspot/dlss-metalfx.md`. Check:
+`tests/host/check-silverspot-optiscaler.py`.
+- **Modified:** `app/Madeira/BCDGamePageLive.swift` (the Direct3D group gets `silverspotUpscalerRows`), `build/tools/gen-config-catalog.py`
+  and `ConfigCatalog.generated.swift` (`optiscaler`), `.github/workflows/build-ipa.yml` (the check).

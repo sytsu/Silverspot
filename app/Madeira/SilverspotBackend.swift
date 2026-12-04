@@ -38,6 +38,7 @@ extension BCDGamePageLive {
     /// True when `setting` was one of the rows above.
     func silverspotBackendSet(_ setting: String, to value: String, for game: BCDGame) -> Bool {
         if silverspotSkipIntroSet(setting, to: value, for: game) { return true }   // SilverspotSkipIntro.swift
+        if silverspotUpscalerSet(setting, to: value, for: game) { return true }   // SilverspotOptiScaler.swift: DLSS on MetalFX, OptiScaler
         let key: String, word: String
         switch setting {
         case Self.silverspotD3DRow: key = "d3d"; word = "dxvk"
