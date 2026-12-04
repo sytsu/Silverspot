@@ -114,6 +114,13 @@ OVERLAY = {
                         "parsers and some C library string functions) are translated to inline vector code instead of one call into a "
                         "helper each; upstream FEX (FEX-2609) measured about 10 times faster on those instructions. Same results. "
                         "Not tried on a device yet. Read when each program starts."},
+    # Silverspot (2026-12-04): upstream FEX's inline 128-bit divide (tools/patch-fex-ios-upstream-divllu.py, brief C1).
+    "env.MADEIRA_FEX_INLINE_DIV": {"category": "x86 emulation (FEX)", "title": "128-bit divides inline",
+                "kind": "bool", "default": "0", "sources": ["tools/patch-fex-ios-upstream-divllu.py"],
+                "note": "Default off. 1: a 64-bit DIV or IDIV whose dividend really needs 128 bits (RDX not zero; timer scaling, "
+                        "fixed-point maths, hashing) is done inline instead of a call into a helper; upstream FEX (FEX-2611) measured "
+                        "about 4 times faster on that path. Divides that fit in 64 bits were already one instruction and do not change. "
+                        "Same results. Not tried on a device yet. Read when each program starts."},
     # Silverspot (2026-12-04): Steam download speed (app/Madeira/SilverspotDownloadPace.swift, brief D1).
     "env.SILVERSPOT_DOWNLOAD_CONCURRENCY": {"category": "Steam & Dock", "title": "Steam downloads: chunks at once",
                 "kind": "choice", "default": "",

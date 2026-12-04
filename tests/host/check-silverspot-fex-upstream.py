@@ -4,7 +4,9 @@
 # both FEX builds run it and restore its three files; it applies to the pinned FEX (when checked out) and twice is a no-op; the new
 # sequence (SMULL, rounding shift right 15, narrow) gives the old one's results (SMULL, >>14, +1, >>1, narrow) for every pair of words.
 # Inline PCMPxSTRx (638329278, tools/patch-fex-ios-upstream-pcmpxstrx.py): after it in both builds, behind MADEIRA_FEX_PCMPX_INLINE
-# (catalog, default off), the old translation kept for the switch's off state, the files it touches restored.
+# (catalog, default off), the old translation kept for the switch's off state, the files it touches restored. Inline 128-bit divide
+# (9f7913edb + 01b344b44, tools/patch-fex-ios-upstream-divllu.py): last of the three, behind MADEIRA_FEX_INLINE_DIV (default off),
+# the helper call kept for the off state.
 import pathlib
 import shutil
 import subprocess
@@ -98,4 +100,28 @@ if all((fex / f).is_file() for f in PC_FILES) and (fex / ".git").exists():
               and "PCMPXSTRXEqualOrdered" in v and "if (!SilverspotPcmpxInline()) {" in v, "the old translation is kept for the switch's off state")
 else:
     print("skip the PCMPxSTRx apply: the pinned FEX is not checked out")
+DV_FILES = ["FEXCore/Source/Interface/Core/JIT/ALUOps.cpp", "FEXCore/Source/Interface/Core/JIT/JITClass.h"]
+for script in ("build-xtajit64.sh", "build-xtajit-wow64.sh"):
+    s = (R / "tools" / script).read_text()
+    i = s.find("patch-fex-ios-upstream-divllu.py")
+    check(i > s.find("patch-fex-ios-upstream-pcmpxstrx.py") > 0, f"{script} runs the divide patch after PCMPxSTRx's")
+    check(all(f in s[i:] for f in DV_FILES), f"{script} restores ALUOps.cpp and JITClass.h")
+dv = (R / "tools/patch-fex-ios-upstream-divllu.py").read_text()
+check('getenv("MADEIRA_FEX_INLINE_DIV")' in dv and "Env[0] == '1'" in dv, "inline division only with MADEIRA_FEX_INLINE_DIV=1")
+check('key: "env.MADEIRA_FEX_INLINE_DIV"' in cat and 'defaultValue: "0"' in cat.split('key: "env.MADEIRA_FEX_INLINE_DIV"')[1][:200],
+      "the divide switch is in the catalog, default off")
+if all((fex / f).is_file() for f in DV_FILES):
+    with tempfile.TemporaryDirectory() as t:
+        for f in DV_FILES:
+            (pathlib.Path(t) / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(fex / f, pathlib.Path(t) / f)
+        run = lambda: subprocess.run([sys.executable, str(R / "tools/patch-fex-ios-upstream-divllu.py"), t], capture_output=True, text=True)
+        a, b = run(), run()
+        check(a.returncode == 0 and "MADEIRA_FEX_INLINE_DIV" in a.stdout, "the divide patch applies to the pinned FEX: " + (a.stdout + a.stderr).strip()[:120])
+        check(b.returncode == 0 and "already applied" in b.stdout, "a second run changes nothing")
+        alu = (pathlib.Path(t) / DV_FILES[0]).read_text()
+        check(alu.count("if (SilverspotInlineDiv()) {") == 2 and "Pointers.LDIVHandler" in alu and "Pointers.LUDIVHandler" in alu
+              and alu.count("void Arm64JITCore::EmitDivllu(") == 1, "both divides keep the helper call for the off state")
+else:
+    print("skip the divide apply: the pinned FEX is not checked out")
 sys.exit(0 if ok else 1)

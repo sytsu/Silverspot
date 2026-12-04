@@ -266,6 +266,8 @@ python3 "$R/tools/patch-fex-ios-ircache.py" "$R/FEX" || echo "::warning::the tra
 python3 "$R/tools/patch-fex-ios-upstream-pmulhrsw.py" "$R/FEX" || echo "::warning::the upstream PMULHRSW lowering was not applied (FEX anchor changed); xtajit64.dll is built without it"
 # Opt-in (Silverspot 2026-12-04, brief C1): MADEIRA_FEX_PCMPX_INLINE=1 translates the SSE4.2 string instructions inline (upstream FEX 638329278).
 python3 "$R/tools/patch-fex-ios-upstream-pcmpxstrx.py" "$R/FEX" || echo "::warning::the upstream inline PCMPxSTRx was not applied (FEX anchor changed); xtajit64.dll is built without it"
+# Opt-in (Silverspot 2026-12-04, brief C1): MADEIRA_FEX_INLINE_DIV=1 does 128-bit DIV/IDIV inline (upstream FEX 9f7913edb, 01b344b44).
+python3 "$R/tools/patch-fex-ios-upstream-divllu.py" "$R/FEX" || echo "::warning::the upstream inline 128-bit divide was not applied (FEX anchor changed); xtajit64.dll is built without it"
 # Opt-in, whichever pin (round 670; the owner's yes of 2026-11-18 to the engine review's I10): MADEIRA_FEX_EC_EXIT_POOL=1 installs
 # ExitFunctionECJitPool, the lean JIT exit with a per-thread hint for targets that are already pool addresses (method tables of an
 # image's pool copy), which ExitFunctionECJit walks the whole alias table for. Last, after every overlay that touches Module.cpp.
@@ -276,7 +278,7 @@ git -C FEX/External/rpmalloc checkout -- rpmalloc/rpmalloc.c
 # Silverspot: the translation cache's files (tools/patch-fex-ios-ircache.py)
 rm -f FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.h FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp
 git -C "$R/FEX" checkout -- FEXCore/Source/CMakeLists.txt   # (not "git -C FEX checkout --": check-smc-store-fastpath.py counts those lines)
-git -C "$R/FEX" checkout -- FEXCore/Source/Interface/IR/IR.json FEXCore/Source/Interface/Core/JIT/VectorOps.cpp FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp FEXCore/Source/Interface/Core/CPUBackend.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/InterpreterFallbacks.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/StringCompareFallbacks.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h FEXCore/Source/Interface/Core/OpcodeDispatcher.h FEXCore/Source/Interface/IR/IRDumper.cpp FEXCore/include/FEXCore/IR/IR.h   # Silverspot: patch-fex-ios-upstream-pmulhrsw.py, -pcmpxstrx.py
+git -C "$R/FEX" checkout -- FEXCore/Source/Interface/IR/IR.json FEXCore/Source/Interface/Core/JIT/VectorOps.cpp FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp FEXCore/Source/Interface/Core/CPUBackend.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/InterpreterFallbacks.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/StringCompareFallbacks.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h FEXCore/Source/Interface/Core/OpcodeDispatcher.h FEXCore/Source/Interface/IR/IRDumper.cpp FEXCore/include/FEXCore/IR/IR.h FEXCore/Source/Interface/Core/JIT/ALUOps.cpp FEXCore/Source/Interface/Core/JIT/JITClass.h   # Silverspot: patch-fex-ios-upstream-pmulhrsw.py, -pcmpxstrx.py, -divllu.py
 cp "$B/Bin/libarm64ecfex.dll" "$SHIP"
 cp "$B/Bin/libarm64ecfex.dll" "$AVX"
 echo "::notice::xtajit64.dll (and xtajit64-avx.dll) built from FEX $(git -C FEX rev-parse --short HEAD) with the map-notification and IntervalsLock self-deadlock fixes, IRCapRIP out of the game's TLS, the TSD-slot TEB for the WinAPI shims, the CPUID index wrap, and the MADEIRA_FEX_AVX opt-in, and shipped"

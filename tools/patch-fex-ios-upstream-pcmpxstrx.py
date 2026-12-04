@@ -11,6 +11,7 @@ translation is the one before, instruction for instruction. Default off until tr
 Applies after the iOS overlays and patch-fex-ios-upstream-pmulhrsw.py (it touches IR.json, JIT/VectorOps.cpp and
 OpcodeDispatcher/Vector.cpp after them). Idempotent; all-or-nothing; fails by name. Usage: patch-fex-ios-upstream-pcmpxstrx.py FEX-ROOT"""
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -49,6 +50,13 @@ h = hdr.read_text()
 if v.count(SIG) != 1 or h.count(DECL) != 1:
     git_apply("-R")
     print("patch-fex-ios-upstream-pcmpxstrx: not applied: the upstream PCMPXSTRXOpImpl was not where expected (reverted)"); sys.exit(1)
+
+# Adaptation to the pinned FEX: its vector bitwise ops still take an element size (upstream dropped it after 2607), which bitwise
+# operations ignore; the new string-instruction code gets OpSize::i8Bit, as the pinned dispatcher passes elsewhere.
+ns = v.index("Ref OpDispatchBuilder::PCMPXSTRXSaturateExplicitLength(")
+ne = v.index("\n}\n", v.index(SIG)) + 3
+region, n = re.subn(r"(_V(?:And|Andn|Or|Orn|Xor|Not)\()([^,()]+), ", r"\1\2, OpSize::i8Bit, ", v[ns:ne])
+v = v[:ns] + region + v[ne:]
 
 helper = old.replace("void OpDispatchBuilder::PCMPXSTRXOpImpl(", "void OpDispatchBuilder::SilverspotPCMPXSTRXHelperOpImpl(", 1)
 gate = f"""// {MARKER} (tools/patch-fex-ios-upstream-pcmpxstrx.py): upstream FEX 638329278 inlines the SSE4.2 string instructions; the

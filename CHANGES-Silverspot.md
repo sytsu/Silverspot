@@ -272,7 +272,10 @@ own translation cache (`patch-fex-ios-ircache.py`) stays. `docs/silverspot/fex-u
 Also `tools/patch-fex-ios-upstream-pcmpxstrx.py`: upstream 638329278 (FEX-2609, `tools/fex-upstream/638329278-pcmpxstrx.patch`
 without its unit tests) translates PCMPESTRI/M and PCMPISTRI/M inline instead of one helper call each (upstream: about 10x on those
 instructions). Behind `env.MADEIRA_FEX_PCMPX_INLINE` (catalog, default off): without it the old translation, kept beside the new one,
-is used. Not tried on a device.
+is used. Adapted to the pinned FEX in one way: its vector bitwise ops still take an element size. Not tried on a device.
+And `tools/patch-fex-ios-upstream-divllu.py`: upstream 9f7913edb + 01b344b44 (FEX-2611, `tools/fex-upstream/divllu-FEX-2611.1.cpp`)
+does a 64-bit DIV/IDIV whose dividend needs 128 bits inline (Knuth long division) instead of a helper call (upstream: about 4x on that
+path). Behind `env.MADEIRA_FEX_INLINE_DIV` (catalog, default off); without it the helper call as before. Not tried on a device.
 - **Modified:** `tools/build-xtajit64.sh` and `tools/build-xtajit-wow64.sh` (run both patches after the translation cache, restore the
-  files they touch), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`env.MADEIRA_FEX_PCMPX_INLINE`),
+  files they touch), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`env.MADEIRA_FEX_PCMPX_INLINE`, `env.MADEIRA_FEX_INLINE_DIV`),
   `.github/workflows/build-ipa.yml` (the check).
