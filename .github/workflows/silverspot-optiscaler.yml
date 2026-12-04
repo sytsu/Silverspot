@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Silverspot (2026-12-04): OptiScaler as Silverspot's optional in-app download (brief G2).
+#
+# OptiScaler (https://github.com/optiscaler/OptiScaler, GPL-3.0) is published as a .7z, which iOS cannot unpack. This takes the
+# release named by `tag`, unpacks it and packs the same files as a .tar.xz (what the app's Wine Mono unpacker reads), then publishes
+# both with upstream's source for that tag as the prerelease "optiscaler-<tag>" (never "latest": the AltStore source reads only the
+# latest stable release). Nothing is changed in OptiScaler's files. The run's summary gives the asset's SHA-256 for
+# app/Madeira/SilverspotOptiScaler.swift's pin.
+name: Silverspot OptiScaler package
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: OptiScaler release tag
+        default: v0.9.5
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Fetch the release and its source
+        run: |
+          case "$TAG" in v[0-9]*) ;; *) echo "::error::tag $TAG is not a version tag"; exit 1 ;; esac
+          url=$(gh api "repos/optiscaler/OptiScaler/releases/tags/$TAG" --jq '[.assets[] | select(.name | endswith(".7z"))][0].browser_download_url')
+          [ -n "$url" ] && [ "$url" != "null" ] || { echo "::error::no .7z asset in OptiScaler $TAG"; exit 1; }
+          echo "::notice::OptiScaler $TAG: $url"
+          curl -fsSL -o "$RUNNER_TEMP/optiscaler.7z" "$url"
+          curl -fsSL -o "$RUNNER_TEMP/OptiScaler-$TAG-source.tar.gz" "https://github.com/optiscaler/OptiScaler/archive/refs/tags/$TAG.tar.gz"
+          sha256sum "$RUNNER_TEMP/optiscaler.7z"
+
+      - name: Repack as .tar.xz
+        run: |
+          sudo apt-get install -y -qq p7zip-full >/dev/null
+          dir="$RUNNER_TEMP/pkg/optiscaler-$TAG"
+          mkdir -p "$dir"
+          7z x -y -o"$dir" "$RUNNER_TEMP/optiscaler.7z" >/dev/null
+          # One level down when the archive has its own top folder.
+          if [ ! -f "$dir/OptiScaler.dll" ]; then
+            inner=$(dirname "$(find "$dir" -name OptiScaler.dll | head -1)")
+            [ -n "$inner" ] && [ "$inner" != "." ] || { echo "::error::no OptiScaler.dll in the archive"; exit 1; }
+            tmp="$RUNNER_TEMP/inner"; mv "$inner" "$tmp"; rm -rf "$dir"; mv "$tmp" "$dir"
+          fi
+          [ -f "$dir/OptiScaler.ini" ] || { echo "::error::no OptiScaler.ini next to OptiScaler.dll"; exit 1; }
+          curl -fsSL -o "$dir/LICENSE-OptiScaler.txt" "https://raw.githubusercontent.com/optiscaler/OptiScaler/$TAG/LICENSE"
+          printf 'OptiScaler %s, unchanged, from https://github.com/optiscaler/OptiScaler/releases/tag/%s\nSource: OptiScaler-%s-source.tar.gz next to this package, or the tag above. GPL-3.0.\nDo not use it with online games: anti-cheat may ban players.\n' "$TAG" "$TAG" "$TAG" > "$dir/SILVERSPOT-README.txt"
+          ( cd "$RUNNER_TEMP/pkg" && find "optiscaler-$TAG" -type f | sort > "$RUNNER_TEMP/files.txt" )
+          XZ_OPT=-6 tar --format=gnu -C "$RUNNER_TEMP/pkg" -cJf "$RUNNER_TEMP/optiscaler-$TAG.tar.xz" "optiscaler-$TAG"
+          sha=$(sha256sum "$RUNNER_TEMP/optiscaler-$TAG.tar.xz" | cut -d' ' -f1)
+          size=$(stat -c %s "$RUNNER_TEMP/optiscaler-$TAG.tar.xz")
+          { echo "### OptiScaler $TAG for Silverspot"; echo; echo "- asset: optiscaler-$TAG.tar.xz"; echo "- sha256: \`$sha\`"; echo "- bytes: $size"; echo; echo '```'; cat "$RUNNER_TEMP/files.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::optiscaler-$TAG.tar.xz sha256 $sha bytes $size"
+
+      - name: Publish the prerelease
+        run: |
+          rel="optiscaler-$TAG"
+          gh release view "$rel" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$rel" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --target "$GITHUB_SHA" \
+                 --title "OptiScaler $TAG for Silverspot" \
+                 --notes "OptiScaler $TAG (GPL-3.0, https://github.com/optiscaler/OptiScaler), repacked unchanged as .tar.xz for Silverspot's optional per-game download, with upstream's source. Not a Silverspot release. Do not use it with online games: anti-cheat may ban players."
+          gh release upload "$rel" --repo "$GITHUB_REPOSITORY" --clobber \
+            "$RUNNER_TEMP/optiscaler-$TAG.tar.xz" "$RUNNER_TEMP/OptiScaler-$TAG-source.tar.gz"
