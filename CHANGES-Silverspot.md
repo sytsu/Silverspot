@@ -158,11 +158,11 @@ and back, at every start. The game page's Faster starts section has the switch w
 `tests/host/check-silverspot-skip-intro.py`. No BCD file changed beyond the workflow's check list.
 
 ### Prepare as a continued-processing task (brief L5)
-On iOS 26 Prepare is submitted as a `BGContinuedProcessingTask` (`<bundle id>.prepare.run`): the system's progress view shows the time
+On iOS 26 Prepare is submitted as a `BGContinuedProcessingTask` (`<bundle id>.download.prepare`): the system's progress view shows the time
 against the 20-minute cap, the run keeps going with the screen locked, and the system's Cancel (or expiry) stops it as Stop does. A
 Prepare after a download in the background is not submitted from the download's task (a game cannot start while Silverspot is in the
 background); the notification asks to open Silverspot, as before. New: `SilverspotPrepareTask.swift`.
-- **Modified:** `Info.plist` (`$(PRODUCT_BUNDLE_IDENTIFIER).prepare.*` in BGTaskSchedulerPermittedIdentifiers).
+- `Info.plist` is unchanged: the identifier falls under BCD's `.download.*` (check-steam-library.py permits only it and `.pairing.*`).
 
 ### App Intents, Spotlight and quick actions (brief I1)
 Shortcuts and Siri get Play Game, Continue Last Game, Prepare Game and Enable JIT (`SilverspotIntents.swift`: a `GameEntity` over the
@@ -297,3 +297,10 @@ found by text (`/steamapps/common/<name>`), as macOS rebuilt the path differentl
 - **New:** `app/BCDPreview/SilverspotReadmeData.swift`.
 - **Modified:** `app/BCDPreview/BCDPreviewData.swift` (one line), `tools/ui-preview.py` (the launch argument), `.github/workflows/silverspot-preview.yml`, `.github/workflows/silverspot-checks.yml`, `README.md`,
   `app/Madeira/SilverspotSkipIntro.swift`.
+
+### Two BCD checks kept green (2026-12-04)
+`tools/patch-winemetal-pipeline-count.py` finds winemetal_unix.c from the working directory, as BCD's patch-winemetal-*.py do, so
+check-d3d11-src-fixes.py's chain on a copy no longer writes into the dxmt submodule. Prepare's continued-processing task is
+`<bundle id>.download.prepare`, under BCD's `.download.*`: check-steam-library.py permits only that and `.pairing.*` in Info.plist.
+- **Modified:** `app/Madeira/Info.plist` (Silverspot's `.prepare.*` line removed), `app/Madeira/SilverspotPrepareTask.swift`,
+  `tools/patch-winemetal-pipeline-count.py`.

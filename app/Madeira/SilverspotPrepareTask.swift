@@ -6,7 +6,8 @@ import Foundation
 import UIKit
 
 // Prepare (SilverspotPrepare.swift) starts a game to fill the translation cache. On iOS 26 it is also submitted as a
-// BGContinuedProcessingTask ("<bundle id>.prepare.run", permitted by Info.plist's "<bundle id>.prepare.*"), as Steam downloads are
+// BGContinuedProcessingTask ("<bundle id>.download.prepare", under Info.plist's "<bundle id>.download.*", which BCD's
+// check-steam-library.py keeps as the only task wildcard besides pairing), as Steam downloads are
 // (SteamDownloadBackground.swift): iOS shows the system progress view with Cancel, and the run keeps going with the screen locked.
 // Progress is the time spent against the 20-minute cap. The system's Cancel, or the task's expiry, stops preparing as the game page's
 // Stop does (what was translated is kept). Refused or older iOS: Prepare runs as before, through the background-run setting.
@@ -20,8 +21,8 @@ import UIKit
 
     private var identifier: String? {
         let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []
-        guard let wildcard = permitted.first(where: { $0.hasSuffix(".prepare.*") }) else { return nil }
-        return String(wildcard.dropLast()) + "run"
+        guard let wildcard = permitted.first(where: { $0.hasSuffix(".download.*") }) else { return nil }
+        return String(wildcard.dropLast()) + "prepare"
     }
 
     private func log(_ line: String) { LogStore.shared.log("[prepare] continued-processing " + line) }

@@ -9,8 +9,8 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-SRC = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dxmt/src/winemetal/unix/winemetal_unix.c"
+# Relative to the working directory, as BCD's patch-winemetal-*.py: check-d3d11-src-fixes.py runs the chain on a copy.
+SRC = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path("dxmt/src/winemetal/unix/winemetal_unix.c")
 MARK = "/* Silverspot (2026-12-04): pipeline count */"
 TABLE = "const void *__wine_unix_call_funcs[] = {"
 ENTRY = re.compile(r"^(\s*)&(_MTLDevice_new\w*PipelineState\w*),\s*$", re.M)
