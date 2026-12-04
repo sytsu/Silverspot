@@ -2049,9 +2049,9 @@ enum mad_ck {
     MC_QUERY_BEGIN, MC_QUERY_END, MC_QUERY_RESOLVE,   /* ml1088: occlusion queries */
     MC_BARRIER,   /* ml1091: a ResourceBarrier; ends an open compute or blit encoder so the fence chain orders what follows */
     MC_CBV_LATCH,   /* madeira-bcd static-cbv: a table's constant-buffer descriptors as they were when a draw was recorded */
+    MC_TSCALE,      /* Silverspot (2026-12-04): a MetalFX temporal upscale from _nvngx.dll (u.tscale; silverspot_ngx_exec.inc) */
     MC_DISCARD,     /* madeira-bcd rp-discard: a DiscardResource (u.discard); the replay only notes it */
     MC_WBI,         /* madeira-bcd: one WriteBufferImmediate value (u.wbi), written by a 4-byte blit copy */
-    MC_TSCALE,      /* Silverspot (2026-12-04): a MetalFX temporal upscale from _nvngx.dll (u.tscale; silverspot_ngx_exec.inc) */
 };
 struct mad_cmd {
     enum mad_ck kind;

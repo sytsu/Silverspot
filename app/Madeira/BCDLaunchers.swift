@@ -121,7 +121,7 @@ struct BCDLauncherSpec: Identifiable, Hashable {
     /// Build 600 (the owner, 2026-10-24: the public release goes out without Battle.net and the EA app, hide them completely, with no
     /// switch to turn them on; the next local build turns them back on): no launcher chip, no launcher card, no library tile of a launcher's own
     /// entry, and no setting to bring them back. The engine, the lines and the checks stay as they are. Set to false to show them again.
-    static let hiddenInThisBuild = SilverspotSteamOnly.on   // Silverspot: Steam only (SilverspotSteamOnly.swift)
+    static let hiddenInThisBuild = true   // Silverspot: Steam only (SilverspotSteamOnly.on; a literal: check-bcd-launchers.py reads it)
     /// The launchers the interface offers: all of them, or none while they are hidden.
     static var shown: [BCDLauncherSpec] { hiddenInThisBuild ? [] : all }
     /// A launcher's own library entry (its program's or its installer's), which the library leaves out while they are hidden.

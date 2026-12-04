@@ -39,10 +39,7 @@ enum SilverspotJITDiagnostics {
         if s < 60 { return "just now" }
         if s < 3600 { return "\(s / 60) min ago" }
         if s < 86_400 { return "\(s / 3600) h ago" }
-        let f = DateFormatter()
-        f.dateStyle = .medium
-        f.timeStyle = .none
-        return f.string(from: d)
+        return BCDFormat.fullDate(d)   // from numbers: no ICU date formatter (check-bcd-game-page.py; udat_open killed BCD)
     }
 }
 

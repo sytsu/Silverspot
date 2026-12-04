@@ -163,7 +163,7 @@ struct BCDSteamSignInSheet: View {
     func signOutEpic() { BCDLiveStore.shared.signOut(.epic) }
 
     /// itch.io's and the experimental EA store's cards under GOG's (BCDStores/BCDStoreCards.swift); they read their own stores.
-    var extraStoreCards: AnyView { SilverspotSteamOnly.on ? AnyView(EmptyView()) : AnyView(BCDStoreCards()) }   // Silverspot: Steam only
+    var extraStoreCards: AnyView { AnyView(BCDStoreCards()) }
     var extraStoreKey: String { BCDStoresUI.shared.key }
     func closeExtraStoreQuestion() -> Bool { BCDStoresUI.shared.close() }
 }

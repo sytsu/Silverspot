@@ -31,8 +31,12 @@ for p in APP.rglob("*.swift"):
     roots |= set(re.findall(r'static let installRoot = "([^"]+)"', t))
 steam = re.search(r'static let relativeRoot = "([^"]+)"', (APP / "SteamRuntime.swift").read_text()).group(1)
 roots.add(steam + "/steamapps")
-missing = sorted(r for r in roots if not covered(r) and not r.startswith("External/"))   # external drives are never backed up
-check(not missing, f"every install root BCD names is kept out of backups ({sorted(roots)}; missing {missing})")
+# Steam only (SilverspotSteamOnly): BCD's other stores are off, so only Steam's install root has to be listed. External drives are never
+# backed up. The other stores' roots are left out on purpose: BCD's checks want each named in one place (check-epic.py).
+missing = sorted(r for r in roots if not covered(r) and not r.startswith("External/") and "Steam" in r)
+check(not missing, f"Steam's install root is kept out of backups ({sorted(roots)}; missing {missing})")
+check(not any(x in (APP / "SilverspotBackup.swift").read_text() for x in ("Epic Games", "GOG Games", "EA Games")),
+      "no other store's install root is named here (Steam only; BCD's checks want each in one place)")
 check(any(f.startswith("ProgramData/Silverspot") for f in listed), "the translation cache is kept out")
 for f in ["users", "Program Files (x86)/Steam/userdata", "Program Files (x86)/Steam/config"]:
     check(not covered(f), f"{f} stays in backups (saves, Steam's userdata)")

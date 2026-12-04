@@ -35,10 +35,10 @@ check("SilverspotSteamOnly.apply()" in text("MadeiraApp.swift"), "MadeiraApp.ini
 acc = text("BCDAccounts.swift")
 check("backend.epicAccount.available { epicCard }" in acc and "backend.gogAccount.available { gogCard }" in acc,
       "Accounts shows Epic's and GOG's cards only while on")
-check("SilverspotSteamOnly.on ? AnyView(EmptyView())" in text("BCDAccountsLive.swift"), "Accounts has no itch.io, EA or Amazon card")
+check("if !SilverspotSteamOnly.on { backend.extraStoreCards }" in text("BCDAccounts.swift"), "Accounts has no itch.io, EA or Amazon card")
 check(".filter { SilverspotSteamOnly.lists($0.store) || $0.available }" in text("BCDLiveStore.swift"), "the account list is Steam's")
 check("BCDStoreFront.allCases.filter(SilverspotSteamOnly.lists)" in text("BCDLibraryView.swift"), "the library's chips are Steam's")
-check("hiddenInThisBuild = SilverspotSteamOnly.on" in text("BCDLaunchers.swift"), "the launchers are hidden")
+check("static let hiddenInThisBuild = true   // Silverspot: Steam only" in text("BCDLaunchers.swift"), "the launchers are hidden")
 check(text("BCDRecommendedCatalogView.swift").count("BCDRecommendedFilter.choices.filter(SilverspotSteamOnly.offers)") == 2,
       "the recommended list has no Epic or GOG chip")
 check('case .accounts: return "Steam"   // Silverspot: Steam only' in text("BCDSettingsCore.swift"), "Settings › Accounts names Steam")

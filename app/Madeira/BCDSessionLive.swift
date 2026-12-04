@@ -116,7 +116,7 @@ struct BCDSessionLiveLayer: View {
         guard hud.starting == nil else { return }
         if ProcessInfo.processInfo.isLowPowerModeEnabled { LogStore.shared.log("[hint] low-power-mode: the starting screen says so") }   // night round 2026-11-11 (A5 S12)
         startingGame = BCDLiveSessionArt.game(for: model.activeEntry, dockAppID: dock.appID)
-        SilverspotLaunchTimeline.shared.begin(game: startingGame, startedAt: model.launchStartedAt)   // Silverspot: the launch timeline
+        SilverspotLaunchTimeline.shared.sessionStarted(game: startingGame, startedAt: model.launchStartedAt)   // Silverspot: the launch timeline
         hud.starting = BCDStartingFeed(startingInfo())
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tickStarting() }

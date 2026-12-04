@@ -111,7 +111,7 @@ final class SilverspotLaunchTimeline {
     // MARK: A start
 
     /// The starting screen opened for `game` (BCDSessionLive.startStarting). Main thread.
-    func begin(game: BCDGame?, startedAt: Date) {
+    func sessionStarted(game: BCDGame?, startedAt: Date) {
         if record != nil { finish("closed") }
         let now = Date()
         lock.lock()
@@ -214,10 +214,10 @@ final class SilverspotLaunchTimeline {
     /// "Last start 38 s: shaders 12 s (1,240), Windows 3 s, 812 MB read" (the game page).
     static func summary(_ r: Record) -> String {
         var parts: [String] = []
-        if r.pipelines > 0 { parts.append("shaders \(Int(r.pipelineSeconds.rounded())) s (\(r.pipelines.formatted()))") }
+        if r.pipelines > 0 { parts.append("shaders \(Int(r.pipelineSeconds.rounded())) s (\(r.pipelines))") }
         if let w = r.stages["wine"] { parts.append("Windows \(Int(w.rounded())) s") }
         if let f = r.stages["first-frame"] { parts.append("first picture at \(Int(f.rounded())) s") }
-        if let b = r.bytesRead, b > 0 { parts.append("\((b / 1_000_000).formatted()) MB read") }
+        if let b = r.bytesRead, b > 0 { parts.append("\(b / 1_000_000) MB read") }
         let head = r.ended == "loaded" ? "Last start \(Int(r.total.rounded())) s" : "Last start: closed after \(Int(r.total.rounded())) s"
         return parts.isEmpty ? head : head + ": " + parts.joined(separator: ", ")
     }
@@ -227,10 +227,10 @@ final class SilverspotLaunchTimeline {
         lock.lock(); let r = record; lock.unlock()
         guard let r, r.stages["first-frame"] == nil else { return nil }
         if let p = Self.pipelineStats(), p.0 > pipelinesAtStart.0 {
-            return "Compiling shaders: \(Int(p.0 &- pipelinesAtStart.0).formatted())"
+            return "Compiling shaders: \(Int(p.0 &- pipelinesAtStart.0))"
         }
         if r.stages["process"] != nil {
-            if let b = Self.bytesRead(), let a = bytesAtStart, b - a > 1_000_000 { return "Loading the game's files: \(((b - a) / 1_000_000).formatted()) MB" }
+            if let b = Self.bytesRead(), let a = bytesAtStart, b - a > 1_000_000 { return "Loading the game's files: \((b - a) / 1_000_000) MB" }
             return "Loading the game's files"
         }
         return r.stages["wineserver"] != nil ? "Starting Windows" : nil

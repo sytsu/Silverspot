@@ -44,7 +44,7 @@ check(timeline.parse("[session] something else") is None, "another line is not a
 
 hooks = {
     "BCDSessionRecorderLive.swift": "SilverspotLaunchTimeline.phase(name)",
-    "BCDSessionLive.swift": "SilverspotLaunchTimeline.shared.begin(game: startingGame, startedAt: model.launchStartedAt)",
+    "BCDSessionLive.swift": "SilverspotLaunchTimeline.shared.sessionStarted(game: startingGame, startedAt: model.launchStartedAt)",
     "LogStore.swift": "SilverspotLaunchTimeline.line(raw)",
     "SilverspotFastLoad.swift": 'SilverspotLaunchTimeline.phase("environment")',
     "SilverspotPrepare.swift": "SilverspotLaunchTimeline.last(game.id)",

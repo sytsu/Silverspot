@@ -18,10 +18,6 @@ enum SilverspotBackup {
         "Games",                                   // games added from Files
         "bcd-games",
         "bcd-launchers",
-        "GOG Games",                               // BCD's other stores (off in Silverspot; earlier installs stay out of backups)
-        "Program Files/Epic Games",
-        "Program Files/EA Games",
-        "itch",
         "ProgramData/Silverspot",                  // the translation cache
     ]
     /// Inside Documents.

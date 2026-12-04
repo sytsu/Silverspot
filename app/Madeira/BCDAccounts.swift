@@ -270,7 +270,7 @@ struct BCDAccountsSection<Backend: BCDAccountsBackend>: View {
             } right: {
                 if !SilverspotSteamOnly.on || backend.epicAccount.available { epicCard }   // Silverspot: Steam only (SilverspotSteamOnly.swift)
                 if !SilverspotSteamOnly.on || backend.gogAccount.available { gogCard }
-                backend.extraStoreCards
+                if !SilverspotSteamOnly.on { backend.extraStoreCards }   // Silverspot: Steam only (no itch.io, EA or Amazon card)
                 keptNote
             }
         }

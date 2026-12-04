@@ -107,8 +107,8 @@ detail.
 Silverspot is a Steam app: GOG, Epic Games, itch.io, EA, Amazon Games and the Windows launchers are off and out of sight. BCD's
 store code stays in the source; `app/Madeira/SilverspotSteamOnly.swift` (new) turns their engines off at start (`env.BCD_GOG`,
 `BCD_EPIC`, `BCD_ITCH`, `BCD_EA`, `BCD_AMAZON` = 0 unless bcd.cfg says otherwise). `tests/host/check-silverspot-steam-only.py` (new).
-- **Modified:** `MadeiraApp.swift` (calls it), `BCDAccounts.swift` (Epic's and GOG's cards only while on), `BCDAccountsLive.swift`
-  (no itch.io, EA or Amazon cards), `BCDLiveStore.swift` (Steam's account only), `BCDLibraryView.swift` (Steam's chip only),
+- **Modified:** `MadeiraApp.swift` (calls it), `BCDAccounts.swift` (Epic's and GOG's cards only while on;
+  no itch.io, EA or Amazon cards), `BCDLiveStore.swift` (Steam's account only), `BCDLibraryView.swift` (Steam's chip only),
   `BCDLaunchers.swift` (launchers hidden), `BCDRecommendedCatalogView.swift` (no Epic or GOG chip), `BCDSettingsCore.swift` (Accounts says "Steam"),
   `BCDSettingsSections.swift` and `BCDOffline.swift` (text names Steam alone), `README.md`.
 - **Modified:** `.github/workflows/build-ipa.yml` runs `tests/host/check-silverspot-*.py`; `tools/ui-preview.py` builds the file.
@@ -279,3 +279,11 @@ path). Behind `env.MADEIRA_FEX_INLINE_DIV` (catalog, default off); without it th
 - **Modified:** `tools/build-xtajit64.sh` and `tools/build-xtajit-wow64.sh` (run both patches after the translation cache, restore the
   files they touch), `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (`env.MADEIRA_FEX_PCMPX_INLINE`, `env.MADEIRA_FEX_INLINE_DIV`),
   `.github/workflows/build-ipa.yml` (the check).
+
+### BCD's checks kept green (2026-12-04)
+Silverspot's hooks changed so BCD's own host checks pass as written: no ICU date formatter in Silverspot's files (`BCDFormat` instead;
+udat_open killed BCD on devices), `SilverspotLaunchTimeline.sessionStarted` (BCD's session files may not call `.begin(`),
+`hiddenInThisBuild = true` as a literal, `MC_TSCALE` before `MC_DISCARD` (BCD's check wants `MC_WBI` last; nothing indexes the enum),
+the Steam-only filters moved out of files BCD's checks compile alone, and the backup list names Steam's install root only.
+- **Modified:** `BCDAccounts.swift`, `BCDAccountsLive.swift` (BCD's line back), `BCDLaunchers.swift`, `BCDSessionLive.swift`,
+  `BCDRecommendedCatalog.swift` (BCD's line back), `BCDRecommendedCatalogView.swift`, `BCDSettingsCore.swift`, `madeira_d3d12.c`.

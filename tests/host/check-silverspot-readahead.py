@@ -26,7 +26,7 @@ cat = (APP / "ConfigCatalog.generated.swift").read_text()
 m = re.search(r'ConfigOption\(key: "readahead".*?defaultValue: "(\d)"', cat)
 check(m is not None and m.group(1) == "0", "readahead is in the catalog, default off")
 check('static var on: Bool { MadeiraConfig.get(key) == "1" }' in src and "guard Self.on," in src, "nothing runs without readahead = 1")
-check("SilverspotReadAhead.shared.begin(game: game?.id)" in tl.split("func begin(game:", 1)[1].split("\n    }\n", 1)[0], "the tap begins it")
+check("SilverspotReadAhead.shared.begin(game: game?.id)" in tl.split("func sessionStarted(game:", 1)[1].split("\n    }\n", 1)[0], "the tap begins it")
 check("SilverspotReadAhead.shared.end()" in tl.split("func finish(", 1)[1].split("\n    }\n", 1)[0], "the end of a start ends recording")
 check("perFileCap: Int64 = 128 << 20, totalCap: Int64 = 1 << 30" in src and "os_proc_available_memory() < Self.memoryMargin" in src,
       "capped per file, in all and by free memory")
