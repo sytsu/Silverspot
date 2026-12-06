@@ -167,9 +167,22 @@ namespace {
     return XXH3_64bits_digest(&S);
   }
 
+  // Roadmap C4a: the same over image-relative ranges (Start - ImageBase), so a native record still matches when the image loads at
+  // another address with the same bytes. A rebase that changed bytes (absolute addresses the loader fixed up) changes the hash.
+  uint64_t GuestHashRel(const fextl::vector<std::pair<uint64_t, uint64_t>>& RelRanges, uint64_t GuestBase, uint64_t ImageBase) {
+    XXH3_state_t S;
+    XXH3_64bits_reset(&S);
+    for (auto& [Start, Size] : RelRanges) {
+      Mix(&S, &Start, sizeof(Start));
+      Mix(&S, reinterpret_cast<const void*>(GuestBase + ImageBase + Start), Size);
+    }
+    return XXH3_64bits_digest(&S);
+  }
+
   // The file a block belongs to, at the address it has in this run. Code outside an image is never kept.
   bool BlockKey(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst,
-                bool MonoBackpatcher, uint64_t& Key, uint64_t& ImageBegin, uint64_t& ImageEnd, uint64_t* FileStartVA = nullptr) {
+                bool MonoBackpatcher, uint64_t& Key, uint64_t& ImageBegin, uint64_t& ImageEnd, uint64_t* FileStartVA = nullptr,
+                uint64_t* NativeKey = nullptr) {
     if (!CTX->SyscallHandler) {
       return false;
     }
@@ -191,6 +204,18 @@ namespace {
       uint64_t Flags;
     } K = {Bucket, Region->FileInfo.FileId, Region->FileStartVA, GuestRIP, MaxInst, (MonoBackpatcher ? 1u : 0u) | (CTX->AreMonoHacksActive() ? 2u : 0u)};
     Key = Hash(&K, sizeof(K));
+    if (NativeKey) {
+      // Roadmap C4a: native records are keyed by the block's offset in its image, not its address in this run.
+      struct {
+        uint64_t Bucket;
+        uint64_t FileId;
+        uint64_t Offset;
+        uint64_t MaxInst;
+        uint64_t Flags;
+        uint64_t Tag;
+      } N = {Bucket, Region->FileInfo.FileId, GuestRIP - Region->FileStartVA, MaxInst, K.Flags, 0x53534E32 /* "SSN2" */};
+      *NativeKey = Hash(&N, sizeof(N));
+    }
     return true;
   }
 
@@ -235,11 +260,18 @@ namespace {
 
   // Roadmap C3: what the native tier needs of a block whose IR is cacheable, for when the backend has compiled it. Under Lock.
   void SetPending(const void* Thread, uint64_t GuestRIP, uint64_t MaxInst, uint64_t Key, uint64_t GuestBase, uint64_t TotalInstructions,
-                  uint64_t TotalInstructionsLength, uint64_t StartAddr, uint64_t Length, uint64_t GuestHashValue,
+                  uint64_t TotalInstructionsLength, uint64_t StartAddr, uint64_t Length, uint64_t MemBase,
                   const fextl::vector<std::pair<uint64_t, uint64_t>>& Ranges, const fextl::set<uint64_t>& EntryPoints,
                   const fextl::set<uint64_t>& CodePages) {
-    if (!NativeMode || GuestBase == 0) {
+    // Roadmap C4a: everything a native record holds about the guest is relative to the image's start (GuestBase, page aligned), so
+    // the record is placed wherever the image loads next time.
+    if (!NativeMode || GuestBase == 0 || (GuestBase & 0xfff) || StartAddr < GuestBase) {
       return;
+    }
+    for (auto& [Start, Size] : Ranges) {
+      if (Start < GuestBase) {
+        return;
+      }
     }
     auto& Pd = (*PendingNative)[Thread];
     Pd.GuestRIP = GuestRIP;
@@ -249,12 +281,21 @@ namespace {
     Pd.P = {};
     Pd.P.TotalInstructions = TotalInstructions;
     Pd.P.TotalInstructionsLength = TotalInstructionsLength;
-    Pd.P.StartAddr = StartAddr;
+    Pd.P.StartAddr = StartAddr - GuestBase;
     Pd.P.Length = Length;
-    Pd.P.GuestHash = GuestHashValue;
-    Pd.Ranges = Ranges;
-    Pd.EntryPoints = EntryPoints;
-    Pd.CodePages = CodePages;
+    Pd.Ranges.clear();
+    for (auto& [Start, Size] : Ranges) {
+      Pd.Ranges.emplace_back(Start - GuestBase, Size);
+    }
+    Pd.P.GuestHash = GuestHashRel(Pd.Ranges, MemBase, GuestBase);
+    Pd.EntryPoints.clear();
+    for (auto V : EntryPoints) {
+      Pd.EntryPoints.insert(V - GuestBase);
+    }
+    Pd.CodePages.clear();
+    for (auto V : CodePages) {
+      Pd.CodePages.insert(V - (GuestBase >> 12));
+    }
   }
 
   // A record's payload, read again and checked, in the thread's buffer; nullptr when it does not check out. Under Lock.
@@ -380,7 +421,8 @@ bool Lookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadSta
     return false;
   }
   uint64_t Key, ImageBegin, ImageEnd, GuestBase = 0;
-  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd, &GuestBase)) {
+  uint64_t NKey = 0;
+  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd, &GuestBase, &NKey)) {
     return false;
   }
 
@@ -444,8 +486,8 @@ bool Lookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadSta
   Out.TotalInstructionsLength = P.TotalInstructionsLength;
   Out.StartAddr = P.StartAddr;
   Out.Length = P.Length;
-  SetPending(Thread, GuestRIP, MaxInst, Key, GuestBase, P.TotalInstructions, P.TotalInstructionsLength, P.StartAddr, P.Length, P.GuestHash,
-             Ranges, Out.EntryPoints, Out.CodePages);
+  SetPending(Thread, GuestRIP, MaxInst, NKey, GuestBase, P.TotalInstructions, P.TotalInstructionsLength, P.StartAddr, P.Length,
+             CTX->GetGuestBase(), Ranges, Out.EntryPoints, Out.CodePages);
   const uint64_t N = Hits.fetch_add(1, std::memory_order_relaxed) + 1;
   if (N == 1 || N == 1000 || N == 10000 || N == 100000) {
     LogMan::Msg::IFmt("[ircache] {} blocks from earlier runs reused ({} new, {} changed since)", N, Misses.load(), Refused.load());
@@ -461,7 +503,8 @@ void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadStat
     return;
   }
   uint64_t Key, ImageBegin, ImageEnd, GuestBase = 0;
-  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd, &GuestBase)) {
+  uint64_t NKey = 0;
+  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd, &GuestBase, &NKey)) {
     return;
   }
   for (auto& [Start, Size] : Blocks) {
@@ -505,8 +548,8 @@ void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadStat
   }
 
   std::lock_guard Guard(Lock);
-  SetPending(Thread, GuestRIP, MaxInst, Key, GuestBase, TotalInstructions, TotalInstructionsLength, StartAddr, Length, P.GuestHash, Blocks,
-             EntryPoints, CodePages);
+  SetPending(Thread, GuestRIP, MaxInst, NKey, GuestBase, TotalInstructions, TotalInstructionsLength, StartAddr, Length, CTX->GetGuestBase(),
+             Blocks, EntryPoints, CodePages);
   if (Index->count(Key) || FileBytes + sizeof(RecordHeader) + Total > MaxFileBytes) {
     return;
   }
@@ -550,7 +593,9 @@ bool NativeLookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThr
     return false;
   }
   uint64_t Key, ImageBegin, ImageEnd, GuestBase = 0;
-  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd, &GuestBase) || GuestBase == 0) {
+  uint64_t IRKey;
+  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, IRKey, ImageBegin, ImageEnd, &GuestBase, &Key) || GuestBase == 0 ||
+      (GuestBase & 0xfff)) {
     return false;
   }
   std::lock_guard Guard(Lock);
@@ -579,23 +624,24 @@ bool NativeLookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThr
   fextl::vector<std::pair<uint64_t, uint64_t>> Ranges(P.RangeCount);
   memcpy(Ranges.data(), Cursor, P.RangeCount * sizeof(Ranges[0]));
   Cursor += P.RangeCount * sizeof(Ranges[0]);
+  // Roadmap C4a: the record is image-relative; this run's image start (GuestBase) places it.
   for (auto& [Start, Length] : Ranges) {
-    if (Start < ImageBegin || Start + Length > ImageEnd) {
-      return false; // the image is not where it was
+    if (Start + GuestBase < ImageBegin || Start + GuestBase + Length > ImageEnd) {
+      return false; // not inside this image section
     }
   }
   Out = {};
   for (uint32_t i = 0; i < P.EntryCount; ++i, Cursor += 8) {
     uint64_t V;
     memcpy(&V, Cursor, 8);
-    Out.EntryPoints.insert(V);
+    Out.EntryPoints.insert(V + GuestBase);
   }
   for (uint32_t i = 0; i < P.PageCount; ++i, Cursor += 8) {
     uint64_t V;
     memcpy(&V, Cursor, 8);
-    Out.CodePages.insert(V);
+    Out.CodePages.insert(V + (GuestBase >> 12));
   }
-  if (HotPage(CTX, Out.CodePages) || GuestHash(Ranges, CTX->GetGuestBase()) != P.GuestHash) {
+  if (HotPage(CTX, Out.CodePages) || GuestHashRel(Ranges, CTX->GetGuestBase(), GuestBase) != P.GuestHash) {
     NativeRefused.fetch_add(1, std::memory_order_relaxed);
     return false;
   }
@@ -631,7 +677,7 @@ bool NativeLookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThr
   Out.Block.CodeOnlySize = P.CodeOnlySize;
   Out.GuestBase = GuestBase;
   Out.TotalInstructions = P.TotalInstructions;
-  Out.StartAddr = P.StartAddr;
+  Out.StartAddr = P.StartAddr + GuestBase;
   Out.Length = P.Length;
   SILVERSPOT_NATIVE_HIT();
   const uint64_t N = NativeHits.fetch_add(1, std::memory_order_relaxed) + 1;

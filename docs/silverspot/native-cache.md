@@ -31,6 +31,23 @@ maximum code size. Silverspot takes only the parts it needs:
   the IR cache refuses (code outside an image, invalid instructions, custom IR handlers, single stepping, GDB symbols) is refused
   here too.
 
+## Image-relative records (roadmap C4a, 2026-12-06)
+
+A native record is keyed by the block's offset in its image (the file's ID, the offset from `FileStartVA`, the block size and the
+Mono state), not by its address in the run that kept it. Everything else the record holds about guest code is also relative to the
+image's start: the decoded ranges, entry points, code pages, start address and the guest-code hash. Guest addresses inside the ARM64
+code already were relocations. A record kept while a DLL loaded at one address is therefore placed when the DLL loads at another.
+This is what an ahead-of-time compiler (C4b) needs, since it maps images wherever they land.
+
+The guest-code hash covers the bytes, so a rebase that made the loader rewrite absolute addresses inside a block's code changes the
+hash, and the block is translated again. Images that do not start on a page boundary keep no native records. IR records stay keyed
+by address, because the IR holds absolute guest addresses.
+
+The roadmap's C4a item asked to fill FEX's two `ImageTracker.cpp` TODOs (`CodeCache::EnableLoadedSection`, `LoadCache`). That
+applies to FEX's own code cache (option A). C3 chose option B, so its loader is `NativeLookup`. It finalizes eagerly: a block is
+copied and relocated at its first lookup, and no code page is protected. There is no lazy page-fault mode, so
+`env.SILVERSPOT_FEX_LAZY_FINALIZE` is not offered.
+
 ## Verify mode
 
 `env.SILVERSPOT_FEX_NATIVECACHE = verify` keeps blocks but never places them. Whenever a block that has a kept copy is compiled
@@ -51,7 +68,9 @@ means every embedded address was a relocation. Any "different" line means `1` is
 3. If no `differs` line appeared, change the line to `env.SILVERSPOT_FEX_NATIVECACHE = 1`. Start the game twice. In the second start's
    log, look for `[nativecache] N blocks placed from earlier runs` and the `[launch-timeline]` counters `blocks-native-hit`,
    `jit-backend-ms` and `total`.
-4. Compare the two logs with `tools/silverspot-bench.py off.txt on.txt`. Report any crash, wrong drawing or hang, and which game.
+4. Compare the two logs with `tools/silverspot-bench.py off.txt on.txt`.
+   Verify mode across starts also checks image-relative placement whenever one of the game's DLLs loads at a different address
+   than when its blocks were kept: any embedded absolute guest address would show up as a `differs` line. Report any crash, wrong drawing or hang, and which game.
 5. To turn it off, remove the line or set it to `0`. A start without it ignores the `SSNC` records already in the file.
 
 ## Limits (honest)
@@ -62,8 +81,6 @@ means every embedded address was a relocation. Any "different" line means `1` is
   belongs to C4.
 - No eviction and no size limit beyond the file's 384 MB cap, which is shared with the IR records. No Settings row for it either:
   Settings › Storage shows DXMT's caches only.
-- The key still contains the image's address in this run (`FileStartVA`). A game whose DLL loads at a different address
-  translates again. Image-relative keys come with C4.
 - With the switch on, `jit-backend-ms` includes writing the kept record. Placement time is not timed. `blocks-native-hit` counts
   placements.
 - The file is still named and kept by the translation cache (`C:\ProgramData\Silverspot\TranslationCache`). A rename to a

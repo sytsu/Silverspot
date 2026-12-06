@@ -125,10 +125,13 @@ else:
             check(r.returncode == 0, f"SilverspotIRCache.cpp compiles on the host ({'with' if with_stats else 'without'} the counters)", r.stderr[-1200:])
             builds[with_stats] = out if r.returncode == 0 else None
 
-        def run(binary, folder, mode, *args, native="1"):
+        def run(binary, folder, mode, *args, native="1", rebase=False):
             env = dict(os.environ, SILVERSPOT_FEX_IRCACHE=str(folder) + "/")
             env.pop("SILVERSPOT_FEX_NATIVECACHE", None)
             env.pop("SILVERSPOT_STATS", None)
+            env.pop("SS_TEST_REBASE", None)
+            if rebase:
+                env["SS_TEST_REBASE"] = "1"
             if native is not None:
                 env["SILVERSPOT_FEX_NATIVECACHE"] = native
             r = subprocess.run([str(binary), mode, *args], capture_output=True, text=True, env=env, timeout=60)
@@ -161,6 +164,16 @@ else:
             check(code == 0 and "miss" in out, "start 3, the game updated: refused", out)
             code, out = run(b, a, "lookup")
             check(code == 0 and "hit " in out, "the record is still good for the unchanged code", out)
+            # Roadmap C4a: records are image-relative.
+            code, out = run(b, a, "lookup", rebase=True)
+            check(code == 0 and "hit base=0x20fffff000 same-code=1 same-relocations=1 entries=1 entry0=0x2100000040@4" in out and "pages=1" in out,
+                  "C4a: the image loaded elsewhere (same bytes) gets the record, placed at its new address", out)
+            code, out = run(b, a, "lookup", "change", rebase=True)
+            check(code == 0 and "miss" in out, "C4a: loaded elsewhere with changed bytes: refused", out)
+            rb = t / "rebased-first"
+            run(b, rb, "store", rebase=True)
+            code, out = run(b, rb, "lookup")
+            check(code == 0 and "hit base=0x1ffffff000" in out and "entry0=0x2000000040@4" in out, "C4a: kept at the higher address, placed at the lower", out)
 
             th = t / "thunk"
             run(b, th, "thunk")

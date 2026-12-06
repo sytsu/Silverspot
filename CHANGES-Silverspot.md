@@ -341,3 +341,11 @@ tried on a device. See `docs/silverspot/native-cache.md`.
   restore lists), `build/tools/gen-config-catalog.py` and `app/Madeira/ConfigCatalog.generated.swift` (the switch),
   `.github/workflows/build-ipa.yml` (the check).
 - **Modified (Silverspot's):** `build/fex-ircache/SilverspotIRCache.{h,cpp}` (`SSNC` records, verify mode).
+
+### Image-relative native records (roadmap C4a)
+The native tier's records (C3) are keyed and stored relative to their image's start, so code kept while a DLL loaded at one address
+is placed when it loads at another. The guest-code hash still refuses a block whose bytes the loader changed. This is what C4b's
+ahead-of-time compiler needs. FEX's own `ImageTracker` TODOs are for its code cache, which C3 does not use. Off by default with C3's
+switch. Not tried on a device.
+- **Modified (Silverspot's):** `build/fex-ircache/SilverspotIRCache.cpp`, `tests/host/native-cache/main.cpp`,
+  `tests/host/check-silverspot-native-cache.py`, `docs/silverspot/native-cache.md`.

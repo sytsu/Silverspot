@@ -5,8 +5,8 @@
 #include "Interface/Core/SilverspotIRCache.h"
 #include "Interface/Context/Context.h"
 
-#include <cstring>
 #include <cstdlib>
+#include <cstring>
 #include <sys/mman.h>
 #ifdef WITH_STATS
 #include "Interface/Core/SilverspotStatsFEX.h"
@@ -14,7 +14,10 @@ static silverspot_stats Page {};
 #endif
 
 namespace SIC = FEXCore::SilverspotIRCache;
-static constexpr uint64_t Image = 0x2000000000ull, ImageSize = 0x10000, Base = Image - 0x1000, RIP = Image + 0x40;
+// SS_TEST_REBASE=1 loads the same image 0x100000000 higher (roadmap C4a: a record kept at one address is placed at another).
+static const uint64_t Image = getenv("SS_TEST_REBASE") ? 0x2100000000ull : 0x2000000000ull;
+static constexpr uint64_t ImageSize = 0x10000;
+static const uint64_t Base = Image - 0x1000, RIP = Image + 0x40;
 
 static SIC::NativeBlock Block(uint8_t Seed, uint32_t RelocType) {
   SIC::NativeBlock B;
