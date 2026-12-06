@@ -253,6 +253,12 @@ with tempfile.TemporaryDirectory() as td:
     p.write_bytes(bytes(data))
     code, head, _, _ = starts(p)
     check(code == 1 and "not an x86 or x64 image" in head, "an ARM64 image is not read", head)
+    m = x64_dll()
+    m.u64(0x2600 + 0xC8, m.base + 0x2800)   # CHPEMetadataPointer: an ARM64EC image
+    p = t / "arm64ec.dll"
+    p.write_bytes(m.build())
+    code, head, _, _ = starts(p)
+    check(code == 1 and "ARM64EC" in head, "an ARM64EC image (CHPE metadata) is native code: no starts", head)
     p = t / "text.dll"
     p.write_bytes(b"hello")
     code, head, _, _ = starts(p)

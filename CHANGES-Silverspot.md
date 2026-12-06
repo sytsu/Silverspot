@@ -358,3 +358,24 @@ most. Nothing in the app calls it yet (C4b does). Recorded maps (part 1) and sha
 - **New:** `build/silverspot-aot/SilverspotStaticMap.{h,cpp}`, `tools/silverspot-static-map.cpp` (host tool),
   `tests/host/check-silverspot-static-map.py`, `docs/silverspot/static-map.md`.
 - **Modified:** `.github/workflows/build-ipa.yml` runs the check.
+
+### Translate ahead of time (roadmap C4b)
+Prepare can first run `silverspot-aot.exe` in the game's place. This native ARM64EC program compiles every block start of the
+static map through FEX with the translation cache on, without running the game, and resumes from a checkpoint if it was stopped.
+Then the game starts as before. 64-bit games only. Off by default (`silverspot-aot = 1`, or `experimental-speed = 1`). Not tried on a
+device.
+- **New:** `build/silverspot-aot/silverspot-aot.cpp`, `SilverspotAotCheckpoint.h`, `build.sh`, `tools/patch-fex-ios-aot.py`
+  (`SilverspotCompileFromMap`; FEX loads the named game's configuration in `silverspot-aot.exe`), `app/Madeira/SilverspotAOT.swift`,
+  `tests/host/check-silverspot-aot.py`, `tests/host/aot/main.cpp`, `docs/silverspot/aot.md`.
+- **Modified (BCD's):**
+  - `Library.swift`: `applyEnvironment` calls `SilverspotAOT.applyLaunch`. `finish()` treats the stage as no game session, so it
+    produces no crash report, Auto-tune reading, DLSS rule or save timing.
+  - `tests/host/check-autotune.py` registers that guarded line.
+  - `.github/workflows/build-ipa.yml` builds and checks the program.
+  - `tools/build-xtajit64.sh` applies the patch.
+  - `.gitignore`, the Xcode project.
+- **Modified (Silverspot's):**
+  - `SilverspotPrepare.swift`: the stage, then the game.
+  - `SilverspotPrepareTask.swift`: the stage's progress.
+  - `SilverspotStaticMap.cpp`: UTF-8 paths, and ARM64EC images are skipped.
+  - `build/tools/gen-config-catalog.py`: `silverspot-aot`.

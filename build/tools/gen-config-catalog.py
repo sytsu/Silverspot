@@ -72,6 +72,14 @@ OVERLAY = {
                         "places that code instead of compiling the block again (needs Keep translated game code on). verify: keeps them "
                         "but never uses them, and logs [nativecache] verify when a block compiled again differs from the kept copy. "
                         "Not tried on a device yet: docs/silverspot/native-cache.md."},
+    # Silverspot (2026-12-06): Prepare's ahead-of-time stage (app/Madeira/SilverspotAOT.swift, build/silverspot-aot/, roadmap C4b).
+    "silverspot-aot": {"category": "Silverspot", "title": "Translate ahead of time when preparing",
+                "kind": "choice", "default": "",
+                "choices": [("", "Off (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off, even with experimental-speed")],
+                "note": "Prepare first runs silverspot-aot.exe in the game's place: it reads where the game's code starts in its EXE and DLLs "
+                        "and translates it with the translation cache on, without running the game, then the game starts as before. "
+                        "64-bit games only; CPU only, so it goes on with the screen locked, and an interrupted run continues next time. "
+                        "Not tried on a device yet: docs/silverspot/aot.md."},
     # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
     "rewarm-after-update": {"category": "App & front end", "title": "Prepare games again after an iOS update",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotRewarm.swift"],

@@ -296,3 +296,5 @@ app/Madeira/vulkan/i386-windows/
 wine-fresh/
 # Silverspot: the Vulkan backend DLLs (DXVK, vkd3d-proton), taken by the IPA build from the silverspot-vulkan-pe release
 app/Madeira/vulkan/silverspot/
+# Silverspot (2026-12-06, roadmap C4b): built in CI by build/silverspot-aot/build.sh
+app/Madeira/arm64ec-windows/silverspot-aot.exe

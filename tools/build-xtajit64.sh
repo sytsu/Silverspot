@@ -266,6 +266,8 @@ python3 "$R/tools/patch-fex-ios-stats.py" "$R/FEX" || echo "::warning::the start
 # Silverspot (2026-12-06, roadmap C3): the translation cache's native tier (tools/patch-fex-ios-nativecache.py), off without
 # SILVERSPOT_FEX_NATIVECACHE.
 python3 "$R/tools/patch-fex-ios-nativecache.py" "$R/FEX" || echo "::warning::the native translation cache was not applied (FEX anchor changed); xtajit64.dll is built without it"
+# Silverspot (2026-12-06, roadmap C4b): SilverspotCompileFromMap for silverspot-aot.exe, and the game's configuration in that process.
+python3 "$R/tools/patch-fex-ios-aot.py" "$R/FEX" || echo "::warning::the ahead-of-time compile export was not applied (FEX anchor changed); xtajit64.dll is built without it"
 # Silverspot (2026-12-04, brief C1): upstream FEX 61d94ac11's shorter PMULHRSW (SMULL + RSHRN #15, new IR ops VRSHRN / VRSHRNPair); always on.
 python3 "$R/tools/patch-fex-ios-upstream-pmulhrsw.py" "$R/FEX" || echo "::warning::the upstream PMULHRSW lowering was not applied (FEX anchor changed); xtajit64.dll is built without it"
 # Opt-in (Silverspot 2026-12-04, brief C1): MADEIRA_FEX_PCMPX_INLINE=1 translates the SSE4.2 string instructions inline (upstream FEX 638329278).

@@ -42,6 +42,15 @@ import UIKit
         task.updateTitle("Preparing \(title)", subtitle: "Translating its code for a fast start")
     }
 
+    /// Silverspot (2026-12-06, roadmap C4b): the ahead-of-time stage, blocks handled of all found (SilverspotAOT.swift).
+    func aotProgress(compiled: Int, starts: Int) {
+        guard #available(iOS 26.0, *), let task = task as? BGContinuedProcessingTask else { return }
+        let all = max(starts, 1)
+        task.progress.totalUnitCount = Int64(all)
+        task.progress.completedUnitCount = Int64(min(max(0, compiled), all))
+        task.updateTitle("Preparing \(title)", subtitle: "Translating ahead of time: \(compiled) of \(starts) blocks")
+    }
+
     /// Prepare ended (done, stopped, or the game closed).
     func end(success: Bool) {
         pending = false

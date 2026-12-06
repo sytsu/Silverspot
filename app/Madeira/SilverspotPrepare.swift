@@ -28,7 +28,9 @@ import UserNotifications
     private struct Run {
         let gameID: String
         let title: String
-        let asked: Date
+        var asked: Date
+        let game: BCDGame
+        var aot: SilverspotAOT.Plan?   // Silverspot (2026-12-06, roadmap C4b): the ahead-of-time stage runs first
         var started: Date?
         var lastGrowth: Date?
         var cacheBytes: Int64 = 0
@@ -111,10 +113,20 @@ import UserNotifications
             SilverspotTranslationCache.on = true
             log("turned the translation cache on to prepare \(title)")
         }
-        run = Run(gameID: game.id, title: title, asked: Date())
+        run = Run(gameID: game.id, title: title, asked: Date(), game: game)
         SilverspotPrepareTask.shared.begin(title: title)   // iOS 26: the system's progress view with Cancel
-        log("\(title): starting it to translate its code (closed by itself when done)")
-        say(game.id, "Starting… You can lock your phone: Silverspot closes the game by itself when it is ready.")
+        // Roadmap C4b: with SilverspotAOT on, the game's code is first translated without running it (SilverspotAOT.swift).
+        if SilverspotAOT.enabled, case .steam(let appID)? = BCDLiveID.parse(game.id),
+           let installed = SteamGamesModel.shared.games.first(where: { $0.id == appID }),
+           let plan = SilverspotAOT.plan(for: LibraryModel.shared.steamEntry(installed, title: title)) {
+            run?.aot = plan
+            SilverspotAOT.arm(plan)
+            log("\(title): translating its code ahead of time first (silverspot-aot.exe), then starting it")
+            say(game.id, "Translating its code ahead of time… You can lock your phone; the game starts by itself afterwards.")
+        } else {
+            log("\(title): starting it to translate its code (closed by itself when done)")
+            say(game.id, "Starting… You can lock your phone: Silverspot closes the game by itself when it is ready.")
+        }
         BCDLiveStore.shared.play(game)
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
@@ -125,6 +137,7 @@ import UserNotifications
     /// Stops preparing (the game page's row while it runs): the game is asked to close.
     func cancel() {
         guard let run else { return }
+        if run.aot != nil, run.started == nil { SilverspotAOT.disarm() }
         log("\(run.title): stopped by the player")
         finish(prepared: false, reason: "Stopped. What was translated so far is kept.")
     }
@@ -140,7 +153,9 @@ import UserNotifications
                 current.cacheBytes = Self.cacheBytes()
                 run = current
                 keepRunningInBackground()
-                LibraryModel.shared.sessionMessage = "Preparing \(current.title) for a fast start. You can lock your phone; Silverspot closes the game when it is ready."
+                LibraryModel.shared.sessionMessage = current.aot != nil
+                    ? "Translating \(current.title)'s code ahead of time. You can lock your phone; the game starts by itself afterwards."
+                    : "Preparing \(current.title) for a fast start. You can lock your phone; Silverspot closes the game when it is ready."
                 log("\(current.title): running; translation cache \(current.cacheBytes / 1024) KB")
             } else if now.timeIntervalSince(current.asked) > 180 {
                 log("\(current.title): the game did not start within 3 min; not prepared")
@@ -148,6 +163,27 @@ import UserNotifications
                 SilverspotPrepareTask.shared.end(success: false)
                 timer?.invalidate(); timer = nil
                 say(current.gameID, "The game did not start. Try Play once, then prepare it.")
+            }
+            return
+        }
+        if !running, let plan = current.aot {
+            // The ahead-of-time stage ended: by itself (done, or stopped for memory or storage; the next Prepare continues it), or
+            // stopped by the player. Then the game itself starts, unless the player stopped Prepare.
+            let outcome = SilverspotAOT.outcome(plan), counts = SilverspotAOT.progress(plan)
+            log("\(current.title): ahead-of-time stage ended after \(Int(now.timeIntervalSince(started))) s: \(outcome.done) modules done, "
+                + "\(outcome.skipped) skipped, \(counts?.compiled ?? 0) of \(counts?.starts ?? 0) block starts handled")
+            if current.quitAsked != nil {
+                self.run = nil
+                SilverspotPrepareTask.shared.end(success: false)
+                timer?.invalidate(); timer = nil
+                return
+            }
+            current.aot = nil; current.started = nil; current.lastGrowth = nil; current.asked = now
+            run = current
+            say(current.gameID, "Translated ahead of time. Starting the game… You can lock your phone.")
+            let game = current.game
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                MainActor.assumeIsolated { if SilverspotPrepare.shared.preparing == game.id { BCDLiveStore.shared.play(game) } }
             }
             return
         }
@@ -171,6 +207,12 @@ import UserNotifications
                 log("\(current.title): still running 20 s after the close request; ending the session")
                 DispatchQueue.global(qos: .userInitiated).async { _ = wine_session_dock_game_quit(0) }
             }
+            return
+        }
+        if let plan = current.aot {
+            // The ahead-of-time stage ends by itself; no time limit (the checkpoint keeps what was done if iOS stops it).
+            let counts = SilverspotAOT.progress(plan)
+            SilverspotPrepareTask.shared.aotProgress(compiled: counts?.compiled ?? 0, starts: counts?.starts ?? 0)
             return
         }
         let bytes = Self.cacheBytes()

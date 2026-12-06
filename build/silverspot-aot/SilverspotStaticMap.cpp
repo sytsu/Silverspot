@@ -413,6 +413,15 @@ Module Read(const std::string& Path, const std::vector<uint8_t>& File, size_t Ma
     I.Sections.push_back({I.U32(S + 12), I.U32(S + 8), I.U32(S + 20), I.U32(S + 16), I.U32(S + 36)});
   }
 
+  // An ARM64EC or ARM64X image (machine AMD64 with CHPE metadata in its load config) holds native code: nothing to translate.
+  if (I.Is64 && I.Dirs[10][0]) {
+    const uint64_t L = I.Off(I.Dirs[10][0], 0xD0);
+    if (L != ~0ull && I.U32(L) >= 0xD0 && I.U64(L + 0xC8)) {
+      M.Error = "an ARM64EC image (native code)";
+      return M;
+    }
+  }
+
   std::map<uint32_t, uint8_t> Starts;
   bool Dropped = false;
   auto Add = [&](uint32_t Rva, Source Why) {
@@ -557,7 +566,7 @@ std::vector<Module> ScanFolder(const std::string& Root, const std::string& Main)
   namespace fs = std::filesystem;
   std::vector<Module> Out;
   std::error_code Ec;
-  const fs::path R(Root);
+  const fs::path R = fs::u8path(Root); // UTF-8 on every host (a Windows path is not the ANSI code page)
   auto It = fs::recursive_directory_iterator(R, fs::directory_options::skip_permission_denied, Ec);
   std::vector<std::string> Files;
   for (; !Ec && It != fs::recursive_directory_iterator() && Files.size() < 4096; It.increment(Ec)) {
@@ -569,24 +578,24 @@ std::vector<Module> ScanFolder(const std::string& Root, const std::string& Main)
     if (E.is_symlink(Ec) || !E.is_regular_file(Ec)) {
       continue;
     }
-    const std::string Ext = Lower(E.path().extension().string());
+    const std::string Ext = Lower(E.path().extension().u8string());
     if ((Ext == ".exe" || Ext == ".dll") && E.file_size(Ec) <= (512ull << 20)) {
-      Files.push_back(fs::relative(E.path(), R, Ec).generic_string());
+      Files.push_back(fs::relative(E.path(), R, Ec).generic_u8string());
     }
   }
   std::string Pick = Main;
   if (Pick.empty()) {
     uint64_t Best = 0;
     for (auto& F : Files) {
-      const uint64_t S = fs::file_size(R / F, Ec);
-      if (Lower(fs::path(F).extension().string()) == ".exe" && !Ec && S > Best) {
+      const uint64_t S = fs::file_size(R / fs::u8path(F), Ec);
+      if (Lower(fs::u8path(F).extension().u8string()) == ".exe" && !Ec && S > Best) {
         Best = S;
         Pick = F;
       }
     }
   }
   for (auto& F : Files) {
-    std::ifstream In(R / F, std::ios::binary);
+    std::ifstream In(R / fs::u8path(F), std::ios::binary);
     std::vector<uint8_t> Bytes((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
     Out.push_back(Read(F, Bytes));
   }
@@ -599,7 +608,7 @@ std::vector<Module> ScanFolder(const std::string& Root, const std::string& Main)
     }
   }
   for (auto& M : Out) {
-    M.Refs = Refs[Lower(fs::path(M.Path).filename().string())];
+    M.Refs = Refs[Lower(fs::u8path(M.Path).filename().u8string())];
   }
   std::stable_sort(Out.begin(), Out.end(), [&](const Module& A, const Module& B) {
     const bool AM = A.Path == Pick, BM = B.Path == Pick;
