@@ -16,6 +16,17 @@
 #else
 #define SILVERSPOT_IR_CORRUPT(Reason) ((void)0)
 #endif
+// Silverspot (2026-12-06, roadmap C3): the native tier's counters (blocks-native-hit, [cache-miss-corrupt] native).
+#if __has_include("Interface/Core/SilverspotStatsFEX.h")
+#define SILVERSPOT_NATIVE_CORRUPT(Reason) FEXCore::SilverspotStats::Corrupt(SILVERSPOT_TIER_NATIVE, Reason)
+#define SILVERSPOT_NATIVE_HIT() \
+  do { \
+    if (auto* SS = FEXCore::SilverspotStats::Page()) silverspot_stats_add(&SS->blocks_native_hit, 1); \
+  } while (0)
+#else
+#define SILVERSPOT_NATIVE_CORRUPT(Reason) ((void)0)
+#define SILVERSPOT_NATIVE_HIT() ((void)0)
+#endif
 
 #include "Interface/Context/Context.h"
 #include "Interface/Core/Frontend.h"
@@ -27,6 +38,7 @@
 #include <FEXCore/fextl/string.h>
 #include <FEXCore/fextl/unordered_map.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -42,7 +54,8 @@
 
 namespace FEXCore::SilverspotIRCache {
 namespace {
-  constexpr uint32_t Magic = 0x52495353; // "SSIR"
+  constexpr uint32_t Magic = 0x52495353;       // "SSIR"
+  constexpr uint32_t NativeMagic = 0x434E5353; // "SSNC" (roadmap C3)
   constexpr uint64_t MaxFileBytes = 384ull << 20;
   constexpr uint32_t MaxRecordBytes = 4u << 20;
 
@@ -72,6 +85,37 @@ namespace {
     uint32_t Size;
   };
 
+  // An SSNC payload: this header, the guest ranges (start, size), the guest entry points and code pages, the host entry points
+  // (image-relative guest address, offset in the code), the relocations, then the code.
+  struct NativePayload {
+    uint64_t TotalInstructions;
+    uint64_t TotalInstructionsLength;
+    uint64_t StartAddr;
+    uint64_t Length;
+    uint64_t GuestHash;
+    uint64_t CodeSize;
+    uint64_t RelocationBytes;
+    uint64_t CodeBeginOffset;
+    uint64_t CodeOnlySize;
+    uint32_t RangeCount;
+    uint32_t EntryCount;
+    uint32_t PageCount;
+    uint32_t HostEntryCount;
+  };
+  constexpr uint32_t RelocationSize = 48; // sizeof(FEXCore::CPU::Relocation), checked where the backend fills a NativeBlock
+
+  // What the IR side knew about the block the backend is compiling now, per thread (the native record repeats it).
+  struct Pending {
+    uint64_t GuestRIP;
+    uint64_t MaxInst;
+    uint64_t Key;
+    uint64_t GuestBase;
+    NativePayload P;
+    fextl::vector<std::pair<uint64_t, uint64_t>> Ranges;
+    fextl::set<uint64_t> EntryPoints;
+    fextl::set<uint64_t> CodePages;
+  };
+
   std::mutex Lock;
   bool On = false;
   bool Initialized = false;
@@ -82,6 +126,10 @@ namespace {
   // A hit's IR stays in its thread's buffer until that thread's next hit (the backend compiles from it after GenerateIR returns).
   fextl::unordered_map<const void*, fextl::vector<uint64_t>>* Buffers = nullptr;
   std::atomic<uint64_t> Hits {0}, Misses {0}, Stores {0}, Refused {0};
+  int NativeMode = 0; // 0 off, 1 on, 2 verify
+  fextl::unordered_map<uint64_t, Entry>* NativeIndex = nullptr;
+  fextl::unordered_map<const void*, Pending>* PendingNative = nullptr;
+  std::atomic<uint64_t> NativeHits {0}, NativeStores {0}, NativeSame {0}, NativeDifferent {0}, NativeRefused {0};
 
   uint64_t Hash(const void* Data, size_t Size, uint64_t Seed = 0) {
     return XXH3_64bits_withSeed(Data, Size, Seed);
@@ -121,7 +169,7 @@ namespace {
 
   // The file a block belongs to, at the address it has in this run. Code outside an image is never kept.
   bool BlockKey(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst,
-                bool MonoBackpatcher, uint64_t& Key, uint64_t& ImageBegin, uint64_t& ImageEnd) {
+                bool MonoBackpatcher, uint64_t& Key, uint64_t& ImageBegin, uint64_t& ImageEnd, uint64_t* FileStartVA = nullptr) {
     if (!CTX->SyscallHandler) {
       return false;
     }
@@ -131,6 +179,9 @@ namespace {
     }
     ImageBegin = Region->BeginVA;
     ImageEnd = Region->EndVA;
+    if (FileStartVA) {
+      *FileStartVA = Region->FileStartVA;
+    }
     struct {
       uint64_t Bucket;
       uint64_t FileId;
@@ -163,9 +214,9 @@ namespace {
     fextl::vector<uint8_t> Payload;
     while (End > 0 && Offset + sizeof(RecordHeader) <= static_cast<uint64_t>(End)) {
       RecordHeader H;
-      if (fread(&H, sizeof(H), 1, File) != 1 || H.Magic != Magic || H.PayloadSize == 0 || H.PayloadSize > MaxRecordBytes ||
-          Offset + sizeof(H) + H.PayloadSize > static_cast<uint64_t>(End)) {
-        SILVERSPOT_IR_CORRUPT(H.Magic != Magic ? SILVERSPOT_BAD_VERSION : SILVERSPOT_BAD_TRUNCATED);
+      if (fread(&H, sizeof(H), 1, File) != 1 || (H.Magic != Magic && H.Magic != NativeMagic) || H.PayloadSize == 0 ||
+          H.PayloadSize > MaxRecordBytes || Offset + sizeof(H) + H.PayloadSize > static_cast<uint64_t>(End)) {
+        SILVERSPOT_IR_CORRUPT(H.Magic != Magic && H.Magic != NativeMagic ? SILVERSPOT_BAD_VERSION : SILVERSPOT_BAD_TRUNCATED);
         break;
       }
       Payload.resize(H.PayloadSize);
@@ -173,13 +224,61 @@ namespace {
         SILVERSPOT_IR_CORRUPT(SILVERSPOT_BAD_CHECKSUM);
         break;
       }
-      (*Index)[H.Key] = Entry {Offset + sizeof(H), H.PayloadSize};
+      (*(H.Magic == NativeMagic ? NativeIndex : Index))[H.Key] = Entry {Offset + sizeof(H), H.PayloadSize};
       Offset += sizeof(H) + H.PayloadSize;
     }
     // Anything after the last good record (a torn write) is left behind: new records go after it and are found by the next scan
     // only if that scan reaches them, so cut it off.
     FileBytes = Offset;
     fseek(File, static_cast<long>(Offset), SEEK_SET);
+  }
+
+  // Roadmap C3: what the native tier needs of a block whose IR is cacheable, for when the backend has compiled it. Under Lock.
+  void SetPending(const void* Thread, uint64_t GuestRIP, uint64_t MaxInst, uint64_t Key, uint64_t GuestBase, uint64_t TotalInstructions,
+                  uint64_t TotalInstructionsLength, uint64_t StartAddr, uint64_t Length, uint64_t GuestHashValue,
+                  const fextl::vector<std::pair<uint64_t, uint64_t>>& Ranges, const fextl::set<uint64_t>& EntryPoints,
+                  const fextl::set<uint64_t>& CodePages) {
+    if (!NativeMode || GuestBase == 0) {
+      return;
+    }
+    auto& Pd = (*PendingNative)[Thread];
+    Pd.GuestRIP = GuestRIP;
+    Pd.MaxInst = MaxInst;
+    Pd.Key = Key;
+    Pd.GuestBase = GuestBase;
+    Pd.P = {};
+    Pd.P.TotalInstructions = TotalInstructions;
+    Pd.P.TotalInstructionsLength = TotalInstructionsLength;
+    Pd.P.StartAddr = StartAddr;
+    Pd.P.Length = Length;
+    Pd.P.GuestHash = GuestHashValue;
+    Pd.Ranges = Ranges;
+    Pd.EntryPoints = EntryPoints;
+    Pd.CodePages = CodePages;
+  }
+
+  // A record's payload, read again and checked, in the thread's buffer; nullptr when it does not check out. Under Lock.
+  uint8_t* ReadRecord(const void* Thread, uint32_t Want, uint64_t Key, const Entry& E) {
+    auto& Buffer = (*Buffers)[Thread];
+    Buffer.resize((E.Size + 15) / 8 + 2);
+    uint8_t* Bytes = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(Buffer.data()) + 15) & ~uintptr_t {15});
+    RecordHeader H;
+    const long At = static_cast<long>(E.Offset - sizeof(H));
+    const bool Good = fseek(File, At, SEEK_SET) == 0 && fread(&H, sizeof(H), 1, File) == 1 && H.Magic == Want && H.Key == Key &&
+                      H.PayloadSize == E.Size && fread(Bytes, E.Size, 1, File) == 1 && Hash(Bytes, E.Size) == H.Checksum;
+    fseek(File, static_cast<long>(FileBytes), SEEK_SET);
+    return Good ? Bytes : nullptr;
+  }
+
+  // The bytes a relocation of this type rewrites (JIT/Relocations.h: 0 named symbol literal, 1 named thunk move, 2 guest RIP literal,
+  // 3 guest RIP move); 0 for a type a native record never holds.
+  uint64_t RelocationWrites(uint32_t Type) {
+    switch (Type) {
+    case 0:
+    case 2: return 8;
+    case 3: return 16;
+    default: return 0;
+    }
   }
 } // namespace
 
@@ -261,8 +360,16 @@ void Init(FEXCore::Context::ContextImpl* CTX) {
   }
   Index = new fextl::unordered_map<uint64_t, Entry>();
   Buffers = new fextl::unordered_map<const void*, fextl::vector<uint64_t>>();
+  NativeIndex = new fextl::unordered_map<uint64_t, Entry>();
+  PendingNative = new fextl::unordered_map<const void*, Pending>();
   Scan();
   On = true;
+  if (NativePadding()) {
+    const char* Mode = getenv("SILVERSPOT_FEX_NATIVECACHE");
+    NativeMode = strcmp(Mode, "verify") == 0 ? 2 : 1;
+    LogMan::Msg::IFmt("[nativecache] silverspot-nativecache-v1 {}: {} blocks of ARM64 code kept from earlier runs", NativeMode == 2 ? "verify" : "on",
+                      NativeIndex->size());
+  }
   LogMan::Msg::IFmt("[ircache] silverspot-ircache-v1 on: {} blocks kept from earlier runs, {} KB, bucket {:016x}", Index->size(),
                     FileBytes / 1024, Bucket);
 }
@@ -272,8 +379,8 @@ bool Lookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadSta
   if (!On) {
     return false;
   }
-  uint64_t Key, ImageBegin, ImageEnd;
-  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd)) {
+  uint64_t Key, ImageBegin, ImageEnd, GuestBase = 0;
+  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd, &GuestBase)) {
     return false;
   }
 
@@ -337,6 +444,8 @@ bool Lookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadSta
   Out.TotalInstructionsLength = P.TotalInstructionsLength;
   Out.StartAddr = P.StartAddr;
   Out.Length = P.Length;
+  SetPending(Thread, GuestRIP, MaxInst, Key, GuestBase, P.TotalInstructions, P.TotalInstructionsLength, P.StartAddr, P.Length, P.GuestHash,
+             Ranges, Out.EntryPoints, Out.CodePages);
   const uint64_t N = Hits.fetch_add(1, std::memory_order_relaxed) + 1;
   if (N == 1 || N == 1000 || N == 10000 || N == 100000) {
     LogMan::Msg::IFmt("[ircache] {} blocks from earlier runs reused ({} new, {} changed since)", N, Misses.load(), Refused.load());
@@ -351,8 +460,8 @@ void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadStat
   if (!On || Blocks.empty() || DataSize == 0 || ListSize == 0) {
     return;
   }
-  uint64_t Key, ImageBegin, ImageEnd;
-  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd)) {
+  uint64_t Key, ImageBegin, ImageEnd, GuestBase = 0;
+  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd, &GuestBase)) {
     return;
   }
   for (auto& [Start, Size] : Blocks) {
@@ -396,6 +505,8 @@ void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadStat
   }
 
   std::lock_guard Guard(Lock);
+  SetPending(Thread, GuestRIP, MaxInst, Key, GuestBase, TotalInstructions, TotalInstructionsLength, StartAddr, Length, P.GuestHash, Blocks,
+             EntryPoints, CodePages);
   if (Index->count(Key) || FileBytes + sizeof(RecordHeader) + Total > MaxFileBytes) {
     return;
   }
@@ -417,6 +528,218 @@ void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadStat
   (*Index)[Key] = Entry {FileBytes + sizeof(H), static_cast<uint32_t>(Payload.size())};
   FileBytes += sizeof(H) + Payload.size();
   Stores.fetch_add(1, std::memory_order_relaxed);
+}
+
+// ---- Roadmap C3: the native tier.
+
+bool NativePadding() {
+  static const bool Set = [] {
+    const char* V = getenv("SILVERSPOT_FEX_NATIVECACHE");
+    return V && *V && strcmp(V, "0") != 0;
+  }();
+  return Set;
+}
+
+bool NativeEnabled() {
+  return On && NativeMode == 1;
+}
+
+bool NativeLookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst,
+                  bool MonoBackpatcher, NativeHit& Out) {
+  if (!On || NativeMode != 1) {
+    return false;
+  }
+  uint64_t Key, ImageBegin, ImageEnd, GuestBase = 0;
+  if (!BlockKey(CTX, Thread, GuestRIP, MaxInst, MonoBackpatcher, Key, ImageBegin, ImageEnd, &GuestBase) || GuestBase == 0) {
+    return false;
+  }
+  std::lock_guard Guard(Lock);
+  auto It = NativeIndex->find(Key);
+  if (It == NativeIndex->end()) {
+    return false;
+  }
+  const uint64_t Size = It->second.Size;
+  const uint8_t* Bytes = ReadRecord(Thread, NativeMagic, Key, It->second);
+  if (!Bytes) {
+    SILVERSPOT_NATIVE_CORRUPT(SILVERSPOT_BAD_CHECKSUM);
+    NativeIndex->erase(It);
+    return false;
+  }
+  NativePayload P;
+  memcpy(&P, Bytes, sizeof(P));
+  const uint64_t Need = sizeof(P) + P.RangeCount * 16ull + (static_cast<uint64_t>(P.EntryCount) + P.PageCount) * 8ull + P.HostEntryCount * 16ull +
+                        P.RelocationBytes + P.CodeSize;
+  if (Need != Size || P.CodeSize == 0 || P.HostEntryCount == 0 || P.RelocationBytes % RelocationSize != 0 || P.CodeBeginOffset > P.CodeSize ||
+      P.CodeOnlySize > P.CodeSize) {
+    SILVERSPOT_NATIVE_CORRUPT(SILVERSPOT_BAD_TRUNCATED);
+    NativeIndex->erase(It);
+    return false;
+  }
+  const uint8_t* Cursor = Bytes + sizeof(P);
+  fextl::vector<std::pair<uint64_t, uint64_t>> Ranges(P.RangeCount);
+  memcpy(Ranges.data(), Cursor, P.RangeCount * sizeof(Ranges[0]));
+  Cursor += P.RangeCount * sizeof(Ranges[0]);
+  for (auto& [Start, Length] : Ranges) {
+    if (Start < ImageBegin || Start + Length > ImageEnd) {
+      return false; // the image is not where it was
+    }
+  }
+  Out = {};
+  for (uint32_t i = 0; i < P.EntryCount; ++i, Cursor += 8) {
+    uint64_t V;
+    memcpy(&V, Cursor, 8);
+    Out.EntryPoints.insert(V);
+  }
+  for (uint32_t i = 0; i < P.PageCount; ++i, Cursor += 8) {
+    uint64_t V;
+    memcpy(&V, Cursor, 8);
+    Out.CodePages.insert(V);
+  }
+  if (HotPage(CTX, Out.CodePages) || GuestHash(Ranges, CTX->GetGuestBase()) != P.GuestHash) {
+    NativeRefused.fetch_add(1, std::memory_order_relaxed);
+    return false;
+  }
+  Out.Block.EntryPoints.resize(P.HostEntryCount);
+  memcpy(Out.Block.EntryPoints.data(), Cursor, P.HostEntryCount * 16ull);
+  Cursor += P.HostEntryCount * 16ull;
+  bool HasEntry = false;
+  for (auto& [RelRIP, Offset] : Out.Block.EntryPoints) {
+    HasEntry = HasEntry || RelRIP + GuestBase == GuestRIP;
+    if (Offset >= P.CodeSize) {
+      HasEntry = false;
+      break;
+    }
+  }
+  Out.Block.Relocations.assign(Cursor, Cursor + P.RelocationBytes);
+  Cursor += P.RelocationBytes;
+  // Every relocation is of a kind this tier keeps and rewrites bytes inside the code.
+  for (uint64_t At = 0; HasEntry && At < P.RelocationBytes; At += RelocationSize) {
+    uint64_t Offset;
+    uint32_t Type;
+    memcpy(&Offset, Out.Block.Relocations.data() + At, 8);
+    memcpy(&Type, Out.Block.Relocations.data() + At + 8, 4);
+    const uint64_t Writes = RelocationWrites(Type);
+    HasEntry = Writes != 0 && Offset + Writes <= P.CodeSize;
+  }
+  if (!HasEntry) {
+    SILVERSPOT_NATIVE_CORRUPT(SILVERSPOT_BAD_KEY);
+    NativeIndex->erase(It);
+    return false;
+  }
+  Out.Block.Code.assign(Cursor, Cursor + P.CodeSize);
+  Out.Block.CodeBeginOffset = P.CodeBeginOffset;
+  Out.Block.CodeOnlySize = P.CodeOnlySize;
+  Out.GuestBase = GuestBase;
+  Out.TotalInstructions = P.TotalInstructions;
+  Out.StartAddr = P.StartAddr;
+  Out.Length = P.Length;
+  SILVERSPOT_NATIVE_HIT();
+  const uint64_t N = NativeHits.fetch_add(1, std::memory_order_relaxed) + 1;
+  if (N == 1 || N == 1000 || N == 10000 || N == 100000) {
+    LogMan::Msg::IFmt("[nativecache] {} blocks placed from earlier runs as ARM64 code ({} changed since)", N, NativeRefused.load());
+  }
+  return true;
+}
+
+uint64_t NativeKeepBase(FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst) {
+  if (!On || !NativeMode) {
+    return 0;
+  }
+  std::lock_guard Guard(Lock);
+  auto It = PendingNative->find(Thread);
+  if (It == PendingNative->end()) {
+    return 0;
+  }
+  if (It->second.GuestRIP != GuestRIP || It->second.MaxInst != MaxInst) {
+    PendingNative->erase(It); // left from a block that was never compiled
+    return 0;
+  }
+  return It->second.GuestBase;
+}
+
+void NativeStore(FEXCore::Core::InternalThreadState* Thread, const NativeBlock& Block) {
+  if (!On || !NativeMode) {
+    return;
+  }
+  std::lock_guard Guard(Lock);
+  auto It = PendingNative->find(Thread);
+  if (It == PendingNative->end()) {
+    return;
+  }
+  Pending Pd = std::move(It->second);
+  PendingNative->erase(It);
+  if (Block.Code.empty() || Block.EntryPoints.empty() || Block.Relocations.size() % RelocationSize != 0 ||
+      Block.CodeBeginOffset > Block.Code.size() || Block.CodeOnlySize > Block.Code.size()) {
+    return;
+  }
+
+  NativePayload P = Pd.P;
+  P.CodeSize = Block.Code.size();
+  P.RelocationBytes = Block.Relocations.size();
+  P.CodeBeginOffset = Block.CodeBeginOffset;
+  P.CodeOnlySize = Block.CodeOnlySize;
+  P.RangeCount = static_cast<uint32_t>(Pd.Ranges.size());
+  P.EntryCount = static_cast<uint32_t>(Pd.EntryPoints.size());
+  P.PageCount = static_cast<uint32_t>(Pd.CodePages.size());
+  P.HostEntryCount = static_cast<uint32_t>(Block.EntryPoints.size());
+  const uint64_t Total = sizeof(P) + P.RangeCount * 16ull + (static_cast<uint64_t>(P.EntryCount) + P.PageCount) * 8ull +
+                         P.HostEntryCount * 16ull + P.RelocationBytes + P.CodeSize;
+  if (Total > MaxRecordBytes) {
+    return;
+  }
+  fextl::vector<uint8_t> Payload;
+  Payload.reserve(Total);
+  auto Put = [&](const void* V, size_t N) {
+    Payload.insert(Payload.end(), reinterpret_cast<const uint8_t*>(V), reinterpret_cast<const uint8_t*>(V) + N);
+  };
+  Put(&P, sizeof(P));
+  Put(Pd.Ranges.data(), Pd.Ranges.size() * 16);
+  for (auto V : Pd.EntryPoints) {
+    Put(&V, 8);
+  }
+  for (auto V : Pd.CodePages) {
+    Put(&V, 8);
+  }
+  Put(Block.EntryPoints.data(), Block.EntryPoints.size() * 16);
+  Put(Block.Relocations.data(), Block.Relocations.size());
+  Put(Block.Code.data(), Block.Code.size());
+
+  auto Existing = NativeIndex->find(Pd.Key);
+  if (NativeMode == 2 && Existing != NativeIndex->end()) {
+    // Verify: the block translated again against the copy an earlier run kept, byte for byte (both relocated for storage).
+    const uint8_t* Kept = ReadRecord(Thread, NativeMagic, Pd.Key, Existing->second);
+    const bool Same = Kept && Existing->second.Size == Payload.size() && memcmp(Kept, Payload.data(), Payload.size()) == 0;
+    const uint64_t Same_ = Same ? NativeSame.fetch_add(1, std::memory_order_relaxed) + 1 : NativeSame.load(std::memory_order_relaxed);
+    const uint64_t Different = Same ? NativeDifferent.load(std::memory_order_relaxed) : NativeDifferent.fetch_add(1, std::memory_order_relaxed) + 1;
+    if (!Same && Different <= 20) {
+      uint64_t At = 0;
+      const uint64_t Shorter = Kept ? std::min<uint64_t>(Existing->second.Size, Payload.size()) : 0;
+      while (At < Shorter && Kept[At] == Payload[At]) {
+        ++At;
+      }
+      const uint64_t CodeAt = Total - P.CodeSize;
+      LogMan::Msg::EFmt("[nativecache] verify: block {:#x} differs from the copy kept earlier ({}{:#x}; sizes {} and {})", Pd.GuestRIP,
+                        At >= CodeAt ? "code+" : "header+", At >= CodeAt ? At - CodeAt : At, Kept ? Existing->second.Size : 0, Payload.size());
+    }
+    const uint64_t Seen = Same_ + Different;
+    if (Seen == 1 || Seen == 1000 || Seen == 10000 || Seen == 100000) {
+      LogMan::Msg::IFmt("[nativecache] verify: {} blocks the same as the copy kept earlier, {} different", Same_, Different);
+    }
+    return;
+  }
+  if (Existing != NativeIndex->end() || FileBytes + sizeof(RecordHeader) + Payload.size() > MaxFileBytes) {
+    return;
+  }
+  RecordHeader H {NativeMagic, static_cast<uint32_t>(Payload.size()), Pd.Key, Hash(Payload.data(), Payload.size())};
+  fseek(File, static_cast<long>(FileBytes), SEEK_SET);
+  if (fwrite(&H, sizeof(H), 1, File) != 1 || fwrite(Payload.data(), Payload.size(), 1, File) != 1) {
+    On = false; // a full disk: stop, the entries written so far stay good
+    return;
+  }
+  fflush(File);
+  (*NativeIndex)[Pd.Key] = Entry {FileBytes + sizeof(H), static_cast<uint32_t>(Payload.size())};
+  FileBytes += sizeof(H) + Payload.size();
+  NativeStores.fetch_add(1, std::memory_order_relaxed);
 }
 
 } // namespace FEXCore::SilverspotIRCache

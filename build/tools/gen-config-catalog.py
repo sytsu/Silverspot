@@ -64,6 +64,14 @@ OVERLAY = {
                 "note": "Default off (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
                         "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
                         "Not tried on a device yet."},
+    # Silverspot (2026-12-06): the native tier of the translation cache (build/fex-ircache/SilverspotIRCache.cpp, roadmap C3).
+    "env.SILVERSPOT_FEX_NATIVECACHE": {"category": "Silverspot", "title": "Keep translated ARM64 code between starts",
+                "kind": "choice", "default": "0",
+                "choices": [("", "Off (default)"), ("1", "On: place kept code"), ("verify", "Verify: keep and compare, never place")],
+                "note": "Default off. 1: blocks the translation cache keeps also keep the ARM64 code FEX made of them, and a later start "
+                        "places that code instead of compiling the block again (needs Keep translated game code on). verify: keeps them "
+                        "but never uses them, and logs [nativecache] verify when a block compiled again differs from the kept copy. "
+                        "Not tried on a device yet: docs/silverspot/native-cache.md."},
     # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
     "rewarm-after-update": {"category": "App & front end", "title": "Prepare games again after an iOS update",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotRewarm.swift"],

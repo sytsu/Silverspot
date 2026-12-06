@@ -1,0 +1,70 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Silverspot (2026-12-06) -->
+# Keeping translated ARM64 code between starts (roadmap C3)
+
+Not tried on a device. Built for ARM64EC and WOW64 in CI and checked on the host (`tests/host/check-silverspot-native-cache.py`).
+Off by default. The roadmap keeps anything that changes what code runs off until one device pass.
+
+## What it does
+
+The translation cache (`SILVERSPOT_FEX_IRCACHE`, Settings › Storage › Keep translated game code) already keeps each block's IR, so a
+second start skips FEX's frontend and IR passes. It still runs the backend on every block. With `env.SILVERSPOT_FEX_NATIVECACHE = 1`
+in `bcd.cfg`, the backend's output (ARM64 code) is kept as well. A later start copies that code into the code buffer, fixes it up
+for this run's addresses and publishes it as if it had just been compiled, with no frontend, passes or backend.
+
+## Decision: a tier in Silverspot's cache, using FEX's own relocations (option B)
+
+FEX has a code cache of its own (`FEX_ENABLECODECACHINGWIP`), but on Windows that flag also turns on the code map writer and a
+maximum code size. Silverspot takes only the parts it needs:
+
+- **Relocations.** FEX already records every host pointer and guest address a block embeds (`JIT/Relocations.h`). Before a block
+  is stored, each relocation is applied "for storage" (host pointers become 0). Guest addresses are kept relative to the start of
+  the image (`FileStartVA`). On reuse, `CodeCache::ApplyCodeRelocations` writes them back for this run's addresses.
+- **Padding.** A relocated constant must have room for any value, so the emitter pads it to its full length. FEX does this only with
+  code caching on; Silverspot also turns it on when this switch is set (`NativePadding()`). That padding is the only change to code
+  generation, and it applies only while the switch is set.
+- **Records.** Kept code goes into the translation cache's own file as `SSNC` records next to the `SSIR` ones. It uses the same
+  bucket (everything that changes translation), the same key (image, address, block size, Mono state) and the same checks: checksum,
+  the guest code's hash, and hot self-modifying-code pages. A record is used only if every relocation is of a kind it may hold (a
+  named symbol literal, a guest RIP literal or a guest RIP move) and writes inside the code. A thunk move is never kept.
+- **Only blocks whose IR is cached.** A block is kept only when the IR cache kept or found its IR in the same compile, so everything
+  the IR cache refuses (code outside an image, invalid instructions, custom IR handlers, single stepping, GDB symbols) is refused
+  here too.
+
+## Verify mode
+
+`env.SILVERSPOT_FEX_NATIVECACHE = verify` keeps blocks but never places them. Whenever a block that has a kept copy is compiled
+again, the new output (relocated for storage) is compared byte for byte with the kept copy. The log shows:
+
+    [nativecache] verify: 1000 blocks the same as the copy kept earlier, 0 different
+    [nativecache] verify: block 0x140012340 differs from the copy kept earlier (code+0x1c; sizes 412 and 412)
+
+This is the on-device relocation test: the code buffer sits at a different address each start, so "the same" across two starts
+means every embedded address was a relocation. Any "different" line means `1` is not safe for that game yet. Send the log.
+
+## Steps for Liz (one device pass)
+
+1. Settings › Storage › Keep translated game code: on (the default).
+2. In `bcd.cfg`, add `env.SILVERSPOT_FEX_NATIVECACHE = verify`. Start a game you know well, play a minute and close it. Start it again
+   and play the same minute. In the second start's log, look for `[nativecache] verify:` lines. Note how many blocks were the same and
+   whether any `differs` line appears.
+3. If no `differs` line appeared, change the line to `env.SILVERSPOT_FEX_NATIVECACHE = 1`. Start the game twice. In the second start's
+   log, look for `[nativecache] N blocks placed from earlier runs` and the `[launch-timeline]` counters `blocks-native-hit`,
+   `jit-backend-ms` and `total`.
+4. Compare the two logs with `tools/silverspot-bench.py off.txt on.txt`. Report any crash, wrong drawing or hang, and which game.
+5. To turn it off, remove the line or set it to `0`. A start without it ignores the `SSNC` records already in the file.
+
+## Limits (honest)
+
+- Not tried on a device. The host check runs the record format, refusals, torn and damaged files, and verify mode against stand-ins
+  for FEX. It cannot run real ARM64 code at two buffer addresses; verify mode does that on the device.
+- One record is read per block on its first miss. Nothing is loaded in bulk, so there is no low-memory behaviour to test yet; that
+  belongs to C4.
+- No eviction and no size limit beyond the file's 384 MB cap, which is shared with the IR records. No Settings row for it either:
+  Settings › Storage shows DXMT's caches only.
+- The key still contains the image's address in this run (`FileStartVA`). A game whose DLL loads at a different address
+  translates again. Image-relative keys come with C4.
+- With the switch on, `jit-backend-ms` includes writing the kept record. Placement time is not timed. `blocks-native-hit` counts
+  placements.
+- The file is still named and kept by the translation cache (`C:\ProgramData\Silverspot\TranslationCache`). A rename to a
+  general Silverspot cache waits for C4.

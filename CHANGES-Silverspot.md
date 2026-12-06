@@ -329,3 +329,15 @@ On by default (it only measures). See `docs/silverspot/measurement.md`.
 - **Modified (Silverspot's):** `app/Madeira/SilverspotLaunchTimeline.swift`, `app/Madeira/SilverspotFastLoad.swift`,
   `tools/patch-winemetal-pipeline-count.py`, `build/fex-ircache/SilverspotIRCache.cpp`.
 
+
+### Keeping translated ARM64 code between starts (roadmap C3)
+A tier of the translation cache keeps the ARM64 code FEX's backend made of each block whose IR is kept. A later start places that code
+(relocated for this run through FEX's own relocations) instead of running the frontend, passes and backend again. It is off by default
+behind `env.SILVERSPOT_FEX_NATIVECACHE` (`1`, or `verify`, which keeps blocks but only compares each new compile with the kept copy). Not
+tried on a device. See `docs/silverspot/native-cache.md`.
+- **New:** `tools/patch-fex-ios-nativecache.py`, `tests/host/check-silverspot-native-cache.py`, `tests/host/native-cache/` (stand-ins
+  for FEX and a driver), `docs/silverspot/native-cache.md`.
+- **Modified (BCD, small hooks):** `tools/build-xtajit64.sh` and `tools/build-xtajit-wow64.sh` (the patch after the counters', and the
+  restore lists), `build/tools/gen-config-catalog.py` and `app/Madeira/ConfigCatalog.generated.swift` (the switch),
+  `.github/workflows/build-ipa.yml` (the check).
+- **Modified (Silverspot's):** `build/fex-ircache/SilverspotIRCache.{h,cpp}` (`SSNC` records, verify mode).
