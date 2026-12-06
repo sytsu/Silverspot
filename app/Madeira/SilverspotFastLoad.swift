@@ -21,6 +21,7 @@ enum SilverspotFastLoad {
     /// Before the Wine server starts (ContentView's launch worker). Never replaces a value already set.
     static func apply() {
         SilverspotLaunchTimeline.phase("environment")   // the launch timeline (SilverspotLaunchTimeline.swift)
+        silverspot_stats_publish()   // M1: the engine finds the start's shared counters through SILVERSPOT_STATS (SilverspotStats.c)
         for item in defaults where getenv(item.name) == nil {
             setenv(item.name, item.value, 0)
             LogStore.shared.log("[fast-load] Silverspot: \(item.name)=\(item.value) (bcd.cfg env.\(item.name) = 0 turns it off)")

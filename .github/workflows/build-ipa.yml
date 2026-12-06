@@ -54,6 +54,7 @@ jobs:
           python3 tests/host/check-silverspot-kk.py
           python3 tests/host/check-silverspot-steam-only.py
           python3 tests/host/check-silverspot-launch-timeline.py
+          python3 tests/host/check-silverspot-m1.py   # Silverspot (2026-12-06, roadmap M1)
           python3 tests/host/check-silverspot-backup.py
           python3 tests/host/check-silverspot-defaults.py
           python3 tests/host/check-silverspot-skip-intro.py

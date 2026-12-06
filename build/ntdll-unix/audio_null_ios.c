@@ -752,6 +752,14 @@ static void ios_build_mix_gains(struct ios_stream *s, UINT32 mask)
 /* Core Audio real-time thread. Ring + atomics ONLY — no Wine calls, no
  * locks, no allocation, no logging. Underrun = silence (WASAPI-correct:
  * padding drains to 0 and the position clock pauses at write_pos). */
+/* Silverspot (2026-12-06, roadmap M1): callbacks that found a stream short of data, all streams together; the app reads them through
+ * silverspot_audio_underruns (dlsym) for the launch timeline's audio-underruns. */
+static _Atomic uint64_t silverspot_audio_short;
+#define SILVERSPOT_AUDIO_SHORT_COUNTED 1   /* BCD's checks compile ios_mix_stream alone: without this the line below is left out */
+__attribute__((visibility("default"), used)) uint64_t silverspot_audio_underruns(void) {
+    return atomic_load_explicit(&silverspot_audio_short, memory_order_relaxed);
+}
+
 /* Mix ONE stream into the device buffer. Real-time context: ring reads and
  * atomics only -- no locks, no allocation, no logging, no Wine calls.
  * Underrun mixes what is there and leaves the rest alone, which is
@@ -818,6 +826,9 @@ static void ios_mix_stream(struct ios_stream *s, float *out, UInt32 nframes,
     if (need < want) {
         atomic_fetch_add_explicit(&s->st_short, want - need, memory_order_relaxed);
         atomic_fetch_add_explicit(&s->st_short_cbs, 1, memory_order_relaxed);
+#ifdef SILVERSPOT_AUDIO_SHORT_COUNTED
+        atomic_fetch_add_explicit(&silverspot_audio_short, 1, memory_order_relaxed);   /* Silverspot: every stream's, for the app (M1) */
+#endif
     }
     if (nframes > atomic_load_explicit(&s->st_cb_max, memory_order_relaxed))
         atomic_store_explicit(&s->st_cb_max, nframes, memory_order_relaxed);
