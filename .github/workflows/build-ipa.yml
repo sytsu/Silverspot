@@ -63,6 +63,7 @@ jobs:
           python3 tests/host/check-silverspot-jit-diagnostics.py
           python3 tests/host/check-silverspot-readahead.py
           python3 tests/host/check-silverspot-compat.py
+          python3 tests/host/check-silverspot-dll-compat.py   # Silverspot (2026-12-06, roadmap N2)
           python3 tests/host/check-silverspot-rewarm.py
           python3 tests/host/check-silverspot-dlss.py
           python3 tests/host/check-silverspot-optiscaler.py
@@ -2794,6 +2795,41 @@ jobs:
             app/Madeira/compat/lua-c-comments/lua51.dll
             app/Madeira/licenses/LuaJIT-MIT.txt
           key: luajit-gc64-v1-${{ hashFiles('build/luajit-x64/build.sh', 'build/luajit-x64/*.patch') }}
+
+      # Silverspot (2026-12-06, roadmap N2): ARM64EC SDL2, OpenAL Soft, FAudio and zlib, mapped in place of a game's x64 copies when
+      # MADEIRA_DLL_COMPAT allows (build/wineserver/dll_compat.c). Without them the app builds as before and nothing is mapped.
+      - name: Restore ARM64EC middleware
+        id: mwcache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            app/Madeira/compat/arm64ec
+            app/Madeira/licenses/SDL2-Zlib.txt
+            app/Madeira/licenses/OpenAL-Soft-LGPL-2.1.txt
+            app/Madeira/licenses/FAudio-Zlib.txt
+            app/Madeira/licenses/zlib-Zlib.txt
+          key: arm64ec-middleware-v1-${{ hashFiles('build/arm64ec-middleware/build.sh') }}
+
+      - name: Build ARM64EC middleware
+        if: steps.mwcache.outputs.cache-hit != 'true' && env.MINGW_OK == '1'
+        continue-on-error: true
+        run: bash build/arm64ec-middleware/build.sh
+
+      - name: Check ARM64EC middleware
+        if: hashFiles('app/Madeira/compat/arm64ec/manifest.txt') != ''
+        run: MW_BUILT=1 python3 tests/host/check-silverspot-dll-compat.py
+
+      - name: Save ARM64EC middleware
+        if: steps.mwcache.outputs.cache-hit != 'true' && hashFiles('app/Madeira/compat/arm64ec/manifest.txt') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            app/Madeira/compat/arm64ec
+            app/Madeira/licenses/SDL2-Zlib.txt
+            app/Madeira/licenses/OpenAL-Soft-LGPL-2.1.txt
+            app/Madeira/licenses/FAudio-Zlib.txt
+            app/Madeira/licenses/zlib-Zlib.txt
+          key: arm64ec-middleware-v1-${{ hashFiles('build/arm64ec-middleware/build.sh') }}
 
       # env.MADEIRA_DXGI_BUDGET_EVENTS = 1 (opt-in): the budget-change events
       # tools/patch-dxgi-budget-events.py adds to dxgi-src.dll, checked (and

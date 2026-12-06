@@ -64,6 +64,13 @@ OVERLAY = {
                 "note": "Default off (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
                         "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
                         "Not tried on a device yet."},
+    # Silverspot (2026-12-06): ARM64EC middleware in place of a game's x64 copies (build/wineserver/dll_compat.c, roadmap N2).
+    "env.MADEIRA_DLL_COMPAT": {"category": "App & front end", "title": "Native builds of SDL2, OpenAL, FAudio and zlib",
+                "kind": "text", "default": "",
+                "note": "Default off (experimental-speed = 1 turns it on). 1: a 64-bit game's own SDL2.dll, OpenAL32.dll (soft_oal.dll), "
+                        "FAudio.dll or zlib1.dll is mapped from Silverspot's ARM64EC build, which runs natively, when that build covers it "
+                        "(same major version, no older, every export). A comma list (SDL2.dll,zlib1.dll) allows only those. 0: never. "
+                        "Logs [dll-compat]. The game's files are not changed. Not tried on a device yet."},
     # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
     "rewarm-after-update": {"category": "App & front end", "title": "Prepare games again after an iOS update",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotRewarm.swift"],

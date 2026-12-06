@@ -278,6 +278,12 @@ app/Madeira/gl/*.dylib
 app/Madeira/gl/*.version
 app/Madeira/gl/*.dylib.tmp
 app/Madeira/licenses/LuaJIT-MIT.txt
+# Silverspot (2026-12-06, roadmap N2): build/arm64ec-middleware/build.sh -> compat/arm64ec (ARM64EC SDL2, OpenAL Soft, FAudio, zlib) and their licences
+app/Madeira/compat/arm64ec/
+app/Madeira/licenses/SDL2-Zlib.txt
+app/Madeira/licenses/OpenAL-Soft-LGPL-2.1.txt
+app/Madeira/licenses/FAudio-Zlib.txt
+app/Madeira/licenses/zlib-Zlib.txt
 app/Madeira/licenses/Mesa-license.rst
 # build/mesa-ios/build-kosmickrisp-bcd.sh -> gl/libvulkan_kosmickrisp.dylib (and .version), licenses/KosmicKrisp-Mesa-license.rst
 app/Madeira/licenses/KosmicKrisp-Mesa-license.rst

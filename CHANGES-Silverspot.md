@@ -310,3 +310,15 @@ In the native interface the toolbar's "Update available" button (a down arrow) s
 sit in iOS 26's glass. The toolbar keeps it out of its shared glass (BCD's check-bcd-foldable.py pins that line), so the button now
 draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before iOS 26 nothing changes.
 - **Modified:** `app/Madeira/BCDUpdates.swift` (the native branch of `BCDUpdateChip`, Silverspot's own).
+
+### Native builds of open-source middleware (roadmap N2)
+ARM64EC builds of SDL2, OpenAL Soft, FAudio and zlib. When a session allows it (`env.MADEIRA_DLL_COMPAT = 1`, or
+`experimental-speed = 1`), the wineserver maps one in place of a game's x64 copy if the build covers that copy: same name in its export
+directory, same major version and no newer, every export. The game's files are not changed. Off by default. Not tried on a device.
+See `docs/silverspot/middleware.md`.
+- **New:** `build/arm64ec-middleware/build.sh`, `build/wineserver/dll_compat.c`, `tests/host/check-silverspot-dll-compat.py`,
+  `docs/silverspot/middleware.md`.
+- **Modified (BCD, small hooks):** `build/wineserver/mapping_ios.c` (one call after luajit_compat.c's), `build/wineserver/build.sh`
+  (the object, both lists), `.github/workflows/build-ipa.yml` (build, check and cache), `build/tools/gen-config-catalog.py` and
+  `app/Madeira/ConfigCatalog.generated.swift` (`env.MADEIRA_DLL_COMPAT`), `.gitignore` (the build's outputs).
+- **Modified (Silverspot's):** `app/Madeira/SilverspotDefaults.swift` (experimental-speed allows it).

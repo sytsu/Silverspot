@@ -89,6 +89,8 @@ PATCHED_FILES=(
     "mapping:$BUILD_DIR/mapping_ios.c:mapping.o"
     # madeira-bcd (OpenGL, LOVE games): the GC64 LuaJIT substitution, called from mapping_ios.c (both lists).
     "luajit_compat:$BUILD_DIR/luajit_compat.c:luajit_compat.o"
+    # Silverspot (2026-12-06, roadmap N2): ARM64EC middleware in place of a game's x64 copies, called from mapping_ios.c (both lists).
+    "dll_compat:$BUILD_DIR/dll_compat.c:dll_compat.o"
     "class:$WINE_SRC/server/class.c:class.o"
     "region:$WINE_SRC/server/region.c:region.o"
     "queue:$BUILD_DIR/queue_ios.c:queue.o"
@@ -177,6 +179,7 @@ REPLACEMENTS=(
     "queue.o:queue.o"
     "mapping.o:mapping.o"
     "luajit_compat.o:luajit_compat.o"
+    "dll_compat.o:dll_compat.o"
     "winstation.o:winstation.o"
     "thread.o:thread.o"
     "sock.o:sock.o"
