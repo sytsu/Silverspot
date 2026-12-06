@@ -349,3 +349,12 @@ ahead-of-time compiler needs. FEX's own `ImageTracker` TODOs are for its code ca
 switch. Not tried on a device.
 - **Modified (Silverspot's):** `build/fex-ircache/SilverspotIRCache.cpp`, `tests/host/native-cache/main.cpp`,
   `tests/host/check-silverspot-native-cache.py`, `docs/silverspot/native-cache.md`.
+
+### Static block map (roadmap C4c, part 2)
+Reads where a game's code starts from its EXE and DLLs, without running them, for C4b's ahead-of-time compiler: the entry point,
+exports, TLS callbacks, x64 `.pdata`, the Control Flow Guard function table, and for 32-bit images the relocation targets in
+executable sections that decode, plus a bounded descent that follows direct calls. Order: the main EXE, then the DLLs imported
+most. Nothing in the app calls it yet (C4b does). Recorded maps (part 1) and shared maps (part 3) are not built.
+- **New:** `build/silverspot-aot/SilverspotStaticMap.{h,cpp}`, `tools/silverspot-static-map.cpp` (host tool),
+  `tests/host/check-silverspot-static-map.py`, `docs/silverspot/static-map.md`.
+- **Modified:** `.github/workflows/build-ipa.yml` runs the check.
