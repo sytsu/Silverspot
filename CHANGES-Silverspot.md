@@ -310,3 +310,8 @@ In the native interface the toolbar's "Update available" button (a down arrow) s
 sit in iOS 26's glass. The toolbar keeps it out of its shared glass (BCD's check-bcd-foldable.py pins that line), so the button now
 draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before iOS 26 nothing changes.
 - **Modified:** `app/Madeira/BCDUpdates.swift` (the native branch of `BCDUpdateChip`, Silverspot's own).
+
+### LÖVE on native ARM64EC: spike (roadmap N7, LÖVE lane)
+A write-up only: upstream LuaJIT has no ARM64EC support, so the LÖVE cluster (love.dll, lua51.dll, SDL2, OpenAL) cannot run natively
+yet. It records what was checked, what is ready (E1, N2) and the order of work. See `docs/silverspot/love-native.md`.
+- **New:** `docs/silverspot/love-native.md`.
