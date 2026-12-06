@@ -84,6 +84,12 @@ OVERLAY = {
                 "note": "1: during the first minute of each start Silverspot notes the large files the game keeps open, and at the next "
                         "Play asks iOS to read them ahead (at most 128 MB a file, 1 GB in all, stopping when memory runs low) while "
                         "Wine and Steam start. readahead = 0 in a game's file leaves it out. Logs [readahead]. Not tried on a device yet."},
+    # Silverspot (2026-12-06): the roadmap's master switch (app/Madeira/SilverspotSettingsRows.swift, brief S5).
+    "experimental-speed": {"category": "Silverspot", "title": "Speed changes not yet tried on a device",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotSettingsRows.swift"],
+                "note": "1: every Silverspot speed change that waits for a device test turns on at once: DXMT's shader cache for 64-bit "
+                        "games (env.SILVERSPOT_DXMT_CACHE_64) and Direct3D 12 pipeline archives (pso-archive). A switch set by hand in "
+                        "Settings > Storage > Faster starts wins. Loosened memory ordering and draw skipping stay opt-in on their own."},
     # Silverspot (2026-12-04): Graphics: Automatic (app/Madeira/SilverspotGraphicsAuto.swift, brief G3).
     "graphics-auto": {"category": "Graphics", "title": "Graphics: Automatic (Direct3D backend per game)",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotGraphicsAuto.swift"],

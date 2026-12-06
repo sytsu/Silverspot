@@ -310,3 +310,15 @@ In the native interface the toolbar's "Update available" button (a down arrow) s
 sit in iOS 26's glass. The toolbar keeps it out of its shared glass (BCD's check-bcd-foldable.py pins that line), so the button now
 draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before iOS 26 nothing changes.
 - **Modified:** `app/Madeira/BCDUpdates.swift` (the native branch of `BCDUpdateChip`, Silverspot's own).
+
+## 2026-12-06
+
+### The master switch and the cache switches' device steps (roadmap S5)
+`experimental-speed = 1` in bcd.cfg turns on every speed change still waiting for a device test; today the DXMT shader cache for
+64-bit games and Direct3D 12 pipeline archives. A switch set by hand in Settings keeps its value. Default off. The device steps that
+decide whether each switch becomes the default are in `docs/silverspot/cache-switches.md`.
+- **New:** `docs/silverspot/cache-switches.md`, `tests/host/check-silverspot-s5.py`.
+- **Modified (BCD, small hooks):** `build/tools/gen-config-catalog.py` (one overlay entry), `app/Madeira/ConfigCatalog.generated.swift`
+  (regenerated), `.github/workflows/build-ipa.yml` (the check).
+- **Modified (Silverspot's):** `app/Madeira/SilverspotSettingsRows.swift`, `docs/silverspot/shader-caches.md`.
+

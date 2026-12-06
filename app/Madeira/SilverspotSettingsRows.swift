@@ -16,17 +16,23 @@ enum SilverspotTranslationCache {
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
-    /// 64-bit Direct3D 9 to 11 games keep DXMT's compiled shaders (env.SILVERSPOT_DXMT_CACHE_64). Off until tried on a device.
+    /// bcd.cfg's experimental-speed = 1 (roadmap S5): the switches below that wait for a device test default to on. A switch set by
+    /// hand in Settings keeps its value.
+    static var experimentalSpeed: Bool { MadeiraConfig.get("experimental-speed") == "1" }
+
+    /// 64-bit Direct3D 9 to 11 games keep DXMT's compiled shaders (env.SILVERSPOT_DXMT_CACHE_64). Off until tried on a device, or
+    /// with experimental-speed = 1.
     static let dxmt64Key = "silverspot.dxmtCache64"
     static var dxmt64: Bool {
-        get { UserDefaults.standard.bool(forKey: dxmt64Key) }
+        get { UserDefaults.standard.object(forKey: dxmt64Key) as? Bool ?? experimentalSpeed }
         set { UserDefaults.standard.set(newValue, forKey: dxmt64Key) }
     }
 
-    /// Direct3D 12 pipelines kept in Metal binary archives (pso-archive through SilverspotDefaults). Off until tried on a device.
+    /// Direct3D 12 pipelines kept in Metal binary archives (pso-archive through SilverspotDefaults). Off until tried on a device, or
+    /// with experimental-speed = 1.
     static let psoArchiveKey = "silverspot.psoArchive"
     static var psoArchive: Bool {
-        get { UserDefaults.standard.bool(forKey: psoArchiveKey) }
+        get { UserDefaults.standard.object(forKey: psoArchiveKey) as? Bool ?? experimentalSpeed }
         set { UserDefaults.standard.set(newValue, forKey: psoArchiveKey) }
     }
 
@@ -60,13 +66,13 @@ struct SilverspotTranslationCacheRows: View {
             afterDownload = value
         }
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "dxmt-cache-64"), title: "Keep shaders of 64-bit Direct3D 11 games",
-                             note: "Experimental, not tried on a device yet. 64-bit Direct3D 9 to 11 games keep the shaders DXMT compiled, as 32-bit ones already do, so their next start compiles fewer. Turn it off if such a game starts drawing wrong. From the next start.",
+                             note: "Experimental, not tried on a device yet. 64-bit Direct3D 9 to 11 games keep the shaders DXMT compiled, as 32-bit ones already do, so their next start compiles fewer. Turn it off if such a game starts drawing wrong. From the next start. On by default with experimental-speed = 1 in bcd.cfg.",
                              isOn: dxmt64) { value in
             SilverspotTranslationCache.dxmt64 = value
             dxmt64 = value
         }
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "pso-archive"), title: "Keep compiled Direct3D 12 pipelines",
-                             note: "Experimental, not tried on a device yet. Direct3D 12 games keep the pipelines they compile in archives of their own, so a second start finds them instead of compiling each again (hundreds of milliseconds each). The launch log's [pso-archive] and [launch-timeline] lines show how many were found. A pso-archive line in bcd.cfg or a game's file wins. From the next start.",
+                             note: "Experimental, not tried on a device yet. Direct3D 12 games keep the pipelines they compile in archives of their own, so a second start finds them instead of compiling each again (hundreds of milliseconds each). The launch log's [pso-archive] and [launch-timeline] lines show how many were found. A pso-archive line in bcd.cfg or a game's file wins. From the next start. On by default with experimental-speed = 1 in bcd.cfg.",
                              isOn: psoArchive) { value in
             SilverspotTranslationCache.psoArchive = value
             psoArchive = value

@@ -30,7 +30,8 @@
   "Keep compiled Direct3D 12 pipelines" turns it on through Silverspot's defaults file (`SilverspotDefaults.swift`,
   `$SILVERSPOT_CFG_DEFAULTS`, read by `build/madeira_cfg.h` before bcd.cfg). Validation: start GTA V Enhanced or RDR2 twice with it
   off, twice with it on; the second start's `[pso-archive] ... N pipelines found ..., M not` line should show at least 90 % found and
-  `[launch-timeline]`'s `pipeline-s` should fall. Then make it the default in `SilverspotDefaults.lines()`.
+  `[launch-timeline]`'s `pipeline-s` should fall. Then make it the default in `SilverspotDefaults.lines()`. (Device steps and the master switch,
+  `experimental-speed`: `cache-switches.md`.)
 
 ## After an iOS update (brief S3)
 
