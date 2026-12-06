@@ -45,6 +45,9 @@ enum SilverspotEngineStore {
     /// The game's engine as last classified (nil before the first look).
     static func known(_ game: String) -> SilverspotEngine.Result? { loadAll()[game]?.result }
 
+    /// The same, for the game whose program this is (a start knows its program, not the page's game id). Roadmap N1.
+    static func known(program: URL) -> SilverspotEngine.Result? { loadAll().values.first { $0.program == program.path }?.result }
+
     private static func stamp(_ program: URL) -> Double {
         ((try? FileManager.default.attributesOfItem(atPath: program.path))?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
     }

@@ -1626,6 +1626,7 @@ struct ContentView: View {
         var on: [String] = []
         if LibraryPrefs.avx(path) { setenv("MADEIRA_FEX_AVX", "1", 1); on.append("avx") }
         if LibraryPrefs.wineVCRT(path) { setenv("MADEIRA_WINE_VCRT", "1", 1); on.append("wine-vcrt") }
+        if SilverspotCRTLane.apply(entry) { on.append("crt-builtin") }   // Silverspot (2026-12-06): the native C runtime lane (roadmap N1)
         if LibraryPrefs.nvidia(path) {
             setenv("DXMT_ENABLE_NVEXT", "1", 1)
             setenv("DXMT_WSI_MONITOR_IDENTITY", "1", 1)

@@ -2042,6 +2042,7 @@ final class LibraryModel: ObservableObject {
         BCDSteamDesktopLive.sessionEnded()   // madeira-bcd (branch steam-client, M1): a Steam for Windows session's last lines, and BCD's own Steam connection may come back; any other session, nothing
         // madeira-bcd: auto-tune reads this session's log afterwards (AutoTune.swift); off, nothing.
         if AutoTune.enabled { autoTuneSessionEnded() }
+        silverspotCRTSessionEnded()   // Silverspot (2026-12-06, roadmap N1): a start on the native C runtime lane that went wrong falls back
         SilverspotDLSS.sessionEnded()   // Silverspot (2026-12-04): a crash with DLSS on turns dlss-metalfx off for the game (SilverspotDLSS.swift)
         // madeira-bcd (round 603): the session's times for "Find where it saves", and, with the game's switch on, its saves backed up (BCDSaveBackups/GameSaveAuto.swift).
         GameSaveAuto.sessionEnded(activeEntry, started: launchStarted)
@@ -2094,6 +2095,14 @@ final class LibraryModel: ObservableObject {
             NotificationCenter.default.post(name: Notification.Name("BCDDesktopDidQuit"), object: nil)
         }
         fputs("[frontend] returned to library\n", stderr)
+    }
+    /// Silverspot (2026-12-06, roadmap N1): the native C runtime lane's verdict on this session (SilverspotCRTLane.swift).
+    private func silverspotCRTSessionEnded() {
+        var status: UInt32 = 0
+        let crashed = wine_crash_exit_status(&status) != 0
+        let now = madeira_get_present_count()
+        SilverspotCRTLane.sessionEnded(crashStatus: crashed ? status : nil, presents: now >= launchPresent ? Int(now - launchPresent) : 0,
+                                       quitRequested: quitRequested)
     }
     /// madeira-bcd: what auto-tune needs from a session that ended (AutoTune.swift).
     private func autoTuneSessionEnded() {

@@ -65,6 +65,14 @@ OVERLAY = {
                         "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
                         "Not tried on a device yet."},
     # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
+    # Silverspot (2026-12-06): the native C runtime lane (app/Madeira/SilverspotCRTLane.swift, roadmap N1).
+    "crt": {"category": "App & front end", "title": "C runtime of 64-bit games",
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotCRTLane.swift"],
+                "choices": [("", "Automatic (default)"), ("builtin", "Wine's, native ARM64"), ("native", "Microsoft's x64, emulated")],
+                "note": "Best in a game's own settings. builtin: the game's C runtime is Wine's ARM64EC one, run natively (as Wine's C++ "
+                        "runtime switch does); a start on it that crashes, or ends before its first frame, goes back to Microsoft's by itself "
+                        "until the game page's Try again. native: Microsoft's x64 runtime, emulated (as before). Automatic: builtin with "
+                        "experimental-speed = 1, else Microsoft's. Logs [crt-lane]. Not tried on a device yet."},
     "rewarm-after-update": {"category": "App & front end", "title": "Prepare games again after an iOS update",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotRewarm.swift"],
                 "note": "After an iOS update or on a new GPU, every game's saved Metal pipelines stop matching and its next start compiles "

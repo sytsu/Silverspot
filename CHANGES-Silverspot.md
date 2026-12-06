@@ -323,3 +323,15 @@ starts section. On by default (it only reads files). See `docs/silverspot/engine
 - **Modified (BCD, small hooks):** `app/Madeira.xcodeproj/project.pbxproj` (two files), `.github/workflows/build-ipa.yml` (the check).
 - **Modified (Silverspot's):** `app/Madeira/SilverspotPrepare.swift` (the row), `app/Madeira/SilverspotDefaults.swift` (the look at a start).
 
+
+### The native C runtime lane (roadmap N1)
+`crt = builtin` (in a game's settings or in `bcd.cfg`), or `experimental-speed = 1`, gives a 64-bit game Wine's ARM64EC C runtime,
+run natively, in place of Microsoft's x64 one. It uses BCD's existing `MADEIRA_WINE_VCRT` switch. A start on it that crashes, or that
+ends before its first frame, falls back to Microsoft's runtime until the game page's Try again. Off by default. Not tried on a device.
+See `docs/silverspot/crt-lane.md`.
+- **New:** `app/Madeira/SilverspotCRTLane.swift`, `tests/host/check-silverspot-crt-lane.py`, `docs/silverspot/crt-lane.md`.
+- **Modified (BCD, small hooks):** `app/Madeira/ContentView.swift` (one line after the game's own switches),
+  `app/Madeira/Library.swift` (the session end tells the lane), `app/Madeira.xcodeproj/project.pbxproj` (one file),
+  `build/tools/gen-config-catalog.py` and `app/Madeira/ConfigCatalog.generated.swift` (`crt`), `.github/workflows/build-ipa.yml` (the check).
+- **Modified (Silverspot's):** `app/Madeira/SilverspotEngineLive.swift` (the family by program), `app/Madeira/SilverspotPrepare.swift`
+  (the row).

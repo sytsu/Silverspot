@@ -248,6 +248,7 @@ extension BCDGamePageLive {
         var rows = [row]
         if let skip = silverspotSkipIntroRow(game) { rows.append(skip) }   // SilverspotSkipIntro.swift
         if let engine = silverspotEngineRow(game) { rows.append(engine) }   // the engine classifier (SilverspotEngineLive.swift, roadmap E1)
+        if let crt = silverspotCRTRow(game) { rows.append(crt) }   // the native C runtime lane (SilverspotCRTLane.swift, roadmap N1)
         // After an iOS update or a new GPU (SilverspotRewarm.swift): saved pipelines no longer match until the game runs again.
         let rewarm = SilverspotRewarm.isMarked(game.id)
         if rewarm {
@@ -270,6 +271,7 @@ extension BCDGamePageLive {
 
     /// The section's row: true when `setting` was it.
     func silverspotPrepareSet(_ setting: String, for game: BCDGame) -> Bool {
+        if silverspotCRTSet(setting, for: game) { return true }   // roadmap N1
         guard setting == SilverspotPrepare.rowID else { return false }
         let prepare = SilverspotPrepare.shared
         prepare.onChange = { [weak self] in self?.onChange?() }
