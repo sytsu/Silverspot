@@ -247,6 +247,7 @@ extension BCDGamePageLive {
         // The launch timeline's last start of this game (SilverspotLaunchTimeline.swift).
         var rows = [row]
         if let skip = silverspotSkipIntroRow(game) { rows.append(skip) }   // SilverspotSkipIntro.swift
+        if let engine = silverspotEngineRow(game) { rows.append(engine) }   // the engine classifier (SilverspotEngineLive.swift, roadmap E1)
         // After an iOS update or a new GPU (SilverspotRewarm.swift): saved pipelines no longer match until the game runs again.
         let rewarm = SilverspotRewarm.isMarked(game.id)
         if rewarm {

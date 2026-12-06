@@ -310,3 +310,16 @@ In the native interface the toolbar's "Update available" button (a down arrow) s
 sit in iOS 26's glass. The toolbar keeps it out of its shared glass (BCD's check-bcd-foldable.py pins that line), so the button now
 draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before iOS 26 nothing changes.
 - **Modified:** `app/Madeira/BCDUpdates.swift` (the native branch of `BCDUpdateChip`, Silverspot's own).
+
+## 2026-12-06
+
+### The engine classifier (roadmap E1)
+Each game's folder is classified by engine family and version from signatures (file and folder names, a pack or data file's header,
+version resources, a runtimeconfig), never a list of titles, along with the open-source libraries in it. In the background when a
+game page opens or a game starts and its program changed; kept per game, logged as `[engine]` and shown in the game page's Faster
+starts section. On by default (it only reads files). See `docs/silverspot/engine-classifier.md`.
+- **New:** `app/Madeira/SilverspotEngine.swift`, `app/Madeira/SilverspotEngineLive.swift`, `tests/host/check-silverspot-engine.py`,
+  `docs/silverspot/engine-classifier.md`.
+- **Modified (BCD, small hooks):** `app/Madeira.xcodeproj/project.pbxproj` (two files), `.github/workflows/build-ipa.yml` (the check).
+- **Modified (Silverspot's):** `app/Madeira/SilverspotPrepare.swift` (the row), `app/Madeira/SilverspotDefaults.swift` (the look at a start).
+
