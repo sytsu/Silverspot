@@ -18,7 +18,12 @@ enum SilverspotTranslationCache {
 
     /// bcd.cfg's experimental-speed = 1 (roadmap S5): the switches below that wait for a device test default to on. A switch set by
     /// hand in Settings keeps its value.
+    /// (The preview build, tools/ui-preview.py, has no MadeiraConfig: there it is off.)
+    #if BCD_PREVIEW
+    static var experimentalSpeed: Bool { false }
+    #else
     static var experimentalSpeed: Bool { MadeiraConfig.get("experimental-speed") == "1" }
+    #endif
 
     /// 64-bit Direct3D 9 to 11 games keep DXMT's compiled shaders (env.SILVERSPOT_DXMT_CACHE_64). Off until tried on a device, or
     /// with experimental-speed = 1.
