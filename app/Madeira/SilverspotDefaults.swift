@@ -17,6 +17,8 @@ enum SilverspotDefaults {
         var out: [(String, String)] = []
         // Direct3D 12 pipelines kept in Metal binary archives (brief S1; madeira-d3d12's pso-archive). Off until tried on a device.
         if SilverspotTranslationCache.psoArchive { out.append(("pso-archive", "1")) }
+        // Pipelines written down for Prepare to rebuild (roadmap S6; SilverspotPipelineRebuild.swift), with the archive they live next to.
+        out += SilverspotPipelineRebuild.linesAtStart()
         // Graphics: Automatic (brief G3; SilverspotGraphicsAuto.swift): the starting game's Direct3D backend. Off without graphics-auto = 1.
         out += SilverspotGraphicsAuto.linesAtStart()
         // DLSS on MetalFX (brief G1; SilverspotDLSS.swift): the NVIDIA switches for a game with dlss-metalfx = 1, or the spatial fallback line.
