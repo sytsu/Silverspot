@@ -64,6 +64,19 @@ uint64_t madeira_gpu_meter_cmdbufs(void);
 // its size, and the bytes of game data held in the swap file now.
 void madeira_hud_jit_pool(unsigned long long *used, unsigned long long *total);
 unsigned long long madeira_hud_swap_bytes(void);
+// Silverspot (2026-12-07, roadmap S7): convert a game's Direct3D 10/11 shaders into DXMT's cache before its first start (winemetal_unix.c,
+// tools/patch-winemetal-shader-scavenge.py; SilverspotShaderScavenge.swift). databases: one path per line. 0 done, or a negative refusal.
+struct silverspot_shader_codecs {
+  long (*zlib)(const uint8_t *src, size_t sn, uint8_t *dst, size_t dn);
+  long (*lzma)(const uint8_t *src, size_t sn, uint8_t *dst, size_t dn);
+};
+struct silverspot_shader_status {
+  int64_t files_total, files_done, bytes_total, bytes_done;
+  int64_t found, converted, cached, failed, skipped, other;
+  int32_t cancel, workers;
+};
+int silverspot_shader_scavenge(const char *folder, const char *databases, uint32_t metal_version, const char *state_path,
+                               const struct silverspot_shader_codecs *codecs, struct silverspot_shader_status *st);
 // ml1098: ask the D3D12 runtime to capture the next N frames (winemetal_unix.c)
 void madeira_capture_request(int frames);
 // BCD (round 604): the in-game menu's Pause silences the audio endpoint (build/ntdll-unix/audio_null_ios.c); BCDFrameRing.h holds the gate for the frames.

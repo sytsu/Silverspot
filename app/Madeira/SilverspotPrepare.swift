@@ -28,7 +28,7 @@ import UserNotifications
     private struct Run {
         let gameID: String
         let title: String
-        let asked: Date
+        var asked: Date
         var started: Date?
         var lastGrowth: Date?
         var cacheBytes: Int64 = 0
@@ -113,6 +113,15 @@ import UserNotifications
         }
         run = Run(gameID: game.id, title: title, asked: Date())
         SilverspotPrepareTask.shared.begin(title: title)   // iOS 26: the system's progress view with Cancel
+        if convertShaders(game, title: title) { return }   // Silverspot S7: its shaders first; warmRun follows
+        warmRun(game, title: title)
+    }
+
+    /// The run that starts the game (after the shader stage, when there was one).
+    private func warmRun(_ game: BCDGame, title: String) {
+        guard var current = run, current.gameID == game.id else { return }
+        current.asked = Date()   // the 3 minutes the game has to start count from here
+        run = current
         log("\(title): starting it to translate its code (closed by itself when done)")
         say(game.id, "Starting… You can lock your phone: Silverspot closes the game by itself when it is ready.")
         BCDLiveStore.shared.play(game)
@@ -125,8 +134,35 @@ import UserNotifications
     /// Stops preparing (the game page's row while it runs): the game is asked to close.
     func cancel() {
         guard let run else { return }
+        if SilverspotShaderScavenge.running {   // Silverspot S7: the conversion stops between files; its end clears the run
+            log("\(run.title): stopped by the player while converting shaders")
+            SilverspotShaderScavenge.cancel()
+            return
+        }
         log("\(run.title): stopped by the player")
         finish(prepared: false, reason: "Stopped. What was translated so far is kept.")
+    }
+
+    /// Roadmap S7 (SilverspotShaderScavenge.swift): the game's Direct3D 10 and 11 shaders are converted into DXMT's cache first.
+    /// True while that runs; the warm run follows.
+    private func convertShaders(_ game: BCDGame, title: String) -> Bool {
+        guard SilverspotShaderScavenge.enabled, let folder = SilverspotShaderScavenge.installFolder(for: game) else { return false }
+        log("\(title): converting its Direct3D 10 and 11 shaders first")
+        say(game.id, "Converting its shaders… You can lock your phone.")
+        SilverspotShaderScavenge.start(folder: folder, gameID: game.id, progress: { converted, files, total in
+            SilverspotPrepareTask.shared.shaderProgress(converted: converted, files: files, total: total)
+        }) { [weak self] job, outcome in
+            guard let self, let current = self.run, current.gameID == game.id else { return }
+            if let job { self.log("\(title): shaders (\(job.programs.joined(separator: ", ")), Metal \(job.metal)): " + outcome.summary) }
+            if outcome.stopped {
+                self.run = nil
+                SilverspotPrepareTask.shared.end(success: false)
+                self.say(game.id, "Stopped. The shaders converted so far are kept.")
+                return
+            }
+            self.warmRun(game, title: title)
+        }
+        return true
     }
 
     private func tick() {

@@ -313,6 +313,24 @@ draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before
 
 ## 2026-12-07
 
+### Shader scavenger (roadmap S7)
+- **New:** Prepare first converts a game's Direct3D 10 and 11 shaders into DXMT's own shader cache, so the game's first start
+  finds them there. Off by default; `shader-scavenge = 1` or `experimental-speed = 1` turns it on. Not tried on a device yet:
+  `docs/silverspot/shader-scavenger.md`.
+  - `build/silverspot-shaders/SilverspotShaderScan.h` (new, plain C) finds DXBC containers and checks their checksum. It opens
+    Unity's serialized shader blobs and UnityFS bundles, and Unreal's ShaderArchives. It also works out the cache keys and
+    function names of the variants that need no game state.
+  - `tools/patch-winemetal-shader-scavenge.py` (new, a build-time patch of `winemetal_unix.c`) adds
+    `silverspot_shader_scavenge`. It walks the install folder, converts each program with airconv as `d3d11_shader.cpp` does,
+    and writes DXMT's databases (one per candidate program name). It resumes from a state file.
+  - `app/Madeira/SilverspotShaderScavenge.swift` (new) holds the switch, the candidate program names, the Metal version, the
+    zlib and LZMA codecs and the stage. Hooks in `SilverspotPrepare.swift` (the stage before the warm run, Stop) and
+    `SilverspotPrepareTask.swift` ("Converting shaders: N").
+  - `SilverspotFastLoad.swift` turns `env.SILVERSPOT_DXMT_CACHE_64` on with it, so 64-bit games read the same folder.
+  - The bridging header declares the entry. The catalog gains `shader-scavenge` and `experimental-speed`.
+- **New:** `tests/host/check-silverspot-shader-scavenge.py`, with `tests/host/shaders/`. Run in `build-ipa.yml` with the patch
+  step.
+
 ### README brought up to date
 - **Modified:** `README.md` now covers:
   - the current state: the download is still the build of 2 December, and the work of 4 December is not released yet;

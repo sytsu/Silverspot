@@ -67,6 +67,7 @@ jobs:
           python3 tests/host/check-silverspot-dlss.py
           python3 tests/host/check-silverspot-optiscaler.py
           python3 tests/host/check-silverspot-fex-upstream.py
+          python3 tests/host/check-silverspot-shader-scavenge.py
 
       # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
       - name: Silverspot Rosetta for x86_64 host harnesses
@@ -3995,6 +3996,11 @@ jobs:
         run: python3 tests/host/check-frames-made.py
       - name: Patch winemetal to count the frames frame generation made apart
         run: python3 tools/patch-winemetal-frames-made.py
+
+      # Silverspot (2026-12-07): the shader scavenger (roadmap S7, docs/silverspot/shader-scavenger.md): silverspot_shader_scavenge, which
+      # Prepare calls to convert a game's Direct3D 10/11 shaders into DXMT's cache before its first start. Before the pipeline count.
+      - name: Patch winemetal shader scavenger (Silverspot S7)
+        run: python3 tools/patch-winemetal-shader-scavenge.py
 
       # Silverspot (2026-12-04): the launch timeline's pipeline count (app/Madeira/SilverspotLaunchTimeline.swift): every pipeline entry of
       # winemetal's unix call tables is timed by a wrapper; silverspot_pipeline_stats() hands out the count and the time. After every other

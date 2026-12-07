@@ -47,7 +47,8 @@ enum SilverspotFastLoad {
         moveDXMTCache()
         // 64-bit Direct3D 9 to 11 games keep DXMT's shaders in the same folder (tools/patch-winemetal-cache-home.py), from Settings ›
         // Storage › Faster starts. Off until tried on a device; bcd.cfg env.SILVERSPOT_DXMT_CACHE_64 wins.
-        if SilverspotTranslationCache.dxmt64 { setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0) }
+        // The shader scavenger (roadmap S7, SilverspotShaderScavenge.swift) writes there for 64-bit games too, so it turns this on.
+        if SilverspotTranslationCache.dxmt64 || SilverspotShaderScavenge.enabled { setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0) }
         SilverspotBackup.apply()   // games and caches out of backups (SilverspotBackup.swift)
         SilverspotDefaults.apply()   // Silverspot's defaults for engine keys (SilverspotDefaults.swift)
         SilverspotSkipIntro.applyAtStart()   // intro videos skipped (SilverspotSkipIntro.swift)
