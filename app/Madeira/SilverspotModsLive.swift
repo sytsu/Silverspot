@@ -4,7 +4,7 @@
 
 import Foundation
 
-// Silverspot: Files & Mods on the engine (BCDFiles.swift, BCDMods.swift): the game's folder for the page, the archive unpacker for added
+// Silverspot: Files & Mods on the engine (BCDFiles.swift, SilverspotMods.swift): the game's folder for the page, the archive unpacker for added
 // mods (ItchArchive: .zip and .7z, names made safe), and the DLL overrides a mod loader needs, written into the game's own file as
 // the game page's "Load from the game's folder first" row writes them (env.WINEDLLOVERRIDES ...=n,b).
 
