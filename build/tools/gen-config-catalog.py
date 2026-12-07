@@ -64,6 +64,12 @@ OVERLAY = {
                 "note": "Default off (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
                         "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
                         "Not tried on a device yet."},
+    # Silverspot (2026-12-07): the roadmap's master switch (as on the S5 branch; here read by SilverspotPipelineRebuild.swift, roadmap S6).
+    "experimental-speed": {"category": "Silverspot", "title": "Speed changes not yet tried on a device",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotPipelineRebuild.swift"],
+                "note": "1: every Silverspot speed change that waits for a device test turns on at once, unless its own switch says 0: "
+                        "here the pipeline manifest and its rebuild at Prepare (pso-manifest). Loosened memory ordering and draw skipping "
+                        "stay opt-in on their own."},
     # Silverspot (2026-12-07): the pipeline manifest and its rebuild at Prepare (app/Madeira/SilverspotPipelineRebuild.swift,
     # tools/patch-winemetal-pso-manifest.py, roadmap S6).
     "pso-manifest": {"category": "Silverspot", "title": "Write down Direct3D 12 pipelines and rebuild them when preparing",

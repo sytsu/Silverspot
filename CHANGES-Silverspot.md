@@ -338,5 +338,5 @@ Off by default and not tried on a device yet: `docs/silverspot/pipeline-manifest
   - `app/Madeira/SilverspotDefaults.swift`: one line;
   - `app/Madeira/Madeira-Bridging-Header.h`: the rebuild's declaration;
   - `.github/workflows/build-ipa.yml`: the patch step before the pipeline count, and the check;
-  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `pso-manifest`;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `pso-manifest`, and `experimental-speed` as on the S5 branch;
   - the Xcode project.
