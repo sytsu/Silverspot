@@ -113,11 +113,17 @@ import UserNotifications
         }
         run = Run(gameID: game.id, title: title, asked: Date())
         SilverspotPrepareTask.shared.begin(title: title)   // iOS 26: the system's progress view with Cancel
-        if rebuildPipelines(game, title: title) { return }   // Silverspot S6: saved pipelines first; warmRun follows
+        if rebuildPipelines(game, title: title) { return }   // Silverspot S6: saved pipelines first; afterPipelines follows
+        afterPipelines(game, title: title)
+    }
+
+    /// After the pipeline stage: the shader stage (roadmap S7), then the warm run.
+    private func afterPipelines(_ game: BCDGame, title: String) {
+        if convertShaders(game, title: title) { return }   // Silverspot S7: its shaders next; warmRun follows
         warmRun(game, title: title)
     }
 
-    /// The run that starts the game (after the pipeline stage, when there was one).
+    /// The run that starts the game (after the pipeline and shader stages, when there were any).
     private func warmRun(_ game: BCDGame, title: String) {
         guard var current = run, current.gameID == game.id else { return }
         current.asked = Date()   // the 3 minutes the game has to start count from here
@@ -137,6 +143,11 @@ import UserNotifications
         if SilverspotPipelineRebuild.running {   // Silverspot S6: the rebuild stops between pipelines; its end clears the run
             log("\(run.title): stopped by the player while rebuilding pipelines")
             SilverspotPipelineRebuild.cancel()
+            return
+        }
+        if SilverspotShaderScavenge.running {   // Silverspot S7: the conversion stops between files; its end clears the run
+            log("\(run.title): stopped by the player while converting shaders")
+            SilverspotShaderScavenge.cancel()
             return
         }
         log("\(run.title): stopped by the player")
@@ -172,9 +183,31 @@ import UserNotifications
                 Self.notify("\(title) is ready", "Its pipelines were rebuilt after \(why).")
                 return
             }
+            self.afterPipelines(game, title: title)
+        }
+        return true
+    /// Roadmap S7 (SilverspotShaderScavenge.swift): the game's Direct3D 10 and 11 shaders are converted into DXMT's cache first.
+    /// True while that runs; the warm run follows.
+    private func convertShaders(_ game: BCDGame, title: String) -> Bool {
+        guard SilverspotShaderScavenge.enabled, let folder = SilverspotShaderScavenge.installFolder(for: game) else { return false }
+        log("\(title): converting its Direct3D 10 and 11 shaders first")
+        say(game.id, "Converting its shaders… You can lock your phone.")
+        SilverspotShaderScavenge.start(folder: folder, gameID: game.id, progress: { converted, files, total in
+            SilverspotPrepareTask.shared.shaderProgress(converted: converted, files: files, total: total)
+        }) { [weak self] job, outcome in
+            guard let self, let current = self.run, current.gameID == game.id else { return }
+            if let job { self.log("\(title): shaders (\(job.programs.joined(separator: ", ")), Metal \(job.metal)): " + outcome.summary) }
+            if outcome.stopped {
+                self.run = nil
+                SilverspotPrepareTask.shared.end(success: false)
+                self.say(game.id, "Stopped. The shaders converted so far are kept.")
+                return
+            }
             self.warmRun(game, title: title)
         }
         return true
+    }
+
     }
 
     private func tick() {

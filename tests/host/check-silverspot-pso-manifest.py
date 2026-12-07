@@ -171,8 +171,15 @@ check("the bridging header declares the rebuild with the patch's status struct",
 prep = (R / "app/Madeira/SilverspotPrepare.swift").read_text()
 i = prep.index("    func start(_ game: BCDGame, title: String) {")
 start = prep[i:prep.index("\n    }\n", i)]
+# With S7 merged, the warm run comes after the shader stage: start -> pipelines -> afterPipelines (shaders) -> warmRun.
+j = prep.index("    private func afterPipelines(_ game: BCDGame, title: String) {")
+after = prep[j:prep.index("\n    }\n", j)]
+k = prep.index("    private func rebuildPipelines(")
+rebuild = prep[k:prep.index("\n    private func ", k + 1)]
 check("Prepare runs the pipeline stage before the game starts",
-      "if rebuildPipelines(game, title: title) { return }" in start and start.rstrip().endswith("warmRun(game, title: title)"))
+      "if rebuildPipelines(game, title: title) { return }" in start and start.rstrip().endswith("afterPipelines(game, title: title)")
+      and after.rstrip().endswith("warmRun(game, title: title)") and "self.afterPipelines(game, title: title)" in rebuild
+      and "warmRun" not in rebuild)
 check("Stop during the stage reaches the rebuild",
       "if SilverspotPipelineRebuild.running {" in prep and "SilverspotPipelineRebuild.cancel()" in prep)
 check("after an update a prepared game whose pipelines all came back needs no warm run",
