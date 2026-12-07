@@ -415,7 +415,7 @@ struct BCDHomeView: View {
                 .disabled(!store.windowsRunning || store.windowsStarting || store.windowsClosing)
                 .bcdFocusable("home.windows.stop", enabled: store.windowsRunning && !store.windowsStarting && !store.windowsClosing, action: askToStopWindows)
                 .id("home.windows.stop")
-            Button("Restart BCD") { store.restartWindows?() }
+            Button("Restart Silverspot") { store.restartWindows?() }
                 .disabled(store.windowsError == nil && (store.windowsRunning || !store.windowsNeedsRestart))
                 .bcdFocusable("home.windows.restart", enabled: store.windowsError != nil || (!store.windowsRunning && store.windowsNeedsRestart)) { store.restartWindows?() }
                 .id("home.windows.restart")
@@ -688,7 +688,7 @@ private extension BCDHomeView {
             .padding(.vertical, 12)
             if game == nil {
                 Text(steamNothingInstalled
-                     ? "Open a Steam game and tap Install: BCD downloads it itself. When it is done, tap Play."
+                     ? "Open a Steam game and tap Install: Silverspot downloads it itself. When it is done, tap Play."
                      : "Your library shows every game you own, installed or not.")
                     .font(BCDStyle.body(13)).foregroundStyle(BCDEdition.secondaryInk).padding(.bottom, 10)
             }
@@ -728,7 +728,7 @@ private extension BCDHomeView {
             }
             .buttonStyle(.plain).bcdFocusable("home.add", cornerRadius: 2) { store.actions?.addGameFromFiles() }.id("home.add")
             if noGamesYet {
-                Text("Copy a game's folder into BCD › wine › drive_c with the Files app, then tap + Add a game.")
+                Text("Copy a game's folder into Silverspot › wine › drive_c with the Files app, then tap + Add a game.")
                     .font(BCDStyle.body(13)).foregroundStyle(BCDEdition.secondaryInk)
             }
         }

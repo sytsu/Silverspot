@@ -115,7 +115,7 @@ private final class BCDTVRootController: UIViewController {
 #if BCD_PREVIEW
         // The preview has no game: a sample picture shows where it would be.
         let sample = UILabel()
-        sample.text = "BCD: the game on the TV"
+        sample.text = "Silverspot: the game on the TV"
         sample.textColor = .white
         sample.font = .systemFont(ofSize: 48, weight: .semibold)
         sample.translatesAutoresizingMaskIntoConstraints = false

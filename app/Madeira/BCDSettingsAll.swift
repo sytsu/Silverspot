@@ -129,7 +129,7 @@ struct BCDAllSettings<Backend: BCDAllSettingsBackend>: View {
                 newValue = ""
                 resetResult = count == 0 ? "These settings already use their defaults." : "Default settings restored."
             } catch {
-                resetResult = "BCD could not reset bcd.cfg. Check that the file is writable and try again."
+                resetResult = "Silverspot could not reset bcd.cfg. Check that the file is writable and try again."
             }
         })], focusCancel: true))
     }

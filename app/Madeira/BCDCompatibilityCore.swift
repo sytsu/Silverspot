@@ -168,7 +168,7 @@ enum BCDCompatibilityError: LocalizedError {
         case .invalidReport: return "This compatibility result is incomplete."
         case .invalidCatalog: return "The compatibility list could not be read."
         case .olderCatalog: return "This list is older than the one on this device."
-        case .invalidSignature: return "BCD couldn’t verify the compatibility list."
+        case .invalidSignature: return "Silverspot couldn’t verify the compatibility list."
         case .unavailable: return "A community list is not available yet."
         }
     }

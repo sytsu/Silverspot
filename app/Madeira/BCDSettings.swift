@@ -1316,7 +1316,7 @@ private func arcadeDirectoryTitle(_ section: BCDSettingsSection) -> String? {
     case .memory: "Device"
     case .dotnet: "Windows components"
     case .logs: "Support & reference"
-    case .updates: "BCD"
+    case .updates: "Silverspot"
     default: nil
     }
 }

@@ -236,7 +236,7 @@ struct BCDCompatibilityView: View {
 
     private func details(_ context: BCDCompatibilityContext, date: Date? = nil) -> some View {
         let day = date.map { " · " + BCDFormat.shortDate($0) } ?? ""
-        return Text("\(context.deviceName) · iOS \(context.ios) · BCD \(context.build)\(day)")
+        return Text("\(context.deviceName) · iOS \(context.ios) · Silverspot \(context.build)\(day)")
             .font(.footnote).foregroundStyle(BCDStyle.textSoft).fixedSize(horizontal: false, vertical: true)
     }
 
@@ -282,11 +282,11 @@ struct BCDCompatibilityView: View {
     }
 
     private func message(_ report: BCDCompatibilityReport) -> String {
-        var text = "\(game.title) · \(report.verdict.title)\n\(report.context.model) · iOS \(report.context.ios) · BCD \(report.context.build)"
+        var text = "\(game.title) · \(report.verdict.title)\n\(report.context.model) · iOS \(report.context.ios) · Silverspot \(report.context.build)"
         if let timing = report.timing {
             text += "\nFPS: \(fps(timing.averageFPS)) average, \(fps(timing.low1FPS)) 1% low, \(fps(timing.high1FPS)) 1% high · \(timing.measuredSeconds) seconds."
         }
-        return text + "\n\nThe product ID, device model, software versions and selected result go to BCD Feedback for review."
+        return text + "\n\nThe product ID, device model, software versions and selected result go to Silverspot Feedback for review."
     }
 
     private func installButtons() {

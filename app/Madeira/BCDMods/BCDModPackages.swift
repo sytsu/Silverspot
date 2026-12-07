@@ -85,7 +85,7 @@ struct BCDModPackages {
         var info = stat()
         if fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) != 0 {
             if errno == ENOENT { return nil }
-            throw BCDModFailure("BCD could not verify the mod's location.")
+            throw BCDModFailure("Silverspot could not verify the mod's location.")
         }
         let kind = info.st_mode & S_IFMT
         return Identity(device: UInt64(info.st_dev), inode: UInt64(info.st_ino),
@@ -225,7 +225,7 @@ struct BCDModPackages {
             try directory(item(id)) { privateFD in
                 let presence = try status(record, privateFD: privateFD, rootFD: rootFD)
                 if presence == (enabled ? .enabled : .disabled) { return }
-                guard presence != .needsAttention else { throw BCDModFailure("BCD could not locate the original mod. All files were kept.") }
+                guard presence != .needsAttention else { throw BCDModFailure("Silverspot could not locate the original mod. All files were kept.") }
                 if enabled { try move(record, source: privateFD, sourceName: Self.payload, destination: destination, destinationName: leaf) }
                 else { try move(record, source: destination, sourceName: leaf, destination: privateFD, destinationName: Self.payload) }
             }
@@ -250,7 +250,7 @@ struct BCDModPackages {
                     try verify(fd, leaf)
                     try move(record, source: fd, sourceName: leaf, destination: privateFD, destinationName: Self.payload)
                 case .disabled: break
-                case .needsAttention: throw BCDModFailure("BCD could not locate the original mod. All files were kept.")
+                case .needsAttention: throw BCDModFailure("Silverspot could not locate the original mod. All files were kept.")
                 }
                 try verify(privateFD, Self.payload)
                 // Detach the private record atomically; any later cleanup never touches the game folder.

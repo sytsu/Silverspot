@@ -166,7 +166,7 @@ import UserNotifications
         }
         continued = task
         endGrace()
-        task.updateTitle("Downloading \(currentName)", subtitle: "From Steam, in BCD")
+        task.updateTitle("Downloading \(currentName)", subtitle: "From Steam, in Silverspot")
         task.progress.totalUnitCount = 1
         if let latestProgress { progress(latestProgress) }
         task.expirationHandler = { [weak self, weak task] in

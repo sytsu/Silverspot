@@ -569,8 +569,8 @@ private struct BCDDuoFrontEnd: View {
         .onChange(of: store.restartMessage) { _, message in
             guard let message else { return }
             store.restartMessage = nil
-            cardMenu.confirm(BCDGameQuestion(title: "Close BCD to restart?", message: message,
-                confirm: "Close BCD", destructive: false, defaultCancel: true)) { store.closeForRestart?() }
+            cardMenu.confirm(BCDGameQuestion(title: "Close Silverspot to restart?", message: message,
+                confirm: "Close Silverspot", destructive: false, defaultCancel: true)) { store.closeForRestart?() }
         }
         // A touch only needs to hand control back after gamepad input. An active ancestor
         // recognizer can otherwise consume the first tap on UIKit's expanded sidebar.
@@ -634,7 +634,7 @@ private struct BCDDuoFrontEnd: View {
         .defaultAdaptableTabBarPlacement(usesArcadeBar || !BCDDuoFeatures.foldableDuo ? .tabBar : .sidebar)
         .tabViewSidebarHeader {
             if !BCDInterfaceDesign.isEdition {
-                Label("BCD", systemImage: "gamecontroller.fill")
+                Label("Silverspot", systemImage: "gamecontroller.fill")
                     .font(.title2.bold()).padding(.vertical, 12)
             }
         }

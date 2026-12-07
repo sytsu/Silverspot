@@ -89,7 +89,7 @@ struct BCDModsView: View {
         .confirmationDialog("Remove this mod?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), presenting: removal) { item in
             Button("Remove \(item.name)", role: .destructive) { removal = nil; perform { try $0.remove(game, id: item.id) } }
             Button("Cancel", role: .cancel) { removal = nil }
-        } message: { _ in Text("BCD removes the original imported files. Changed or added files are kept.") }
+        } message: { _ in Text("Silverspot removes the original imported files. Changed or added files are kept.") }
         .onAppear {
             focus.openLayer(Self.layer)
             focus.setHandlers([(BCDHint(button: .a, title: "Select"), {}), (BCDHint(button: .b, title: "Back"), close)])
@@ -132,7 +132,7 @@ struct BCDModsView: View {
                 let enabled = item.presence == .enabled
                 HStack { modActions(item, enabled: enabled) }
             } else {
-                Text("BCD could not verify where this mod is installed. Its files were kept.")
+                Text("Silverspot could not verify where this mod is installed. Its files were kept.")
                     .font(.callout).foregroundStyle(BCDStyle.textSoft)
             }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
