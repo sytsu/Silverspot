@@ -310,3 +310,12 @@ In the native interface the toolbar's "Update available" button (a down arrow) s
 sit in iOS 26's glass. The toolbar keeps it out of its shared glass (BCD's check-bcd-foldable.py pins that line), so the button now
 draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before iOS 26 nothing changes.
 - **Modified:** `app/Madeira/BCDUpdates.swift` (the native branch of `BCDUpdateChip`, Silverspot's own).
+
+## 2026-12-07
+
+### README brought up to date
+- **Modified:** `README.md` now covers:
+  - the current state: the download is still the build of 2 December, and the work of 4 December is not released yet;
+  - features already on `main` that it did not list: the translation cache, Prepare, the Vulkan route and the app icon colours;
+  - the speed roadmap, with each step's branch, page and state;
+  - a To do list.
