@@ -133,8 +133,8 @@ resign_ipa() {  # resign_ipa <unsigned.ipa>
   find "$root" -name '._*' -type f -delete
   xattr -cr "$root" 2>/dev/null || true
   app="$(ls -d "$root"/Payload/*.app | head -1)"
-  if [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")" != com.thebcd69.bcd ]; then
-    echo "::error::OTA: the input IPA must carry BCD's primary bundle identifier"; exit 1
+  if [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")" != com.sytsu.silverspot ]; then
+    echo "::error::OTA: the input IPA must carry Silverspot's primary bundle identifier"; exit 1
   fi
   VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Info.plist")"
   while IFS= read -r -d '' f; do
