@@ -319,3 +319,24 @@ draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before
   - features already on `main` that it did not list: the translation cache, Prepare, the Vulkan route and the app icon colours;
   - the speed roadmap, with each step's branch, page and state;
   - a To do list.
+
+### Pipeline manifest and rebuild (roadmap S6)
+With the pipeline archive on and `pso-manifest = 1` (or `experimental-speed = 1`), winemetal writes down every Direct3D 12 render
+and compute pipeline a game creates, and keeps the metallibs those pipelines use. The record sits in `manifest.ssm`, next to the
+archive's chunks. Prepare first compiles every recorded pipeline the archive lacks into new chunks. It uses the same builders as the
+game, with one archive per utility thread. After an iOS or GPU update, a game prepared before is ready again without being played.
+Off by default and not tried on a device yet: `docs/silverspot/pipeline-manifest.md`.
+- **New:**
+  - `build/silverspot-pso/SilverspotPsoManifest.h` (the format);
+  - `tools/patch-winemetal-pso-manifest.py` (a build-time patch of winemetal_unix.c);
+  - `app/Madeira/SilverspotPipelineRebuild.swift`;
+  - `tests/host/check-silverspot-pso-manifest.py` and `tests/host/pso/manifest_test.c`;
+  - `docs/silverspot/pipeline-manifest.md`.
+- **Modified (small hooks):**
+  - `app/Madeira/SilverspotPrepare.swift`: the stage runs before the warm run, and Stop reaches it;
+  - `app/Madeira/SilverspotPrepareTask.swift`: progress for the stage;
+  - `app/Madeira/SilverspotDefaults.swift`: one line;
+  - `app/Madeira/Madeira-Bridging-Header.h`: the rebuild's declaration;
+  - `.github/workflows/build-ipa.yml`: the patch step before the pipeline count, and the check;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `pso-manifest`, and `experimental-speed` as on the S5 branch;
+  - the Xcode project.

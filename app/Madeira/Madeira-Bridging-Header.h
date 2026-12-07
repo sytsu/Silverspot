@@ -64,6 +64,10 @@ uint64_t madeira_gpu_meter_cmdbufs(void);
 // its size, and the bytes of game data held in the swap file now.
 void madeira_hud_jit_pool(unsigned long long *used, unsigned long long *total);
 unsigned long long madeira_hud_swap_bytes(void);
+// Silverspot (2026-12-07, roadmap S6): compile a pipeline manifest's pipelines into new archive chunks of its folder (winemetal_unix.c,
+// tools/patch-winemetal-pso-manifest.py; SilverspotPipelineRebuild.swift). Returns the pipelines compiled, or a negative refusal.
+struct silverspot_pso_status { int64_t total, done, built, found, failed, skipped; int32_t cancel, workers; };
+int silverspot_pso_rebuild(const char *dir, struct silverspot_pso_status *status);
 // ml1098: ask the D3D12 runtime to capture the next N frames (winemetal_unix.c)
 void madeira_capture_request(int frames);
 // BCD (round 604): the in-game menu's Pause silences the audio endpoint (build/ntdll-unix/audio_null_ios.c); BCDFrameRing.h holds the gate for the frames.
