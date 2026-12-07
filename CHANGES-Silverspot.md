@@ -313,6 +313,15 @@ draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before
 
 ## 2026-12-07
 
+### Native JIT memory inside Wine (roadmap N0, spike)
+- **New:** `docs/silverspot/jit-memory.md` describes how Wine on iOS handles `PAGE_EXECUTE_*` today. PE code is copied into the
+  dual-mapped pool. Anonymous RWX is remapped from the pool, and its writes go through the store emulator.
+- The page predicts, by reading the code, that CoreCLR's W^X double mapping is broken. It also gives the design for executable
+  section views backed by the pool, and an RW-alias query for LuaJIT and Mono. Until both are built, native lanes run their
+  interpreters.
+- No code changes and no switch. Nothing was tested on a device.
+- **New:** `tests/host/check-silverspot-jit-memory.py` pins every anchor the page cites. It runs in `build-ipa.yml`.
+
 ### BCD 0.1.1000 merged (BCD 39baf94)
 - **Merged:** BCD 0.1.724 and 0.1.1000 (Arcade interface, store catalog, achievements, the signed compatibility list, TV output,
   touch acceleration, BCD's own mod manager), with `tools/silverspot-sync.py` and by hand where it stopped.
