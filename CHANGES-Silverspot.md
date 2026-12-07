@@ -313,6 +313,24 @@ draws its own 44-point glass circle on iOS 26 (`SilverspotToolbarGlass`); before
 
 ## 2026-12-07
 
+### BCD 0.1.1000 merged (BCD 39baf94)
+- **Merged:** BCD 0.1.724 and 0.1.1000 (Arcade interface, store catalog, achievements, the signed compatibility list, TV output,
+  touch acceleration, BCD's own mod manager), with `tools/silverspot-sync.py` and by hand where it stopped.
+- **Modified:** `BCDTheme.swift` (`BCDInterfaceDesign`): Silverspot's own interface stays the default; BCD's Arcade design is a
+  choice in Settings › Appearance (BCD turns it on for every device that has not chosen).
+- **Modified:** `BCDStyle.swift`, `BCDComponents.swift`, `BCDHomeView.swift`, `BCDLibraryView.swift`,
+  `BCDSettingsAppearance.swift`: where Silverspot's native interface and Arcade both style something, the native interface wins;
+  Arcade's styling applies otherwise.
+- **Modified:** `BCDFrontEnd.swift`: BCD's new shell, with Silverspot's Search tab, mini player, offline button, game-page links and
+  floating tab bar put back.
+- **Moved:** Silverspot's Files & Mods code from `BCDMods.swift` and `BCDModsLive.swift` to `SilverspotMods.swift` and
+  `SilverspotModsLive.swift`, since BCD now ships a `BCDMods.swift` and a `BCDMods/BCDModsLive.swift` of its own. Both mod
+  managers are in the app.
+- **Modified:** `tools/ota-variants.py`: one app, `com.sytsu.silverspot`, as BCD now has one; `ContentView.swift`: BCD's
+  touch acceleration settings next to Silverspot's touch mode defaults.
+- **Modified:** `tests/host/check-bcd-themes.py`, `check-ota-variants.py`, `check-parity.py`, `check-jit-pool-wait.py`: Silverspot's
+  defaults and names.
+
 ### Shader scavenger (roadmap S7)
 - **New:** Prepare first converts a game's Direct3D 10 and 11 shaders into DXMT's own shader cache, so the game's first start
   finds them there. Off by default; `shader-scavenge = 1` or `experimental-speed = 1` turns it on. Not tried on a device yet:
