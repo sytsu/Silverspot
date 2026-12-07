@@ -18,7 +18,7 @@ from urllib.parse import quote
 
 # The app is "BCD" (owner, 2026-10-18), with its own bundle ID. The internal name stays Madeira: it names the build output,
 # the bucket objects and the pages.
-# Silverspot (modified 2026-12-07): Silverspot's own bundle identifier (BCD 0.1.1000 dropped the second variant).
+# Silverspot (modified 2026-12-07): Silverspot's own bundle identifier and name on the install page and mail (BCD 0.1.1000 dropped the second variant).
 APP_NAME = "Madeira"
 BUNDLE_ID = "com.sytsu.silverspot"
 
@@ -153,15 +153,15 @@ def install_page(data):
     install = "itms-services://?action=download-manifest&url=" + quote(data["manifest_url"], safe="")
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>BCD {version}</title><style>'
+            f'<title>Silverspot {version}</title><style>'
             'body{font-family:-apple-system,system-ui,sans-serif;background:#111;color:#eee;'
             'display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:16px}'
             '.c{text-align:center;max-width:420px}section{margin:24px 0}'
             'a.b{display:inline-block;padding:14px 28px;border-radius:12px;background:#0a84ff;'
             'color:#fff;text-decoration:none;font-size:18px;font-weight:600}p{color:#aaa;font-size:14px}'
-            f'</style></head><body><div class="c"><h1>BCD {version}</h1>'
+            f'</style></head><body><div class="c"><h1>Silverspot {version}</h1>'
             f'<p>Build {build} &middot; {html.escape(data["created"])}</p>'
-            f'<section><a class="b" href="{html.escape(install)}">Install BCD</a></section>'
+            f'<section><a class="b" href="{html.escape(install)}">Install Silverspot</a></section>'
             f'<p>Tap it, then confirm "Install". This link works until {html.escape(data["until"])}.</p>'
             '</div></body></html>')
 
@@ -172,7 +172,7 @@ def render(data, directory):
     version = data["version"]
     item = dict(assets=[dict(kind="software-package", url=data["ipa_url"])],
                 metadata={"bundle-identifier": data["bundle_id"], "bundle-version": version,
-                          "kind": "software", "title": f"BCD {version}"})
+                          "kind": "software", "title": f"Silverspot {version}"})
     with (directory / f"manifest-{version}.plist").open("wb") as f:
         plistlib.dump(dict(items=[item]), f)
     page = install_page(data)
@@ -187,17 +187,17 @@ MAIL_IPA_LINKS = False
 
 def email_message(data, sender, recipient):
     message = EmailMessage()
-    message["Subject"] = f'BCD {data["version"]} is ready to install'
+    message["Subject"] = f'Silverspot {data["version"]} is ready to install'
     message["From"], message["To"] = sender, recipient
-    message.set_content(f'BCD {data["version"]} (build {data["build"]}) is signed.\n\n'
-                        f'BCD install page:\n{data["page_url"]}\n\n'
+    message.set_content(f'Silverspot {data["version"]} (build {data["build"]}) is signed.\n\n'
+                        f'Silverspot install page:\n{data["page_url"]}\n\n'
                         f'Open it on the iPhone and tap Install. This link works until {data["until"]}.\n'
-                        + (f'\nBCD .ipa (direct download):\n{data["ipa_url"]}\n' if MAIL_IPA_LINKS else ''))
+                        + (f'\nSilverspot .ipa (direct download):\n{data["ipa_url"]}\n' if MAIL_IPA_LINKS else ''))
     button = (f'<p><a href="{html.escape(data["page_url"])}" style="display:inline-block;'
               'padding:12px 24px;border-radius:10px;background:#0a84ff;color:#fff;'
-              'text-decoration:none;font-weight:600">Install BCD</a></p>')
-    download = f'<p><a href="{html.escape(data["ipa_url"])}">Download the BCD .ipa</a></p>'
-    message.add_alternative(f'<p>BCD <b>{html.escape(data["version"])}</b> '
+              'text-decoration:none;font-weight:600">Install Silverspot</a></p>')
+    download = f'<p><a href="{html.escape(data["ipa_url"])}">Download the Silverspot .ipa</a></p>'
+    message.add_alternative(f'<p>Silverspot <b>{html.escape(data["version"])}</b> '
                             f'(build {html.escape(data["build"])}) is signed.</p>{button}'
                             '<p style="color:#888">On the page that opens, tap Install. '
                             f'This link works until {html.escape(data["until"])}.</p>'

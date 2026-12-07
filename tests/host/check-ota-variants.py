@@ -150,7 +150,7 @@ with tempfile.TemporaryDirectory(prefix="madeira-ota-contracts-") as directory:
     assert Links(mail_html).urls == [data["page_url"]]
     assert "Install Silverspot<" in mail_html
     assert "Download the" not in mail_html and ".ipa</a>" not in mail_html
-    assert message["Subject"] == "BCD 0.1.413 is ready to install"
+    assert message["Subject"] == "Silverspot 0.1.413 is ready to install"
     plain = message.get_body(preferencelist=("plain",)).get_content()
     assert plain.count(data["page_url"]) == 1 and data["ipa_url"] not in plain
     assert 'quoted="b"' not in mail_html and html.escape('quoted="b"') in mail_html
