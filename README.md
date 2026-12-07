@@ -130,8 +130,8 @@ Silverspot's current work is about speed:
 - run native ARM64 code instead of emulating it where a game ships open-source parts.
 
 Each step lands on its own branch. A step that only measures is on by default. Anything that changes what runs is off until a
-device pass (`experimental-speed = 1` in bcd.cfg turns all of those on at once). A step joins `main` after its pass. Every
-branch below builds and passes CI; none has been tried on a device yet. Each step's page has its device steps and its limits.
+device pass (`experimental-speed = 1` in bcd.cfg turns all of those on at once). A step joins `main` after its pass; S6 and S7
+are in `main` already, off by default. None has been tried on a device yet. Each step's page has its device steps and its limits.
 
 | Step | What it does | Branch | State |
 |---|---|---|---|
@@ -145,18 +145,18 @@ branch below builds and passes CI; none has been tried on a device yet. Each ste
 | C4a | Kept ARM64 code is relative to its DLL, so it is used wherever the DLL loads. | [`claude/c4a-image-relative`](https://github.com/sytsu/Silverspot/blob/claude/c4a-image-relative/docs/silverspot/native-cache.md) | waiting for a device |
 | C4c | Where a game's code starts, read from its EXE and DLLs without running them. | [`claude/c4c-static-map`](https://github.com/sytsu/Silverspot/blob/claude/c4c-static-map/docs/silverspot/static-map.md) | waiting for a device |
 | C4b | Prepare's first stage translates that code before the game ever runs. 64-bit games; resumes where it stopped. | [`claude/c4b-aot-prepare`](https://github.com/sytsu/Silverspot/blob/claude/c4b-aot-prepare/docs/silverspot/aot.md) | waiting for a device |
+| S6 | Direct3D 12 pipelines are written down while a game plays, and Prepare compiles them into the pipeline archive again, for example after an iOS update. | [`main`](docs/silverspot/pipeline-manifest.md) | in `main`, off; waiting for a device |
+| S7 | Prepare finds a game's Direct3D 10 and 11 shaders in its files (loose, Unity, Unreal) and converts them into DXMT's cache before the first start. | [`main`](docs/silverspot/shader-scavenger.md) | in `main`, off; waiting for a device |
 
 Next, in this order:
 
-1. **S6**: a per-game pipeline manifest, rebuilt offline and after an iOS update.
-2. **S7**: a shader scavenger that fills DXMT's converted-shader cache without running the game.
-3. **N0**, a spike: native JIT memory inside Wine, which N4, N5 and N7 need.
-4. **N4**: .NET, XNA and FNA games on native runtimes. **N7 for Godot**: the game's data on an official ARM64 build of its engine.
-5. **S4, then S8**: Metal 4 unspecialized pipelines, if S4 measures enough shared shader pairs.
-6. **R1**: a one-tap fix on the game page from M1's numbers.
-7. **R2**: frame-rate caps ProMotion paces evenly (30, 40, 60, 120).
-8. **R3**: translation on idle cores, ahead of the game.
-9. **Spikes:**
+1. **N0**, a spike: native JIT memory inside Wine, which N4, N5 and N7 need.
+2. **N4**: .NET, XNA and FNA games on native runtimes. **N7 for Godot**: the game's data on an official ARM64 build of its engine.
+3. **S4, then S8**: Metal 4 unspecialized pipelines, if S4 measures enough shared shader pairs.
+4. **R1**: a one-tap fix on the game page from M1's numbers.
+5. **R2**: frame-rate caps ProMotion paces evenly (30, 40, 60, 120).
+6. **R3**: translation on idle cores, ahead of the game.
+7. **Spikes:**
    - **N3**: native ARM64 Windows builds from Steam.
    - **N5**: Unity's Mono as ARM64EC.
    - **S9**: asynchronous pipelines, opt-in.
