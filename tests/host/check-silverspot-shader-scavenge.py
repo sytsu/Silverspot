@@ -461,6 +461,11 @@ def part3(tmp):
     shutil.copytree(R / "dxmt/src/winemetal", work / "dxmt/src/winemetal")
     (work / "dxmt/src/dxmt").mkdir(parents=True)
     shutil.copy(R / "dxmt/src/dxmt/dxmt_shader_cache.hpp", work / "dxmt/src/dxmt/dxmt_shader_cache.hpp")
+    # winemetal_unix.c includes ../../../../build/madeira_cfg.h by relative path,
+    (work / "build").mkdir(parents=True, exist_ok=True)
+    shutil.copy(R / "build/madeira_cfg.h", work / "build/madeira_cfg.h")
+    # ...and ../../../../research/remote-metal/host/wmt_decode.h (which includes ../wmt_wire.h).
+    shutil.copytree(R / "research/remote-metal", work / "research/remote-metal")
     src = work / "dxmt/src/winemetal/unix/winemetal_unix.c"
     patch = R / "tools/patch-winemetal-shader-scavenge.py"
     a = run([sys.executable, str(patch)], cwd=work)
