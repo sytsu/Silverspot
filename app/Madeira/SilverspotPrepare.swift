@@ -186,6 +186,8 @@ import UserNotifications
             self.afterPipelines(game, title: title)
         }
         return true
+    }
+
     /// Roadmap S7 (SilverspotShaderScavenge.swift): the game's Direct3D 10 and 11 shaders are converted into DXMT's cache first.
     /// True while that runs; the warm run follows.
     private func convertShaders(_ game: BCDGame, title: String) -> Bool {
@@ -206,8 +208,6 @@ import UserNotifications
             self.warmRun(game, title: title)
         }
         return true
-    }
-
     }
 
     private func tick() {
