@@ -57,7 +57,8 @@ realize = between(src, "static obj_handle_t mad_pso_realize(struct mad_pso *p) {
 prebuild = between(src, "static void mad_prebuild_lists(UINT count", "\n}\n")
 gate = between(src, "    if (e->pso && !e->pso->rps && e->pso->lazy) {\n        if (!e->pso->tess && mad_pso_async_on()", "    if (!e->pso || (!e->pso->rps && !e->pso->tess)) {")
 check("the key is read once, default 0, and only with pso-lazy",
-      'mad_pso_lazy_on() && mad_cfg_int_pe("pso-async", 0) > 0' in src and src.count('"pso-async"') == 1 and "static int g_pso_async = -1;" in src)
+      'mad_pso_lazy_on() && (mad_cfg_int_pe("pso-async", 0) > 0 || mad_cfg_int_pe("async-pipelines", 0) > 0)' in src   # Silverspot S9
+      and src.count('"pso-async"') == 1 and "static int g_pso_async = -1;" in src)
 check("mad_pso_realize builds into a local and publishes rps after a memory barrier",
       "if (built) { MemoryBarrier(); p->rps = built; }" in realize and "p->rps = p->has_vd" not in realize)
 check("mad_prebuild_lists hands only render pipelines to the queue, before they join the inline batch",

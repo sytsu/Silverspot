@@ -470,6 +470,22 @@ candidate is an ARM64EC runtime and GC that keeps Mono's x64 JIT, and it is buil
 least 15 % of frame time in `mono-2.0-bdwgc.dll`.
 - **New:** `docs/silverspot/unity-mono.md`, `tests/host/check-silverspot-unity-mono.py`; the check in `build-ipa.yml`.
 
+### Asynchronous pipelines (roadmap S9, opt-in)
+`async-pipelines = 1` in a game's settings: a draw whose new Metal pipeline is still compiling is skipped instead of making the frame
+wait, for up to 100 ms (or the number given, up to 1000 ms), then the frame waits as before. Direct3D 10 and 11 through a DXMT patch
+that reuses the failed-pipeline guard; Direct3D 12 through madeira-d3d12's existing background builders (the same as `pso-async`).
+An object can be missing for a few frames, so only the player turns it on; the stutter advice (R1) mentions it when the stutter is
+mostly shaders. Not tried on a device. See `docs/silverspot/async-pipelines.md`.
+- **New:** `tools/patch-dxmt-async-pipelines.py`, `app/Madeira/SilverspotAsyncPipelines.swift`,
+  `tests/host/check-silverspot-async-pipelines.py`, `docs/silverspot/async-pipelines.md`.
+- **Modified (BCD, small hooks):**
+  - `madeira-d3d12/src/pe/madeira_d3d12.c`: `async-pipelines` also turns on `pso-async` (and `tests/host/check-pso-async.py` reads the
+    new line);
+  - `tools/build-d3d11-dll.sh` and `.github/workflows/build-ipa.yml`: the patch after the failed-pipeline guard, and the check;
+  - `app/Madeira.xcodeproj/project.pbxproj`: one file;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `async-pipelines`.
+- **Modified (Silverspot's):** `app/Madeira/SilverspotFastLoad.swift` (the start), `app/Madeira/SilverspotAdvice.swift` (the mention).
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)

@@ -787,6 +787,17 @@ OVERLAY = {
                         "snapshot taken then: a game that changes them after recording (a list reused every frame) draws stale or missing "
                         "geometry, which is why it is off by default. At most 8192 records a call. [madeira-d3d12] ExecuteIndirect lines in the log.",
                 "sources": ["madeira-d3d12/src/pe/madeira_d3d12.c"]},
+    # Silverspot (2026-12-08): roadmap S9, asynchronous pipelines for every graphics route (app/Madeira/SilverspotAsyncPipelines.swift,
+    # tools/patch-dxmt-async-pipelines.py, madeira_d3d12.c mad_pso_async_on).
+    "async-pipelines": {"category": "Silverspot", "title": "Skip draws while their new pipeline compiles (opt-in)",
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotAsyncPipelines.swift", "tools/patch-dxmt-async-pipelines.py"],
+                "choices": [("", "Off (default)"), ("1", "On, up to 100 ms per pipeline"), ("250", "On, up to 250 ms per pipeline")],
+                "note": "Best in a game's own settings. 1: a draw whose new Metal pipeline is still being compiled is skipped instead of "
+                        "making the frame wait, for up to 100 ms (or the number given, 2 to 1000 ms), after which the frame waits as "
+                        "before. Direct3D 10 and 11 (DXMT; a 64-bit game then uses d3d11-src.dll) and Direct3D 12 (the same as "
+                        "pso-async = 1, no budget). An object or an effect can be missing for a few frames, which is why only the "
+                        "player turns it on; the stutter advice mentions it when the stutter is mostly shaders. Logs [async-pipelines]. "
+                        "Not tried on a device yet."},
     # build 632 (upstream Madeira #516, ajan66): madeira_d3d12.c mad_pso_async_on
     "pso-async": {"category": "Direct3D 12", "title": "Experiment: build new pipelines on background threads",
                 "kind": "bool", "default": "0",

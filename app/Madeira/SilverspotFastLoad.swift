@@ -56,6 +56,7 @@ enum SilverspotFastLoad {
         SilverspotGodotLane.applyAtStart()   // a Godot game on Godot's own ARM64 build (SilverspotGodotLane.swift, roadmap N7)
         SilverspotDotnetLane.applyAtStart()   // a .NET 5+ game on Microsoft's ARM64 runtime (SilverspotDotnetLane.swift, roadmap N4)
         SilverspotArm64Build.applyAtStart()   // a game's own Windows ARM64 build from Steam (SilverspotArm64Build.swift, roadmap N3)
+        SilverspotAsyncPipelines.applyAtStart()   // opt-in: draws skipped while their pipeline compiles (SilverspotAsyncPipelines.swift, roadmap S9)
     }
 
     /// DXMT's caches were in Library/Caches/dxmt, which iOS empties when storage runs low: moved once to Application Support/Silverspot/

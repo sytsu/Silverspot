@@ -6690,7 +6690,7 @@ static volatile LONG g_pa_queued, g_pa_built, g_pa_failed, g_pa_inline, g_pa_ski
 static ULONG STDMETHODCALLTYPE pso_Release(ID3D12PipelineState *T);
 static int mad_pso_async_on(void) {
     if (g_pso_async < 0) {
-        int on = mad_pso_lazy_on() && mad_cfg_int_pe("pso-async", 0) > 0;   /* bcd.cfg pso-async: 1 = a new render pipeline is built on a background thread and its draws are skipped until it is ready (no frame waits for the compiler); 0 = built at its first draw */
+        int on = mad_pso_lazy_on() && (mad_cfg_int_pe("pso-async", 0) > 0 || mad_cfg_int_pe("async-pipelines", 0) > 0);   /* Silverspot (2026-12-08, roadmap S9): async-pipelines = 1 turns it on too */   /* bcd.cfg pso-async: 1 = a new render pipeline is built on a background thread and its draws are skipped until it is ready (no frame waits for the compiler); 0 = built at its first draw */
         if (on) d3d12_log("[madeira-d3d12] pso-async = 1: new render pipelines are built on 2 background threads; their draws are skipped until they are ready\n");
         g_pso_async = on;
     }

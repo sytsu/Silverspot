@@ -84,6 +84,7 @@ jobs:
           python3 tests/host/check-silverspot-speculative-translation.py
           python3 tests/host/check-silverspot-steam-arm64.py
           python3 tests/host/check-silverspot-unity-mono.py
+          python3 tests/host/check-silverspot-async-pipelines.py
 
       # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
       - name: Silverspot Rosetta for x86_64 host harnesses
@@ -3554,6 +3555,11 @@ jobs:
 
       - name: Patch DXMT ordinary graphics pipeline failures
         run: python3 tools/patch-dxmt-d11-graphics-pso-failed.py
+
+      # Silverspot (2026-12-08, roadmap S9): opt-in async pipelines; a draw whose new pipeline is still compiling is skipped instead of
+      # waiting (SILVERSPOT_ASYNC_PIPELINES, from a game's async-pipelines line). After the failed-pipeline guard, which it reuses.
+      - name: Patch DXMT async pipelines
+        run: python3 tools/patch-dxmt-async-pipelines.py
 
       # FIFA 23 (night round 2026-11-11, G4 S12; HPM5D7, KAXT96): UpdateSubresource(1) on a STAGING buffer, which has no Metal buffer, made
       # the encode thread dereference an empty Rc (d3d11.dll+0x98818, c0000005 22 s in). Direct3D 11 drops such a call and so does the

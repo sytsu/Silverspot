@@ -190,7 +190,9 @@ extension BCDGamePageLive {
             return BCDGameSetting(id: id, title: A.title(f) + ": Prepare its shaders", kind: .action,
                                   note: "In its last sessions the game had \(A.number(perMinute)) slow frames a minute, most of them while Metal "
                                       + "pipelines or shaders were being built. "
-                                      + (on ? "Prepare builds the ones written down so far ahead of time."
+                                      + (on ? "Prepare builds the ones written down so far ahead of time. If the stutter stays after that, "
+                                              + "async-pipelines = 1 in the game's settings skips a draw while its pipeline compiles instead of "
+                                              + "waiting (an object can be missing for a few frames)."
                                             : "This turns on writing down pipelines and converting shaders when preparing (pso-manifest and "
                                               + "shader-scavenge, for every game), then prepares this game. Pipelines are written down while you "
                                               + "play, so the Prepare after the next session builds those too."),
