@@ -68,6 +68,8 @@ final class SilverspotLaunchTimeline {
         var medianFrameMs: Double?
         var gpuFrameMs: Double?
         var frameCap: Int?
+        // Silverspot (2026-12-08): the app build (CFBundleVersion) the start ran on, so readiness can tell a start after an app update.
+        var build: String?
     }
 
     static let order = ["pool", "environment", "wineserver", "wine", "steam", "process", "graphics", "first-frame", "loaded"]
@@ -305,6 +307,8 @@ final class SilverspotLaunchTimeline {
 
     static func save(_ r: Record) {
         guard let folder, let url = file(r.game) else { return }
+        var r = r
+        if r.build == nil { r.build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let all = Array((load(r.game) + [r]).suffix(keep))
         if let data = try? JSONEncoder().encode(all) { try? data.write(to: url, options: .atomic) }
@@ -313,6 +317,8 @@ final class SilverspotLaunchTimeline {
     /// The session's numbers added to the start they belong to (the same game and date), when the game closed after "loaded".
     static func update(_ r: Record) {
         guard let folder, let url = file(r.game) else { return }
+        var r = r
+        if r.build == nil { r.build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String }
         var all = load(r.game)
         if let i = all.lastIndex(where: { $0.date == r.date }) { all[i] = r } else { all = Array((all + [r]).suffix(keep)) }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

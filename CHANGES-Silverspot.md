@@ -355,6 +355,13 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### Readiness after an app update that kept the cache
+The game page's Ready row read "Code — after the app update" after every update. With the cache keyed by FEX's sources, an update
+that rebuilt the same FEX keeps the translated code, so a first start on the new build that finds 90 % or more of its code in the
+cache now turns it back to Code ✓.
+- **Changed (Silverspot's):** `SilverspotLaunchTimeline.swift` (each start's record keeps the build it ran on),
+  `SilverspotReadiness.swift`, `tests/host/check-silverspot-readiness.py`, `docs/silverspot/native-cache.md`.
+
 ### Old translation cache files removed
 Nothing ever removed a translation cache file, and each FEX build or option set writes its own, so old ones piled up. Each start's
 `[ircache]` line now records which file it opened. Before a game starts, a file no start has opened for 30 days is removed, and

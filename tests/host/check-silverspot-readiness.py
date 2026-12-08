@@ -39,6 +39,10 @@ check("SilverspotReadiness.swift" in (R / "docs/silverspot/native-cache.md").rea
 check("SilverspotReadiness.swift" in (R / "CHANGES-Silverspot.md").read_text(), "CHANGES-Silverspot.md has it")
 check("python3 tests/host/check-silverspot-readiness.py" in (R / ".github/workflows/build-ipa.yml").read_text(), "the IPA build runs this check")
 
+lt = (R / "app/Madeira/SilverspotLaunchTimeline.swift").read_text()
+check("        var build: String?\n" in lt and lt.count('if r.build == nil { r.build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion")') == 2,
+      "each start's record keeps the build it ran on")
+check("measuredSinceUpdate: r?.build != nil && r?.build == SilverspotReadiness.build" in src, "the row compares it with this build")
 stop = src.find("\nextension SilverspotReadiness {")
 check(stop > 0 and src.find("enum SilverspotReadiness {") < stop, "the pure enum comes before the app-side extensions")
 if not shutil.which("xcrun"):
@@ -62,6 +66,12 @@ l = S.line(prepared: true, appUpdatedSince: false, graphicsStale: false, coverag
 ok(!l.ready && l.value == "Code ✓ · Graphics ✓", "under the target: done but not ready")
 l = S.line(prepared: true, appUpdatedSince: true, graphicsStale: false, coverage: S.Coverage(code: 99, pipelines: 99))
 ok(!l.ready && l.value.hasPrefix("Code — after the app update"), "an app update undoes Code")
+l = S.line(prepared: true, appUpdatedSince: true, measuredSinceUpdate: true, graphicsStale: false, coverage: S.Coverage(code: 95, pipelines: 99))
+ok(l.ready && l.value == "Code ✓ · Graphics ✓", "unless a start on the new build found its code in the cache (the same FEX)")
+l = S.line(prepared: true, appUpdatedSince: true, measuredSinceUpdate: true, graphicsStale: false, coverage: S.Coverage(code: 40, pipelines: 99))
+ok(!l.ready && l.value.hasPrefix("Code — after the app update"), "a start on the new build that translated again: still undone")
+l = S.line(prepared: true, appUpdatedSince: true, measuredSinceUpdate: false, graphicsStale: false, coverage: S.Coverage(code: 99, pipelines: 99))
+ok(!l.ready, "a high share from a start before the update does not count")
 l = S.line(prepared: true, appUpdatedSince: false, graphicsStale: true, coverage: S.Coverage(code: 99, pipelines: 99))
 ok(!l.ready && l.value.hasSuffix("Graphics — after the update"), "an iOS update or a new GPU undoes Graphics")
 l = S.line(prepared: true, appUpdatedSince: false, graphicsStale: false, coverage: nil)
