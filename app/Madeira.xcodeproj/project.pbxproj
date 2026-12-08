@@ -384,6 +384,7 @@
 		B1000066 /* SilverspotArm64Build.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000066 /* SilverspotArm64Build.swift */; };
 		B1000067 /* SilverspotAsyncPipelines.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000067 /* SilverspotAsyncPipelines.swift */; };
 		B1000068 /* SilverspotDLLCompat.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000068 /* SilverspotDLLCompat.swift */; };
+		B1000073 /* SilverspotPrepareQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000073 /* SilverspotPrepareQueue.swift */; };
 		B1000069 /* SilverspotReadiness.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000069 /* SilverspotReadiness.swift */; };
 		B1000072 /* SilverspotCacheAge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000072 /* SilverspotCacheAge.swift */; };
 		B1000032 /* SilverspotEngineLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000032 /* SilverspotEngineLive.swift */; };
@@ -979,6 +980,7 @@
 		B2000066 /* SilverspotArm64Build.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotArm64Build.swift; sourceTree = "<group>"; };
 		B2000067 /* SilverspotAsyncPipelines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotAsyncPipelines.swift; sourceTree = "<group>"; };
 		B2000068 /* SilverspotDLLCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotDLLCompat.swift; sourceTree = "<group>"; };
+		B2000073 /* SilverspotPrepareQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotPrepareQueue.swift; sourceTree = "<group>"; };
 		B2000069 /* SilverspotReadiness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotReadiness.swift; sourceTree = "<group>"; };
 		B2000072 /* SilverspotCacheAge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotCacheAge.swift; sourceTree = "<group>"; };
 		B2000032 /* SilverspotEngineLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotEngineLive.swift; sourceTree = "<group>"; };
@@ -1569,6 +1571,7 @@
 				B2000066 /* SilverspotArm64Build.swift */,
 				B2000067 /* SilverspotAsyncPipelines.swift */,
 				B2000068 /* SilverspotDLLCompat.swift */,
+				B2000073 /* SilverspotPrepareQueue.swift */,
 				B2000069 /* SilverspotReadiness.swift */,
 				B2000072 /* SilverspotCacheAge.swift */,
 				B2000032 /* SilverspotEngineLive.swift */,
@@ -2324,6 +2327,7 @@
 				B1000066 /* SilverspotArm64Build.swift in Sources */,
 				B1000067 /* SilverspotAsyncPipelines.swift in Sources */,
 				B1000068 /* SilverspotDLLCompat.swift in Sources */,
+				B1000073 /* SilverspotPrepareQueue.swift in Sources */,
 				B1000069 /* SilverspotReadiness.swift in Sources */,
 				B1000072 /* SilverspotCacheAge.swift in Sources */,
 				B1000032 /* SilverspotEngineLive.swift in Sources */,

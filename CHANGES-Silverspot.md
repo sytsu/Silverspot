@@ -355,6 +355,14 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### Prepare every game
+Settings › Storage › Faster starts › Prepare every game runs Prepare on each installed game that was never prepared, or is marked
+for re-warming after an update, one after another, most recently played first. Each closes by itself; the next starts while
+Silverspot is in front and nothing runs. Not tried on a device.
+- **New:** `app/Madeira/SilverspotPrepareQueue.swift`, `tests/host/check-silverspot-prepare-all.py`, `docs/silverspot/prepare-all.md`.
+- **Changed (Silverspot's):** `SilverspotPrepare.swift` (the list, `prepareAll`, `stopAll`), `SilverspotSettingsRows.swift` (the row).
+- **Modified (BCD's):** the Xcode project, `.github/workflows/build-ipa.yml`.
+
 ### Readiness after an app update that kept the cache
 The game page's Ready row read "Code — after the app update" after every update. With the cache keyed by FEX's sources, an update
 that rebuilt the same FEX keeps the translated code, so a first start on the new build that finds 90 % or more of its code in the

@@ -37,7 +37,9 @@ import UserNotifications
         var quitAsked: Date?
     }
 
-    private var run: Run?
+    private var run: Run? {
+        didSet { if run == nil, oldValue != nil, !queue.isEmpty { startQueued(after: 8) } }   // Prepare every game: the next one
+    }
     private var timer: Timer?
     /// What the game page's row says for a game, by game id (the last run's outcome).
     private(set) var notes: [String: String] = [:]
@@ -70,7 +72,7 @@ import UserNotifications
 
     private init() {
         activeWatch = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { SilverspotPrepare.shared.startPending(after: 4) }
+            MainActor.assumeIsolated { SilverspotPrepare.shared.startPending(after: 4); SilverspotPrepare.shared.startQueued(after: 5) }
         }
     }
 
@@ -97,6 +99,53 @@ import UserNotifications
                     return
                 }
                 me.start(game, title: game.title)
+            }
+        }
+    }
+
+    // MARK: Every game (Silverspot, 2026-12-08; SilverspotPrepareQueue.swift)
+
+    /// The games "Prepare every game" still has to start, in order.
+    private(set) var queue: [String] = []
+
+    /// The games the queue would take now.
+    static func candidates() -> [String] {
+        let games = BCDLiveStore.shared.store.games.map {
+            SilverspotPrepareQueue.Candidate(id: $0.id, title: $0.title, installed: $0.state.isInstalled, lastPlayed: $0.lastPlayed,
+                                             preparedAt: preparedAt($0.id), stale: SilverspotRewarm.isMarked($0.id))
+        }
+        return SilverspotPrepareQueue.order(games)
+    }
+
+    func prepareAll() {
+        queue = Self.candidates().filter { $0 != run?.gameID }
+        log("every game: \(queue.count) to prepare, one after another")
+        onChange?()
+        if run == nil { startQueued(after: 1) }
+    }
+
+    func stopAll() {
+        let left = queue.count
+        queue.removeAll()
+        if left > 0 { log("every game: stopped by the player, \(left) not started") }
+        cancel()
+        onChange?()
+    }
+
+    private func startQueued(after seconds: Double) {
+        guard !queue.isEmpty else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            MainActor.assumeIsolated {
+                let me = SilverspotPrepare.shared
+                guard me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active else { return }
+                while !me.queue.isEmpty {
+                    let id = me.queue.removeFirst()
+                    guard let game = BCDLiveStore.shared.store.games.first(where: { $0.id == id }), game.state.isInstalled else { continue }
+                    me.log("every game: \(game.title) next, \(me.queue.count) after it")
+                    me.start(game, title: game.title)
+                    break
+                }
+                me.onChange?()
             }
         }
     }
@@ -193,6 +242,7 @@ import UserNotifications
 
     /// Stops preparing (the game page's row while it runs): the game is asked to close.
     func cancel() {
+        queue.removeAll()   // stopping one game stops "Prepare every game" too
         guard let run else { return }
         if SilverspotGodotDownload.shared.running != nil {   // Silverspot N7: the download stops; its end clears the run
             log("\(run.title): stopped by the player while downloading Godot")
