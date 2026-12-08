@@ -406,6 +406,26 @@ There is no switch, because nothing changes for any other range. Not tried on a 
 - **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml`,
   `tests/host/fex_chain.py` (it also reads the `"$R"/tools/` call spelling, so a check runs the chain the build runs).
 
+### DXMT: fourteen more upstream fixes (October to December, v0.81)
+`tools/patch-dxmt-upstream-081.py` now carries thirty upstream DXMT fixes. The new ones fix: an airconv subroutine return
+point; geometry shader pass-through; d3d11 locking in `Signal`/`Wait`; a `ResizeTarget` deadlock; NULL arguments to `Map`,
+`CreateBlendState` and `CreateRasterizerState`; deferred contexts on a single-threaded device; device creation with a bad driver
+type; and DLSS's motion vectors, pre-exposure and error codes (`_nvngx.dll`). Same reach as before: the native library, the i386
+farm, `_nvngx.dll` and the opt-in `d3d11-src.dll`. Not tried on a device.
+- **Changed (Silverspot's):** `tools/patch-dxmt-upstream-081.py`, `tests/host/check-silverspot-dxmt-upstream.py`,
+  `docs/silverspot/dxmt-upstream.md`.
+
+### Wine: nineteen upstream bug fixes
+Sixteen fixes from upstream Wine (11.5 to 11.23) now go into the pinned Wine 11.4 tree at build time, with no switch. 32-bit games
+get those in ntdll's loader and strings, kernelbase, kernel32, msvcrt, user32, dsound and d3dx9: crashes with a read-only /GS cookie,
+an i386 C++ exception filter, string compares past a null and d3dx9 meshes; one DirectSound device per `DirectSoundCreate`; no
+byte-order mark in a binary `fopen`. Every game gets the glyph outline size fix and a socket's cleared connect failure. Three more fixes go into BCD's iOS copies:
+`mmap_is_in_reserved_area` for a range that starts before a reserved area, unlocking an unlocked file range, and display/GPU registry
+paths compared without case. The 64-bit PE DLLs are committed binaries and stay as they are. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-fixes.py`, `tests/host/check-silverspot-wine-fixes.py`, `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, before the unix sides, and the put-back after the i386 farm),
+  `build/ntdll-unix/virtual_ios.c`, `build/wineserver/fd_ios.c`, `build/win32u-unix/sysparams_ios.c`.
+
 ### FEX: twenty-four upstream bug fixes
 Twenty-four fixes from upstream FEX since the pinned FEX-2607 are now applied at build time in both FEX builds, with no switch. They
 cover wrong results in 32-bit CMPXCHG, MOVD and CVTTSS2SI with an extra 0x66 prefix, the high half of a 32-bit multiply, PDEP with
