@@ -53,6 +53,13 @@ body = ls[i:ls.find("\n    }\n", i)]
 check(body.find("guard !starting, library.current == nil else { return }") < body.find("SilverspotRelaunch.rememberPlay(game.id)") < body.find("starting = true"),
       "BCDLiveStore.play remembers it, after its own guards")
 check("var canLaunch: Bool { launch != nil }" in ls, "BCDLiveStore says when Play is connected")
+rw = (A / "SilverspotRewarm.swift").read_text()
+i = rw.find("static func prepareNext() {")
+body = rw[i:rw.find("\n    }\n", i)]
+check("guard !SilverspotRelaunch.needed, !SilverspotRelaunch.startingAfterLaunch, SilverspotPrepare.shared.queue.isEmpty," in body
+      and body.find("SilverspotRelaunch.needed") < body.find("SilverspotPrepare.shared.start("),
+      "automatic re-warm only in a fresh run, and not over Prepare's list, a measurement or a held Play")
+check("startingAfterLaunch = true" in rl and "startingAfterLaunch = false" in rl, "a held Play marks itself while it waits for the library")
 links = (A / "SilverspotLinks.swift").read_text()
 i = links.find("func start() {")
 check(i > 0 and "SilverspotRelaunch.resumeAtLaunch()" in links[i:links.find("\n    }\n", i)], "at the first scene")

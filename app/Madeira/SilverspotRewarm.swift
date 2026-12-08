@@ -134,6 +134,10 @@ enum SilverspotRewarm {
         let left = marked()
         guard !left.isEmpty, LibraryModel.shared.current == nil, SilverspotPrepare.shared.preparing == nil,
               UIApplication.shared.applicationState == .active else { return }
+        // Silverspot (2026-12-08): only in a run of the app that has not had its one game session (SilverspotRelaunch), and not over
+        // Prepare's list, a measurement or a game starting after the restart; else every return to Silverspot asked for a restart.
+        guard !SilverspotRelaunch.needed, !SilverspotRelaunch.startingAfterLaunch, SilverspotPrepare.shared.queue.isEmpty,
+              SilverspotABTest.shared.testing == nil else { return }
         let games = BCDLiveStore.shared.store.games.filter { left.contains($0.id) && $0.state.isInstalled }
         guard let next = games.max(by: { ($0.lastPlayed ?? .distantPast) < ($1.lastPlayed ?? .distantPast) }) else { return }
         LogStore.shared.log("[rewarm] preparing \(next.id) after \(why) (rewarm-after-update = 1)")

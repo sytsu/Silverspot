@@ -355,6 +355,13 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### Automatic re-warm waits for a fresh run
+With `rewarm-after-update = 1`, Silverspot prepared the next marked game each time it came to the front. After a game had been
+played in that run of the app, this asked for a restart every time Silverspot came back. It now runs only before the run's game
+session, and never over Prepare's list, a measurement, or a game starting after the restart.
+- **Changed (Silverspot's):** `SilverspotRewarm.swift` (`prepareNext`), `SilverspotRelaunch.swift` (`startingAfterLaunch`),
+  `tests/host/check-silverspot-relaunch.py`.
+
 ### Play another game: it starts after the restart
 After a game, Play on another one gets BCD's "Close Silverspot to restart?" (one game session per run of the app). Before, the
 player then had to find the game again and tap Play. Now the game is remembered, and when Silverspot opens again within 5 minutes

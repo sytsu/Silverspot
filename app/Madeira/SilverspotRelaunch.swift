@@ -52,6 +52,9 @@ extension SilverspotRelaunch {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "silverspot.relaunch", content: content, trigger: nil))
     }
 
+    /// A game asked for before Silverspot closed is on its way (resumeAtLaunch); automatic work waits for it.
+    @MainActor static var startingAfterLaunch = false
+
     /// BCDLiveStore.play: a start BCD is about to hold for a restart is remembered, so it begins by itself when Silverspot opens again
     /// within `playMaxAge`. Prepare and the measurement never get here while a restart is needed; they save their own runs.
     @MainActor static func rememberPlay(_ id: String) {
@@ -68,7 +71,9 @@ extension SilverspotRelaunch {
             UserDefaults.standard.removeObject(forKey: playKey)
             if playFresh(saved: Date(timeIntervalSince1970: at), now: Date()) {
                 LogStore.shared.log("[relaunch] starting \(id), asked for before Silverspot closed")
+                startingAfterLaunch = true
                 game(id) { found in
+                    SilverspotRelaunch.startingAfterLaunch = false
                     guard let found, LibraryModel.shared.current == nil else { return }
                     BCDLiveStore.shared.play(found)
                 }
