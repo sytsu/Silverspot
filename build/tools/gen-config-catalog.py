@@ -70,11 +70,11 @@ OVERLAY = {
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotSettingsRows.swift", "app/Madeira/SilverspotPipelineRebuild.swift", "app/Madeira/SilverspotShaderScavenge.swift",
                                                          "app/Madeira/SilverspotGodotLane.swift", "app/Madeira/SilverspotDotnetLane.swift",
                                                          "app/Madeira/SilverspotFramePacing.swift", "app/Madeira/SilverspotArm64Build.swift",
-                                                         "app/Madeira/SilverspotAOT.swift"],
+                                                         "app/Madeira/SilverspotAOT.swift", "app/Madeira/SilverspotDefaults.swift"],
                 "note": "1: every Silverspot speed change that waits for a device test turns on at once, unless its own switch says 0: "
                         "DXMT's shader cache for 64-bit games (env.SILVERSPOT_DXMT_CACHE_64) and Direct3D 12 pipeline archives "
                         "(pso-archive), where a switch set by hand in Settings > Storage > Faster starts wins; translating ahead of time at Prepare (silverspot-aot), the pipeline manifest and its rebuild at Prepare (pso-manifest), the shader scavenger at Prepare "
-                        "(shader-scavenge), the C runtime lane (crt), the Godot and .NET lanes (engine-lane), a game's own ARM64 build "
+                        "(shader-scavenge), the C runtime lane (crt), native builds of SDL2, OpenAL, FAudio and zlib (env.MADEIRA_DLL_COMPAT), the Godot and .NET lanes (engine-lane), a game's own ARM64 build "
                         "(steam-arm64) and the frame cap paced by the display (frame-pacing). Loosened memory ordering and draw skipping stay opt-in on their own."},
     # Silverspot (2026-12-07): the pipeline manifest and its rebuild at Prepare (app/Madeira/SilverspotPipelineRebuild.swift,
     # tools/patch-winemetal-pso-manifest.py, roadmap S6).
@@ -161,6 +161,13 @@ OVERLAY = {
                         "and translates it with the translation cache on, without running the game, then the game starts as before. "
                         "64-bit games only; CPU only, so it goes on with the screen locked, and an interrupted run continues next time. "
                         "Not tried on a device yet: docs/silverspot/aot.md."},
+    # Silverspot (2026-12-06): ARM64EC middleware in place of a game's x64 copies (build/wineserver/dll_compat.c, roadmap N2).
+    "env.MADEIRA_DLL_COMPAT": {"category": "App & front end", "title": "Native builds of SDL2, OpenAL, FAudio and zlib",
+                "kind": "text", "default": "",
+                "note": "Default off (experimental-speed = 1 turns it on). 1: a 64-bit game's own SDL2.dll, OpenAL32.dll (soft_oal.dll), "
+                        "FAudio.dll or zlib1.dll is mapped from Silverspot's ARM64EC build, which runs natively, when that build covers it "
+                        "(same major version, no older, every export). A comma list (SDL2.dll,zlib1.dll) allows only those. 0: never. "
+                        "Logs [dll-compat]. The game's files are not changed. Not tried on a device yet."},
     # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
     # Silverspot (2026-12-06): the native C runtime lane (app/Madeira/SilverspotCRTLane.swift, roadmap N1).
     "crt": {"category": "App & front end", "title": "C runtime of 64-bit games",

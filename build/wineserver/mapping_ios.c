@@ -195,6 +195,7 @@ struct mapping
 static void mapping_dump( struct object *obj, int verbose );
 static struct fd *mapping_get_fd( struct object *obj );
 extern int madeira_luajit_compat_fd( int unix_fd, off_t file_size );   /* luajit_compat.c */
+extern int madeira_dll_compat_fd( int unix_fd, off_t file_size );   /* dll_compat.c (Silverspot, 2026-12-06, roadmap N2) */
 static void mapping_destroy( struct object *obj );
 static enum server_fd_type mapping_get_fd_type( struct fd *fd );
 
@@ -1234,6 +1235,8 @@ static struct mapping *create_mapping( struct object *root, const struct unicode
              * the bundled GC64 build in an OpenGL or C-style Lua comments
              * session. See luajit_compat.c. */
             int compat_fd = madeira_luajit_compat_fd( unix_fd, st.st_size );
+            /* Silverspot (2026-12-06, roadmap N2): an ARM64EC build of an open-source library the game ships. See dll_compat.c. */
+            if (compat_fd == -1) compat_fd = madeira_dll_compat_fd( unix_fd, st.st_size );
             if (compat_fd != -1)
             {
                 struct stat compat_st;

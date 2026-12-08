@@ -31,9 +31,20 @@ enum SilverspotDefaults {
         return out
     }
 
+    /// Roadmap N2: MADEIRA_DLL_COMPAT as set by experimental-speed (not by an env line), so the next start can take it back.
+    private static var dllCompatByUs = false
+
     /// Writes the file and points the engine at it. Before Wine starts.
     static func apply() {
         SilverspotRewarm.check()   // S3: an iOS update or a new GPU marks every game for re-warming (SilverspotRewarm.swift)
+        // Roadmap N2 (build/wineserver/dll_compat.c): experimental-speed = 1 maps the ARM64EC middleware; an env.MADEIRA_DLL_COMPAT line in
+        // bcd.cfg or the game's settings, exported after this, wins.
+        if dllCompatByUs { unsetenv("MADEIRA_DLL_COMPAT"); dllCompatByUs = false }
+        if MadeiraConfig.get("experimental-speed") == "1", getenv("MADEIRA_DLL_COMPAT") == nil {
+            setenv("MADEIRA_DLL_COMPAT", "1", 1)
+            dllCompatByUs = true
+            LogStore.shared.log("[dll-compat] experimental-speed = 1: ARM64EC middleware allowed this start (env.MADEIRA_DLL_COMPAT wins)")
+        }
         guard let file else { return }
         let lines = lines()
         let text = "# Silverspot's defaults (SilverspotDefaults.swift). bcd.cfg and a game's own lines win over these.\n"
