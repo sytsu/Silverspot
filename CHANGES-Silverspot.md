@@ -338,6 +338,18 @@ See `docs/silverspot/crt-lane.md`.
 
 ## 2026-12-08
 
+### Speculative translation on idle cores (roadmap R3, spike) and the measured gates
+`tools/silverspot-bench.py --gates LOG` prints the roadmap's two measured gates per game:
+- **R3:** is translation still most of the stutter once the native cache is in? It reads M1's `[stutter]` and `[launch-timeline]`
+  with R1's thresholds.
+- **S8:** do enough pipelines share their shaders? It reads Prepare's shared-shader lines.
+
+R3's translation itself is designed in `docs/silverspot/speculative-translation.md`: static branch targets from FEX's frontend,
+translated on an efficiency-core worker into C3's native cache, bounded by the JIT region. It is not built: it waits for C3/C4 and a
+go on a device. The bench tables also show R1's median frame and GPU time.
+- **New:** `tests/host/check-silverspot-speculative-translation.py`, `docs/silverspot/speculative-translation.md`.
+- **Modified (Silverspot's):** `tools/silverspot-bench.py` (`--gates`, two metrics), `.github/workflows/build-ipa.yml` (the check).
+
 ### Deck-style frame pacing (roadmap R2)
 With `frame-pacing = 1` (or `experimental-speed = 1`), a fixed frame cap the panel can show evenly is paced by the display: DXMT's vsync
 mode (30, 40 on 120 Hz, 60, 120 on 120 Hz) instead of the governor's wait before each present, so every frame stays for the same
