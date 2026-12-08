@@ -54,6 +54,7 @@ check("now.timeIntervalSince(r.running!) >= SilverspotAB.holdSeconds" in src and
       "each start is closed after the hold")
 check("SilverspotPrepare.shared.preparing == nil, SilverspotPrepare.shared.queue.isEmpty" in src, "not while a game is prepared")
 check("$0.date >= r.startedAt.addingTimeInterval(-1)" in src, "only the record of this start counts")
+check("toLoaded: SilverspotAB.sinceEnvironment(rec.stages, total: rec.total)" in src, "the JIT wait before a start is left out")
 p = (R / "app/Madeira/SilverspotPrepare.swift").read_text()
 check("rows += silverspotABRows(game)" in p and "if silverspotABSet(setting, for: game) { return true }" in p, "the game page row")
 check("SilverspotABTest.shared.testing == nil" in p, "Prepare's list waits for it")
@@ -88,6 +89,9 @@ r = A.summary([s(false, 10), s(true, 0, loaded: false), s(false, 10), s(true, 12
 ok(!r.conclusive && r.value == "Not enough" && r.note.contains("1 of 2 on"), "a side with fewer than two steady starts: not enough")
 r = A.summary([s(false, 10, stutters: 1, seconds: 10), s(true, 8, stutters: 1, seconds: 10), s(false, 10, stutters: 1, seconds: 10), s(true, 8, stutters: 1, seconds: 10)])
 ok(!r.note.contains("a minute"), "no stutter rate from under 30 s of session")
+ok(A.sinceEnvironment(["environment": 40, "loaded": 52.5], total: 60) == 12.5 && A.sinceEnvironment(["loaded": 9], total: 20) == 9
+   && A.sinceEnvironment(["environment": 30], total: 50) == 20 && A.sinceEnvironment(["environment": 30, "loaded": 10], total: 50) == 0,
+   "from the environment stage (after JIT) to steady frames")
 ok(A.named(nil) == A.switches[0] && A.named("pso-archive").id == "pso-archive" && A.named("gone") == A.switches[0], "named, unknown: the default")
 ok(A.resultID(game: "g", switch: "experimental-speed") == "g" && A.resultID(game: "g", switch: "pso-archive") == "g|pso-archive", "result keys")
 func b(_ id: String, game: [String: String] = [:], config: [String: String] = [:], tc: Bool = true, sc: Bool = false, mf: Bool = false) -> String? {

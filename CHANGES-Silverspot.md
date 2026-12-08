@@ -355,6 +355,13 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### The A/B leaves the JIT wait out
+The measurement's time to steady frames is now counted from the launch timeline's `environment` stage (the JIT pool is there), not
+from Play. Each of its starts comes after Silverspot opened again, so each waits for JIT first, and that wait varied with the
+player, not with the switch.
+- **Changed (Silverspot's):** `SilverspotABTest.swift` (`sinceEnvironment`), `tests/host/check-silverspot-ab.py`,
+  `docs/silverspot/device-test-protocol.md`.
+
 ### A download that ended while Silverspot was away is still prepared
 Steam games that finished downloading while Silverspot was in the background were remembered only in memory. If iOS then closed
 Silverspot, the "Open Silverspot to prepare it" notification led nowhere. The list is now saved and prepared at the next opening,

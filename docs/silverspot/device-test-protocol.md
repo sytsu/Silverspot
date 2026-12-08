@@ -62,7 +62,9 @@ a first look, not a pass: a switch still needs the full protocol above before it
 
 **Across restarts (2026-12-08).** BCD starts one game session per run of the app, so the four starts need Silverspot opened four
 times. After each start, Silverspot saves the measurement and asks to be closed and opened again. The next start then begins by itself
-(`relaunch.md`). A measurement saved more than 6 hours ago is dropped, and its switch is put back.
+(`relaunch.md`). A measurement saved more than 6 hours ago is dropped, and its switch is put back. The time to steady frames
+is counted from the launch timeline's `environment` stage, not from Play. Each start after Silverspot opens again waits for JIT
+first, and that wait is not the switch's doing.
 
 **Any one switch (2026-12-08).** The "What to measure" row above it picks the switch the four starts turn off and on:
 
