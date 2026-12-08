@@ -535,6 +535,13 @@ A player's own `env.MADEIRA_DLL_COMPAT` line never falls back. Not tried on a de
 - **Modified (Silverspot's):** `SilverspotFastLoad.swift` (the start), `SilverspotPrepare.swift` (the row),
   `docs/silverspot/middleware.md`.
 
+### Experimental speed-ups in Settings
+Settings › Storage › Faster starts has an "Experimental speed-ups" switch that writes bcd.cfg's `experimental-speed`, the master
+switch for every speed change not yet tried on a device. Off by default; nothing changes until it is turned on.
+- **New:** `tests/host/check-silverspot-experimental-switch.py`.
+- **Modified (Silverspot's):** `SilverspotSettingsRows.swift` (the row), `docs/silverspot/cache-switches.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the check).
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)

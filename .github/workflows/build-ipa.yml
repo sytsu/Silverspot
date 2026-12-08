@@ -62,6 +62,7 @@ jobs:
           python3 tests/host/check-silverspot-m1.py
           # Silverspot (2026-12-06, roadmap S5)
           python3 tests/host/check-silverspot-s5.py
+          python3 tests/host/check-silverspot-experimental-switch.py
           # Silverspot (2026-12-06, roadmap C3)
           python3 tests/host/check-silverspot-native-cache.py
           # Silverspot (2026-12-06, roadmap C4c)

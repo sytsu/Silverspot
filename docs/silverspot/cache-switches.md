@@ -18,6 +18,14 @@ A switch set by hand in Settings keeps its value either way (on or off); `experi
 never touched. Loosened memory ordering (R1) and draw skipping (S9) will stay opt-in on their own, outside this switch. Later briefs
 add their own off-until-tested changes to it.
 
+### In Settings (2026-12-08)
+
+Settings › Storage › Faster starts › **Experimental speed-ups** writes this line (on: `experimental-speed = 1`; off: the line is
+removed), so it needs no text editor. The two cache switches below it follow it until set by hand. Each lane that changes what code
+runs (C runtime, middleware, Godot and .NET, a game's ARM64 build) goes back by itself for a game whose start crashes on it, and that
+game's page offers to try again. Limits: the switch is global (no per-game value), and the preview build shows it without writing
+anything.
+
 ## Device steps (for Liz)
 
 Before: Settings › Developer › Logs on; note the build number. The `[launch-timeline]` line is logged when a start reaches "loaded".

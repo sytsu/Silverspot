@@ -25,6 +25,14 @@ enum SilverspotTranslationCache {
     static var experimentalSpeed: Bool { MadeiraConfig.get("experimental-speed") == "1" }
     #endif
 
+    /// Settings › Storage › Faster starts' "Experimental speed-ups" (Silverspot, 2026-12-08): writes bcd.cfg's experimental-speed, so the
+    /// master switch needs no text editor. Off removes the line (the default). Nothing to write in the preview build.
+    static func setExperimentalSpeed(_ on: Bool) {
+        #if !BCD_PREVIEW
+        MadeiraConfig.set("experimental-speed", on ? "1" : nil)
+        #endif
+    }
+
     /// 64-bit Direct3D 9 to 11 games keep DXMT's compiled shaders (env.SILVERSPOT_DXMT_CACHE_64). Off until tried on a device, or
     /// with experimental-speed = 1.
     static let dxmt64Key = "silverspot.dxmtCache64"
@@ -51,12 +59,23 @@ enum SilverspotTranslationCache {
 
 /// Settings › Storage › Faster starts: the translation cache's switch.
 struct SilverspotTranslationCacheRows: View {
+    @State private var experimental = SilverspotTranslationCache.experimentalSpeed
     @State private var on = SilverspotTranslationCache.on
     @State private var afterDownload = SilverspotTranslationCache.afterDownload
     @State private var dxmt64 = SilverspotTranslationCache.dxmt64
     @State private var psoArchive = SilverspotTranslationCache.psoArchive
 
     var body: some View {
+        BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "experimental-speed"), title: "Experimental speed-ups",
+                             note: experimental
+                                ? "On. Every Silverspot speed change that has not been tried on a device yet is on, unless its own switch says off: translating ahead of time when a game is prepared, the native C runtime and libraries (SDL2, OpenAL, FAudio, zlib), the Godot and .NET lanes, a game's own ARM64 build, the shader and pipeline caches below and display-paced frame caps. A game whose start crashes on one goes back for that change by itself (its page says so). bcd.cfg's experimental-speed. From the next start."
+                                : "Off: only changes tried on a device. Turn on to try every Silverspot speed change that waits for a device test (translating ahead of time, native runtimes and libraries, engine lanes, more caches). A game whose start crashes on one goes back for that change by itself. bcd.cfg's experimental-speed. From the next start.",
+                             isOn: experimental) { value in
+            SilverspotTranslationCache.setExperimentalSpeed(value)
+            experimental = value
+            dxmt64 = SilverspotTranslationCache.dxmt64   // the two caches below follow it unless set by hand
+            psoArchive = SilverspotTranslationCache.psoArchive
+        }
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "translation-cache"), title: "Keep translated game code",
                              note: on ? "A game you have played starts and loads faster next time: Silverspot reuses the code it already translated. From the next start."
                                       : "Every start translates the game's code again. From the next start.",
