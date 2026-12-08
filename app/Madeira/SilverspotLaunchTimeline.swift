@@ -227,7 +227,11 @@ final class SilverspotLaunchTimeline {
         if how == "loaded" { SilverspotSessionStats.shared.begin(record: r, statsAtStart: statsAtStart) }
         else { SilverspotSessionStats.logCorrupt(game: r.game, from: statsAtStart, to: Self.stats()) }
         let record = r
-        DispatchQueue.global(qos: .utility).async { Self.save(record) }
+        DispatchQueue.global(qos: .utility).async {
+            let previous = Self.last(record.game)
+            Self.save(record)
+            SilverspotRewarm.codeCheck(previous: previous, current: record)   // an app update whose FEX started the cache over
+        }
     }
 
     // MARK: Words

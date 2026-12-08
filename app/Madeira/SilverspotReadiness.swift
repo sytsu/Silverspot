@@ -51,6 +51,13 @@ enum SilverspotReadiness {
     }
 
     /// Pure (tests/host/check-silverspot-readiness.py runs it on macOS).
+    /// Pure. An app update brought another FEX: the game's last start before the update found its code in the cache (the target or
+    /// more) and its first start after it found under half, so the cache started over. Starts without counts tell nothing.
+    static func fexChanged(previousBuild: String?, previousCode: Int?, currentBuild: String?, currentCode: Int?) -> Bool {
+        guard let pb = previousBuild, let cb = currentBuild, !pb.isEmpty, pb != cb, let p = previousCode, let c = currentCode else { return false }
+        return p >= target && c < 50
+    }
+
     /// measuredSinceUpdate: the last start ran on this build; with its code from the cache at the target, an app update undid nothing.
     static func line(prepared: Bool, appUpdatedSince: Bool, measuredSinceUpdate: Bool = false, graphicsStale: Bool,
                      coverage: Coverage?) -> Line {

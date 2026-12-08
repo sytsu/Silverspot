@@ -43,6 +43,11 @@ lt = (R / "app/Madeira/SilverspotLaunchTimeline.swift").read_text()
 check("        var build: String?\n" in lt and lt.count('if r.build == nil { r.build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion")') == 2,
       "each start's record keeps the build it ran on")
 check("measuredSinceUpdate: r?.build != nil && r?.build == SilverspotReadiness.build" in src, "the row compares it with this build")
+rw = (R / "app/Madeira/SilverspotRewarm.swift").read_text()
+check("static func codeCheck(previous: SilverspotLaunchTimeline.Record?, current: SilverspotLaunchTimeline.Record)" in rw
+      and "SilverspotReadiness.fexChanged(" in rw and "d.string(forKey: codeBuildKey) != build" in rw, "Rewarm marks every other game once per build")
+check("let previous = Self.last(record.game)\n            Self.save(record)\n            SilverspotRewarm.codeCheck(previous: previous, current: record)" in lt,
+      "each finished start is compared with the one before it, off the main thread")
 stop = src.find("\nextension SilverspotReadiness {")
 check(stop > 0 and src.find("enum SilverspotReadiness {") < stop, "the pure enum comes before the app-side extensions")
 if not shutil.which("xcrun"):
@@ -72,6 +77,12 @@ l = S.line(prepared: true, appUpdatedSince: true, measuredSinceUpdate: true, gra
 ok(!l.ready && l.value.hasPrefix("Code — after the app update"), "a start on the new build that translated again: still undone")
 l = S.line(prepared: true, appUpdatedSince: true, measuredSinceUpdate: false, graphicsStale: false, coverage: S.Coverage(code: 99, pipelines: 99))
 ok(!l.ready, "a high share from a start before the update does not count")
+ok(S.fexChanged(previousBuild: "10", previousCode: 95, currentBuild: "11", currentCode: 3), "a new build whose start lost the cache: FEX changed")
+ok(!S.fexChanged(previousBuild: "10", previousCode: 95, currentBuild: "11", currentCode: 93), "a new build that kept it: not changed")
+ok(!S.fexChanged(previousBuild: "11", previousCode: 95, currentBuild: "11", currentCode: 3), "the same build: never (other causes)")
+ok(!S.fexChanged(previousBuild: "10", previousCode: 60, currentBuild: "11", currentCode: 3), "a previous start that had little cached: tells nothing")
+ok(!S.fexChanged(previousBuild: nil, previousCode: 95, currentBuild: "11", currentCode: 3) && !S.fexChanged(previousBuild: "10", previousCode: 95, currentBuild: "11", currentCode: nil),
+   "a start without a build or counts: tells nothing")
 l = S.line(prepared: true, appUpdatedSince: false, graphicsStale: true, coverage: S.Coverage(code: 99, pipelines: 99))
 ok(!l.ready && l.value.hasSuffix("Graphics — after the update"), "an iOS update or a new GPU undoes Graphics")
 l = S.line(prepared: true, appUpdatedSince: false, graphicsStale: false, coverage: nil)

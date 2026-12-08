@@ -93,7 +93,11 @@ means every embedded address was a relocation. Any "different" line means `1` is
 - **Code ✓** when it was prepared with this build of Silverspot. An app update may bring a new FEX, whose cache starts empty, so the
   row reads "Code — after the app update" until the game is prepared or played again. With the cache keyed by FEX's sources
   (`cache-identity.md`), an update that rebuilt the same FEX keeps the cache: a first start on the new build that found 90 % or more
-  of its code there turns it back to Code ✓ (each start's record keeps the build it ran on).
+  of its code there turns it back to Code ✓ (each start's record keeps the build it ran on). When instead the first start after an
+  update found under half of its code there, while the one before the update found 90 % or more, the update brought another FEX:
+  every other game that has started before is marked for re-warming (`SilverspotRewarm.codeCheck`, once per build, logs
+  `[rewarm] ... FEX changed`), so its page says it is getting ready again and Prepare, or `rewarm-after-update = 1`, translates it
+  before play.
 - **Graphics ✓** unless an iOS update or a new GPU marked the game for re-warming (`SilverspotRewarm`).
 - Its note gives the last start's coverage from M1's counters: code from the cache (blocks found translated, native or IR, over all
   blocks the start needed) and pipelines from the archive (found over looked up). No percentage before a start that logged counts.

@@ -89,6 +89,36 @@ enum SilverspotRewarm {
         LogStore.shared.log("[rewarm] \(game): ready again after \(why)" + (left.isEmpty ? "; every game is" : "; \(left.count) game(s) left"))
     }
 
+    // MARK: Translated code (Silverspot, 2026-12-08)
+
+    static let codeBuildKey = "silverspot.rewarm.codeBuild"
+
+    /// A start just ended. When it was the game's first on a new app build and its code no longer came from the translation cache
+    /// (SilverspotReadiness.fexChanged), the update brought another FEX and every game's cache started over: every other game that
+    /// started before is marked too, once per build, so Prepare (and rewarm-after-update = 1) translates it again before play.
+    static func codeCheck(previous: SilverspotLaunchTimeline.Record?, current: SilverspotLaunchTimeline.Record) {
+        guard let previous else { return }
+        let code = { (r: SilverspotLaunchTimeline.Record) in
+            SilverspotReadiness.coverage(nativeHit: r.blocksNativeHit, irHit: r.blocksIRHit, blocksNew: r.blocksNew, codeReused: r.codeReused,
+                                         codeNew: r.codeNew, archiveFound: nil, archiveMissed: nil).code
+        }
+        let build = current.build ?? SilverspotReadiness.build
+        guard SilverspotReadiness.fexChanged(previousBuild: previous.build, previousCode: code(previous), currentBuild: build,
+                                             currentCode: code(current)) else { return }
+        lock.lock(); defer { lock.unlock() }
+        let d = UserDefaults.standard
+        guard d.string(forKey: codeBuildKey) != build else { return }
+        d.set(build, forKey: codeBuildKey)
+        var games = marked()
+        let before = games.count
+        games.formUnion(timelineGames().filter { $0 != current.game })
+        d.set(Array(games), forKey: markedKey)
+        d.set("the new FEX in Silverspot build \(build)", forKey: whyKey)
+        LogStore.shared.log("[rewarm] \(current.title): the first start on build \(build) found \(code(current) ?? 0) % of its code in the "
+                            + "translation cache (\(code(previous) ?? 0) % before): FEX changed; \(games.count - before) more game(s) "
+                            + "translate their code again at their next start")
+    }
+
     // MARK: By itself (rewarm-after-update = 1)
 
     private static var watch: NSObjectProtocol?
