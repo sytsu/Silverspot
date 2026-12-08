@@ -486,6 +486,16 @@ mostly shaders. Not tried on a device. See `docs/silverspot/async-pipelines.md`.
   - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `async-pipelines`.
 - **Modified (Silverspot's):** `app/Madeira/SilverspotFastLoad.swift` (the start), `app/Madeira/SilverspotAdvice.swift` (the mention).
 
+### Shader delivery spikes (roadmap S10)
+Two write-ups, no code: `docs/silverspot/shader-delivery-spikes.md`.
+- **Fossilize on the KosmicKrisp route: go, as a brief modelled on S6,** once the Vulkan route carries real games. Recording goes in
+  the kk-retry shim (Wine opens the driver directly, so no layer); the replay runs in the app at Prepare into Mesa's shader cache.
+  Steam's Linux `.foz` files do not help: their SPIR-V comes from Proton's DXVK.
+- **SODB importer: wait.** Steam does not deliver Advanced Shader Delivery databases yet, and their file format is not public. The
+  first step, once a Steam game ships one, is a spike on that real file.
+- **New:** `docs/silverspot/shader-delivery-spikes.md`, `tests/host/check-silverspot-shader-delivery-spikes.py`; the check in
+  `build-ipa.yml`.
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)
