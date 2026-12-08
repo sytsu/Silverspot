@@ -62,6 +62,12 @@ jobs:
           python3 tests/host/check-silverspot-m1.py
           # Silverspot (2026-12-06, roadmap S5)
           python3 tests/host/check-silverspot-s5.py
+          # Silverspot (2026-12-06, roadmap C3)
+          python3 tests/host/check-silverspot-native-cache.py
+          # Silverspot (2026-12-06, roadmap C4c)
+          python3 tests/host/check-silverspot-static-map.py
+          # Silverspot (2026-12-06, roadmap C4b)
+          python3 tests/host/check-silverspot-aot.py
           python3 tests/host/check-silverspot-backup.py
           python3 tests/host/check-silverspot-defaults.py
           python3 tests/host/check-silverspot-skip-intro.py
@@ -3075,6 +3081,15 @@ jobs:
         run: |
           python3 tests/host/check-turing-exec-recheck.py
           bash tools/build-xtajit64.sh
+
+      # Silverspot (2026-12-06, roadmap C4b): silverspot-aot.exe, Prepare's ahead-of-time compiler (needs the xtajit64.dll above, which
+      # exports SilverspotCompileFromMap); then its check again, with the toolchain.
+      - name: Build silverspot-aot.exe
+        if: env.MINGW_OK == '1'
+        continue-on-error: true
+        run: |
+          bash build/silverspot-aot/build.sh
+          AOT_BUILT=1 python3 tests/host/check-silverspot-aot.py
 
       - name: Save FEX ARM64EC build
         if: steps.fexeccache.outputs.cache-hit != 'true' && hashFiles('FEX/build-arm64ec/Bin/libarm64ecfex.dll') != ''

@@ -387,6 +387,7 @@
 		B1000031 /* SilverspotEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000031 /* SilverspotEngine.swift */; };
 		B1000080 /* SilverspotPipelineRebuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000080 /* SilverspotPipelineRebuild.swift */; };
 		B1000019 /* SilverspotShaderScavenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000019 /* SilverspotShaderScavenge.swift */; };
+		B1000070 /* SilverspotAOT.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000070 /* SilverspotAOT.swift */; };
 		B100001A /* SilverspotSessionStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200001A /* SilverspotSessionStats.swift */; };
 		B1000063 /* SilverspotStats.c in Sources */ = {isa = PBXBuildFile; fileRef = B2000063 /* SilverspotStats.c */; };
 		B1000018 /* SilverspotOptiScaler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000018 /* SilverspotOptiScaler.swift */; };
@@ -978,6 +979,7 @@
 		B2000031 /* SilverspotEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotEngine.swift; sourceTree = "<group>"; };
 		B2000080 /* SilverspotPipelineRebuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotPipelineRebuild.swift; sourceTree = "<group>"; };
 		B2000019 /* SilverspotShaderScavenge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotShaderScavenge.swift; sourceTree = "<group>"; };
+		B2000070 /* SilverspotAOT.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotAOT.swift; sourceTree = "<group>"; };
 		B200001A /* SilverspotSessionStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotSessionStats.swift; sourceTree = "<group>"; };
 		B2000063 /* SilverspotStats.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SilverspotStats.c; sourceTree = "<group>"; };
 		B2000018 /* SilverspotOptiScaler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotOptiScaler.swift; sourceTree = "<group>"; };
@@ -1564,6 +1566,7 @@
 				B2000031 /* SilverspotEngine.swift */,
 				B2000080 /* SilverspotPipelineRebuild.swift */,
 				B2000019 /* SilverspotShaderScavenge.swift */,
+				B2000070 /* SilverspotAOT.swift */,
 				B200001A /* SilverspotSessionStats.swift */,
 				B2000063 /* SilverspotStats.c */,
 				B2000018 /* SilverspotOptiScaler.swift */,
@@ -2315,6 +2318,7 @@
 				B1000031 /* SilverspotEngine.swift in Sources */,
 				B1000080 /* SilverspotPipelineRebuild.swift in Sources */,
 				B1000019 /* SilverspotShaderScavenge.swift in Sources */,
+				B1000070 /* SilverspotAOT.swift in Sources */,
 				B100001A /* SilverspotSessionStats.swift in Sources */,
 				B1000063 /* SilverspotStats.c in Sources */,
 				B1000018 /* SilverspotOptiScaler.swift in Sources */,

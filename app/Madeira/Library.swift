@@ -651,6 +651,7 @@ struct LibraryEntry: Codable, Identifiable {
     func applyEnvironment() {
         configureLaunch()
         Self.restoreEpicHostStart(for: id)   // madeira-bcd: BCD Host stays an Epic game's first program when its config says so (env.BCD_EPIC_HOST_START)
+        SilverspotAOT.applyLaunch(for: id)   // Silverspot (2026-12-06, roadmap C4b): Prepare's ahead-of-time stage runs silverspot-aot.exe in the game's place
         // Round 620: the services batch's non-ASCII folder and program (servicesScriptEnvironment); unset for every other launch.
         if let names = servicesScriptEnvironment {
             for (key, value) in names { setenv(key, value, 1) }
@@ -2052,14 +2053,17 @@ final class LibraryModel: ObservableObject {
     }
     private func finish() {
         let returnHome = BCDDuoFeatures.active && quitRequested && activeEntry?.desktop == true
+        // Silverspot (2026-12-06, roadmap C4b): Prepare's ahead-of-time stage ran no game: no crash report, auto-tune, DLSS or save timing.
+        let silverspotAOT = SilverspotAOT.sessionEnded()
+        let sawProcess = self.sawProcess && !silverspotAOT
         BCDSessionRecorder.sessionEnded()   // madeira-bcd: the [session] summary line, and the open-session marker goes (BCDSessionRecorderLive.swift)
         BCDSteamDesktopLive.sessionEnded()   // madeira-bcd (branch steam-client, M1): a Steam for Windows session's last lines, and BCD's own Steam connection may come back; any other session, nothing
         // madeira-bcd: auto-tune reads this session's log afterwards (AutoTune.swift); off, nothing.
-        if AutoTune.enabled { autoTuneSessionEnded() }
-        silverspotCRTSessionEnded()   // Silverspot (2026-12-06, roadmap N1): a start on the native C runtime lane that went wrong falls back
-        SilverspotDLSS.sessionEnded()   // Silverspot (2026-12-04): a crash with DLSS on turns dlss-metalfx off for the game (SilverspotDLSS.swift)
+        if AutoTune.enabled && !silverspotAOT { autoTuneSessionEnded() }
+        if !silverspotAOT { silverspotCRTSessionEnded() }   // Silverspot (2026-12-06, roadmap N1): a start on the native C runtime lane that went wrong falls back
+        if !silverspotAOT { SilverspotDLSS.sessionEnded() }   // Silverspot (2026-12-04): a crash with DLSS on turns dlss-metalfx off for the game (SilverspotDLSS.swift)
         // madeira-bcd (round 603): the session's times for "Find where it saves", and, with the game's switch on, its saves backed up (BCDSaveBackups/GameSaveAuto.swift).
-        GameSaveAuto.sessionEnded(activeEntry, started: launchStarted)
+        if !silverspotAOT { GameSaveAuto.sessionEnded(activeEntry, started: launchStarted) }
         var report = sawProcess ? exitReport() : nil
         // Night round 2026-11-11 (G3 S11): a library entry that is a setup or language tool and closed at once with 0 and no picture says so.
         if report == nil, sawProcess, !quitRequested, let entry = activeEntry, entry.desktop != true, !DockStartScreen.shared.active {

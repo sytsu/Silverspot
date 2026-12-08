@@ -596,3 +596,53 @@ decide whether each switch becomes the default are in `docs/silverspot/cache-swi
 - **Modified (Silverspot's):** `app/Madeira/SilverspotSettingsRows.swift`, `docs/silverspot/shader-caches.md`.
 
 
+
+### Keeping translated ARM64 code between starts (roadmap C3)
+A tier of the translation cache keeps the ARM64 code FEX's backend made of each block whose IR is kept. A later start places that code
+(relocated for this run through FEX's own relocations) instead of running the frontend, passes and backend again. It is off by default
+behind `env.SILVERSPOT_FEX_NATIVECACHE` (`1`, or `verify`, which keeps blocks but only compares each new compile with the kept copy). Not
+tried on a device. See `docs/silverspot/native-cache.md`.
+- **New:** `tools/patch-fex-ios-nativecache.py`, `tests/host/check-silverspot-native-cache.py`, `tests/host/native-cache/` (stand-ins
+  for FEX and a driver), `docs/silverspot/native-cache.md`.
+- **Modified (BCD, small hooks):** `tools/build-xtajit64.sh` and `tools/build-xtajit-wow64.sh` (the patch after the counters', and the
+  restore lists), `build/tools/gen-config-catalog.py` and `app/Madeira/ConfigCatalog.generated.swift` (the switch),
+  `.github/workflows/build-ipa.yml` (the check).
+- **Modified (Silverspot's):** `build/fex-ircache/SilverspotIRCache.{h,cpp}` (`SSNC` records, verify mode).
+
+### Image-relative native records (roadmap C4a)
+The native tier's records (C3) are keyed and stored relative to their image's start, so code kept while a DLL loaded at one address
+is placed when it loads at another. The guest-code hash still refuses a block whose bytes the loader changed. This is what C4b's
+ahead-of-time compiler needs. FEX's own `ImageTracker` TODOs are for its code cache, which C3 does not use. Off by default with C3's
+switch. Not tried on a device.
+- **Modified (Silverspot's):** `build/fex-ircache/SilverspotIRCache.cpp`, `tests/host/native-cache/main.cpp`,
+  `tests/host/check-silverspot-native-cache.py`, `docs/silverspot/native-cache.md`.
+
+### Static block map (roadmap C4c, part 2)
+Reads where a game's code starts from its EXE and DLLs, without running them, for C4b's ahead-of-time compiler: the entry point,
+exports, TLS callbacks, x64 `.pdata`, the Control Flow Guard function table, and for 32-bit images the relocation targets in
+executable sections that decode, plus a bounded descent that follows direct calls. Order: the main EXE, then the DLLs imported
+most. Nothing in the app calls it yet (C4b does). Recorded maps (part 1) and shared maps (part 3) are not built.
+- **New:** `build/silverspot-aot/SilverspotStaticMap.{h,cpp}`, `tools/silverspot-static-map.cpp` (host tool),
+  `tests/host/check-silverspot-static-map.py`, `docs/silverspot/static-map.md`.
+- **Modified:** `.github/workflows/build-ipa.yml` runs the check.
+
+### Translate ahead of time (roadmap C4b)
+Prepare can first run `silverspot-aot.exe` in the game's place. This native ARM64EC program compiles every block start of the
+static map through FEX with the translation cache on, without running the game, and resumes from a checkpoint if it was stopped.
+Then the game starts as before. 64-bit games only. Off by default (`silverspot-aot = 1`, or `experimental-speed = 1`). Not tried on a
+device.
+- **New:** `build/silverspot-aot/silverspot-aot.cpp`, `SilverspotAotCheckpoint.h`, `build.sh`, `tools/patch-fex-ios-aot.py`
+  (`SilverspotCompileFromMap`; FEX loads the named game's configuration in `silverspot-aot.exe`), `app/Madeira/SilverspotAOT.swift`,
+  `tests/host/check-silverspot-aot.py`, `tests/host/aot/main.cpp`, `docs/silverspot/aot.md`.
+- **Modified (BCD's):**
+  - `Library.swift`: `applyEnvironment` calls `SilverspotAOT.applyLaunch`. `finish()` treats the stage as no game session, so it
+    produces no crash report, Auto-tune reading, DLSS rule or save timing.
+  - `tests/host/check-autotune.py` registers that guarded line.
+  - `.github/workflows/build-ipa.yml` builds and checks the program.
+  - `tools/build-xtajit64.sh` applies the patch.
+  - `.gitignore`, the Xcode project.
+- **Modified (Silverspot's):**
+  - `SilverspotPrepare.swift`: the stage, then the game.
+  - `SilverspotPrepareTask.swift`: the stage's progress.
+  - `SilverspotStaticMap.cpp`: UTF-8 paths, and ARM64EC images are skipped.
+  - `build/tools/gen-config-catalog.py`: `silverspot-aot`.

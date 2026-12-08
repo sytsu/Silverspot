@@ -34,8 +34,9 @@ check(0 <= i < j and content[i:j].count("\n") == 1, "the lane is applied right a
 check('if wineVcrt && wineVcrt[0] == \'1\'' in bridge.replace('"', "'") or "wineVcrt[0] == '1'" in bridge,
       "the bridge still reads MADEIRA_WINE_VCRT=1 to keep Wine's runtime")
 end = library[library.find("    private func finish() {"):]
-a, b = end.find("if AutoTune.enabled { autoTuneSessionEnded() }"), end.find("silverspotCRTSessionEnded()")
-check(0 <= a < b and end[a:b].count("\n") == 1, "every session end reaches the lane, with auto-tune off too")
+a, b = end.find("if AutoTune.enabled && !silverspotAOT { autoTuneSessionEnded() }"), end.find("if !silverspotAOT { silverspotCRTSessionEnded() }")
+check(0 <= a < b and end[a:b].count("\n") == 1,
+      "every session end reaches the lane, with auto-tune off too (not Prepare's ahead-of-time run, roadmap C4b)")
 check("SilverspotCRTLane.sessionEnded(crashStatus: crashed ? status : nil" in library, "the lane hears the crash status and the frame count")
 check("if let crt = silverspotCRTRow(game) { rows.append(crt) }" in prepare and "if silverspotCRTSet(setting, for: game) { return true }" in prepare,
       "the game page shows the lane and its Try again")

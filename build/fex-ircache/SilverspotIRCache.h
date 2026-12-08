@@ -56,4 +56,42 @@ void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadStat
            uint64_t TotalInstructionsLength, uint64_t StartAddr, uint64_t Length, const fextl::vector<std::pair<uint64_t, uint64_t>>& Blocks,
            const fextl::set<uint64_t>& EntryPoints, const fextl::set<uint64_t>& CodePages);
 
+// Silverspot (2026-12-06, roadmap C3): the native tier, in the same file as "SSNC" records. A block's ARM64 code as the backend made
+// it, relocatable through FEX's own relocations (JIT/Relocations.h): host pointers and guest addresses are relocations, and guest
+// addresses are kept relative to the image's start. SILVERSPOT_FEX_NATIVECACHE = 1 keeps and reuses blocks; = verify keeps them,
+// never reuses them, and compares each block translated again with the copy an earlier run kept ([nativecache] verify). Needs the
+// IR cache (SILVERSPOT_FEX_IRCACHE): a block is kept only when its IR is.
+struct NativeBlock {
+  fextl::vector<uint8_t> Code;                              // every relocation applied for storage (host pointers 0)
+  fextl::vector<uint8_t> Relocations;                       // FEXCore::CPU::Relocation records, guest addresses image-relative
+  fextl::vector<std::pair<uint64_t, uint64_t>> EntryPoints; // image-relative guest address -> offset in Code
+  uint64_t CodeBeginOffset {};
+  uint64_t CodeOnlySize {};
+};
+
+struct NativeHit {
+  NativeBlock Block;
+  uint64_t GuestBase {}; // the image's start in this run
+  uint64_t TotalInstructions {};
+  uint64_t StartAddr {};
+  uint64_t Length {};
+  fextl::set<uint64_t> EntryPoints;
+  fextl::set<uint64_t> CodePages;
+};
+
+// Relocated constants always get their full encoding space while the switch is set (the emitter asks, before Init).
+bool NativePadding();
+
+bool NativeEnabled();
+
+// A block kept from an earlier run, still the same guest code. Never with verify.
+bool NativeLookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst,
+                  bool MonoBackpatcher, NativeHit& Out);
+
+// The image's start when the block about to be compiled is to be kept (its IR was cacheable), else 0.
+uint64_t NativeKeepBase(FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst);
+
+// After the compile NativeKeepBase allowed: keep the block (or, with verify, compare it).
+void NativeStore(FEXCore::Core::InternalThreadState* Thread, const NativeBlock& Block);
+
 } // namespace FEXCore::SilverspotIRCache

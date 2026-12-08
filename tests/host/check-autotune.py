@@ -99,7 +99,8 @@ HOOKS = {
     ],
     "Library.swift": [
         "if AutoTune.enabled { AutoTune.sessionBegan(entry, remember: remember, dockWithoutEntry: dock != nil && !remember) }",
-        "if AutoTune.enabled { autoTuneSessionEnded() }",
+        # Silverspot (2026-12-06, roadmap C4b): Prepare's ahead-of-time stage (SilverspotAOT.swift) ran no game; Auto-tune does not read it.
+        "if AutoTune.enabled && !silverspotAOT { autoTuneSessionEnded() }",
         "guard AutoTune.enabled else { return }",
         "AutoTune.sessionEnded(AutoTuneSessionEnd(sawProcess: sawProcess, quitRequested: quitRequested,",
         "if AutoTune.enabled { AutoTune.recoverUnfinishedSession() }",

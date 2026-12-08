@@ -69,10 +69,11 @@ OVERLAY = {
     "experimental-speed": {"category": "Silverspot", "title": "Speed changes not yet tried on a device",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotSettingsRows.swift", "app/Madeira/SilverspotPipelineRebuild.swift", "app/Madeira/SilverspotShaderScavenge.swift",
                                                          "app/Madeira/SilverspotGodotLane.swift", "app/Madeira/SilverspotDotnetLane.swift",
-                                                         "app/Madeira/SilverspotFramePacing.swift", "app/Madeira/SilverspotArm64Build.swift"],
+                                                         "app/Madeira/SilverspotFramePacing.swift", "app/Madeira/SilverspotArm64Build.swift",
+                                                         "app/Madeira/SilverspotAOT.swift"],
                 "note": "1: every Silverspot speed change that waits for a device test turns on at once, unless its own switch says 0: "
                         "DXMT's shader cache for 64-bit games (env.SILVERSPOT_DXMT_CACHE_64) and Direct3D 12 pipeline archives "
-                        "(pso-archive), where a switch set by hand in Settings > Storage > Faster starts wins; the pipeline manifest and its rebuild at Prepare (pso-manifest), the shader scavenger at Prepare "
+                        "(pso-archive), where a switch set by hand in Settings > Storage > Faster starts wins; translating ahead of time at Prepare (silverspot-aot), the pipeline manifest and its rebuild at Prepare (pso-manifest), the shader scavenger at Prepare "
                         "(shader-scavenge), the C runtime lane (crt), the Godot and .NET lanes (engine-lane), a game's own ARM64 build "
                         "(steam-arm64) and the frame cap paced by the display (frame-pacing). Loosened memory ordering and draw skipping stay opt-in on their own."},
     # Silverspot (2026-12-07): the pipeline manifest and its rebuild at Prepare (app/Madeira/SilverspotPipelineRebuild.swift,
@@ -144,6 +145,22 @@ OVERLAY = {
                         "client keeps its x64 program. A start on it that crashes, or ends before its first frame, goes back to the x64 "
                         "program by itself until the game page's Try again. Automatic: native with experimental-speed = 1, else "
                         "emulated. Logs [arm64-build]. Not tried on a device yet."},
+    # Silverspot (2026-12-06): the native tier of the translation cache (build/fex-ircache/SilverspotIRCache.cpp, roadmap C3).
+    "env.SILVERSPOT_FEX_NATIVECACHE": {"category": "Silverspot", "title": "Keep translated ARM64 code between starts",
+                "kind": "choice", "default": "0",
+                "choices": [("", "Off (default)"), ("1", "On: place kept code"), ("verify", "Verify: keep and compare, never place")],
+                "note": "Default off. 1: blocks the translation cache keeps also keep the ARM64 code FEX made of them, and a later start "
+                        "places that code instead of compiling the block again (needs Keep translated game code on). verify: keeps them "
+                        "but never uses them, and logs [nativecache] verify when a block compiled again differs from the kept copy. "
+                        "Not tried on a device yet: docs/silverspot/native-cache.md."},
+    # Silverspot (2026-12-06): Prepare's ahead-of-time stage (app/Madeira/SilverspotAOT.swift, build/silverspot-aot/, roadmap C4b).
+    "silverspot-aot": {"category": "Silverspot", "title": "Translate ahead of time when preparing",
+                "kind": "choice", "default": "",
+                "choices": [("", "Off (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off, even with experimental-speed")],
+                "note": "Prepare first runs silverspot-aot.exe in the game's place: it reads where the game's code starts in its EXE and DLLs "
+                        "and translates it with the translation cache on, without running the game, then the game starts as before. "
+                        "64-bit games only; CPU only, so it goes on with the screen locked, and an interrupted run continues next time. "
+                        "Not tried on a device yet: docs/silverspot/aot.md."},
     # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
     # Silverspot (2026-12-06): the native C runtime lane (app/Madeira/SilverspotCRTLane.swift, roadmap N1).
     "crt": {"category": "App & front end", "title": "C runtime of 64-bit games",
