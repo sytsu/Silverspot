@@ -31,7 +31,7 @@ for key in ("dxmt64Key", "psoArchiveKey"):
     check(f"UserDefaults.standard.object(forKey: {key}) as? Bool ?? experimentalSpeed" in rows,
           f"{key}: a switch never touched follows experimental-speed; one set by hand keeps its value")
 check(rows.count("On by default with experimental-speed = 1 in bcd.cfg.") == 2, "both Settings rows say so")
-check('if SilverspotTranslationCache.dxmt64 || SilverspotShaderScavenge.enabled { setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0) }' in fast,
+check('if SilverspotTranslationCache.dxmt64 || SilverspotShaderScavenge.enabled, getenv("SILVERSPOT_DXMT_CACHE_64") == nil {\n            setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0)' in fast,
       "the DXMT switch still reaches the engine (S7's scavenger turns it on too)")
 check('if SilverspotTranslationCache.psoArchive { out.append(("pso-archive", "1")) }' in defaults, "pso-archive still goes through Silverspot's defaults")
 check("python3 tests/host/check-silverspot-s5.py" in ipa, "the IPA build runs this check")

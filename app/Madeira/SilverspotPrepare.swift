@@ -482,7 +482,7 @@ extension BCDGamePageLive {
         if let dotnet = silverspotDotnetRow(game) { rows.append(dotnet) }   // the .NET lane (SilverspotDotnetLane.swift, roadmap N4)
         if let arm = silverspotArm64Row(game) { rows.append(arm) }   // the game's own ARM64 build (SilverspotArm64Build.swift, roadmap N3)
         if let dll = silverspotDLLCompatRow(game) { rows.append(dll) }   // the ARM64EC middleware after a fall back (SilverspotDLLCompat.swift, roadmap N2)
-        rows.append(silverspotABRow(game))   // experimental speed-ups off against on, by itself (SilverspotABTest.swift)
+        rows += silverspotABRows(game)   // one start-up switch off against on, by itself (SilverspotABTest.swift)
         if let advice = silverspotAdviceRow(game) { rows.insert(advice, at: 1) }   // one line from the last sessions (SilverspotAdvice.swift, roadmap R1)
         // After an iOS update or a new GPU (SilverspotRewarm.swift): saved pipelines no longer match until the game runs again.
         let rewarm = SilverspotRewarm.isMarked(game.id)

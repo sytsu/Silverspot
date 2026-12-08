@@ -18,6 +18,12 @@ import Foundation
 enum SilverspotFastLoad {
     static let defaults: [(name: String, value: String)] = [("MADEIRA_DIRCACHE", "1"), ("MADEIRA_SRV_FGETPATH", "1")]
 
+    /// Silverspot (2026-12-08): the translation cache's and DXMT's 64-bit cache variables as set here (not by an env line).
+    /// Silverspot's process keeps its environment from one game to the next, so a start after the switch went off takes them back;
+    /// before, turning either off in Settings held only from the app's next launch.
+    private static var irCacheByUs = false
+    private static var dxmt64ByUs = false
+
     /// Before the Wine server starts (ContentView's launch worker). Never replaces a value already set.
     static func apply() {
         SilverspotLaunchTimeline.phase("environment")   // the launch timeline (SilverspotLaunchTimeline.swift)
@@ -29,11 +35,13 @@ enum SilverspotFastLoad {
         SilverspotCacheAge.pruneAtStart()   // translation cache files no start used for 30 days, or beyond 2 GB (SilverspotCacheAge.swift)
         // The translation cache (tools/patch-fex-ios-ircache.py): FEX keeps each translated block in C:\ProgramData\Silverspot\
         // TranslationCache, so a game started again skips translating the code it ran before.
+        if irCacheByUs { unsetenv(SilverspotTranslationCache.env); irCacheByUs = false }
         if SilverspotTranslationCache.on, getenv(SilverspotTranslationCache.env) == nil {
             if let folder = translationCacheFolder {   // FEX makes only the last folder of the path
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             }
             setenv(SilverspotTranslationCache.env, SilverspotTranslationCache.windowsPath, 0)
+            irCacheByUs = true
             LogStore.shared.log("[fast-load] Silverspot: translation cache on (\(SilverspotTranslationCache.windowsPath))")
         }
         if getenv("MESA_SHADER_CACHE_DIR") == nil, let folder = shaderCacheFolder {
@@ -50,7 +58,11 @@ enum SilverspotFastLoad {
         // 64-bit Direct3D 9 to 11 games keep DXMT's shaders in the same folder (tools/patch-winemetal-cache-home.py), from Settings ›
         // Storage › Faster starts. Off until tried on a device; bcd.cfg env.SILVERSPOT_DXMT_CACHE_64 wins.
         // The shader scavenger (roadmap S7, SilverspotShaderScavenge.swift) writes there for 64-bit games too, so it turns this on.
-        if SilverspotTranslationCache.dxmt64 || SilverspotShaderScavenge.enabled { setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0) }
+        if dxmt64ByUs { unsetenv("SILVERSPOT_DXMT_CACHE_64"); dxmt64ByUs = false }
+        if SilverspotTranslationCache.dxmt64 || SilverspotShaderScavenge.enabled, getenv("SILVERSPOT_DXMT_CACHE_64") == nil {
+            setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0)
+            dxmt64ByUs = true
+        }
         SilverspotBackup.apply()   // games and caches out of backups (SilverspotBackup.swift)
         SilverspotDefaults.apply()   // Silverspot's defaults for engine keys (SilverspotDefaults.swift)
         SilverspotDLLCompat.applyAtStart()   // a game whose start with the ARM64EC middleware went wrong keeps its own copies (SilverspotDLLCompat.swift, roadmap N2)

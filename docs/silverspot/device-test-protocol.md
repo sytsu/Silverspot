@@ -60,6 +60,22 @@ a tap before it draws steadily never reaches "loaded" and gives "Not enough". Th
 spreads that over both sides; it does not clear them. Switches set one by one in Settings keep their own value on both sides. It is
 a first look, not a pass: a switch still needs the full protocol above before it becomes a default.
 
+**Any one switch (2026-12-08).** The "What to measure" row above it picks the switch the four starts turn off and on:
+
+| Row | What moves | Held (not measured) when |
+| --- | --- | --- |
+| Experimental speed-ups | bcd.cfg's `experimental-speed` | never |
+| Keep translated game code | Settings › Storage's switch | bcd.cfg or the game's own settings set `env.SILVERSPOT_FEX_IRCACHE` |
+| Keep translated ARM64 code | bcd.cfg's `env.SILVERSPOT_FEX_NATIVECACHE` | the translation cache is off; the game's own settings set it |
+| Shaders of 64-bit Direct3D 11 games | Settings › Storage's switch | the shader scavenger is on; a line sets `env.SILVERSPOT_DXMT_CACHE_64` |
+| Direct3D 12 pipeline archives | Settings › Storage's switch | the pipeline manifest is on; a line sets `pso-archive` |
+
+Each is put back as it was afterwards and when stopped, including a Settings switch never set by hand (it goes back to following
+`experimental-speed`). The other switches keep their value on both sides, so measuring one with `experimental-speed = 1` measures it
+on top of the rest. A cache measured this way may be cold on the first "on" start, which fills it; with two starts a side the median is
+their mean, so that cold start shows in the result (as it would for a player). Measuring Keep translated game code fills that cache on the
+"on" starts and leaves it, so the next play is as fast as before.
+
 ## What passes
 
 - **The brief's own acceptance line** (its page, "Measuring it" or "Device acceptance").

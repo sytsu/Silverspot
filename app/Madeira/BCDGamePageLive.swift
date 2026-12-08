@@ -1114,6 +1114,7 @@ import UniformTypeIdentifiers
         if versionSet(setting, to: value, for: game) { return }   // the Version section's rows (BCDSteamBranches/BCDGamePageLiveVersion.swift)
         if SilverspotCustomArt.handle(setting, gameID: game.id) { return }   // Silverspot: Remove your banner / logo picture
         if saveBackupsSet(setting, to: value, for: game) { return }   // round 603: the "Save backups" section's rows
+        if silverspotABChoose(setting, to: value, for: game) { return }   // Silverspot: the switch the A/B measures (SilverspotABTest.swift)
         if silverspotPrepareSet(setting, for: game) { return }   // Silverspot: Prepare for a fast start
         if silverspotBackendSet(setting, to: value, for: game) { return }   // Silverspot: the Vulkan backend's rows
         if midiSet(setting, to: value, for: game) { return }   // round 603: the Sound section's MIDI music row

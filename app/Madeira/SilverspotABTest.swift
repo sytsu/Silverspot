@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Silverspot (2026-12-08): measure the experimental speed-ups on one game, off against on, by itself (the game page).
+// Silverspot (2026-12-08, later): any one of the start-up switches below, not only experimental-speed.
 
 import Foundation
 
@@ -13,6 +14,54 @@ enum SilverspotAB {
     static let holdSeconds: TimeInterval = 150
     static let resultKey = "silverspot.ab.results"
     static let rowID = "silverspot.ab.run"
+    static let switchRowID = "silverspot.ab.switch"
+    /// The switch the game page measures (one for every game, the last chosen).
+    static let switchKey = "silverspot.ab.switch"
+
+    /// A switch that changes how a game starts, measured off against on. `what` names it in the row's sentences.
+    struct Switch: Equatable {
+        let id: String
+        let title: String
+        let what: String
+    }
+
+    /// experimental-speed first: the default, and the one every earlier result measured.
+    static let switches = [
+        Switch(id: "experimental-speed", title: "Experimental speed-ups", what: "experimental speed-ups"),
+        Switch(id: "translation-cache", title: "Keep translated game code", what: "the translation cache"),
+        Switch(id: "native-cache", title: "Keep translated ARM64 code", what: "kept ARM64 code"),
+        Switch(id: "dxmt-cache-64", title: "Shaders of 64-bit Direct3D 11 games", what: "DXMT's shader cache"),
+        Switch(id: "pso-archive", title: "Direct3D 12 pipeline archives", what: "pipeline archives"),
+    ]
+
+    static func named(_ id: String?) -> Switch { switches.first { $0.id == id } ?? switches[0] }
+
+    /// Where a result is saved: the game alone for experimental-speed (as before this list), the game and the switch otherwise.
+    static func resultID(game: String, switch id: String) -> String { id == switches[0].id ? game : game + "|" + id }
+
+    /// Why `id` cannot be measured: a line that wins over what the measurement sets. `game` is the game's own lines, `config`
+    /// bcd.cfg's; the other facts are the switches that keep it on regardless. Nil: it can.
+    static func blocked(_ id: String, game: [String: String], config: [String: String], translationCache: Bool,
+                        scavenger: Bool, manifest: Bool) -> String? {
+        func line(_ key: String, inConfig: Bool = true) -> String? {
+            if let v = game[key], !v.isEmpty { return "This game's own settings set \(key); remove that line to measure it." }
+            if inConfig, let v = config[key], !v.isEmpty { return "bcd.cfg sets \(key); remove that line to measure it." }
+            return nil
+        }
+        switch id {
+        case "translation-cache": return line("env.SILVERSPOT_FEX_IRCACHE")
+        case "native-cache":
+            guard translationCache else { return "Needs Keep translated game code on (Settings › Storage)." }
+            return line("env.SILVERSPOT_FEX_NATIVECACHE", inConfig: false)
+        case "dxmt-cache-64":
+            if scavenger { return "The shader scavenger keeps it on (shader-scavenge)." }
+            return line("env.SILVERSPOT_DXMT_CACHE_64")
+        case "pso-archive":
+            if manifest { return "Pipelines written down for Prepare keep it on (pso-manifest)." }
+            return line("pso-archive")
+        default: return nil
+        }
+    }
 
     struct Sample: Equatable, Codable {
         var on: Bool
@@ -66,9 +115,61 @@ enum SilverspotAB {
 @MainActor final class SilverspotABTest {
     static let shared = SilverspotABTest()
 
+    /// How a switch is read, set for one side and put back.
+    private struct Lever {
+        let save: () -> Any?
+        let set: (Bool) -> Void
+        let restore: (Any?) -> Void
+    }
+
+    /// A bcd.cfg key. An env line is exported at each start and stays in Silverspot's process after it: gone from bcd.cfg, it goes
+    /// from there too.
+    private static func configLever(_ key: String, env: String? = nil) -> Lever {
+        Lever(save: { MadeiraConfig.get(key).map { $0 as Any } },
+              set: { MadeiraConfig.set(key, $0 ? "1" : "0") },
+              restore: { old in
+                  let value = old as? String
+                  MadeiraConfig.set(key, value)
+                  if let env, value == nil { unsetenv(env) }
+              })
+    }
+
+    /// A switch of Settings › Storage › Faster starts.
+    private static func defaultsLever(_ key: String) -> Lever {
+        Lever(save: { UserDefaults.standard.object(forKey: key) },
+              set: { UserDefaults.standard.set($0, forKey: key) },
+              restore: { old in
+                  if let old { UserDefaults.standard.set(old, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+              })
+    }
+
+    private static func lever(_ id: String) -> Lever {
+        switch id {
+        case "translation-cache": return defaultsLever(SilverspotTranslationCache.key)
+        case "native-cache": return configLever("env.SILVERSPOT_FEX_NATIVECACHE", env: "SILVERSPOT_FEX_NATIVECACHE")
+        case "dxmt-cache-64": return defaultsLever(SilverspotTranslationCache.dxmt64Key)
+        case "pso-archive": return defaultsLever(SilverspotTranslationCache.psoArchiveKey)
+        default: return configLever("experimental-speed")
+        }
+    }
+
+    static var chosen: SilverspotAB.Switch {
+        get { SilverspotAB.named(UserDefaults.standard.string(forKey: SilverspotAB.switchKey)) }
+        set { UserDefaults.standard.set(newValue.id, forKey: SilverspotAB.switchKey) }
+    }
+
+    /// Why the chosen switch cannot be measured on the game whose program is `path` (nil: no library entry).
+    static func blocked(_ sw: SilverspotAB.Switch, path: String?) -> String? {
+        SilverspotAB.blocked(sw.id, game: path.map { GameProfile(windowsPath: $0).values } ?? [:],
+                             config: MadeiraConfig.all(), translationCache: SilverspotTranslationCache.on,
+                             scavenger: SilverspotShaderScavenge.enabled, manifest: SilverspotPipelineRebuild.enabled)
+    }
+
     private struct Run {
         let game: BCDGame
-        let original: String?
+        let sw: SilverspotAB.Switch
+        let lever: Lever
+        let original: Any?
         var index = 0
         var startedAt = Date()
         var running: Date?
@@ -85,19 +186,23 @@ enum SilverspotAB {
 
     private func log(_ line: String) { LogStore.shared.log("[ab] " + line) }
 
-    static func result(_ gameID: String) -> (value: String, note: String, date: Double)? {
-        guard let d = (UserDefaults.standard.dictionary(forKey: SilverspotAB.resultKey)?[gameID] as? [String: Any]),
+    static func result(_ gameID: String, _ sw: SilverspotAB.Switch) -> (value: String, note: String, date: Double)? {
+        let id = SilverspotAB.resultID(game: gameID, switch: sw.id)
+        guard let d = (UserDefaults.standard.dictionary(forKey: SilverspotAB.resultKey)?[id] as? [String: Any]),
               let v = d["value"] as? String, let n = d["note"] as? String, let t = d["date"] as? Double else { return nil }
         return (v, n, t)
     }
 
     /// Says why it cannot start, or nil once it started.
-    func start(_ game: BCDGame) -> String? {
+    func start(_ game: BCDGame, path: String?) -> String? {
         guard run == nil else { return "Another game is being measured." }
         guard LibraryModel.shared.current == nil else { return "Close the game that is running first." }
         guard SilverspotPrepare.shared.preparing == nil, SilverspotPrepare.shared.queue.isEmpty else { return "A game is being prepared." }
-        run = Run(game: game, original: MadeiraConfig.get("experimental-speed"))
-        log("\(game.title): measuring experimental-speed, \(SilverspotAB.arms.count) starts of \(Int(SilverspotAB.holdSeconds)) s, off and on in turn")
+        let sw = Self.chosen
+        if let why = Self.blocked(sw, path: path) { return why }
+        let lever = Self.lever(sw.id)
+        run = Run(game: game, sw: sw, lever: lever, original: lever.save())
+        log("\(game.title): measuring \(sw.id), \(SilverspotAB.arms.count) starts of \(Int(SilverspotAB.holdSeconds)) s, off and on in turn")
         begin()
         return nil
     }
@@ -112,15 +217,15 @@ enum SilverspotAB {
         onChange?()
     }
 
-    private func restore(_ r: Run) { MadeiraConfig.set("experimental-speed", r.original) }
+    private func restore(_ r: Run) { r.lever.restore(r.original) }
 
     private func begin() {
         guard var r = run else { return }
         let on = SilverspotAB.arms[r.index]
-        MadeiraConfig.set("experimental-speed", on ? "1" : "0")
+        r.lever.set(on)
         r.startedAt = Date(); r.running = nil; r.quitAsked = nil; r.ended = nil
         run = r
-        log("\(r.game.title): start \(r.index + 1) of \(SilverspotAB.arms.count), experimental-speed \(on ? "on" : "off")")
+        log("\(r.game.title): start \(r.index + 1) of \(SilverspotAB.arms.count), \(r.sw.id) \(on ? "on" : "off")")
         LibraryModel.shared.sessionMessage = "Measuring \(r.game.title) (\(r.index + 1) of \(SilverspotAB.arms.count)). Keep Silverspot in front; it closes the game by itself."
         BCDLiveStore.shared.play(r.game)
         timer?.invalidate()
@@ -171,37 +276,54 @@ enum SilverspotAB {
         run = nil
         let s = SilverspotAB.summary(r.samples)
         var all = UserDefaults.standard.dictionary(forKey: SilverspotAB.resultKey) ?? [:]
-        all[r.game.id] = ["value": s.value, "note": s.note, "date": Date().timeIntervalSince1970]
+        all[SilverspotAB.resultID(game: r.game.id, switch: r.sw.id)] = ["value": s.value, "note": s.note, "date": Date().timeIntervalSince1970,
+                                                                         "switch": r.sw.id]
         UserDefaults.standard.set(all, forKey: SilverspotAB.resultKey)
-        log("\(r.game.title): \(s.value). \(s.note)")
+        log("\(r.game.title), \(r.sw.id): \(s.value). \(s.note)")
         onChange?()
     }
 }
 
 extension BCDGamePageLive {
-    /// The game page's Faster starts row: measure, stop, or the last result.
-    func silverspotABRow(_ game: BCDGame) -> BCDGameSetting {
-        let ab = SilverspotABTest.shared
+    /// The game page's Faster starts rows: which switch, then measure, stop, or the last result.
+    func silverspotABRows(_ game: BCDGame) -> [BCDGameSetting] {
+        let ab = SilverspotABTest.shared, sw = SilverspotABTest.chosen
+        let pick = BCDGameSetting(
+            id: SilverspotAB.switchRowID, title: "What to measure",
+            kind: .choice(SilverspotAB.switches.map { BCDGameChoice(value: $0.id, label: $0.title) }),
+            value: sw.id, defaultValue: SilverspotAB.switches[0].id,
+            note: "The switch the measurement below turns off and on in turn. Your own setting comes back afterwards.",
+            locked: ab.testing != nil ? "A game is being measured." : nil)
         if ab.testing == game.id {
-            return BCDGameSetting(id: SilverspotAB.rowID, title: "Stop measuring", kind: .action,
-                                  note: "Silverspot starts the game \(SilverspotAB.arms.count) times, experimental speed-ups off and on in turn, and closes it each time by itself. Keep Silverspot in front.")
+            return [pick, BCDGameSetting(id: SilverspotAB.rowID, title: "Stop measuring", kind: .action,
+                                         note: "Silverspot starts the game \(SilverspotAB.arms.count) times, \(sw.what) off and on in turn, and closes it each time by itself. Keep Silverspot in front.")]
         }
-        let last = SilverspotABTest.result(game.id)
-        return BCDGameSetting(
-            id: SilverspotAB.rowID, title: "Measure experimental speed-ups", kind: .action,
+        let last = SilverspotABTest.result(game.id, sw)
+        let blocked = SilverspotABTest.blocked(sw, path: entry(for: game)?.windowsPath)
+        return [pick, BCDGameSetting(
+            id: SilverspotAB.rowID, title: "Measure \(sw.what)", kind: .action,
             note: last.map { "\($0.value) (\(BCDFormat.dateTime(Date(timeIntervalSince1970: $0.date)))). \($0.note)" }
-                ?? "Starts the game \(SilverspotAB.arms.count) times, experimental speed-ups off and on in turn, \(Int(SilverspotAB.holdSeconds)) s each, and compares them. About 12 minutes.",
+                ?? "Starts the game \(SilverspotAB.arms.count) times, \(sw.what) off and on in turn, \(Int(SilverspotAB.holdSeconds)) s each, and compares them. About 12 minutes.",
+            locked: blocked,
             question: BCDGameQuestion(
                 title: "Measure \(game.title)?",
-                message: "Silverspot starts the game \(SilverspotAB.arms.count) times and closes it by itself each time. Keep Silverspot in front and leave the game alone: the result compares how fast it reaches steady frames and how much it stutters. Your experimental speed-ups setting comes back afterwards.",
-                confirm: "Measure", destructive: false))
+                message: "Silverspot starts the game \(SilverspotAB.arms.count) times and closes it by itself each time. Keep Silverspot in front and leave the game alone: the result compares how fast it reaches steady frames and how much it stutters, with \(sw.what) off and on. Your setting comes back afterwards.",
+                confirm: "Measure", destructive: false))]
+    }
+
+    /// The switch row: true when `setting` was it.
+    func silverspotABChoose(_ setting: String, to value: String, for game: BCDGame) -> Bool {
+        guard setting == SilverspotAB.switchRowID else { return false }
+        if SilverspotABTest.shared.testing == nil { SilverspotABTest.chosen = SilverspotAB.named(value) }
+        onChange?()
+        return true
     }
 
     func silverspotABSet(_ setting: String, for game: BCDGame) -> Bool {
         guard setting == SilverspotAB.rowID else { return false }
         let ab = SilverspotABTest.shared
         ab.onChange = { [weak self] in self?.onChange?() }
-        if ab.testing == game.id { ab.cancel() } else if let why = ab.start(game) { LogStore.shared.log("[ab] \(game.title): \(why)") }
+        if ab.testing == game.id { ab.cancel() } else if let why = ab.start(game, path: entry(for: game)?.windowsPath) { LogStore.shared.log("[ab] \(game.title): \(why)") }
         return true
     }
 }

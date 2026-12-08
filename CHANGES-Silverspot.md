@@ -368,6 +368,21 @@ or `experimental-speed = 1`. Not tried on a device.
 - **Modified (BCD's):** `.github/workflows/build-ipa.yml`.
 - **Fixed:** `SilverspotDefaults.swift` had lost the declaration of the flag the cache identity switch keeps (`irSourceByUs`).
 
+### Measure any start-up switch on a game
+The game page's measurement can now take one of five switches, not only experimental speed-ups: Keep translated game code, Keep
+translated ARM64 code, DXMT's shader cache for 64-bit games and Direct3D 12 pipeline archives (a "What to measure" row above it).
+Each start sets that switch for its side and puts it back afterwards, as it was (a Settings switch never set by hand stays unset).
+A switch that something else holds is not measured, and the row says what: a line in the game's own settings or bcd.cfg, the shader
+scavenger (which keeps DXMT's cache on), the pipeline manifest (which keeps the archives on), or the translation cache being off.
+Earlier results of experimental speed-ups stay where they were.
+- **Fixed:** turning off Keep translated game code or Keep shaders of 64-bit Direct3D 11 games held only from the app's next launch:
+  Silverspot's process keeps its environment between games, and the variables these switches set stayed. Now a start after the
+  switch went off takes them back (`SilverspotFastLoad.swift`).
+- **Changed (Silverspot's):** `app/Madeira/SilverspotABTest.swift`, `SilverspotPrepare.swift`, `SilverspotFastLoad.swift`,
+  `tests/host/check-silverspot-ab.py`, `tests/host/check-silverspot-s5.py`, `docs/silverspot/device-test-protocol.md`.
+- **Modified (BCD's):** `BCDGamePageLive.swift` (the switch row's choice).
+
+### Measure experimental speed-ups on a game
 The game page's Faster starts gets "Measure experimental speed-ups": four starts with `experimental-speed` off, on, off, on, each
 closed after 150 s, then the median time to steady frames, the stutter a minute and the code from the cache, off against on, kept
 on the row and logged as `[ab]`. The player's setting comes back afterwards. A first look before the device test protocol.
