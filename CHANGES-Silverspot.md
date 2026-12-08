@@ -338,6 +338,29 @@ See `docs/silverspot/crt-lane.md`.
 
 ## 2026-12-08
 
+### Advice from the last sessions (roadmap R1)
+The game page's Faster starts section says in one line why a game stutters or is slow, from M1's measurements of its last sessions,
+with a one-tap fix:
+- **"Stutter: mostly code"** offers Prepare again.
+- **"Stutter: mostly shaders"** offers Prepare with the pipeline manifest and the shader scavenger. If they are off, it asks before
+  turning them on.
+- **"CPU-bound"** offers the game's speed profile one step looser, after a question that says saves are at risk and the game is
+  translated again.
+
+A start on a profile Silverspot loosened that crashes, or ends before its first frame, goes back to the profile before by itself.
+To support this, sessions now also record their median frame and the GPU's busy time per frame. On by default (nothing changes
+without a tap); `stutter-advice = 0` turns it off. Not tried on a device. See `docs/silverspot/stutter-advice.md`.
+- **New:** `app/Madeira/SilverspotAdvice.swift`, `tests/host/check-silverspot-stutter-advice.py`, `docs/silverspot/stutter-advice.md`.
+- **Modified (BCD, small hooks):**
+  - `app/Madeira/BCDHUDLive.swift`: the GPU meter goes through a shared switch;
+  - `app/Madeira/Library.swift`: the session end;
+  - `app/Madeira.xcodeproj/project.pbxproj`: one file;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `stutter-advice`;
+  - `.github/workflows/build-ipa.yml`: the check.
+- **Modified (Silverspot's):** `app/Madeira/SilverspotSessionStats.swift` and `SilverspotLaunchTimeline.swift` (M1's: the median frame,
+  the GPU's time, the frame cap), `app/Madeira/SilverspotPrepare.swift` (the row).
+- **Merged:** M1 (measurement) comes in with this branch, since R1 reads it.
+
 ### The .NET lane (roadmap N4)
 A framework-dependent .NET 5 or later game can run on Microsoft's ARM64 .NET runtime, natively, in Wine's aarch64-windows core. The
 lane runs `dotnet.exe <Game>.dll` in place of the game's x64 launcher.

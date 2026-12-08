@@ -64,6 +64,10 @@ final class SilverspotLaunchTimeline {
         var slowPSO: Int?
         var slowOther: Int?
         var audioUnderruns: Int?
+        // R1 (2026-12-08): the session's median frame, the GPU's busy time per frame, the frame cap (SilverspotAdvice.swift).
+        var medianFrameMs: Double?
+        var gpuFrameMs: Double?
+        var frameCap: Int?
     }
 
     static let order = ["pool", "environment", "wineserver", "wine", "steam", "process", "graphics", "first-frame", "loaded"]

@@ -189,7 +189,7 @@ final class BCDHUDState: ObservableObject {
     func stop() {
         timer?.invalidate()
         timer = nil
-        if gpuOn { madeira_gpu_meter_enable(0); gpuOn = false }
+        if gpuOn { SilverspotGPUMeter.hud(false); gpuOn = false }   // Silverspot R1: shared with the session's own reading
         if batteryOn { UIDevice.current.isBatteryMonitoringEnabled = false; batteryOn = false }
         frames.removeAll()
         made.removeAll()
@@ -225,7 +225,7 @@ final class BCDHUDState: ObservableObject {
         let wantGPU = needs.contains(.gpu)
         if wantGPU != gpuOn {
             gpuOn = wantGPU
-            madeira_gpu_meter_enable(wantGPU ? 1 : 0)
+            SilverspotGPUMeter.hud(wantGPU)   // Silverspot R1 (SilverspotAdvice.swift): on while the HUD or the session wants it
             gpuBusy = madeira_gpu_meter_busy_seconds(); gpuBuffers = madeira_gpu_meter_cmdbufs()
             gpuTime = CACurrentMediaTime(); gpuCount = madeira_get_present_count(); gpuPercent = nil
         }

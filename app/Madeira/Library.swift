@@ -2117,6 +2117,8 @@ final class LibraryModel: ObservableObject {
         SilverspotCRTLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)
         SilverspotGodotLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N7
         SilverspotDotnetLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N4
+        SilverspotAdvice.sessionEnded(path: activeEntry?.windowsPath, title: activeEntry?.title ?? "", crashStatus: crashed ? status : nil,
+                                      presents: presents, quitRequested: quitRequested)   // roadmap R1: a loosened speed goes back after a crash
     }
     /// madeira-bcd: what auto-tune needs from a session that ended (AutoTune.swift).
     private func autoTuneSessionEnded() {

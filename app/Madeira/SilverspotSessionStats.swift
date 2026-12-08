@@ -11,7 +11,8 @@ import Foundation
 //   - pipelines compiled after "loaded" and audio callbacks that found a stream short (audio_null_ios.c) are counted.
 // When the game closes: "[stutter] game= frames= jit= pso= other= pso-after-loaded= audio-underruns= session-s=", one
 // "[cache-miss-corrupt] <tier> <reason> ×N" line per kind of damage seen in the whole session (never one per entry), and the start's
-// record in Timelines/<game>.json gets the same numbers. Engine-bound (not in the preview app). Costs: a 1 s timer while a game runs,
+// record in Timelines/<game>.json gets the same numbers. Roadmap R1 (2026-12-08) adds the median frame and the GPU's busy time per
+// frame (frame-ms=, gpu-ms=), which SilverspotAdvice.swift reads for the game page's one-line advice. Engine-bound (not in the preview app). Costs: a 1 s timer while a game runs,
 // a sort of 120 numbers and a pass over that second's frames and events.
 final class SilverspotSessionStats {
     static let shared = SilverspotSessionStats()
@@ -32,6 +33,10 @@ final class SilverspotSessionStats {
     private var pipelinesAtLoaded: UInt64 = 0
     private var audioAtLoaded: UInt64?
     private var slow = 0, slowJIT = 0, slowPSO = 0, slowOther = 0
+    // Roadmap R1 (2026-12-08, SilverspotAdvice.swift): the session's frame times in 0.5 ms steps (to 200 ms), for its median, and
+    // the GPU meter's reading at "loaded", for the GPU's time per frame. Both together say whether the game was CPU-bound.
+    private var histogram = [UInt32](repeating: 0, count: 400)
+    private var gpuAtLoaded: (busy: Double, buffers: UInt64, presents: UInt64)?
 
     /// The start reached "loaded" (SilverspotLaunchTimeline.finish). Main thread.
     func begin(record r: SilverspotLaunchTimeline.Record, statsAtStart: [UInt64]) {
@@ -46,6 +51,12 @@ final class SilverspotSessionStats {
         began = Date()
         pipelinesAtLoaded = SilverspotLaunchTimeline.pipelineStats()?.0 ?? 0
         audioAtLoaded = Self.audioUnderruns()
+        histogram = [UInt32](repeating: 0, count: histogram.count)
+        gpuAtLoaded = nil
+        if SilverspotAdvice.enabled {   // R1: the GPU meter runs for the session (SilverspotGPUMeter keeps the HUD's own wish)
+            SilverspotGPUMeter.session(true)
+            gpuAtLoaded = (madeira_gpu_meter_busy_seconds(), madeira_gpu_meter_cmdbufs(), madeira_get_present_count())
+        }
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
@@ -55,6 +66,8 @@ final class SilverspotSessionStats {
     func cancel() {
         timer?.invalidate(); timer = nil
         record = nil
+        gpuAtLoaded = nil
+        SilverspotGPUMeter.session(false)
     }
 
     private func tick() {
@@ -90,6 +103,7 @@ final class SilverspotSessionStats {
                 }
             }
             intervals.append(dt)
+            histogram[min(histogram.count - 1, Int(dt * 2000))] += 1   // R1
             if intervals.count > Self.window { intervals.removeFirst(intervals.count - Self.window) }
         }
         // Events that ended more than a few seconds before the newest frame can overlap no frame still to come.
@@ -128,6 +142,17 @@ final class SilverspotSessionStats {
         if let p = SilverspotLaunchTimeline.pipelineStats()?.0 { r.psoAfterLoaded = Int(p &- pipelinesAtLoaded) }
         if let a = Self.audioUnderruns(), let b = audioAtLoaded { r.audioUnderruns = Int(a &- b) }
         r.slowFrames = slow; r.slowJIT = slowJIT; r.slowPSO = slowPSO; r.slowOther = slowOther
+        // R1: the median frame, the GPU's busy time per frame (only when Metal command buffers were counted), the frame cap.
+        r.medianFrameMs = Self.medianMs(histogram)
+        if let g = gpuAtLoaded {
+            let presents = madeira_get_present_count() &- g.presents, buffers = madeira_gpu_meter_cmdbufs() &- g.buffers
+            if presents > 0, buffers > 0, presents < 1 << 40 {
+                r.gpuFrameMs = max(0, madeira_gpu_meter_busy_seconds() - g.busy) * 1000 / Double(presents)
+            }
+        }
+        gpuAtLoaded = nil
+        SilverspotGPUMeter.session(false)
+        r.frameCap = getenv("MADEIRA_FPS_CAP").flatMap { Int(String(cString: $0)) }.flatMap { $0 > 0 ? $0 : nil }
         LogStore.shared.log(Self.stutterLine(r))
         Self.logCorrupt(game: r.game, from: statsAtStart, to: SilverspotLaunchTimeline.stats())
         let done = r
@@ -139,6 +164,20 @@ final class SilverspotSessionStats {
         return "[stutter] game=\(r.game) frames=\(n(r.slowFrames)) jit=\(n(r.slowJIT)) pso=\(n(r.slowPSO)) other=\(n(r.slowOther)) "
             + "pso-after-loaded=\(n(r.psoAfterLoaded)) audio-underruns=\(n(r.audioUnderruns)) "
             + "session-s=\(r.sessionSeconds.map { String(format: "%.0f", $0) } ?? "-")"
+            + " frame-ms=\(r.medianFrameMs.map { String(format: "%.1f", $0) } ?? "-")"   // R1
+            + " gpu-ms=\(r.gpuFrameMs.map { String(format: "%.1f", $0) } ?? "-")"
+    }
+
+    /// R1: the median of a histogram of frame times in 0.5 ms steps, in milliseconds (the step's middle); nil under 30 frames.
+    static func medianMs(_ histogram: [UInt32]) -> Double? {
+        let total = histogram.reduce(0) { $0 + Int($1) }
+        guard total >= 30 else { return nil }
+        var seen = 0
+        for (i, n) in histogram.enumerated() {
+            seen += Int(n)
+            if seen * 2 > total { return (Double(i) + 0.5) / 2 }
+        }
+        return nil
     }
 
     static let tiers = ["native", "ir", "shader", "pipeline"], reasons = ["checksum", "truncated", "version", "key"]

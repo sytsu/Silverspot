@@ -78,6 +78,7 @@ jobs:
           python3 tests/host/check-silverspot-jit-memory.py
           python3 tests/host/check-silverspot-godot-lane.py
           python3 tests/host/check-silverspot-dotnet-lane.py
+          python3 tests/host/check-silverspot-stutter-advice.py
 
       # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
       - name: Silverspot Rosetta for x86_64 host harnesses

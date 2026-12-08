@@ -81,6 +81,15 @@ OVERLAY = {
                         "creates and keeps the shaders they use (MADEIRA_PSO_MANIFEST_MB, default 512 MB a game). Prepare then compiles "
                         "them into the archive before the game starts, so after an iOS update the pipelines come back without playing. "
                         "Not tried on a device yet: docs/silverspot/pipeline-manifest.md."},
+    # Silverspot (2026-12-08): roadmap R1, the game page's one line from the last sessions (app/Madeira/SilverspotAdvice.swift).
+    "stutter-advice": {"category": "Silverspot", "title": "Advice from the last sessions on the game page",
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotAdvice.swift"],
+                "choices": [("", "On (default; nothing changes without a tap)"), ("0", "Off")],
+                "note": "From what Silverspot measured in a game's last sessions, its page says in one line why it stutters or is slow, with "
+                        "a fix: Prepare again when new code caused the stutter, Prepare its shaders when pipelines did, or a looser speed "
+                        "profile when the processor side is the limit. A looser profile is only offered: you confirm it, the question says "
+                        "saves are at risk and the game is translated again, and a start on it that crashes goes back by itself. While on, "
+                        "the GPU's busy time is read during each session. docs/silverspot/stutter-advice.md."},
     # Silverspot (2026-12-07): the shader scavenger at Prepare (app/Madeira/SilverspotShaderScavenge.swift,
     # tools/patch-winemetal-shader-scavenge.py, roadmap S7).
     "shader-scavenge": {"category": "Silverspot", "title": "Convert Direct3D 10 and 11 shaders when preparing",
