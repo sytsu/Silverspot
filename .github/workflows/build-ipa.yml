@@ -94,6 +94,7 @@ jobs:
           python3 tests/host/check-silverspot-relaunch.py
           python3 tests/host/check-silverspot-fex-range-wrap.py
           python3 tests/host/check-silverspot-qpc32.py
+          python3 tests/host/check-silverspot-dxmt-upstream.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py
@@ -4137,6 +4138,11 @@ jobs:
       # the folder too (off until tried on a device). Native only.
       - name: Patch winemetal cache home (Silverspot)
         run: python3 tools/patch-winemetal-cache-home.py
+
+      # Silverspot (2026-12-08): fourteen upstream DXMT fixes (Feb-Sep 2026, up to v0.81) the pinned fork lacks, verbatim, after every other
+      # DXMT patch: the WoW64 pixel-shader formats, udiv by zero, GS/HS conversion, D3D11 state and blend read-back, and more (docs/silverspot/dxmt-upstream.md).
+      - name: Patch DXMT with upstream fixes (Silverspot)
+        run: python3 tools/patch-dxmt-upstream-081.py
 
       # madeira-bcd: env.MADEIRA_X64_MACHINE = 1 (off by default): a 32-bit program that asks which machine is native
       # (IsWow64Process2, PROCESSOR_ARCHITEW6432) hears AMD64 instead of ARM64 (BeamNG.drive's launcher starts its

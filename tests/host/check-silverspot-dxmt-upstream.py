@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+# Silverspot (2026-12-08): upstream DXMT fixes at build time (tools/patch-dxmt-upstream-081.py).
+# The workflow runs it after every other DXMT/airconv/winemetal patch; on the pinned DXMT with that whole chain applied, every one of
+# its hunks applies, twice is a no-op, a moved anchor stops it by commit without writing anything, and each fix's upstream code is
+# in the result. Docs and the change log name it.
+import ast
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+R = pathlib.Path(__file__).resolve().parents[2]
+ok = True
+
+
+def check(cond, what, detail=""):
+    global ok
+    print(("ok   " if cond else "FAIL ") + what + (("\n" + str(detail)) if detail and not cond else ""))
+    ok = ok and bool(cond)
+
+
+script = R / "tools/patch-dxmt-upstream-081.py"
+src = script.read_text()
+check(src.startswith("#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-3.0-only\n# Silverspot (2026-12-08)"), "SPDX header and date")
+mod = ast.parse(src)
+hunks = next(ast.literal_eval(n.value) for n in mod.body if isinstance(n, ast.Assign) and n.targets[0].id == "HUNKS")
+titles = next(ast.literal_eval(n.value) for n in mod.body if isinstance(n, ast.Assign) and n.targets[0].id == "TITLES")
+commits = sorted({c for c, *_ in hunks})
+want = sorted("5c6ca00 46b1146 92438a3 aa9df0b 7d59ed1 b49afe0 778d70f 589adb7 05e4a9f ab984cf 66277b8 1df5dd9 7130169 cde48cb".split())
+check(commits == want and set(titles) == set(want), "the fourteen upstream fixes, each with its title", commits)
+check(all(c in src.split('"""')[1] for c in want), "the docstring names every fix taken")
+
+wf = (R / ".github/workflows/build-ipa.yml").read_text()
+chain = re.findall(r"python3 (tools/patch-(?:dxmt|airconv|winemetal)-[\w.-]+\.py)", wf)
+check(chain and chain[-1] == "tools/patch-dxmt-upstream-081.py", "workflow: last of the DXMT/airconv/winemetal patches")
+check(wf.find("python3 tools/patch-dxmt-upstream-081.py") < wf.find("- name: Build i386 farm (WoW64)"), "workflow: before the i386 farm is built")
+check("python3 tests/host/check-silverspot-dxmt-upstream.py\n" in wf, "the IPA build runs this check")
+
+dx = R / "dxmt/src"
+if not (dx / "airconv").is_dir():
+    print("skip the DXMT part: the submodule is not checked out")
+else:
+    with tempfile.TemporaryDirectory() as tmp:
+        t = pathlib.Path(tmp)
+        shutil.copytree(dx, t / "dxmt/src")
+        (t / "build").mkdir()
+        shutil.copy(R / "build/madeira_cfg.h", t / "build/madeira_cfg.h")
+        shutil.copytree(R / "research/remote-metal", t / "research/remote-metal")
+        bad = []
+        for s in chain[:-1]:
+            p = subprocess.run([sys.executable, str(R / s)], cwd=t, capture_output=True, text=True)
+            if p.returncode:
+                bad.append((s, (p.stdout + p.stderr)[-300:]))
+        check(not bad, "every DXMT patch ahead of it applies", bad)
+        before = {path: (t / "dxmt" / path).read_text() for path in {h[1] for h in hunks}}
+        r1 = subprocess.run([sys.executable, str(script)], cwd=t, capture_output=True, text=True)
+        after = {path: (t / "dxmt" / path).read_text() for path in before}
+        r2 = subprocess.run([sys.executable, str(script)], cwd=t, capture_output=True, text=True)
+        check(r1.returncode == 0 and f"patched ({len(hunks)} hunks of 14 upstream fixes; 0 already in)" in r1.stdout, "it applies after them, every hunk", r1.stdout + r1.stderr)
+        check(r2.returncode == 0 and "already patched" in r2.stdout and all((t / "dxmt" / p).read_text() == after[p] for p in after), "twice is a no-op")
+        for c, path, old, new in hunks:
+            if not (new in after[path] and old not in after[path]):
+                check(False, f"{c}: its upstream code is in {path}")
+        check(all(new in after[p] for _, p, _, new in hunks), "every fix's upstream code is in place")
+        check("uint32_t pixel_formats[8];" in after["src/winemetal/unix/winemetal_unix.c"].split("struct SM50_SHADER_PSO_PIXEL_SHADER_DATA32 {")[1].split("};")[0]
+              and "memcpy(data->pixel_formats, src->pixel_formats, sizeof(data->pixel_formats));" in after["src/winemetal/unix/winemetal_unix.c"],
+              "5c6ca00: the WoW64 pixel-shader arguments carry pixel_formats")
+        check("pDesc->RenderTarget[i].DestBlend = desc_.RenderTarget[i].DestBlend;" in after["src/d3d11/d3d11_state_object.cpp"]
+              and "DestBlend = renderTarget.SrcBlendAlpha" not in after["src/d3d11/d3d11_state_object.cpp"], "05e4a9f: GetDesc no longer swaps DestBlend and SrcBlendAlpha")
+        # a moved anchor: the first hunk's file changed; nothing is written anywhere
+        for p in before:
+            (t / "dxmt" / p).write_text(before[p])
+        c0, p0, old0, _ = hunks[-1]
+        moved = before[p0].replace(old0, old0.replace("\n", "\n\n", 1), 1)
+        (t / "dxmt" / p0).write_text(moved)
+        r3 = subprocess.run([sys.executable, str(script)], cwd=t, capture_output=True, text=True)
+        check(r3.returncode != 0 and c0 in r3.stderr and "anchor moved" in r3.stderr
+              and all((t / "dxmt" / p).read_text() == (moved if p == p0 else before[p]) for p in before),
+              "a moved anchor stops it by commit and nothing is written", r3.stdout + r3.stderr)
+
+doc = (R / "docs/silverspot/dxmt-upstream.md").read_text()
+check(all(c in doc for c in want) and "cc59982" in doc, "docs/silverspot/dxmt-upstream.md lists what was taken and what was not")
+check("tools/patch-dxmt-upstream-081.py" in (R / "CHANGES-Silverspot.md").read_text(), "CHANGES-Silverspot.md")
+print("all good" if ok else "FAILED")
+sys.exit(0 if ok else 1)

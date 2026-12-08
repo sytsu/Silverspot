@@ -355,6 +355,28 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### DXMT: fourteen upstream fixes
+The pinned DXMT fork is closest to upstream's tree of early March 2026. Of upstream's fixes since (up to v0.81), fourteen apply to
+the patched tree. They are now applied at build time, verbatim and with no switch, after every other DXMT patch. They include:
+- a 32-bit game's pixel shaders getting their render-target formats (the WoW64 conversion dropped them);
+- `udiv` by zero;
+- two geometry and hull shader conversion cases;
+- `OMSetRenderTargets` unbinding UAVs;
+- `RSGetState` after a default state;
+- `MIP_AUTOGEN` reporting;
+- the stream-output fallback;
+- the blend state's `GetDesc`;
+- a mesh pipeline with no pixel shader;
+- a pure virtual call that no longer traps;
+- a fence leak;
+- 3D render target zero-fill;
+- the stencil read-back component.
+
+The d3d11 fixes reach 32-bit games only (the 64-bit `d3d11.dll` is a committed binary). The airconv fixes reach shaders compiled
+after the update. Not tried on a device.
+- **New:** `tools/patch-dxmt-upstream-081.py`, `tests/host/check-silverspot-dxmt-upstream.py`, `docs/silverspot/dxmt-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml`.
+
 ### 32-bit QueryPerformanceCounter without a system call (opt-in)
 A 32-bit game's `QueryPerformanceCounter` made a full WOW64 system call on every read; the 64-bit ntdll already reads the counter in
 user mode. With `env.SILVERSPOT_QPC32 = 1` the i386 ntdll reads it with `INT 0x81`, which FEX now answers in 32-bit code (upstream
