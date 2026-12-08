@@ -95,6 +95,7 @@ jobs:
           python3 tests/host/check-silverspot-fex-range-wrap.py
           python3 tests/host/check-silverspot-qpc32.py
           python3 tests/host/check-silverspot-dxmt-upstream.py
+          python3 tests/host/check-silverspot-fex-fixes.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py

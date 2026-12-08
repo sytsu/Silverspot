@@ -62,6 +62,27 @@ EDX:EAX, the low half in EAX. The pinned FEX answered it only in ARM64EC code an
 process. There is no switch. Nothing in the shipped 32-bit Wine executes it unless `env.SILVERSPOT_QPC32 = 1` (see `qpc32.md`).
 Both FEX builds apply it after the range guard.
 
+## Done: sixteen upstream bug fixes (after FEX-2607)
+`tools/patch-fex-ios-upstream-fixes.py` carries 28 hunks from 16 upstream commits, code verbatim, with no switch. Its docstring lists
+each commit and what it fixes.
+
+| Area | Commits |
+|---|---|
+| Instruction results | 3d65c030a (32-bit CMPXCHG, EAX destination), 4d7890142 (MOVD with 0x66), fe08b9684 (CVTTSS2SI with 0x66), 54263bb5a (32-bit MulH), 655102fc7 (PDEP overlap), 6646a5cc7 (SHLD by 16, carry flag), 6ebcf6545 (f64 to i32 without SVE) |
+| CPUID | b9fc587ac (per-CPU table clamp), eb7a9f233 (HTT and MaximumProcessors), 65da98d64 (ApicIdSize), 849d60253 (MIDR walk) |
+| Other | 852e93aa7 (forced-TSO end iterator), 9e26c5764 (x87 stack pass validity), 517a1836e (ARM64EC ThreadTerm context), f5ae88859 (`SetFilePointerEx(FILE_END)`), cf2f831ad (an assert inside FEX ends the process) |
+
+Both FEX builds apply it after the INT 0x81 port; the ARM64EC build applies it before the exit pool. Each build restores the files
+it touches. Left out:
+- 9d18ecc5c: it makes RDTSCP an unimplemented op under Wine while CPUID still advertises it.
+- 7d0cf9b16: no effect here, because iOS has its own `FEX_IOS_HOST` path.
+- b21a8dafa: its new text contains the old, so the port could not tell it was applied.
+- 35bc50206: a refactor.
+- 6646a5cc7's unit-test data.
+
+eb7a9f233 sets CPUID's HTT bit, and Windows' processor count now follows the reported core count. A game that sizes its thread pool
+from either may start more threads than before. Not tried on a device.
+
 ## Not done, and why
 | Upstream | What | Why not here |
 |---|---|---|
