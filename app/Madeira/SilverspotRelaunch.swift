@@ -22,6 +22,12 @@ enum SilverspotRelaunch {
     /// Whether a run saved at `saved` still goes on at `now` (a clock set back counts as old).
     static func fresh(saved: Date, now: Date) -> Bool { now >= saved && now.timeIntervalSince(saved) <= maxAge }
 
+    /// A game the player tapped Play on while BCD needed a restart starts by itself when Silverspot opens within this time.
+    static let playMaxAge: TimeInterval = 5 * 60
+    static let playKey = "silverspot.relaunch.play"
+
+    static func playFresh(saved: Date, now: Date) -> Bool { now >= saved && now.timeIntervalSince(saved) <= playMaxAge }
+
     /// The question's words: what is done, and what starts by itself after.
     static func message(done: String, next: String) -> String {
         done + " Silverspot starts one game each time it opens: close it now and open it again, and " + next + " by itself."
@@ -46,16 +52,38 @@ extension SilverspotRelaunch {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "silverspot.relaunch", content: content, trigger: nil))
     }
 
-    /// Once, at the first scene (SilverspotLinks.start): a saved run goes on when Silverspot is in front and nothing runs.
+    /// BCDLiveStore.play: a start BCD is about to hold for a restart is remembered, so it begins by itself when Silverspot opens again
+    /// within `playMaxAge`. Prepare and the measurement never get here while a restart is needed; they save their own runs.
+    @MainActor static func rememberPlay(_ id: String) {
+        guard needed else { return }
+        UserDefaults.standard.set(["id": id, "at": Date().timeIntervalSince1970], forKey: playKey)
+        LogStore.shared.log("[relaunch] \(id) starts by itself if Silverspot opens again within \(Int(playMaxAge / 60)) minutes")
+    }
+
+    /// Once, at the first scene (SilverspotLinks.start). A game the player asked for just before Silverspot closed starts first; Prepare's
+    /// list and a measurement then wait for the next opening (their saved runs keep). Otherwise a saved run goes on when Silverspot is in
+    /// front and nothing runs.
     @MainActor static func resumeAtLaunch() {
+        if let d = UserDefaults.standard.dictionary(forKey: playKey), let id = d["id"] as? String, let at = d["at"] as? Double {
+            UserDefaults.standard.removeObject(forKey: playKey)
+            if playFresh(saved: Date(timeIntervalSince1970: at), now: Date()) {
+                LogStore.shared.log("[relaunch] starting \(id), asked for before Silverspot closed")
+                game(id) { found in
+                    guard let found, LibraryModel.shared.current == nil else { return }
+                    BCDLiveStore.shared.play(found)
+                }
+                return
+            }
+        }
         SilverspotPrepare.shared.resumeSaved()
         SilverspotABTest.shared.resumeSaved()
     }
 
-    /// A game of the library by id, once the library has loaded: `found` gets it, or nil after about a minute without it.
+    /// A game of the library by id, once the library has loaded and the interface's Play is connected: `found` gets it, or nil after
+    /// about a minute without it.
     @MainActor static func game(_ id: String, tries: Int = 0, found: @escaping @MainActor (BCDGame?) -> Void) {
         let games = BCDLiveStore.shared.store.games
-        if !games.isEmpty || tries >= 12 { found(games.first { $0.id == id }); return }
+        if (!games.isEmpty && BCDLiveStore.shared.canLaunch) || tries >= 12 { found(games.first { $0.id == id }); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { MainActor.assumeIsolated { SilverspotRelaunch.game(id, tries: tries + 1, found: found) } }
     }
 }

@@ -37,6 +37,15 @@ A run saved more than 6 hours ago is dropped instead, because the player opened 
 its switch back as the player had it. So does a game that is no longer in the library. Stopping a run (its row) also drops what was
 saved.
 
+## Play on another game
+
+Suppose a game has ended and the player taps Play on another one. BCD holds that start and asks for the restart. `BCDLiveStore.play`
+remembers the game (`silverspot.relaunch.play`). If Silverspot opens again within 5 minutes, the game starts by itself, once the
+library has loaded and Play is connected. It uses the same path as a tap, so JIT and the rest of the start happen as usual.
+
+That opening belongs to the game. Prepare's list and a measurement keep their saved runs and go on at the next opening, if it comes
+within their 6 hours. A Play asked for more than 5 minutes before the opening is forgotten: the player may have changed their mind.
+
 ## Limits
 
 - Silverspot cannot open itself again: iOS does not let an app relaunch. Each step needs the player to close Silverspot in the app

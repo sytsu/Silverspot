@@ -355,6 +355,14 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### Play another game: it starts after the restart
+After a game, Play on another one gets BCD's "Close Silverspot to restart?" (one game session per run of the app). Before, the
+player then had to find the game again and tap Play. Now the game is remembered, and when Silverspot opens again within 5 minutes
+it starts by itself. That opening is the game's: Prepare's list and a measurement go on at the next one. Not tried on a device.
+- **Changed (Silverspot's):** `app/Madeira/SilverspotRelaunch.swift` (`rememberPlay`, the launch order),
+  `tests/host/check-silverspot-relaunch.py`, `docs/silverspot/relaunch.md`.
+- **Modified (BCD's):** `BCDLiveStore.swift` (`play` remembers; `canLaunch`).
+
 ### Several starts in a row, across Silverspot's restarts
 BCD starts one game session per run of the app (`env.MADEIRA_ONE_SESSION_PER_RUN`, on by default). Before this change, every
 Silverspot feature that starts more than one session stopped after its first:

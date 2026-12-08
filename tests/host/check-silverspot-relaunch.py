@@ -36,7 +36,23 @@ check("guard UIApplication.shared.applicationState != .active else { return }" i
 check(rl.index("#if !BCD_PREVIEW\nimport UIKit") < rl.index("enum SilverspotRelaunch"), "UIKit only outside the preview (the pure part builds alone)")
 check(rl.index("#if !BCD_PREVIEW") < rl.index("@MainActor static var needed"), "the app side stays out of the preview build")
 check("SilverspotPrepare.shared.resumeSaved()" in rl and "SilverspotABTest.shared.resumeSaved()" in rl, "both runs go on at launch")
-check("!games.isEmpty || tries >= 12" in rl, "a game is looked up once the library has loaded (about a minute at most)")
+check("(!games.isEmpty && BCDLiveStore.shared.canLaunch) || tries >= 12" in rl,
+      "a game is looked up once the library has loaded and Play is connected (about a minute at most)")
+# Play on a game while BCD needs a restart: it starts by itself when Silverspot opens again within 5 minutes.
+check("static let playMaxAge: TimeInterval = 5 * 60" in rl and "now >= saved && now.timeIntervalSince(saved) <= playMaxAge" in rl, "a held Play keeps 5 minutes")
+i = rl.find("static func rememberPlay(")
+check(i > 0 and "guard needed else { return }" in rl[i:rl.find("\n    }\n", i)], "only a Play BCD is about to hold is remembered")
+i = rl.find("static func resumeAtLaunch() {")
+body = rl[i:rl.find("\n    }\n", i)]
+check(body.find("UserDefaults.standard.removeObject(forKey: playKey)") < body.find("playFresh(") < body.find("BCDLiveStore.shared.play(found)")
+      < body.find("return\n") < body.find("SilverspotPrepare.shared.resumeSaved()"),
+      "at launch: a held Play is used once, starts first, and Prepare's list and a measurement wait for the next opening")
+ls = (A / "BCDLiveStore.swift").read_text()
+i = ls.find("    func play(_ game: BCDGame) {")
+body = ls[i:ls.find("\n    }\n", i)]
+check(body.find("guard !starting, library.current == nil else { return }") < body.find("SilverspotRelaunch.rememberPlay(game.id)") < body.find("starting = true"),
+      "BCDLiveStore.play remembers it, after its own guards")
+check("var canLaunch: Bool { launch != nil }" in ls, "BCDLiveStore says when Play is connected")
 links = (A / "SilverspotLinks.swift").read_text()
 i = links.find("func start() {")
 check(i > 0 and "SilverspotRelaunch.resumeAtLaunch()" in links[i:links.find("\n    }\n", i)], "at the first scene")
@@ -114,6 +130,8 @@ ok(!L.isNeeded(sessionsThisRun: 0, onePerRun: true) && L.isNeeded(sessionsThisRu
 let t = Date(timeIntervalSince1970: 1_000_000)
 ok(L.fresh(saved: t, now: t) && L.fresh(saved: t, now: t.addingTimeInterval(6 * 3600)) && !L.fresh(saved: t, now: t.addingTimeInterval(6 * 3600 + 1))
    && !L.fresh(saved: t, now: t.addingTimeInterval(-60)), "fresh for 6 h; a clock set back is old")
+ok(L.playFresh(saved: t, now: t.addingTimeInterval(300)) && !L.playFresh(saved: t, now: t.addingTimeInterval(301))
+   && !L.playFresh(saved: t, now: t.addingTimeInterval(-1)), "a held Play: 5 minutes")
 ok(L.message(done: "A.", next: "B starts") == "A. Silverspot starts one game each time it opens: close it now and open it again, and B starts by itself.", "the words")
 typealias Q = SilverspotPrepareQueue
 ok(Q.front("b", of: ["a", "b", "c"]) == ["b", "a", "c"] && Q.front("x", of: []) == ["x"] && Q.front("a", of: ["a"]) == ["a"], "front: first, once")

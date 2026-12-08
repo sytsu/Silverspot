@@ -43,6 +43,8 @@ import os
 
     /// ContentView's Play (launchLibraryEntry) and Enable JIT, from BCDLiveFrontEnd.
     private var launch: ((LibraryEntry) -> Void)?
+    /// Silverspot: the interface's Play is connected (SilverspotRelaunch waits for it at launch).
+    var canLaunch: Bool { launch != nil }
     /// Silverspot (2026-12-04): whether Play can start a game yet (SilverspotLinks waits for it at a cold start).
     var canStart: Bool { launch != nil }
     private var requestJIT: (() -> Void)?
@@ -632,6 +634,7 @@ import os
             return
         }
         guard !starting, library.current == nil else { return }
+        SilverspotRelaunch.rememberPlay(game.id)   // Silverspot: a start BCD holds for a restart begins by itself after it
         starting = true
         settled { [weak self] in
             self?.starting = false
