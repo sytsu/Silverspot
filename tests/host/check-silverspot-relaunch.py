@@ -116,6 +116,9 @@ check('save: { (UserDefaults.standard.object(forKey: key) as? Bool).map { $0 ? "
 pq = (A / "SilverspotPrepareQueue.swift").read_text()
 check("struct Saved: Codable, Equatable {" in pq and "static func front(" in pq, "the list's saved form")
 check("between games it asks you to close it and open it again" in pq, "the Settings row says so")
+rows = (A / "SilverspotSettingsRows.swift").read_text()
+check("paused = p.preparing == nil && !p.queue.isEmpty && SilverspotRelaunch.needed" in rows and "paused: paused)" in rows,
+      "the row says when the list waits for Silverspot to open again")
 
 pbx = (R / "app/Madeira.xcodeproj/project.pbxproj").read_text()
 check(pbx.count("SilverspotRelaunch.swift") == 6, "in the Xcode project")

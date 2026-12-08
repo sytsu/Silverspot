@@ -355,6 +355,12 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### Prepare every game says when it waits for a restart
+When the list waits for Silverspot to open again, Settings › Storage › Faster starts › Prepare every game now says "N games wait for
+Silverspot to open again". Before, it said one was "being prepared now".
+- **Changed (Silverspot's):** `SilverspotPrepareQueue.swift` (`row(paused:)`), `SilverspotSettingsRows.swift`,
+  `tests/host/check-silverspot-prepare-all.py`, `tests/host/check-silverspot-relaunch.py`.
+
 ### Automatic re-warm waits for a fresh run
 With `rewarm-after-update = 1`, Silverspot prepared the next marked game each time it came to the front. After a game had been
 played in that run of the app, this asked for a restart every time Silverspot came back. It now runs only before the run's game

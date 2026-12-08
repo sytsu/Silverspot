@@ -73,6 +73,9 @@ r = Q.row(waiting: 2, running: true)
 ok(r.title == "Stop preparing every game" && r.enabled && r.note.hasPrefix("2 more"), "running")
 r = Q.row(waiting: 0, running: true)
 ok(r.note == "The last game is being prepared now.", "the last one")
+r = Q.row(waiting: 2, running: true, paused: true)
+ok(r.title == "Stop preparing every game" && r.enabled && r.note.hasPrefix("2 games wait for Silverspot to open again"), "waiting for the restart")
+ok(Q.row(waiting: 1, running: true, paused: true).note.hasPrefix("1 game waits"), "one waiting")
 exit(bad == 0 ? 0 : 1)
 '''
     with tempfile.TemporaryDirectory() as d:

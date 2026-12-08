@@ -44,8 +44,14 @@ enum SilverspotPrepareQueue {
             .map(\.id)
     }
 
-    /// The Settings row's words: idle with n games to prepare, or running with n left after the current one.
-    static func row(waiting: Int, running: Bool) -> (title: String, note: String, enabled: Bool) {
+    /// The Settings row's words: idle with n games to prepare, running with n left after the current one, or (`paused`) n games waiting
+    /// for Silverspot to open again (SilverspotRelaunch: one game session per run of the app).
+    static func row(waiting: Int, running: Bool, paused: Bool = false) -> (title: String, note: String, enabled: Bool) {
+        if running, paused {
+            return ("Stop preparing every game",
+                    "\(waiting == 1 ? "1 game waits" : "\(waiting) games wait") for Silverspot to open again: close it and open it, and the "
+                    + "next one starts by itself.", true)
+        }
         if running {
             return ("Stop preparing every game",
                     waiting == 0 ? "The last game is being prepared now." : "\(waiting) more after the one being prepared now.", true)
