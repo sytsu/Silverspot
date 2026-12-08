@@ -52,6 +52,7 @@ enum SilverspotFastLoad {
         if SilverspotTranslationCache.dxmt64 || SilverspotShaderScavenge.enabled { setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0) }
         SilverspotBackup.apply()   // games and caches out of backups (SilverspotBackup.swift)
         SilverspotDefaults.apply()   // Silverspot's defaults for engine keys (SilverspotDefaults.swift)
+        SilverspotDLLCompat.applyAtStart()   // a game whose start with the ARM64EC middleware went wrong keeps its own copies (SilverspotDLLCompat.swift, roadmap N2)
         SilverspotSkipIntro.applyAtStart()   // intro videos skipped (SilverspotSkipIntro.swift)
         SilverspotGodotLane.applyAtStart()   // a Godot game on Godot's own ARM64 build (SilverspotGodotLane.swift, roadmap N7)
         SilverspotDotnetLane.applyAtStart()   // a .NET 5+ game on Microsoft's ARM64 runtime (SilverspotDotnetLane.swift, roadmap N4)

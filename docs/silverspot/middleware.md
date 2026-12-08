@@ -58,6 +58,19 @@ provides.
 4. Compare with a start without the line using `tools/silverspot-bench.py`.
 5. To narrow a problem down, allow one library at a time: `env.MADEIRA_DLL_COMPAT = SDL2.dll`.
 
+## Falling back by itself (`app/Madeira/SilverspotDLLCompat.swift`, 2026-12-08)
+
+When `experimental-speed = 1` allowed the middleware (no `env.MADEIRA_DLL_COMPAT` line in the game's settings or `bcd.cfg`), and the
+log shows at least one library mapped as ARM64EC, a start that crashes or ends by itself before its first frame falls back: that
+game's next starts keep its own x64 copies, and the log says
+
+    [dll-compat] Celeste: a start with native FAudio.dll, SDL2.dll crashed (c0000005); its next start keeps the game's own x64 libraries
+    [dll-compat] Celeste: the game's own x64 libraries this start (fell back: a start with native FAudio.dll, SDL2.dll crashed (c0000005), 8 Dec 2026)
+
+The game page's Faster starts section then offers "Try native middleware again". An `env.MADEIRA_DLL_COMPAT` line is the player's own
+choice and never falls back; nor does a start where nothing was mapped, or one the player quit. Checked by
+`tests/host/check-silverspot-dll-compat-fallback.py` (the pure rules run under `swiftc` on macOS).
+
 ## Limits
 
 - Not tried on a device. Calls between the game's emulated x64 code and a native library cross Wine's ARM64EC thunks. A chatty
@@ -65,8 +78,8 @@ provides.
 - A library's struct layouts must match across versions. Its own ABI promise covers that: SDL2 and zlib within a major version,
   OpenAL Soft's stable AL/ALC API, and FAudio within a year's releases (its major version is the year). A copy built from a fork
   with the same exports is not detected.
-- There is no automatic fallback yet: a game that breaks needs `env.MADEIRA_DLL_COMPAT = 0`. Wiring it into the crash fallback the
-  C runtime lane uses (N1) is next.
+- The fall back (below) needs the `[dll-compat] ... mapped as ARM64EC` line in the start's log. The wineserver writes it once per library
+  per wineserver; a second game in the same app run that maps a library the first one mapped is not watched, so it does not fall back.
 - Not built yet: libogg and libvorbis (games ship them under many names, such as `libogg-0.dll` and `ogg.dll`, which import each
   other by those names), FNA3D (MojoShader and a graphics backend), and PhysFS (LÖVE links it statically). SDL3 and 32-bit games
   are not covered: a 32-bit game has no ARM64EC side.

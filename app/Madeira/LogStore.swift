@@ -208,6 +208,7 @@ final class LogStore: ObservableObject {
     /// Called from tail-file callback (background queue) or C callback.
     private func handleRawLine(_ raw: String) {
         SilverspotLaunchTimeline.line(raw)   // Silverspot: counts for the launch timeline, only while a start is open
+        SilverspotDLLCompat.line(raw)   // Silverspot (2026-12-08): libraries mapped as ARM64EC this start (roadmap N2's fall back)
         stateLock.lock(); let suppressed = displaySuppressed; stateLock.unlock()
         if suppressed { return }
         // Filter out lines we never want in UI (excessive byte spam, etc.)
