@@ -56,3 +56,28 @@ local build that skipped it) always uses the compile time, whatever the switch s
 - **The 64-bit and 32-bit modules get different hashes.** Their trees and scripts differ, and their files were already apart
   (`x64-` and `x86-`).
 - **The IPA build itself is unchanged.** It still compiles FEX every time. Only the cache's choice of file changes.
+
+# Old files removed
+
+Every FEX build and option set writes its own file, and until now nothing removed one. Without the source identity above, each app
+update left one more file behind for every bucket in use.
+
+`app/Madeira/SilverspotCacheAge.swift` records the bucket named in each start's `[ircache] silverspot-ircache-v1 on:` line. Before a
+game starts (SilverspotFastLoad, while no FEX has a file open), it looks at the folder:
+
+- a file whose bucket no start has opened for 30 days is removed;
+- beyond 2 GB in all, the least recently used files go too, but never one opened in the last day;
+- a file it has never seen (one from before this existed) counts as opened now, so it gets its 30 days.
+
+Removing a file only costs speed: the next start that needs that bucket translates again. A removal logs `[ircache-age]`.
+
+Switch: `translation-cache-age` (catalog, Silverspot). Empty is automatic: on with `experimental-speed = 1`. `1` is on, `0` keeps every file.
+
+## Honest limits
+
+- **Not tried on a device yet.** The rules run in `tests/host/check-silverspot-cache-age.py` on macOS.
+- **It knows only what the app saw.** Starts whose log never reached the app, such as `silverspot-aot.exe` run by Prepare, do
+  not count as uses. A bucket opened only that way can age out. The game's own next start records it again.
+- **One file holds every game with the same options.** "Used" is per file, not per game, so a game not played for months keeps its
+  code if another game opens the same file.
+- **The limits are fixed** at 30 days and 2 GB.

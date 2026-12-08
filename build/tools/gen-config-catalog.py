@@ -155,6 +155,14 @@ OVERLAY = {
                         "with Silverspot's patches, the compiler and the build script, made when the app is built, so an update that "
                         "rebuilt the same FEX keeps it. A changed FEX, patch or compiler still starts over. Logs [ircache] ... "
                         "(by source). Not tried on a device yet: docs/silverspot/cache-identity.md."},
+    # Silverspot (2026-12-08): translation cache files no start uses are removed (app/Madeira/SilverspotCacheAge.swift).
+    "translation-cache-age": {"category": "Silverspot", "title": "Remove translation cache files no start uses",
+                "kind": "choice", "default": "",
+                "choices": [("", "Automatic (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off: keep every file")],
+                "note": "The translation cache writes one file per FEX build and option set, and nothing removed the old ones. On: "
+                        "before a game starts, a file no start has opened for 30 days is removed, and beyond 2 GB in all the least "
+                        "recently used go too (never one used in the last day). A removed file only costs speed: the next start "
+                        "that needs it translates again. Logs [ircache-age]. Not tried on a device yet: docs/silverspot/cache-identity.md."},
     "env.SILVERSPOT_FEX_NATIVECACHE": {"category": "Silverspot", "title": "Keep translated ARM64 code between starts",
                 "kind": "choice", "default": "0",
                 "choices": [("", "Off (default)"), ("1", "On: place kept code"), ("verify", "Verify: keep and compare, never place")],

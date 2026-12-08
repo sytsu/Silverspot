@@ -355,6 +355,16 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### Old translation cache files removed
+Nothing ever removed a translation cache file, and each FEX build or option set writes its own, so old ones piled up. Each start's
+`[ircache]` line now records which file it opened. Before a game starts, a file no start has opened for 30 days is removed, and
+beyond 2 GB in all the least recently used go too (never one used in the last day). Off by default (`translation-cache-age = 1`,
+or `experimental-speed = 1`). Not tried on a device.
+- **New:** `app/Madeira/SilverspotCacheAge.swift`, `tests/host/check-silverspot-cache-age.py`.
+- **Modified (BCD's):** `LogStore.swift` (`handleRawLine` hands it each line), the Xcode project,
+  `.github/workflows/build-ipa.yml`.
+- **Changed (Silverspot's):** `SilverspotFastLoad.swift`, `build/tools/gen-config-catalog.py`, `docs/silverspot/cache-identity.md`.
+
 ### Translated code kept across app updates
 The translation cache chose its file by the FEX module's compile time. Every IPA build compiles FEX again, so every app update (BCD's
 sync rebuilds often) started every game's translated code over, even when FEX had not changed. Each FEX build now writes a hash of
