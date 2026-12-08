@@ -6,15 +6,17 @@ fixes one by one, with no switch. A fix goes in only if it applies cleanly and n
 ## Where a fix reaches
 | Part | Built from | Who gets the fix |
 |---|---|---|
-| PE DLLs, 32-bit (ntdll, kernelbase, kernel32, msvcrt, user32, dsound, d3dx9) | this Wine tree, into the i386 farm | 32-bit games |
-| PE DLLs, 64-bit | committed binaries | nobody (they stay as they are) |
-| win32u's `freetype.c`, `server/sock.c` | this Wine tree, for iOS | every game |
-| ntdll's `virtual.c`, the wineserver's `fd.c`, win32u's `sysparams.c` | BCD's iOS copies (`build/ntdll-unix/virtual_ios.c`, `build/wineserver/fd_ios.c`, `build/win32u-unix/sysparams_ios.c`) | every game |
+| PE DLLs, 32-bit (every DLL the fixes touch) | this Wine tree, into the i386 farm | 32-bit games |
+| PE DLLs, 64-bit, that upstream's arm64ec set does not ship: d3dx9_24 to _42, d3dx10, d3dx11, d3dcompiler_33 to _46, d3d10, msvcp60 to msvcp120, riched20, gdiplus, cabinet, hnetcfg, d2d1 | this Wine tree, by the extra-DLL step (`tools/build-wine-extra-dlls.sh`) | 64-bit games |
+| PE DLLs, 64-bit, the rest | committed binaries | nobody (they stay as they are) |
+| win32u's `freetype.c`, `bitmap.c`, `menu.c`, `opengl.c`, `window.c`; ntdll's unix `file.c` and `socket.c`; `server/sock.c`, `server/thread.c` | this Wine tree, for iOS | every game |
+| ntdll's `virtual.c`, the wineserver's `fd.c`, win32u's `sysparams.c` and `defwnd.c` | BCD's iOS copies (`build/ntdll-unix/virtual_ios.c`, `build/wineserver/fd_ios.c`, `build/win32u-unix/sysparams_ios.c`, `build/win32u-unix/defwnd_ios.c`) | every game |
 
 ## Done: sixteen fixes in the tree, three in the iOS copies
 `tools/patch-wine-upstream-fixes.py` carries 29 hunks from 16 upstream commits. The workflow applies it before the unix sides are
-compiled. It puts each file back after the i386 farm, so the 64-bit DLLs built later from the tree stay as they were. Its docstring
-lists what each commit fixes.
+compiled. It puts each file back after the i386 farm, so the 64-bit DLLs built later from the tree stay as they were. d3dx9's three
+files are the exception: they are put back after the extra-DLL step, so the arm64ec d3dx9_24 to _42 it builds get the d3dx9 fixes too.
+Its docstring lists what each commit fixes.
 
 | Area | Commits |
 |---|---|
@@ -27,6 +29,45 @@ lists what each commit fixes.
 and with a moved anchor. It runs the workflow's later Wine patches on the same files after it, and compiles `mmap_is_in_reserved_area`
 from `virtual_ios.c` with test ranges.
 
+## Done: 176 more fixes for the DLLs games load
+`tools/patch-wine-upstream-game-fixes.py` carries 300 hunks from 176 upstream commits: every commit from Wine 11.5 to 11.23 that has a
+`Wine-Bug:` line, touches a DLL that a game, its launcher or its installer loads, and applies to the pin. The workflow runs it right
+after the first script. Each line of its docstring is the upstream subject. It works commit by commit: when a commit's anchor has
+moved (after a pin bump), that commit is left out with a `::warning::` line and the others still go in.
+
+| Area | Commits |
+|---|---|
+| Direct3D helpers and shaders (26: d3dxof, d3dx9, d3d10, d3dx10, d3dx11, d3dx, d3dcompiler, d3d8, wined3d) | 966929bf4e c00d4e54e4 d6486b89e9 30a1714fb2 15675d8486 2c838cdb31 231b1fc0c7 e7724a3733 f4d8c9ac94 cb426f518d 46040aba51 69b6db4d63 aece4f6315 64e7a99bda 69d54bde77 6b228c68e0 c40ba807b5 cc9ba51a1a 75d269b310 f9784db3da 4f4d68f6a7 6f14a8ea45 42809af4b3 9fc19d626c 837eaae305 1a09125707 |
+| Music and sound (14: dmime, dmsynth, dmusic, mmdevapi) | f07eb106c4 822fb6caf8 8c8a6665f3 c052c3d73b 3db306f03d dbcde6558b cb6bdc0f1a 43b83b580f f6c606ea2c 4751826ecd d97cf9ab73 23d161d8c6 bb693b9389 5828347cbb |
+| Video and Media Foundation (29: mfreadwrite, mfplat, mf, wmp, quartz, mfmediaengine, mfsrcsnk, winegstreamer) | 4d22860530 4e14f03fed 4066bf413f 3d3cceaff3 fae895880b 005e6677c7 281e7a82ef 9ab1b050c5 30ba741cd1 ed290ca30a bdfd1c5097 ee38ff1725 5451a96017 19a1ee907e 59ee9743db 19c3fc0b1a 98942b91c5 3c8b238af0 93aa62fbee de02cb1c30 73cc740a01 d26a2d2deb 331cb04791 d7c49769d9 33fba6fc26 52f8e6b5a5 774cb470c5 90e98d3d94 e4b6e739a2 |
+| C and C++ runtimes (3: msvcrt, msvcp90) | 35800c9b9f fcb4ce047a 6964eb2b01 |
+| System (18: shcore, kernelbase, ntdll, sechost, hidclass, dbghelp, kernel32, imm32, msimtf, advapi32, server) | afdd578803 4b63023561 21d5ca9652 2a00c7ea5c 3e388f42b2 135ae82919 b333745f61 e8781e7c8d 8fc5b439ff 5960f8049b 74e2da14e6 fc5dd34cc3 76663fbf83 8fb1daf2a3 bcff0d4155 3d15b75cfa 7a286701df a2a06b2395 |
+| Windows, menus, text and fonts (27: user32, gdi32, dwrite, comctl32, win32u, uniscribe, riched20, comctl32_v6) | 120891d014 2629dc2678 2d7046c345 8adc2570ea b7eb1189af c75fb1672f c1c401c19a 44054259cf b99b9a0d08 5909e9070f cdbb7f7d27 7465fd0aeb c5f29253cd 25f928ad07 1276c67de7 72b4a96df5 fe2e89827a 3c5e9cf70d 3e48bc67a2 336df56a67 f59c425f75 4b2e49fb5a 89b51cc364 5b0db6dcd2 dc6711172a 8ea06a6be7 bcd4a666e4 |
+| 2D drawing and images (18: d2d1, windowscodecs, gdiplus) | 783df23166 c2f0d81c7b d8c6ee87b3 ae94d31a3e fc407f776b 89b35d3f70 4ae80e26e5 1fc89cc934 86dd3eed9a dec10790fc d4ec67a6f2 456f454324 779bdcb9b8 d22810d47b acedef2f0b 7832417985 7c7438bddb 30a8ee48ce |
+| COM and OLE (15: ole32, coml2, combase, oleaut32) | 0996e5c271 32bffb779d 4bf02ed101 d891fd33f6 a50748f6ba 5821f22093 e42cc66975 b7bf171ee7 de7152e0a1 81b91d695a 82e6473430 40551e9e17 968b915ea4 6880117619 e3c3d34867 |
+| Network and security (18: bcrypt, ws2_32, crypt32, wininet, mpr, mapi32, urlmon, hnetcfg, cryptnet, dplayx) | 809a5212e0 866547fb1f d71531e780 af25fb409c 98cddabf6a b47d5ddb5c 4afdeb537d acdbd8f9c5 eb02a3235f 793e2e71f3 436ec312c3 1af715fb57 81db815a81 563aa5f6fe 3fef3b5d3a cdc6f6c942 e199427123 412a292464 |
+| Setup and shell (8: shell32, setupapi, cabinet) | 50f326a462 dc64d49e35 6a1df4121c c9723c90f1 2a662c61b5 2d2dc3db07 aa5d80283c 26df2000ed |
+
+Two more go into BCD's iOS copies of win32u files: 79e718d7bf (`WM_PRINT` with `PRF_CHILDREN` clips each child it draws,
+`defwnd_ios.c`) and 45f00f925f (`cleanup_devices()` runs before the display mutex is released, so another process cannot delete a GPU's
+registry keys it just marked, `sysparams_ios.c`).
+
+The files of the modules the extra-DLL step builds for arm64ec stay patched until that step, then are put back. Every other file is put
+back after the i386 farm. winegstreamer's files are among those, so the 64-bit `winegstreamer.dll` the extra-DLL step builds stays as it is.
+
+Left out of this batch:
+| Upstream | Why |
+|---|---|
+| 178f11f1c5 | changes the server protocol (the visible rect of `get_window_rectangles`); the wineserver's `window.c` is BCD's iOS copy |
+| 154443024b | adds a new header file (`PssQuerySnapshot` stub) |
+| bfdb48f4e1 | a `D3D12GetInterface` stub at the end of a file: the text anchor would apply twice |
+| d04adb1f32 | wm_reader's streams freed only on the last release; `tools/patch-wine-wmreader-compressed-streams.py` resets the stream count where upstream stops freeing them |
+| scripting, browser, 16-bit, X11 and Wayland, MSI, scanner and printer fixes | not what games load here |
+
+`tests/host/check-silverspot-wine-game-fixes.py` checks the wiring and both put-backs. It applies the script to the pinned tree alone,
+after the first batch, twice, and with a moved anchor (only that commit is left out). It runs the workflow's later Wine patches on the
+same files after it and checks the two iOS copies.
+
 ## Not taken, and why
 | Upstream | What | Why not here |
 |---|---|---|
@@ -38,5 +79,7 @@ from `virtual_ios.c` with test ranges.
 | 209a01f4e7, 3e182735ea, 3f4393e5ff, 5fcf25652c, f01b373b05, a1bae27f21, f245eb3c81, c59db3f544, d8b9b7c087, 7c1a2f86e0 | SIMD exception codes, semaphores, export forwarders, the reserved area, i386 exception stack, raw mouse input, mouse clipping, dsound downsampling, XInput, wined3d | do not apply to the pin as they are |
 
 ## Limits
-None of this has been tried on a device. The 64-bit PE DLLs keep the pinned code. A fix to a PE file reaches 64-bit games only if
-the 64-bit set is rebuilt (`env.MADEIRA_WIN64_FRESH`), and that build does not run this script.
+None of this has been tried on a device. The committed 64-bit PE DLLs keep the pinned code; only the 64-bit extras listed above get
+the fixes. The opt-in rebuilt 64-bit set (`env.MADEIRA_WIN64_FRESH`) does not run these scripts. Every PE fix was syntax-checked for
+i686 (and the extras' files for arm64ec) against the pinned headers, before and after; the farm build in CI is the real compile.
+The unix-side changes are small and were read against the pinned tree; the iOS build in CI compiles them.

@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Silverspot (2026-12-08): sixteen upstream Wine bug fixes into the pinned Wine tree (tools/patch-wine-upstream-fixes.py) and three into
 # BCD's iOS copies of Wine files, no switch. The workflow applies the script before the unix sides are compiled and puts every file it
-# touches back after the i386 farm; it applies to the pinned tree, twice is a no-op, a moved anchor is refused by commit and nothing
-# is written; the workflow's other Wine patches that touch the same files still apply after it. The iOS copies carry the three fixes,
-# and mmap_is_in_reserved_area, compiled here from build/ntdll-unix/virtual_ios.c, answers a range that starts before a reserved
+# touches back after the i386 farm (d3dx9's after the extra-DLL step, which builds the arm64ec d3dx9 DLLs); it applies to the pinned
+# tree, twice is a no-op, a moved anchor is refused by commit and nothing is written; the workflow's other Wine patches that touch
+# the same files still apply after it. The iOS copies carry the three fixes, and mmap_is_in_reserved_area, compiled here from build/ntdll-unix/virtual_ios.c, answers a range that starts before a reserved
 # area and ends inside it as partly reserved (-1) instead of not reserved (0).
 import importlib.util
 import pathlib
@@ -42,12 +42,26 @@ check(0 < wf.find("python3 tools/patch-wine-vulkan-wow64.py") < step < wf.find("
       < wf.find("- name: Build win32u-unix") < wf.find("- name: Build i386 farm (WoW64)"),
       "workflow: applied before ntdll-unix, the wineserver, win32u-unix and the i386 farm")
 check("'tools/patch-wine-*.py'" in wf[wf.find("- name: i386 farm revision"):][:600], "the i386 farm's cache key hashes the script")
-put = wf[wf.find("- name: Put back the files patched for the i386 farm only"):]
-put = put[:put.find("\n\n")]
-restored = set()
-for m in re.finditer(r"git -C wine checkout -- ([^\n#]+)", put):
-    restored.update(m.group(1).split())
-check(not [f for f in files if f not in restored], "workflow: every file it touches is put back after the i386 farm", [f for f in files if f not in restored])
+
+
+def put_back(name):
+    put = wf[wf.find(name):]
+    put = put[:put.find("\n\n")]
+    got = set()
+    for m in re.finditer(r"git -C wine checkout -- ([^\n#]+)", put):
+        got.update(m.group(1).split())
+    return got
+
+
+farm_put = put_back("- name: Put back the files patched for the i386 farm only")
+extras_put = put_back("- name: Put back the upstream fixes' files of the arm64ec extras (Silverspot)")
+d3dx9 = [f for f in files if f.startswith("dlls/d3dx9_36/")]
+check(not [f for f in files if f not in d3dx9 and f not in farm_put], "workflow: every file it touches but d3dx9's is put back after the i386 farm",
+      [f for f in files if f not in d3dx9 and f not in farm_put])
+check(d3dx9 and all(f in extras_put and f not in farm_put for f in d3dx9)
+      and wf.find("- name: Build i386 farm (WoW64)") < wf.find("- name: Build extra Wine DLLs for arm64ec")
+      < wf.find("- name: Put back the upstream fixes' files of the arm64ec extras (Silverspot)"),
+      "workflow: d3dx9's files are put back after the extra-DLL step (the arm64ec d3dx9_24 to _42 get the fixes)")
 
 wine = R / "wine"
 if not (wine / "dlls/ntdll/loader.c").is_file():

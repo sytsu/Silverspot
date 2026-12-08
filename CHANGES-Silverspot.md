@@ -406,6 +406,22 @@ There is no switch, because nothing changes for any other range. Not tried on a 
 - **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml`,
   `tests/host/fex_chain.py` (it also reads the `"$R"/tools/` call spelling, so a check runs the chain the build runs).
 
+### Wine: 176 more upstream bug fixes for the DLLs games load
+A second batch from upstream Wine (11.5 to 11.23): every commit with a `Wine-Bug:` line that touches a DLL a game, its launcher or its
+installer loads and applies to the pin, 176 in all, at build time with no switch. They cover the Direct3D helpers (d3dx9/10/11,
+d3dcompiler, d3d10, d3d8, wined3d), DirectMusic, Media Foundation and winegstreamer, the C and C++ runtimes, kernel32/kernelbase/ntdll,
+menus, fonts and text, GDI+, Direct2D and image codecs, OLE storage, and networking and certificates: mostly crashes on bad input or
+failed allocations, leaks, and wrong results. 32-bit games get all of them. The arm64ec extras built from the tree (d3dx9_24 to _42,
+d3dx10, d3dx11, d3dcompiler_33 to _46, d3d10, msvcp60 to msvcp120, riched20, gdiplus, cabinet, hnetcfg, d2d1) get theirs, and so do
+the first batch's d3dx9 fixes, so 64-bit games using those DLLs get them too. Every game gets the unix-side ones: OpenGL contexts on a DC
+with another pixel format, 8- and 16-bit display bitmaps, menu bar layout, tool-window borders, an IPv6 socket option, Unix paths with no
+drive, and a leftover server error. Two more go into BCD's iOS copies of win32u (`WM_PRINT` clipping, a display-device race). A commit
+whose anchor moves later is left out with a warning, not a failed build. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-game-fixes.py`, `tests/host/check-silverspot-wine-game-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`, `tests/host/check-silverspot-wine-fixes.py` (d3dx9's put-back moved after the extra-DLL step).
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step after the first batch, the put-back after the i386 farm, and a new
+  put-back after the extra-DLL step), `build/win32u-unix/defwnd_ios.c`, `build/win32u-unix/sysparams_ios.c`.
+
 ### DXMT: fourteen more upstream fixes (October to December, v0.81)
 `tools/patch-dxmt-upstream-081.py` now carries thirty upstream DXMT fixes. The new ones fix: an airconv subroutine return
 point; geometry shader pass-through; d3d11 locking in `Signal`/`Wait`; a `ResizeTarget` deadlock; NULL arguments to `Map`,
