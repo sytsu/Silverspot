@@ -64,6 +64,32 @@ OVERLAY = {
                 "note": "Default off (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
                         "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
                         "Not tried on a device yet."},
+    # Silverspot (2026-12-07): the roadmap's master switch (as on the S5 branch; here read by SilverspotPipelineRebuild.swift and
+    # SilverspotShaderScavenge.swift, roadmaps S6 and S7).
+    "experimental-speed": {"category": "Silverspot", "title": "Speed changes not yet tried on a device",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotPipelineRebuild.swift", "app/Madeira/SilverspotShaderScavenge.swift"],
+                "note": "1: every Silverspot speed change that waits for a device test turns on at once, unless its own switch says 0: "
+                        "here the pipeline manifest and its rebuild at Prepare (pso-manifest) and the shader scavenger at Prepare "
+                        "(shader-scavenge). Loosened memory ordering and draw skipping stay opt-in on their own."},
+    # Silverspot (2026-12-07): the pipeline manifest and its rebuild at Prepare (app/Madeira/SilverspotPipelineRebuild.swift,
+    # tools/patch-winemetal-pso-manifest.py, roadmap S6).
+    "pso-manifest": {"category": "Silverspot", "title": "Write down Direct3D 12 pipelines and rebuild them when preparing",
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotPipelineRebuild.swift", "tools/patch-winemetal-pso-manifest.py"],
+                "choices": [("", "Off (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off, even with experimental-speed")],
+                "note": "With the pipeline archive (pso-archive, which it turns on too), winemetal writes down every Direct3D 12 pipeline a game "
+                        "creates and keeps the shaders they use (MADEIRA_PSO_MANIFEST_MB, default 512 MB a game). Prepare then compiles "
+                        "them into the archive before the game starts, so after an iOS update the pipelines come back without playing. "
+                        "Not tried on a device yet: docs/silverspot/pipeline-manifest.md."},
+    # Silverspot (2026-12-07): the shader scavenger at Prepare (app/Madeira/SilverspotShaderScavenge.swift,
+    # tools/patch-winemetal-shader-scavenge.py, roadmap S7).
+    "shader-scavenge": {"category": "Silverspot", "title": "Convert Direct3D 10 and 11 shaders when preparing",
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotShaderScavenge.swift", "tools/patch-winemetal-shader-scavenge.py"],
+                "choices": [("", "Off (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off, even with experimental-speed")],
+                "note": "Prepare first looks through the game's files for its Direct3D 10 and 11 shaders (loose files, Unity bundles and "
+                        "assets, Unreal shader archives), converts them as DXMT would and stores them in DXMT's own cache, so the first "
+                        "start loads them instead of converting them. Compute shaders, pixel shaders and vertex shaders without inputs; "
+                        "64-bit games use the same cache folder while it is on (env.SILVERSPOT_DXMT_CACHE_64). Not tried on a device yet: "
+                        "docs/silverspot/shader-scavenger.md."},
     # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
     # Silverspot (2026-12-06): the native C runtime lane (app/Madeira/SilverspotCRTLane.swift, roadmap N1).
     "crt": {"category": "App & front end", "title": "C runtime of 64-bit games",
@@ -505,6 +531,9 @@ OVERLAY = {
                         "Path\". Values already there are never changed; logged as [dock-script-registry], one line "
                         "each. Read at a Dock start, from the game's own lines."},
     # madeira-bcd (build 646, The Last of Us Part I): the converter's target (madeira_d3d12.c mad_resolve_target).
+    "dxil-gs-object-library": {"category": "Direct3D 12", "title": "Link DXIL geometry through its object library", "kind": "bool", "default": "0",
+                "sources": ["madeira-d3d12/src/pe/madeira_d3d12.c"],
+                "note": "Default off. Passes the geometry pipeline vertex library and stage-in to the mesh pipeline for object-function linking. Set it in the game file."},
     "dxil-target-latest": {"category": "Direct3D 12", "title": "Convert shaders for this device's newest GPU family and iOS 26",
                 "kind": "bool", "default": "0", "sources": ["madeira-d3d12/src/pe/madeira_d3d12.c"],
                 "note": "Default off: Direct3D 12 shaders are converted for the Apple9 family and iOS 18, as always. 1: for Apple10 when the "
@@ -906,6 +935,9 @@ OVERLAY = {
                         "logged once. Only to learn whether a game that refuses to start without ray tracing has a path without it. Read once "
                         "per game start.",
                 "sources": ["madeira-d3d12/src/pe/madeira_d3d12.c"]},
+    "d3d12-make-resident": {"category": "Direct3D 12", "title": "MakeResident for backed resources",
+                "kind": "bool", "default": "0",
+                "note": "Allows MakeResident to succeed for resources BCD already backed. Useful when F1 2020 DX12 repeats the call before drawing a frame. Read once per game start."},
     "d3d12-pipeline-library": {"category": "Direct3D 12", "title": "Pipeline library for the game",
                 "kind": "bool", "default": "0",
                 "note": "Default off: CreatePipelineLibrary fails (E_NOTIMPL), as before. 1: it makes a library that "
@@ -1090,6 +1122,9 @@ OVERLAY = {
     "env.MADEIRA_EXE_WINDOW_HANDOFF": {"category": "Memory & JIT pool", "kind": "bool", "default": "0", "title": "Hand the fixed address to a relaunched copy",
                 "note": "Default off. 1: a program with stripped relocations that starts a copy of itself and exits (a launcher relaunching itself) hands its fixed address to the copy "
                         "(the copy waits for the exit, up to MADEIRA_EXE_WINDOW_WAIT_MS), and the window's claim is matched with the image size rounded to memory pages. Set it in the game's own file."},
+    "env.MADEIRA_EXE_WINDOW_SMALL_MAIN": {"category": "Memory & JIT pool", "kind": "text", "default": "", "title": "Allow one small executable to keep its preferred base",
+                "note": "Default off. Enter the lowercase executable name, such as titanfall2.exe. Only the named x64 main executable below 64 MB may take the preferred "
+                        "window, and only if the window's existing ownership checks permit it. Set in the game's own file."},
     "env.MADEIRA_ARENA_GUARD": {"category": "Memory & JIT pool", "kind": "bool", "default": "0", "title": "Keep fixed reservations out of the emulator's arena",
                 "note": "Default off. 1: a reservation that names its own address (or a hint) and overlaps the emulator's arena is refused with STATUS_CONFLICTING_ADDRESSES, so the "
                         "program places it elsewhere, and the steering valve skips its top slot while the arena lies in it (Red Dead Redemption 2: the emulator ran out of room when Social Club's "
@@ -1267,6 +1302,9 @@ OVERLAY = {
                         "byte for byte exactly once and the 256 GB reservation does not fit the map; each case is logged as [fft-arena]. Set it in "
                         "the game's own file; read when the game's program is loaded."},
     # madeira-bcd (round 660 M023 W3ALLOC, agent K7R, build 663): a virtual reservation for a 64 GB+ reserve, and the scan for a later arena patch.
+    "oversize-reserve-spread": {"category": "Memory & JIT pool", "title": "Large memory reservations: move the 32 GiB reservation",
+                "kind": "bool", "default": "0", "sources": ["build/ntdll-unix/virtual_ios.c"],
+                "note": "With a live 64 GiB virtual anchor, try to move the real part of a 32 GiB reservation past its earlier overlapping 16 GiB reservation. Keeps the original placement if a replacement cannot be reserved. Intended for a specific Cyberpunk 2077 startup failure."},
     "oversize-reserve-virtual": {"category": "Memory & JIT pool", "title": "Large memory reservations: keep everything else out of the rest", "kind": "bool", "default": "0",
                 "sources": ["build/ntdll-unix/virtual_ios.c"],
                 "note": "Default off (build 663). With oversize-reserve = 1: a reservation of 64 GB or more that the map cannot hold gets its real part at the "
@@ -1363,6 +1401,16 @@ OVERLAY = {
                         "download keeps 4 chunks in flight instead of 8 (or 16 from a PC on the network), in order, so the drive "
                         "is not made to jump between many files. A [drive] line in the log says what was measured. Faster drives "
                         "and the device itself are written as before."},
+    # TV mode (2026-11-26, a player's request): app/Madeira/BCDTVOutput.swift and BCDTVOutputLive.swift.
+    "tv-output": {"category": "App & front end", "kind": "choice", "default": "",
+                "title": "External display or TV (AirPlay or cable)",
+                "sources": ["app/Madeira/BCDTVOutputLive.swift"],
+                "choices": [("", "The game alone on the TV"), ("mirror", "Mirror the device")],
+                "note": "Default: while a game is shown, an external display (AirPlay to a TV, or a cable) shows the game alone, "
+                        "filling it in the game's own shape with the Aspect & scaling choice, and the touch controls, the HUD and "
+                        "BCD's menus stay on the device; touches on the device move the pointer like a trackpad. Between games "
+                        "iOS mirrors the device. mirror: iOS mirrors the device all the time, as before. Read when the display "
+                        "connects. [tv] lines in the log."},
     # X-Plane 12 at its lowest graphics settings (2026-11-22, build 701): app/Madeira/XPlaneGraphics.swift, read in
     # ContentView.launchLibraryEntry from the game's own settings.
     "xplane-graphics": {"category": "Graphics", "kind": "choice", "default": "",
@@ -3094,6 +3142,12 @@ OVERLAY = {
                         "which ended the game at its first one (build 579). 32-bit games have it already; without "
                         "the line a 64-bit game keeps the stub table (every media call answers STATUS_NOT_SUPPORTED). "
                         "Set it in the game's own file; read at session start. Logged as [wmv] and [winedmo] lines."},
+    "env.MADEIRA_MSIEXEC_DUAL_ARCH": {"category": "App & front end", "title": "Use separate 32-bit and 64-bit MSI workers",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/WineProcessBridge.m"],
+                "note": "Opt-in. Use an ARM64EC MSI worker for 64-bit installer actions and keep the i386 worker for 32-bit actions. Enable for the affected installer session. The log reports the selection as [msiexec-dual]."},
+    "env.MADEIRA_SHELL32_NAVPANE": {"category": "Wine libraries", "title": "Guard Explorer's folder-window close",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/WineProcessBridge.m"],
+                "note": "Opt-in. Use the native ARM64 shell32 build with a guard for closing an Explorer folder window after its navigation pane failed to open. Read at session start. The log shows [shell32-navpane] when the guard is linked."},
     "env.MADEIRA_OPTIN_DLLS": {"category": "Wine libraries", "title": "Give the game more of Wine's DLLs",
                 "kind": "text", "default": "",
                 "sources": ["app/Madeira/WineProcessBridge.m", "tools/build-wine-extra-dlls.sh",
@@ -3532,6 +3586,10 @@ OVERLAY = {
                         "atomic runs as before. Without it the trap stays. Set by the Dock for a game that runs Ubisoft Connect and by the "
                         "recommended lists of Ubisoft Connect, Far Cry 3 and Far Cry 4. Read when each program starts.",
                 "sources": ["tools/patch-fex-ios-split-lock.py"]},
+    "env.MADEIRA_FEX_EXEC_RECHECK": {"category": "x86 emulation (FEX)", "title": "Recheck missing executable section pages (64-bit)",
+                "kind": "bool", "default": "0",
+                "note": "Default off. Turing Complete uses this to recheck a missing 4 KiB guest page against Wine's current executable section mapping. Only set in that game's profile.",
+                "sources": ["tools/patch-fex-ios-exec-recheck.py"]},
     # 2026-11-25 (owner's decision; willfaust/FEX pull request #40 by Dragooon): read by the emulator only in the build (tools/patch-fex-ios-section-skip.py)
     "env.MADEIRA_FEX_SECTION_SKIP": {"category": "x86 emulation (FEX)", "title": "No code invalidation for an unmapped section that was never code",
                 "kind": "bool", "default": "0",

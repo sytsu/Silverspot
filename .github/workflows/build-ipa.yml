@@ -69,6 +69,9 @@ jobs:
           python3 tests/host/check-silverspot-dlss.py
           python3 tests/host/check-silverspot-optiscaler.py
           python3 tests/host/check-silverspot-fex-upstream.py
+          python3 tests/host/check-silverspot-pso-manifest.py
+          python3 tests/host/check-silverspot-shader-scavenge.py
+          python3 tests/host/check-silverspot-jit-memory.py
 
       # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
       - name: Silverspot Rosetta for x86_64 host harnesses
@@ -247,6 +250,12 @@ jobs:
       # last line when the player turned it on (or a guided debug run did), nothing at all while it is off, and tools/log-facts.py reading it.
       - name: Check the performance trace
         run: python3 tests/host/check-bcd-perftrace.py --require-swift
+
+      - name: Check BCD compatibility results, FPS samples and Steam achievements
+        run: python3 tests/host/check-bcd-tester-features.py
+
+      - name: Check reversible BCD mod packages
+        run: python3 tests/host/check-bcd-mod-packages.py
 
       # Help with a game (round 604; BCDHelpCore/BCDGameHelp/BCDReadinessCore.swift and their live sides): the guided debug run (nothing sent unless the
       # player taps Send, the trace and the detailed log asked for by the session only), game feedback through the existing Feedback intake, and the
@@ -557,6 +566,8 @@ jobs:
           python3 tests/host/check-fex-repne-bit-ops.py
           python3 tests/host/check-fex-dep-promote-stale.py
           python3 tests/host/check-fex-pool-alloc-null.py
+          python3 tests/host/check-fex-lookup-cache-nomem.py
+          python3 tests/host/check-dxil-gs-object-library.py
           python3 tests/host/check-fex-process-term.py
           python3 tests/host/check-fex-wow-recursive-tcm.py
           python3 tests/host/check-fex-notify-nocpuarea.py
@@ -1170,7 +1181,7 @@ jobs:
       # modules (see the notes in the scripts).
       - name: Check the PE ntdll's MSVC C++ throw diagnostic patch (applied by no step)
         run: python3 tests/host/check-ntdll-cxx-diag.py
-      - name: Check the shell32 navigation-pane guard patch (applied by no step)
+      - name: Check the shell32 navigation-pane guard patch
         run: python3 tests/host/check-shell32-navpane-null.py
 
       # madeira-bcd (night round 2026-11-11, Glyphica 8YHNJ0, G5 S7): kernelbase-optin.dll names what GetProcessMitigationPolicy did and exports
@@ -1286,6 +1297,9 @@ jobs:
       # for word, every catalog key, and the classic settings kept reachable.
       - name: Check BCD's Settings
         run: python3 tests/host/check-bcd-settings.py
+
+      - name: Check left-edge Back stays outside game sessions
+        run: python3 tests/host/check-bcd-edge-back.py
 
       # External drives (Settings > Storage > External drives, C:\External\<name> and a drive letter; ExternalDrives.swift and
       # ExternalStorage.swift from Madeira #464; docs/EXTERNAL-STORAGE.md): the sources' rules, Madeira's guards (registrations,
@@ -2015,7 +2029,7 @@ jobs:
       - name: Check virtual storage device contracts
         run: python3 tests/host/check-storage-device.py
 
-      - name: Check paired IPA and OTA publication contracts
+      - name: Check the BCD IPA and OTA publication contracts
         run: python3 tests/host/check-ota-variants.py
 
       - name: Check the app's iOS 18 minimum
@@ -2175,6 +2189,7 @@ jobs:
         run: |
           python3 tests/host/check-vkd3d-hlsl-fail-dump.py
           python3 tools/patch-wine-vkd3d-hlsl-fail-dump.py wine
+          python3 tools/patch-wine-vkd3d-half-arithmetic.py wine
 
       # madeira-bcd (round 707, S.T.A.L.K.E.R. Call of Pripyat 13CYSY): env.MADEIRA_HLSL_LOOP_FALLBACK = 1 (or a copy count from 8 to 256; a game's
       # row sets it) writes a loop vkd3d-shader cannot unroll (a trip count read from a texture) as that many guarded copies of its body for a
@@ -2344,6 +2359,11 @@ jobs:
         run: |
           python3 tests/host/check-avail-phys.py
           python3 tools/patch-wine-avail-phys.py wine/dlls/ntdll/unix/system.c
+
+      - name: Preserve the IOKit property string terminator (Playport 0041)
+        run: |
+          python3 tests/host/check-iokit-string.py
+          python3 tools/patch-wine-iokit-string.py wine/dlls/ntdll/unix/system.c
 
       # Self-modifying-code fault storms (RockstarService, builds 435-437):
       # the ARM64EC SMC path decides plain and backpatched stores without
@@ -2582,6 +2602,9 @@ jobs:
       # no pipeline instead of failing (Returnal ends in a fatal error without it, build 574).
       - name: Check the opt-in D3D12 pipeline library
         run: python3 tests/host/check-d3d12-pipeline-library.py
+
+      - name: Check opt-in D3D12 MakeResident
+        run: python3 tests/host/check-d3d12-make-resident.py
 
       # madeira-bcd (round 2026-10-24): d3d12-pso-cached-blob = 1 (opt-in): ID3D12PipelineState::GetCachedBlob answers a
       # 16-byte blob instead of E_NOTIMPL (Resident Evil Requiem's demo ends in its fatal-error dialog right after the call).
@@ -3033,7 +3056,9 @@ jobs:
       - name: Build xtajit64.dll (FEX fixes, AVX opt-in)
         if: env.MINGW_OK == '1'
         continue-on-error: true
-        run: bash tools/build-xtajit64.sh
+        run: |
+          python3 tests/host/check-turing-exec-recheck.py
+          bash tools/build-xtajit64.sh
 
       - name: Save FEX ARM64EC build
         if: steps.fexeccache.outputs.cache-hit != 'true' && hashFiles('FEX/build-arm64ec/Bin/libarm64ecfex.dll') != ''
@@ -3512,6 +3537,12 @@ jobs:
       - name: Patch DXMT mesh pipeline failures
         run: python3 tools/patch-dxmt-tess-pso-failed.py
 
+      - name: Check DXMT ordinary graphics pipeline failures
+        run: python3 tests/host/check-dxmt-d11-graphics-pso-failed.py
+
+      - name: Patch DXMT ordinary graphics pipeline failures
+        run: python3 tools/patch-dxmt-d11-graphics-pso-failed.py
+
       # FIFA 23 (night round 2026-11-11, G4 S12; HPM5D7, KAXT96): UpdateSubresource(1) on a STAGING buffer, which has no Metal buffer, made
       # the encode thread dereference an empty Rc (d3d11.dll+0x98818, c0000005 22 s in). Direct3D 11 drops such a call and so does the
       # patch ([update-subresource-staging]). The i386 d3d11.dll and d3d11-src.dll (BCD_PATCHES in tools/build-d3d11-dll.sh). Before the
@@ -3532,7 +3563,9 @@ jobs:
       # limits (16384 / 2048 slices; 3D 2048) reached Metal, whose validation aborts the process; it gets E_INVALIDARG as on Windows
       # ([dxmt-tex-limit]). Same two DLLs as above.
       - name: Patch DXMT texture size limits
-        run: python3 tools/patch-dxmt-texture-limit.py
+        run: |
+          python3 tools/patch-dxmt-texture-limit.py
+          python3 tools/patch-dxmt-internal-texture-limit.py
 
       # Hatred (night round 2026-11-11, G5 S15; PKJ7ZW): env.MADEIRA_VIEW_PRIVATE_REF = 1 (off by default) makes a view hold its resource
       # with a private reference, as Windows' views do (Unreal Engine 4.10 checks its back buffer's reference count; [view-ref]). Same
@@ -3997,6 +4030,16 @@ jobs:
         run: python3 tests/host/check-frames-made.py
       - name: Patch winemetal to count the frames frame generation made apart
         run: python3 tools/patch-winemetal-frames-made.py
+
+      # Silverspot (2026-12-07): the pipeline manifest (roadmap S6; docs/silverspot/pipeline-manifest.md): with the pipeline archive on and
+      # pso-manifest = 1, winemetal writes down every render and compute pipeline once, and silverspot_pso_rebuild compiles them into new
+      # archive chunks at Prepare (after an iOS update). Before the pipeline count, after every other winemetal patch.
+      - name: Patch winemetal pipeline manifest (Silverspot S6)
+        run: python3 tools/patch-winemetal-pso-manifest.py
+      # Silverspot (2026-12-07): the shader scavenger (roadmap S7, docs/silverspot/shader-scavenger.md): silverspot_shader_scavenge, which
+      # Prepare calls to convert a game's Direct3D 10/11 shaders into DXMT's cache before its first start. Before the pipeline count.
+      - name: Patch winemetal shader scavenger (Silverspot S7)
+        run: python3 tools/patch-winemetal-shader-scavenge.py
 
       # Silverspot (2026-12-04): the launch timeline's pipeline count (app/Madeira/SilverspotLaunchTimeline.swift): every pipeline entry of
       # winemetal's unix call tables is timed by a wrapper; silverspot_pipeline_stats() hands out the count and the time. After every other
@@ -4758,7 +4801,9 @@ jobs:
         run: python3 tests/host/check-dxmt-d11-swapchain-rotation.py
 
       - name: Check DXMT texture size limits
-        run: python3 tests/host/check-dxmt-texture-limit.py
+        run: |
+          python3 tests/host/check-dxmt-texture-limit.py
+          python3 tests/host/check-dxmt-internal-texture-limit.py
 
       - name: Check DXMT view private references
         run: python3 tests/host/check-dxmt-view-private-ref.py
@@ -5470,12 +5515,9 @@ jobs:
           path: wine-fresh
           key: wine-fresh-${{ steps.winerev.outputs.sha }}-v1
 
-      # Build 663 (lead): shell32 is left out. Its only change in the set is a NULL guard for a crash in a folder window
-      # (tools/patch-wine-shell32-navpane-null.py), and it was 9.4 MB of the set's 20.5 MB compressed; the committed shell32.dll stays.
+      # The native ARM64 shell32 navigation-pane guard ships under its own name with a separate opt-in.
       - name: Build the rebuilt 64-bit Wine set (env.MADEIRA_WIN64_FRESH)
         continue-on-error: true
-        env:
-          FRESH_EXCLUDE: shell32.dll
         run: bash tools/build-wine-fresh-dlls.sh "$GITHUB_WORKSPACE/wine/build-native"
 
       - name: Save the rebuilt 64-bit Wine set's build trees
@@ -5547,6 +5589,9 @@ jobs:
       # auto-tune rule names in env.MADEIRA_OPTIN_DLLS (Glyphica's kernelbase-optin.dll, build 624) must not go missing silently.
       - name: Verify the opt-in DLLs the lists and rules name
         run: python3 tools/check-optin-dlls-shipped.py app/Madeira/arm64ec-windows
+
+      - name: Check guarded Wine device notification unregistration
+        run: python3 tests/host/check-sechost-notify.py
 
       - name: Save wine arm64ec build
         if: steps.wineeccache.outputs.cache-hit != 'true' && hashFiles('wine/build-arm64ec/dlls/msvcr80/arm64ec-windows/msvcr80.dll') != ''
@@ -5636,7 +5681,7 @@ jobs:
           # 2026-11-25 (owner's decision): the opt-in event-query parking too (tools/patch-dxmt-d11-query-park.py, [query-park]).
           # 2026-11-15 (owner's decision): the short constant buffers and 16-bit index realignment the pin compiles for i386 only, the tiny
           # fullscreen window and the opt-in fault report too (tools/patch-d3d11-src-all-arch.py, BCD_PATCHES).
-          for m in "[copy-structure-count] skipped #" "[rtv-fail] #" "[srv-getdesc] madeira-bcd #" "[query-stuck] madeira-bcd query=" "[query-park] madeira-bcd: " "[mesh-skip] ml870 " "[update-subresource-staging] skipped #" "[swapchain-rotation] madeira-bcd: SetRotation(" "[dxmt-tex-limit] CreateTexture2D refused " "[layer-format] madeira-bcd: back buffer format " "[view-ref] madeira-bcd #" "[lsfg] madeira-bcd " "[cb-short] madeira-bcd #" "[idx-align] madeira-bcd" "[wsi-fullscreen] a fullscreen swapchain" "[fault-enc] madeira-bcd frame "; do
+          for m in "[copy-structure-count] skipped #" "[rtv-fail] #" "[srv-getdesc] madeira-bcd #" "[query-stuck] madeira-bcd query=" "[query-park] madeira-bcd: " "[mesh-skip] ml870 " "[graphics-pso-skip] " "[update-subresource-staging] skipped #" "[swapchain-rotation] madeira-bcd: SetRotation(" "[dxmt-tex-limit] CreateTexture2D refused " "[layer-format] madeira-bcd: back buffer format " "[view-ref] madeira-bcd #" "[lsfg] madeira-bcd " "[cb-short] madeira-bcd #" "[idx-align] madeira-bcd" "[wsi-fullscreen] a fullscreen swapchain" "[fault-enc] madeira-bcd frame "; do
             LC_ALL=C grep -aqF "$m" app/Madeira/arm64ec-windows/d3d11.dll && continue
             [ -f app/Madeira/arm64ec-windows/d3d11-src.dll ] && LC_ALL=C grep -aqF "$m" app/Madeira/arm64ec-windows/d3d11-src.dll && continue
             NEED="$NEED \"$m\""
@@ -6411,12 +6456,12 @@ jobs:
           MIN=$(plutil -extract MinimumOSVersion raw build-out/Madeira.xcarchive/Products/Applications/Madeira.app/Info.plist)
           python3 tools/check-availability-warnings.py --min "$MIN" build archive.log ntdll.log win32u.log
 
-      - name: Package Madeira and Madeira2 unsigned IPAs
+      - name: Package the BCD unsigned IPA
         run: python3 tools/ota-variants.py package build-out/Madeira.xcarchive/Products/Applications/Madeira.app build-out ${{ steps.bn.outputs.n }}
 
       # Over-the-air install: sign with the owner's certificate (kept in the
-      # owner's PRIVATE bucket, never in the repository) and put both signed IPAs
-      # plus installation pages (7-day pre-signed links) in the same bucket.
+      # owner's PRIVATE bucket, never in the repository) and put the signed BCD IPA
+      # and its installation pages (7-day pre-signed links) in the same bucket.
       # A signing/upload failure is caught by the private-bucket gate below.
       # Silverspot: the IPA as a GitHub release, Silverspot.ipa, tagged v0.1.<BCD build>.<run> (BCDUpdates.swift compares these numbers).
       - name: Silverspot release
@@ -6449,7 +6494,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
-        run: bash tools/sign-and-publish-ota.sh build-out/Madeira-0.1.${{ steps.bn.outputs.n }}-unsigned.ipa ${{ steps.bn.outputs.n }} build-out/Madeira2-0.1.${{ steps.bn.outputs.n }}-unsigned.ipa
+        run: bash tools/sign-and-publish-ota.sh build-out/Madeira-0.1.${{ steps.bn.outputs.n }}-unsigned.ipa ${{ steps.bn.outputs.n }}
 
       # Owner's decision (2026-10-02): no IPA artifact on GitHub at all. The
       # repository and its Actions are public, so an artifact is downloadable by

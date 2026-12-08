@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 //   • BCDFileBrowser: a folder's files (a game's folder, C:, the Mods folder): open folders, read and edit text files (.ini, .cfg,
 //     .json, .xml ... with the first original kept as <name>.silverspot-original), preview and share any file, import files from Files,
 //     make, rename and delete, and "Show in Files", which opens the Files app at that folder (shareddocuments://).
-//   • BCDFilesAndModsView: a game's page for both: its folder, its saves' drive, and its mods (BCDMods.swift) with a switch each.
+//   • BCDFilesAndModsView: a game's page for both: its folder, its saves' drive, and its mods (SilverspotMods.swift) with a switch each.
 // Plain SwiftUI and Foundation: the preview build compiles this file.
 
 enum BCDFilesPlace {

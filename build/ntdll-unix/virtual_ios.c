@@ -2960,7 +2960,7 @@ void ios_jumbo_holdback_init( void )
     unsigned long long want = 0, ceiling = 0;
     mach_vm_address_t addr = 0, prev_end = 0, best_at = 0;
     unsigned long long best = 0;
-    task_vm_info_data_t vmi;
+    task_vm_info_data_t vmi = {0};
     mach_msg_type_number_t cnt = TASK_VM_INFO_COUNT;
     void *got;
 
@@ -2985,7 +2985,12 @@ void ios_jumbo_holdback_init( void )
                  (unsigned long long)ios_jumbo_hold_keep >> 20 );
 
     if (task_info( mach_task_self(), TASK_VM_INFO, (task_info_t)&vmi, &cnt ) == KERN_SUCCESS)
+    {
         ceiling = (unsigned long long)vmi.max_address;
+        /* Modified by BCD (2026-11-30): addresses before the task map are not a
+         * candidate for the opt-in holdback, even if the region walk omits them. */
+        if (vmi.min_address < ceiling) addr = prev_end = vmi.min_address;
+    }
     if (!ceiling) ceiling = 0x1000000000ull;
 
     /* largest free hole below the ceiling */
@@ -5274,7 +5279,7 @@ static const char *ios_pe_module_name_safe( const void *image_base, size_t image
     uintptr_t b = (uintptr_t)image_base;
     unsigned char mz[2], pe[0x90];
     uint32_t lfanew = 0, exp_rva = 0, name_rva = 0;
-    size_t cap;
+    size_t cap, copied = 0;
 
     if (!b || image_size < 0x100 || out_size < 2) return "?";
     if (!ios_safe_read( b, mz, 2 ) || mz[0] != 'M' || mz[1] != 'Z') return "?";
@@ -5288,10 +5293,16 @@ static const char *ios_pe_module_name_safe( const void *image_base, size_t image
     cap = image_size - name_rva;
     if (cap > 64) cap = 64;
     if (cap > out_size - 1) cap = out_size - 1;
-    if (cap > 0x4000 - ((b + name_rva) & 0x3fff)) cap = 0x4000 - ((b + name_rva) & 0x3fff);   /* never across a page */
-    if (!ios_safe_read( b + name_rva, out, cap )) return "?";
-    out[cap] = 0;
-    return memchr( out, 0, cap ) ? out : "?";                                   /* a NUL inside the image, as before */
+    while (copied < cap)
+    {
+        uintptr_t at = b + name_rva + copied;
+        size_t chunk = 0x4000 - (at & 0x3fff);
+        if (chunk > cap - copied) chunk = cap - copied;
+        if (!ios_safe_read( at, out + copied, chunk )) return "?";
+        if (memchr( out + copied, 0, chunk )) return out;
+        copied += chunk;
+    }
+    return "?";
 }
 /* safe-module-name-test:end */
 
@@ -10928,6 +10939,7 @@ static void ios_exe_win_init( void )
  * set by the mapping thread could also be read by another thread's request
  * that falls inside the window. */
 static __thread int ios_exe_win_stripped_request;
+static __thread int ios_exe_win_small_main_request;
 
 static int ios_exe_win_small_fixed(void)
 {
@@ -11028,6 +11040,13 @@ static int ios_exe_win_claim( const void *addr, size_t size )
                      "stripped: it can only run at this base, so it gets the window "
                      "(MADEIRA_EXE_WINDOW_SMALL_FIXED=0 refuses it as before)\n",
                      addr, (unsigned long)size );
+    }
+    else if (size < 64u * 1024u * 1024u && ios_exe_win_small_main_request &&
+             a == ios_exe_win_base && !ios_exe_win_resource_request)
+    {
+        static int main_n;
+        if (main_n++ < 8)
+            dprintf( 2, "[exe-window] %p+%#lx is an opted-in small main executable\n", addr, (unsigned long)size );
     }
     else if (size < 64u * 1024u * 1024u)
     {
@@ -21134,9 +21153,40 @@ static void ios_seam_trace_note( uintptr_t base, size_t alloc_size, size_t off )
     }
 }
 
+#ifdef WINE_IOS
+/* Modified by BCD (2026-12-02): the caller holds virtual_mutex. A normal read of a hole would
+ * send the fault to a second thread that needs the same mutex. Query the map without touching it. */
+static BOOL ios_mz_source_readable( uintptr_t base, size_t size )
+{
+    mach_vm_address_t at = base, end;
+
+    if (!size || size > UINTPTR_MAX - base) return FALSE;
+    end = base + size;
+    while (at < end)
+    {
+        mach_vm_address_t region = at;
+        mach_vm_size_t length = 0;
+        vm_region_basic_info_data_64_t info;
+        mach_msg_type_number_t count = VM_REGION_BASIC_INFO_COUNT_64;
+        mach_port_t object = MACH_PORT_NULL;
+        kern_return_t kr = mach_vm_region( mach_task_self(), &region, &length, VM_REGION_BASIC_INFO_64,
+                                          (vm_region_info_t)&info, &count, &object );
+        if (object != MACH_PORT_NULL) mach_port_deallocate( mach_task_self(), object );
+        if (kr != KERN_SUCCESS || !(info.protection & VM_PROT_READ) ||
+            !ios_mz_view_reaches( region, length, at ) || length > UINTPTR_MAX - region)
+            return FALSE;
+        at = region + length;
+    }
+    return TRUE;
+}
+#endif
+
 static inline int mprotect_exec( void *base, size_t size, int unix_prot )
 {
 #ifdef WINE_IOS
+    /* Modified by BCD (2026-11-30): export-directory reads can fault during
+     * a protection change. All names in this path stay in caller-owned storage. */
+    char module_name[65];
     /* iOS-Madeira ml1030: A 32-BIT IMAGE PAGE IS DATA TO THE HOST — SO STOP
      * ROUTING ITS WRITE REQUESTS THROUGH THE EXECUTABLE MACHINERY.
      *
@@ -21841,7 +21891,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                             reload_n++;
                             dprintf( 2, "[image-reload] %s %p+0x%lx loaded again at the base of its unloaded "
                                      "pool copy %p (owner=%p mapper=%p, now peb=%p, headers %s) -> %s\n",
-                                     ios_pe_module_name( (void *)mb, ios_jit_mappings[i].size ), (void *)mb,
+                                     ios_pe_module_name_safe( (void *)mb, ios_jit_mappings[i].size, module_name, sizeof(module_name) ), (void *)mb,
                                      (unsigned long)ios_jit_mappings[i].size, ios_jit_mappings[i].jit_base,
                                      ios_jit_mappings[i].owner_peb, ios_jit_mappings[i].map_peb,
                                      ios_jit_current_peb(),
@@ -21921,7 +21971,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                             ml958_n++;
                             dprintf( 2, "ml958: %s already-copied section %p+0x%lx (prot=%c%c%c) "
                                      "-> aligned %p+0x%lx: plain RW kr=%d%s -- %s\n",
-                                     ios_pe_module_name( base, size ),
+                                     ios_pe_module_name_safe( base, size, module_name, sizeof(module_name) ),
                                      base, (unsigned long)size,
                                      (unix_prot & PROT_READ)  ? 'r' : '-',
                                      (unix_prot & PROT_WRITE) ? 'w' : '-',
@@ -22004,7 +22054,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                     if (mzv_n++ < 24)
                         dprintf( 2, "[mz-view] r624 nearest MZ %p+0x%lx (%s) lies in a view that ends at %p (protect=%x): "
                                     "%p+0x%lx is outside it, %s\n",
-                                 image_base, (unsigned long)image_size, ios_pe_module_name( image_base, image_size ),
+                                 image_base, (unsigned long)image_size, ios_pe_module_name_safe( image_base, image_size, module_name, sizeof(module_name) ),
                                  (char *)mzv->base + mzv->size, (unsigned)mzv->protect, base, (unsigned long)size,
                                  on ? "handled as anonymous RWX (MADEIRA_MZ_VIEW_CHECK=1)"
                                     : "still taken for the image's tail (key off: MADEIRA_MZ_VIEW_CHECK=1 would handle it as anonymous RWX)" );
@@ -22013,6 +22063,21 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                         image_base = NULL;
                         image_size = 0;
                     }
+                }
+                else if (mzv && !ios_mz_view_contains_range( (uintptr_t)mzv->base, mzv->size,
+                                                            (uintptr_t)image_base, image_size ) &&
+                         !ios_mz_source_readable( (uintptr_t)image_base, image_size ))
+                {
+                    /* Sonic Rumble 5KTS89 (724): a section view reused 64 KiB of a former image.
+                     * The old header advertised 0x5c0000 bytes, and the pool copy locked up at
+                     * the first absent page. A complete image split across readable Mach regions
+                     * keeps its normal copy. An incomplete candidate takes the existing anon path. */
+                    static unsigned int short_image_count;
+                    if (short_image_count++ < 24)
+                        dprintf( 2, "[mz-view] unreadable image source %p+0x%lx at %p+0x%lx; treating as anonymous\n",
+                                 image_base, (unsigned long)image_size, base, (unsigned long)size );
+                    image_base = NULL;
+                    image_size = 0;
                 }
             }
 
@@ -22041,7 +22106,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                 dprintf(2, "[jit-pool] exec page %p+0x%lx is OUTSIDE nearest image %p+0x%lx "
                         "(%s) — treating as anonymous RWX rev=ml348\n",
                         base, (unsigned long)size, image_base, (unsigned long)image_size,
-                        ios_pe_module_name(image_base, image_size));
+                        ios_pe_module_name_safe( image_base, image_size, module_name, sizeof(module_name) ));
 
                 /* iOS-Madeira ml632: MIXED-MAPPING TRIPWIRE.
                  *
@@ -22086,7 +22151,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                                        "(prot=%u, %s) — OVERLAP [%p,%p) %lu KB claimed by BOTH registries\n",
                                     mixed_n, base, (unsigned long)size, rp,
                                     image_base, (unsigned long)image_size, ip,
-                                    ios_pe_module_name(image_base, image_size),
+                                    ios_pe_module_name_safe( image_base, image_size, module_name, sizeof(module_name) ),
                                     (void *)o_lo, (void *)o_hi, (unsigned long)((o_hi - o_lo) / 1024));
                         }
                     }
@@ -22377,7 +22442,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                 if (resource_view_n++ < 16)
                     dprintf(2, "[resource-map] %s %p+0x%lx mapped without a pool copy (no loader name, no "
                             "execute access: a version / resource query; env.MADEIRA_RESOURCE_MAP_COPY=1 copies)\n",
-                            ios_pe_module_name( image_base, image_size ), image_base, (unsigned long)image_size);
+                            ios_pe_module_name_safe( image_base, image_size, module_name, sizeof(module_name) ), image_base, (unsigned long)image_size);
                 ios_jit_copy_refused = 2;
                 mprotect( base, size, PROT_READ );
                 errno = ENOMEM;
@@ -22387,7 +22452,8 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
             /* madeira-bcd: a Social Club client's libcef.dll and DLSS runtimes
              * get no pool copy (see ios_sc_cef_refuse): refused like an
              * exhausted pool, below. */
-            const char *sc_mod = ios_pe_module_name( image_base, image_size );
+            char policy_name[65];
+            const char *sc_mod = ios_pe_module_name_safe( image_base, image_size, policy_name, sizeof(policy_name) );
             if (ios_sc_cef_enabled() && ios_sc_refused_name( sc_mod ) &&
                 ios_sc_cef_refuse( sc_mod, 1, ios_sc_current_is_helper(), ios_sc_current_has_socialclub(),
                                    ios_sc_game_cef() ))
@@ -22405,6 +22471,20 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                 ios_jit_copy_refused = 2;
                 mprotect( base, size, PROT_READ );
                 errno = ENOMEM;
+                return -1;
+            }
+
+            /* A Wine view can span SizeOfImage even with a PROT_NONE run in its
+             * middle. While virtual_mutex is held, asking the fault thread to
+             * make a full copy readable deadlocks instead of finishing the map. */
+            if (!ios_mz_source_readable( (uintptr_t)image_base, image_size ))
+            {
+                static unsigned int unreadable_image_count;
+                if (unreadable_image_count++ < 24)
+                    dprintf( 2, "[mz-view] refusing whole image copy %p+0x%lx (%s): source has unreadable pages\n",
+                             image_base, (unsigned long)image_size, sc_mod );
+                ios_jit_copy_refused = 1;
+                errno = EFAULT;
                 return -1;
             }
 
@@ -22451,7 +22531,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                 offset = (size_t)((char *)reload_jit - (char *)jit_rx_base);
                 ios_pool_last_alloc_reused = 0;
                 dprintf(2, "[image-reload] %s rebuilt in place: pool %p (offset 0x%lx, size 0x%lx)\n",
-                        ios_pe_module_name( image_base, image_size ), reload_jit,
+                        sc_mod, reload_jit,
                         (unsigned long)offset, (unsigned long)image_size);
             }
             else
@@ -22472,7 +22552,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
             {
                 offset += data_delta;
                 dprintf(2, "[data-align] %s shifted +0x%lx so .data lands on a 16KB page\n",
-                        ios_pe_module_name( image_base, image_size ), (unsigned long)data_delta);
+                        sc_mod, (unsigned long)data_delta);
             }
 
             if (offset == (size_t)-1)
@@ -22505,17 +22585,17 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
 
             /* Copy ENTIRE PE image to JIT pool (code + data + headers).
              * This preserves ADRP-based PC-relative references between sections. */
-            ios_jit_scan_nonexec( "pre-memcpy", ios_pe_module_name( image_base, image_size ),
+            ios_jit_scan_nonexec( "pre-memcpy", sc_mod,
                                   (char *)jit_rx_base + offset, image_size );
             memcpy((char *)jit_rw_base + offset, image_base, image_size);
-            ios_jit_scan_nonexec( "post-memcpy", ios_pe_module_name( image_base, image_size ),
+            ios_jit_scan_nonexec( "post-memcpy", sc_mod,
                                   (char *)jit_rx_base + offset, image_size );
             sys_icache_invalidate((char *)jit_rx_base + offset, image_size);
-            ios_jit_scan_nonexec( "post-icache", ios_pe_module_name( image_base, image_size ),
+            ios_jit_scan_nonexec( "post-icache", sc_mod,
                                   (char *)jit_rx_base + offset, image_size );
             ios_jit_verify_copy( (const char *)image_base,
                                  (const char *)jit_rx_base + offset,
-                                 image_size, ios_pe_module_name( image_base, image_size ),
+                                 image_size, sc_mod,
                                  offset, ios_pool_last_alloc_reused );
 
             /* Record mapping for the entire image */
@@ -22536,18 +22616,18 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
              * terminal peak. Texture upload begins right after d3d11 loads, so
              * switch on the phase instead of on a level. */
             {
-                const char *mn = ios_pe_module_name( image_base, image_size );
+                const char *mn = sc_mod;
                 if (mn && (strstr(mn, "d3d11") || strstr(mn, "D3D11")))
                     ios_fast_footprint = 1;
             }
             dprintf(2, "[jit-pool] image %p+0x%lx (%s) → pool %p used=0x%lx/0x%lx tramp+0x%lx%s\n",
                     image_base, (unsigned long)image_size,
-                    ios_pe_module_name( image_base, image_size ), (char *)jit_rx_base + offset,
+                    sc_mod, (char *)jit_rx_base + offset,
                     (unsigned long)image_used, (unsigned long)image_budget,
                     (unsigned long)tramp_prealloc, image_in_low ? " [pool-low] region C" : "");
             IOS_PHASE( "jit-pool-copy" );   /* madeira-bcd (round 624, D1 S8): the loader step, for [early-fault] */
 
-            ios_jit_verify_text_exec( ios_pe_module_name( image_base, image_size ),
+            ios_jit_verify_text_exec( sc_mod,
                                       (char *)jit_rx_base + offset, image_size );
             IOS_PHASE( "copy-verified" );
 
@@ -22749,7 +22829,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                             overrun_n++;
                             dprintf(2, "[pool-section-overrun] %s %.8s rva=0x%x vsize=0x%x chars=0x%x ends past the copy "
                                        "(SizeOfImage 0x%lx, pool copy %p+0x%lx, section %d of %d) rev=ajan-carve32\n",
-                                    ios_pe_module_name( image_base, image_size ), section_hdr, sec_rva, sec_vsize,
+                                    sc_mod, section_hdr, sec_rva, sec_vsize,
                                     sec_chars, (unsigned long)image_size, (char *)jit_rx_base + offset,
                                     (unsigned long)image_alloc, i, (int)num_sections);
                         }
@@ -22836,7 +22916,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                             if ((uintptr_t)target + sec_page_size > sec_limit)
                             {
                                 int clamp = ios_pool_clamp_sections_on();
-                                ios_pool_note_overrun( ios_pe_module_name( image_base, image_size ), section_hdr,
+                                ios_pool_note_overrun( sc_mod, section_hdr,
                                                        (uintptr_t)((char *)jit_rx_base + offset),
                                                        (uintptr_t)target + sec_page_size, sec_limit, clamp );
                                 if (clamp)
@@ -22897,7 +22977,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                         int reloc_bad = 0;
                         if (!ios_reloc_dir_ok( image_size, reloc_rva, reloc_sz ))
                         {
-                            ios_reloc_note( "first-copy", ios_pe_module_name( image_base, image_size ), "directory",
+                            ios_reloc_note( "first-copy", sc_mod, "directory",
                                             reloc_rva, reloc_sz, 0, 0, image_size );
                             reloc_bad = 1;
                         }
@@ -22915,7 +22995,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                             if (!block_size || block_size < 8) break;
                             if (!ios_reloc_block_ok( block_size, image_size - (size_t)(block - rw_image) ))
                             {
-                                ios_reloc_note( "first-copy", ios_pe_module_name( image_base, image_size ), "block",
+                                ios_reloc_note( "first-copy", sc_mod, "block",
                                                 reloc_rva, reloc_sz, block_rva, block_size, image_size );
                                 break;
                             }
@@ -22935,7 +23015,7 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                                     uint64_t *fixup;
                                     if (!ios_reloc_entry_ok( image_size, (size_t)block_rva + off ))
                                     {
-                                        ios_reloc_note( "first-copy", ios_pe_module_name( image_base, image_size ), "entry",
+                                        ios_reloc_note( "first-copy", sc_mod, "entry",
                                                         reloc_rva, reloc_sz, block_rva, block_size, image_size );
                                         reloc_bad = 1;
                                         break;
@@ -23131,14 +23211,14 @@ static inline int mprotect_exec( void *base, size_t size, int unix_prot )
                     dprintf( 2, "ml957: %s backing %p+0x%lx declares MEM_WRITE but W could not be "
                              "restored (vm_protect kr=%d, mprotect errno=%d) -- guest writes here "
                              "will be refused by the sub-floor handler\n",
-                             ios_pe_module_name( image_base, image_size ),
+                             sc_mod,
                              base, (unsigned long)size, wkr, errno );
                 }
                 else
                 {
                     dprintf( 2, "ml957: %s backing %p+0x%lx W RESTORED (section declares "
                              "EXECUTE|WRITE; backing stays non-exec, pool copy keeps X)\n",
-                             ios_pe_module_name( image_base, image_size ),
+                             sc_mod,
                              base, (unsigned long)size );
                 }
             }
@@ -30190,7 +30270,7 @@ static int ios_image_relax_enabled( void )
 
 static NTSTATUS map_image_view( struct file_view **view_ret, struct pe_image_info *image_info, SIZE_T size,
                                 ULONG_PTR limit_low, ULONG_PTR limit_high, ULONG alloc_type,
-                                BOOL is_builtin )
+                                BOOL is_builtin, BOOL allow_small_main )
 {
     unsigned int vprot = SEC_IMAGE | SEC_FILE | VPROT_COMMITTED | VPROT_READ | VPROT_EXEC | VPROT_WRITECOPY;
     void *base;
@@ -30322,11 +30402,13 @@ static NTSTATUS map_image_view( struct file_view **view_ret, struct pe_image_inf
     {
         /* see ios_exe_win_stripped_request */
         ios_exe_win_stripped_request = (image_info->image_charact & IMAGE_FILE_RELOCS_STRIPPED) != 0;
+        ios_exe_win_small_main_request = allow_small_main;
         status = map_view( view_ret, base, size, alloc_type, vprot, limit_low, limit_high, 0 );
+        ios_exe_win_small_main_request = 0;
         ios_exe_win_stripped_request = 0;
         /* ml988: commit or roll back a pending fixed-base claim. No-ops unless
          * ios_exe_win_claim granted this exact interval during the call above. */
-        ios_exe_win_commit_claim( base, size, !status );
+        ios_exe_win_commit_claim( base, allow_small_main ? ROUND_SIZE( 0, size, host_page_mask ) : size, !status );
         if (!status) return status;
 
         /* ml985: the preferred base is refused. Report it UNCONDITIONALLY, with
@@ -30407,9 +30489,10 @@ static NTSTATUS map_image_view( struct file_view **view_ret, struct pe_image_inf
      * failed with c0000017 although the map had room (the Rockstar Launcher's wininet.dll, 40 s into a GTA IV session, with 1.6 GB free above
      * the 32-bit window: the Launcher died of the delay-load failure and the stub said "Unable to launch game"). Only when the ceiling was
      * BCD's own (own_ceiling), the image is not a 32-bit guest's (its window is its limit) and nothing above placed it: the same request
-     * without a limit_high, which takes the relaxable path (the band above the windows, then the kernel's pick). A request that succeeded
-     * before is not touched; one that failed with c0000017 gets one more try. env.MADEIRA_IMAGE_RELAX = 0 turns it off. */
-    if (status == STATUS_NO_MEMORY && own_ceiling && !wow_image && !hook_zone && ios_image_relax_enabled())
+     * without a limit_high, which takes the relaxable path (the band above the windows, then the kernel's pick). An ntdll request
+     * marked for a hook zone also gets that retry when the zone is disabled (B7RBQ4); the enabled zone keeps its existing limits.
+     * env.MADEIRA_IMAGE_RELAX = 0 turns the retry off. */
+    if (status == STATUS_NO_MEMORY && own_ceiling && !wow_image && (!hook_zone || !ios_hook_zone_bytes()) && ios_image_relax_enabled())
     {
         static LONG relax_n;
         LONG n = InterlockedIncrement( &relax_n );
@@ -30436,7 +30519,7 @@ static NTSTATUS map_image_view( struct file_view **view_ret, struct pe_image_inf
 static NTSTATUS virtual_map_image( HANDLE mapping, void **addr_ptr, SIZE_T *size_ptr, HANDLE shared_file,
                                    ULONG_PTR limit_low, ULONG_PTR limit_high, ULONG alloc_type,
                                    USHORT machine, struct pe_image_info *image_info,
-                                   UNICODE_STRING *nt_name, BOOL is_builtin, off_t offset)
+                                   UNICODE_STRING *nt_name, BOOL is_builtin, BOOL allow_small_main, off_t offset)
 {
     int unix_fd = -1, needs_close;
     int shared_fd = -1, shared_needs_close = 0;
@@ -30472,7 +30555,7 @@ static NTSTATUS virtual_map_image( HANDLE mapping, void **addr_ptr, SIZE_T *size
 
     server_enter_uninterrupted_section( &virtual_mutex, &sigset );
 
-    status = map_image_view( &view, image_info, size, limit_low, limit_high, alloc_type, is_builtin );
+    status = map_image_view( &view, image_info, size, limit_low, limit_high, alloc_type, is_builtin, allow_small_main );
     /* ml366: NAME the image whose placement failed. ml365's mmdevapi load
      * returned c0000017 with zero attributable evidence — the [va-scan]
      * FAILED line was storm-gated and nothing tied a placement failure to a
@@ -30786,7 +30869,7 @@ static unsigned int virtual_map_section( HANDLE handle, PVOID *addr_ptr, ULONG_P
                                            !NtCurrentTeb()->Tib.ArbitraryUserPointer;
 #endif
             res = virtual_map_image( handle, addr_ptr, size_ptr, shared_file, limit_low, limit_high,
-                                     alloc_type, machine, image_info, &nt_name, FALSE, offset.QuadPart );
+                                     alloc_type, machine, image_info, &nt_name, FALSE, FALSE, offset.QuadPart );
 #ifdef WINE_IOS
             ios_map_resource_view = 0;
             ios_exe_win_resource_request = 0;
@@ -31658,7 +31741,7 @@ NTSTATUS virtual_map_builtin_module( HANDLE mapping, void **module, SIZE_T *size
     else
     {
         status = virtual_map_image( mapping, module, size, shared_file, limit_low, limit_high, 0,
-                                    machine, image_info, &nt_name, TRUE, offset );
+                                    machine, image_info, &nt_name, TRUE, FALSE, offset );
         virtual_fill_image_information( image_info, info );
     }
 
@@ -31696,11 +31779,24 @@ NTSTATUS virtual_map_module( HANDLE mapping, void **module, SIZE_T *size, SECTIO
                            module, size, limit_low, limit_high, 0 );
     if (status == STATUS_IMAGE_ALREADY_LOADED)
     {
+        /* Modified by BCD (2026-12-02): Titanfall 2 still reads its preferred image base after
+         * relocation. Only the initial executable load may use this per-program experiment. */
+        const char *small_main = getenv( "MADEIRA_EXE_WINDOW_SMALL_MAIN" );
+        BOOL allow_small_main = small_main && *small_main && !image_info->map_addr &&
+                                image_info->map_size < 64u * 1024u * 1024u &&
+                                image_info->machine == IMAGE_FILE_MACHINE_AMD64 &&
+                                !(image_info->image_charact & (IMAGE_FILE_DLL | IMAGE_FILE_RELOCS_STRIPPED)) &&
+                                ios_image_file_is( &nt_name, small_main );
+
         ios_exe_win_wait_for_handoff( image_info );
         status = virtual_map_image( mapping, module, size, shared_file, limit_low, limit_high, 0,
-                                    machine, image_info, &nt_name, FALSE, 0 );
+                                    machine, image_info, &nt_name, FALSE, allow_small_main, 0 );
         virtual_fill_image_information( image_info, info );
     }
+    if (status == STATUS_CONFLICTING_ADDRESSES && (image_info->image_charact & IMAGE_FILE_RELOCS_STRIPPED))
+        dprintf( 2, "[main-exe-fixed] preferred=%#llx mapping-request=%#llx span=%#llx placed=%p status=%08x\n",
+                 (unsigned long long)image_info->base, (unsigned long long)image_info->map_addr,
+                 (unsigned long long)image_info->map_size, *module, status );
     if (shared_file) NtClose( shared_file );
     free( image_info );
     return status;
@@ -37703,7 +37799,7 @@ static int ios_soft_decommit( char *base, SIZE_T size )
  * (STATUS_NOT_MAPPED_VIEW) and is logged by ios_oversize_commit_failed. The 64 GB floor keeps Chromium's 16 and 32 GB PartitionAlloc pools
  * on their own paths. */
 #define IOS_OVERSIZE_SLOTS 8
-static struct { uintptr_t base; SIZE_T real, size; } ios_oversize[IOS_OVERSIZE_SLOTS];
+static struct { uintptr_t base; SIZE_T real, size; void *peb; } ios_oversize[IOS_OVERSIZE_SLOTS];
 static unsigned ios_oversize_n;
 static pthread_mutex_t ios_oversize_lock = PTHREAD_MUTEX_INITIALIZER;
 static void ios_oversize_tail_census( ULONG_PTR b, SIZE_T real, SIZE_T full );   /* madeira-bcd (K7R, build 663): below, log only */
@@ -37782,13 +37878,14 @@ static NTSTATUS ios_vres_place( void **ret, SIZE_T *size_ptr, ULONG protect, SIZ
         ios_oversize[slot].base = (uintptr_t)b;
         ios_oversize[slot].real = sz;
         ios_oversize[slot].size = full;
-        pthread_mutex_unlock( &ios_oversize_lock );
+        ios_oversize[slot].peb  = peb;
         ios_vres.real = sz;
         ios_vres.size = full;
         ios_vres.top = top;
         ios_vres.end = end;
         ios_vres.peb = peb;
         __atomic_store_n( &ios_vres.base, (ULONG_PTR)b, __ATOMIC_RELEASE );
+        pthread_mutex_unlock( &ios_oversize_lock );
         dprintf( 2, "[oversize] vres r663 unhinted reserve of %llu MB: real %p+%llu MB at the top of the band; the other %llu MB lie in the "
                     "emulator's arena [0x%lx,0x%lx) and above the map's end, where nothing of the program can be placed "
                     "(oversize-reserve-virtual = 1)\n", (unsigned long long)(want >> 20), b, (unsigned long long)(sz >> 20),
@@ -37803,6 +37900,62 @@ static NTSTATUS ios_vres_place( void **ret, SIZE_T *size_ptr, ULONG protect, SIZ
         dprintf( 2, "[oversize] vres r663 unhinted reserve of %llu MB: not placed at the top of the band (%s); served as without "
                     "oversize-reserve-virtual\n", (unsigned long long)(want >> 20), why );
     return STATUS_NO_MEMORY;
+}
+
+/* madeira-bcd: after a live 64 GiB anchor, an incoming 32 GiB logical reserve
+ * must keep its real storage out of this program's earlier 16 GiB allocation.
+ * Keep the original reservation until the replacement actually fits. */
+static void *ios_oversize_spread( void *base, SIZE_T real, ULONG type, ULONG protect, void *peb )
+{
+    ULONG_PTR start = (ULONG_PTR)base, after = 0, ceiling, earlier_base = 0;
+    void *replacement = NULL;
+    SIZE_T size = real, zero = 0;
+    struct file_view *view;
+    sigset_t sigset;
+    BOOL active;
+    unsigned i;
+
+    pthread_mutex_lock( &ios_oversize_lock );
+    ceiling = __atomic_load_n( &ios_vres.base, __ATOMIC_ACQUIRE );
+    if (ceiling && ios_vres.peb == peb && ios_vres.size == ((SIZE_T)64 << 30) &&
+        start < ceiling && real <= ceiling - start)
+    {
+        for (i = 0; i < IOS_OVERSIZE_SLOTS; ++i)
+        {
+            ULONG_PTR earlier = ios_oversize[i].base;
+            SIZE_T nominal = ios_oversize[i].size;
+            if (!earlier || ios_oversize[i].peb != peb || nominal != ((SIZE_T)16 << 30) ||
+                earlier >= ceiling || nominal > ceiling - earlier) continue;
+            if (earlier + nominal > after && start < earlier + nominal && earlier < start + real)
+            {
+                after = earlier + nominal;
+                earlier_base = earlier;
+            }
+        }
+    }
+    pthread_mutex_unlock( &ios_oversize_lock );
+
+    if (!after) return base;
+    after = max( after, start + real );
+    if (real > ceiling - after) return base;
+    server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+    view = find_view( (void *)earlier_base, 0 );
+    active = view && (ULONG_PTR)view->base == earlier_base && view->ios_owner == peb;
+    server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+    if (!active) return base;
+    if (allocate_virtual_memory( &replacement, &size, type, protect, after, ceiling - 1, IOS_OVERSIZE_ALIGN, 0 ))
+        return base;
+    if ((ULONG_PTR)replacement >= after && (ULONG_PTR)replacement < ceiling &&
+        size == real && real <= ceiling - (ULONG_PTR)replacement &&
+        __atomic_load_n( &ios_vres.base, __ATOMIC_ACQUIRE ) == ceiling &&
+        !NtFreeVirtualMemory( NtCurrentProcess(), &base, &zero, MEM_RELEASE ))
+    {
+        dprintf( 2, "[oversize] spread: 32 GiB reservation starts at %p, after the earlier 16 GiB range\n", replacement );
+        return replacement;
+    }
+    zero = 0;
+    NtFreeVirtualMemory( NtCurrentProcess(), &replacement, &zero, MEM_RELEASE );
+    return (void *)start;
 }
 
 static NTSTATUS ios_oversize_reserve( void **ret, SIZE_T *size_ptr, ULONG type, ULONG protect )
@@ -37829,15 +37982,21 @@ static NTSTATUS ios_oversize_reserve( void **ret, SIZE_T *size_ptr, ULONG type, 
     for (; real >= floor; real >>= 1)
     {
         void *base = NULL;
+        void *peb;
         SIZE_T sz = real, full = ROUND_SIZE( 0, want, page_mask );
         unsigned slot;
 
         if (allocate_virtual_memory( &base, &sz, type, protect, 0, 0, IOS_OVERSIZE_ALIGN, 0 )) continue;
+        peb = ios_jit_current_peb();
+        if (peb && want == ((SIZE_T)32 << 30) && protect == PAGE_NOACCESS &&
+            madeira_cfg_bool( "oversize-reserve-spread", 0 ))   /* try outside an earlier oversized range after a live anchor */
+            base = ios_oversize_spread( base, sz, type, protect, peb );
         pthread_mutex_lock( &ios_oversize_lock );
         slot = ios_oversize_n++ % IOS_OVERSIZE_SLOTS;
         ios_oversize[slot].base = (uintptr_t)base;
         ios_oversize[slot].real = sz;
         ios_oversize[slot].size = full;
+        ios_oversize[slot].peb  = peb;
         pthread_mutex_unlock( &ios_oversize_lock );
         dprintf( 2, "[oversize] ml1298 unhinted reserve of %llu MB: real %p+%llu MB, the other %llu MB "
                  "is not mapped\n", (unsigned long long)(want >> 20), base, (unsigned long long)(sz >> 20),
@@ -39525,7 +39684,16 @@ static inline __attribute__((always_inline)) NTSTATUS ios_nt_impl_NtAllocateVirt
                      * page is a deliberate forbidden zone PA never commits, so it
                      * costs nothing that it may be unmappable. */
                     uint64_t slot;
-                    for (slot = 0x7000000000ULL; slot < 0x8000000000ULL; slot += align_unit)
+                    const uint64_t bias = off ? align_unit - off : 0;
+                    /* Modified by BCD (2026-12-02): the tracked range starts at the slot. The only
+                     * supported overhang is PartitionAlloc's 64 KiB guard. A larger offset gives
+                     * the caller a successful reservation with no entry backing its early commits. */
+                    const BOOL supported_bias = !bias || bias == 0x10000;
+                    if (!supported_bias)
+                        dprintf( 2, "[soft-pool] refused unsupported hint %p size=%#lx: returned base would "
+                                 "precede its tracked slot by %#llx\n", hint, (unsigned long)*size_ptr,
+                                 (unsigned long long)bias );
+                    for (slot = 0x7000000000ULL; supported_bias && slot < 0x8000000000ULL; slot += align_unit)
                     {
                         void *probe_addr = (void *)(uintptr_t)slot;
                         SIZE_T probe_sz = 0x10000;
@@ -39567,7 +39735,7 @@ static inline __attribute__((always_inline)) NTSTATUS ios_nt_impl_NtAllocateVirt
                         ios_soft[ios_soft_n].commits = 0;
                         ios_soft[ios_soft_n].collisions = 0;
                         ios_soft_n++;
-                        *ret = (void *)(uintptr_t)(off ? slot + off - align_unit : slot);
+                        *ret = (void *)(uintptr_t)(slot - bias);
                         st = STATUS_SUCCESS;
                         dprintf(2, "[soft-pool] GRANTED soft 0x%llx (base returned %p, size=0x%lx)"
                                    " — unbacked, commits materialise on demand\n",

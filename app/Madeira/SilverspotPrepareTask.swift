@@ -42,6 +42,22 @@ import UIKit
         task.updateTitle("Preparing \(title)", subtitle: "Translating its code for a fast start")
     }
 
+    /// The pipeline stage (roadmap S6, SilverspotPipelineRebuild.swift): pipelines done of the manifest's.
+    func pipelineProgress(done: Int64, total: Int64) {
+        guard #available(iOS 26.0, *), let task = task as? BGContinuedProcessingTask else { return }
+        task.progress.totalUnitCount = max(1, total)
+        task.progress.completedUnitCount = min(max(0, done), total)
+        task.updateTitle("Preparing \(title)", subtitle: "Rebuilding pipelines: \(done) of \(total)")
+    }
+
+    /// The shader stage (roadmap S7, SilverspotShaderScavenge.swift): files looked at of the install folder's.
+    func shaderProgress(converted: Int64, files: Int64, total: Int64) {
+        guard #available(iOS 26.0, *), let task = task as? BGContinuedProcessingTask else { return }
+        task.progress.totalUnitCount = max(1, total)
+        task.progress.completedUnitCount = min(max(0, files), total)
+        task.updateTitle("Preparing \(title)", subtitle: "Converting shaders: \(converted)")
+    }
+
     /// Prepare ended (done, stopped, or the game closed).
     func end(success: Bool) {
         pending = false

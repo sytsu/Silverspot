@@ -73,6 +73,9 @@ ENGINE_BOUND |= {"BCDHUDLive.swift", "BCDSessionRecorderLive.swift", "BCDScreens
 # The screen orientation lock (BCDOrientation.swift: the choice, the rule and the UIKit lock, built into the preview; its
 # engine side BCDOrientationLive.swift, which names LibraryEntry and MadeiraConfig, stays out).
 ENGINE_BOUND |= {"BCDOrientationLive.swift"}
+# TV mode (BCDTVOutput.swift: the external display's scene and window, built into the preview; its engine side
+# BCDTVOutputLive.swift, which names MetalHostView and MadeiraConfig, stays out).
+ENGINE_BOUND |= {"BCDTVOutputLive.swift"}
 
 # The in-game layer (BCDSession.swift and its views): its engine side stays out; its screens are
 # -BCDTab ingame-menu|starting|overlay, with variants (app/BCDPreview/BCDPreviewSession.swift).
@@ -133,10 +136,11 @@ ENGINE_BOUND |= {"BCDSteamDesktopLive.swift"}
 # under BCD_PREVIEW) are plain Swift and build here; the live backend reads the list in use through GameRecommendations and stays out. The adapter that turns the
 # list's own types into the model (RecommendedCatalogAdapter.swift) is not a BCD*.swift file, so this build never takes it in.
 ENGINE_BOUND |= {"BCDRecommendedCatalogLive.swift"}
-# Silverspot: Files & Mods on the engine (BCDModsLive.swift names BCDGamePageLive, LibraryEntry and ItchArchive).
-ENGINE_BOUND |= {"BCDModsLive.swift", "BCDSpeedProfileLive.swift", "BCDSetupShareLive.swift", "BCDArtworkMatcherLive.swift"}
+# Silverspot: Files & Mods on the engine (SilverspotModsLive.swift names BCDGamePageLive, LibraryEntry and ItchArchive).
+ENGINE_BOUND |= {"SilverspotModsLive.swift", "BCDSpeedProfileLive.swift", "BCDSetupShareLive.swift", "BCDArtworkMatcherLive.swift"}
 # Silverspot: its own files the preview takes (UI only: no engine type).
-SILVERSPOT_PREVIEW = ["SilverspotAppIcon.swift", "SilverspotSettingsRows.swift", "SilverspotSteamOnly.swift", "SilverspotJITDiagnostics.swift"]
+SILVERSPOT_PREVIEW = ["SilverspotAppIcon.swift", "SilverspotMods.swift", "SilverspotSettingsRows.swift", "SilverspotSteamOnly.swift", "SilverspotJITDiagnostics.swift"]
+ENGINE_BOUND |= {"BCDCompatibilityLive.swift"}
 SCREENS += ["ingame-menu", "starting", "overlay"]
 
 
@@ -200,6 +204,8 @@ def _build(out):
     assets.mkdir()
     (assets / "Contents.json").write_text('{"info":{"author":"xcode","version":1}}')
     shutil.copytree(APP / "Assets.xcassets" / "BCDLogo.imageset", assets / "BCDLogo.imageset")
+    for artwork in sorted((APP / "Assets.xcassets").glob("BCDSleeve*.imageset")):
+        shutil.copytree(artwork, assets / artwork.name)
     shutil.copytree(APP / "Assets.xcassets" / "AppIcon.appiconset", assets / "AppIcon.appiconset")
     run(["xcrun", "actool", str(assets), "--compile", str(app), "--platform", "iphonesimulator",
          "--minimum-deployment-target", "18.0", "--app-icon", "AppIcon",
@@ -276,7 +282,7 @@ def _build_key():
     sources = sorted(p for p in APP.glob("BCD*.swift") if p.name not in ENGINE_BOUND) + [APP / n for n in SILVERSPOT_PREVIEW if (APP / n).exists()] + sorted(PREVIEW.glob("*.swift"))
     for path in sources:
         add(str(path.relative_to(ROOT)), path.read_bytes())
-    for name in ("BCDLogo.imageset", "AppIcon.appiconset"):
+    for name in ("BCDLogo.imageset", "AppIcon.appiconset", *sorted(p.name for p in (APP / "Assets.xcassets").glob("BCDSleeve*.imageset"))):
         add(name, _tree_digest(APP / "Assets.xcassets" / name))
     add("BCDThemes.json", (APP / "BCDThemes.json").read_bytes())
     # Store pictures are resources of the signed preview, not compiler inputs.

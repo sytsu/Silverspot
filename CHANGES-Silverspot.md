@@ -335,3 +335,78 @@ See `docs/silverspot/crt-lane.md`.
   `build/tools/gen-config-catalog.py` and `app/Madeira/ConfigCatalog.generated.swift` (`crt`), `.github/workflows/build-ipa.yml` (the check).
 - **Modified (Silverspot's):** `app/Madeira/SilverspotEngineLive.swift` (the family by program), `app/Madeira/SilverspotPrepare.swift`
   (the row).
+
+## 2026-12-07
+
+### Native JIT memory inside Wine (roadmap N0, spike)
+- **New:** `docs/silverspot/jit-memory.md` describes how Wine on iOS handles `PAGE_EXECUTE_*` today. PE code is copied into the
+  dual-mapped pool. Anonymous RWX is remapped from the pool, and its writes go through the store emulator.
+- The page predicts, by reading the code, that CoreCLR's W^X double mapping is broken. It also gives the design for executable
+  section views backed by the pool, and an RW-alias query for LuaJIT and Mono. Until both are built, native lanes run their
+  interpreters.
+- No code changes and no switch. Nothing was tested on a device.
+- **New:** `tests/host/check-silverspot-jit-memory.py` pins every anchor the page cites. It runs in `build-ipa.yml`.
+
+### BCD 0.1.1000 merged (BCD 39baf94)
+- **Merged:** BCD 0.1.724 and 0.1.1000 (Arcade interface, store catalog, achievements, the signed compatibility list, TV output,
+  touch acceleration, BCD's own mod manager), with `tools/silverspot-sync.py` and by hand where it stopped.
+- **Modified:** `BCDTheme.swift` (`BCDInterfaceDesign`): Silverspot's own interface stays the default; BCD's Arcade design is a
+  choice in Settings › Appearance (BCD turns it on for every device that has not chosen).
+- **Modified:** `BCDStyle.swift`, `BCDComponents.swift`, `BCDHomeView.swift`, `BCDLibraryView.swift`,
+  `BCDSettingsAppearance.swift`: where Silverspot's native interface and Arcade both style something, the native interface wins;
+  Arcade's styling applies otherwise.
+- **Modified:** `BCDFrontEnd.swift`: BCD's new shell, with Silverspot's Search tab, mini player, offline button, game-page links and
+  floating tab bar put back.
+- **Moved:** Silverspot's Files & Mods code from `BCDMods.swift` and `BCDModsLive.swift` to `SilverspotMods.swift` and
+  `SilverspotModsLive.swift`, since BCD now ships a `BCDMods.swift` and a `BCDMods/BCDModsLive.swift` of its own. Both mod
+  managers are in the app.
+- **Modified:** `tools/ota-variants.py`: one app, `com.sytsu.silverspot`, as BCD now has one; `ContentView.swift`: BCD's
+  touch acceleration settings next to Silverspot's touch mode defaults.
+- **Modified:** `tests/host/check-bcd-themes.py`, `check-ota-variants.py`, `check-parity.py`, `check-jit-pool-wait.py`: Silverspot's
+  defaults and names.
+
+### Shader scavenger (roadmap S7)
+- **New:** Prepare first converts a game's Direct3D 10 and 11 shaders into DXMT's own shader cache, so the game's first start
+  finds them there. Off by default; `shader-scavenge = 1` or `experimental-speed = 1` turns it on. Not tried on a device yet:
+  `docs/silverspot/shader-scavenger.md`.
+  - `build/silverspot-shaders/SilverspotShaderScan.h` (new, plain C) finds DXBC containers and checks their checksum. It opens
+    Unity's serialized shader blobs and UnityFS bundles, and Unreal's ShaderArchives. It also works out the cache keys and
+    function names of the variants that need no game state.
+  - `tools/patch-winemetal-shader-scavenge.py` (new, a build-time patch of `winemetal_unix.c`) adds
+    `silverspot_shader_scavenge`. It walks the install folder, converts each program with airconv as `d3d11_shader.cpp` does,
+    and writes DXMT's databases (one per candidate program name). It resumes from a state file.
+  - `app/Madeira/SilverspotShaderScavenge.swift` (new) holds the switch, the candidate program names, the Metal version, the
+    zlib and LZMA codecs and the stage. Hooks in `SilverspotPrepare.swift` (the stage before the warm run, Stop) and
+    `SilverspotPrepareTask.swift` ("Converting shaders: N").
+  - `SilverspotFastLoad.swift` turns `env.SILVERSPOT_DXMT_CACHE_64` on with it, so 64-bit games read the same folder.
+  - The bridging header declares the entry. The catalog gains `shader-scavenge` and `experimental-speed`.
+- **New:** `tests/host/check-silverspot-shader-scavenge.py`, with `tests/host/shaders/`. Run in `build-ipa.yml` with the patch
+  step.
+
+### README brought up to date
+- **Modified:** `README.md` now covers:
+  - the current state: the download is still the build of 2 December, and the work of 4 December is not released yet;
+  - features already on `main` that it did not list: the translation cache, Prepare, the Vulkan route and the app icon colours;
+  - the speed roadmap, with each step's branch, page and state;
+  - a To do list.
+
+### Pipeline manifest and rebuild (roadmap S6)
+With the pipeline archive on and `pso-manifest = 1` (or `experimental-speed = 1`), winemetal writes down every Direct3D 12 render
+and compute pipeline a game creates, and keeps the metallibs those pipelines use. The record sits in `manifest.ssm`, next to the
+archive's chunks. Prepare first compiles every recorded pipeline the archive lacks into new chunks. It uses the same builders as the
+game, with one archive per utility thread. After an iOS or GPU update, a game prepared before is ready again without being played.
+Off by default and not tried on a device yet: `docs/silverspot/pipeline-manifest.md`.
+- **New:**
+  - `build/silverspot-pso/SilverspotPsoManifest.h` (the format);
+  - `tools/patch-winemetal-pso-manifest.py` (a build-time patch of winemetal_unix.c);
+  - `app/Madeira/SilverspotPipelineRebuild.swift`;
+  - `tests/host/check-silverspot-pso-manifest.py` and `tests/host/pso/manifest_test.c`;
+  - `docs/silverspot/pipeline-manifest.md`.
+- **Modified (small hooks):**
+  - `app/Madeira/SilverspotPrepare.swift`: the stage runs before the warm run, and Stop reaches it;
+  - `app/Madeira/SilverspotPrepareTask.swift`: progress for the stage;
+  - `app/Madeira/SilverspotDefaults.swift`: one line;
+  - `app/Madeira/Madeira-Bridging-Header.h`: the rebuild's declaration;
+  - `.github/workflows/build-ipa.yml`: the patch step before the pipeline count, and the check;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `pso-manifest`, and `experimental-speed` as on the S5 branch;
+  - the Xcode project.
