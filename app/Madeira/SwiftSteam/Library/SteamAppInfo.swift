@@ -251,11 +251,14 @@ struct SteamAppInfo {
     func installDepots(os: String = "windows", arch: String = "64",
                        language: String? = nil) -> [DepotInfo] {
         let language = language ?? depotLanguage
+        // Silverspot (2026-12-08): roadmap N3, a Windows depot whose osarch looks like ARM64 is taken too when the lane is on in bcd.cfg
+        // (SilverspotArm64Build.takesDepots); the x64 depots stay, so the game's own program remains the fallback.
+        let arm = os == "windows" && SilverspotArm64Build.takesDepots
         func select(_ arch: String) -> [DepotInfo] {
             depots.filter { d in
                 d.supports(os: os) && d.dlcAppID == nil && !d.isProvidedRedistributable &&
                 d.manifestID(branch) != nil && !d.lowViolence &&
-                (d.osarch.isEmpty || d.osarch == arch) &&
+                (d.osarch.isEmpty || d.osarch == arch || (arm && SilverspotArm64Build.armLike(d.osarch))) &&
                 (d.language.isEmpty || d.language.caseInsensitiveCompare(language) == .orderedSame)
             }.sorted { $0.depotID < $1.depotID }
         }

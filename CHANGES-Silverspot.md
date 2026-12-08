@@ -443,6 +443,26 @@ aarch64-windows core, with `--main-pack`. This needs `engine-lane = native` (in 
 - **Modified (Silverspot's):** `app/Madeira/SilverspotFastLoad.swift` (the start), `app/Madeira/SilverspotPrepare.swift` (the row,
   its action, the download stage and Stop).
 
+### A game's own Windows ARM64 build (roadmap N3)
+Some Steam games now ship a native Windows ARM64 build next to the x64 one. Wine's aarch64-windows core already runs any ARM64
+program natively, so such a game needs no FEX at all. With `steam-arm64 = native` (in the game's settings or in `bcd.cfg`) or
+`experimental-speed = 1`, a game whose install folder holds an ARM64 build of its program starts on it.
+- The build is found by its PE header (machine `0xAA64`) and its name: the same file name in another folder, or the name with an
+  arm64 suffix. Every library it loads from its own folder must be ARM64 too, otherwise the game stays on its x64 program and the
+  row says which library.
+- With the lane on in `bcd.cfg`, Steam downloads also take Windows depots whose architecture looks like ARM64, beside the x64 ones.
+  Valve has not documented how those depots are marked; the install log's depot line shows it on a device.
+- A start that crashes, or that ends before its first frame, falls back to the x64 program until Try again. Only direct starts.
+- Off by default. Not tried on a device. See `docs/silverspot/steam-arm64.md`.
+- **New:** `app/Madeira/SilverspotArm64Build.swift`, `tests/host/check-silverspot-steam-arm64.py`, `docs/silverspot/steam-arm64.md`.
+- **Modified (BCD, small hooks):**
+  - `app/Madeira/Library.swift`: the session end tells the lane;
+  - `app/Madeira/SwiftSteam/Library/SteamAppInfo.swift`: the depot rule;
+  - `app/Madeira.xcodeproj/project.pbxproj`: one file;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `steam-arm64`, and the note of `experimental-speed`;
+  - `.github/workflows/build-ipa.yml`: the check.
+- **Modified (Silverspot's):** `app/Madeira/SilverspotFastLoad.swift` (the start), `app/Madeira/SilverspotPrepare.swift` (the row).
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)

@@ -55,6 +55,7 @@ enum SilverspotFastLoad {
         SilverspotSkipIntro.applyAtStart()   // intro videos skipped (SilverspotSkipIntro.swift)
         SilverspotGodotLane.applyAtStart()   // a Godot game on Godot's own ARM64 build (SilverspotGodotLane.swift, roadmap N7)
         SilverspotDotnetLane.applyAtStart()   // a .NET 5+ game on Microsoft's ARM64 runtime (SilverspotDotnetLane.swift, roadmap N4)
+        SilverspotArm64Build.applyAtStart()   // a game's own Windows ARM64 build from Steam (SilverspotArm64Build.swift, roadmap N3)
     }
 
     /// DXMT's caches were in Library/Caches/dxmt, which iOS empties when storage runs low: moved once to Application Support/Silverspot/

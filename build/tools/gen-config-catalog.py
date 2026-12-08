@@ -69,11 +69,11 @@ OVERLAY = {
     "experimental-speed": {"category": "Silverspot", "title": "Speed changes not yet tried on a device",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotPipelineRebuild.swift", "app/Madeira/SilverspotShaderScavenge.swift",
                                                          "app/Madeira/SilverspotGodotLane.swift", "app/Madeira/SilverspotDotnetLane.swift",
-                                                         "app/Madeira/SilverspotFramePacing.swift"],
+                                                         "app/Madeira/SilverspotFramePacing.swift", "app/Madeira/SilverspotArm64Build.swift"],
                 "note": "1: every Silverspot speed change that waits for a device test turns on at once, unless its own switch says 0: "
                         "here the pipeline manifest and its rebuild at Prepare (pso-manifest), the shader scavenger at Prepare "
-                        "(shader-scavenge), the C runtime lane (crt), the Godot and .NET lanes (engine-lane) and the frame cap paced by the "
-                        "display (frame-pacing). Loosened memory ordering and draw skipping stay opt-in on their own."},
+                        "(shader-scavenge), the C runtime lane (crt), the Godot and .NET lanes (engine-lane), a game's own ARM64 build "
+                        "(steam-arm64) and the frame cap paced by the display (frame-pacing). Loosened memory ordering and draw skipping stay opt-in on their own."},
     # Silverspot (2026-12-07): the pipeline manifest and its rebuild at Prepare (app/Madeira/SilverspotPipelineRebuild.swift,
     # tools/patch-winemetal-pso-manifest.py, roadmap S6).
     "pso-manifest": {"category": "Silverspot", "title": "Write down Direct3D 12 pipelines and rebuild them when preparing",
@@ -132,6 +132,17 @@ OVERLAY = {
                         "A start on it that crashes, or ends before its first frame, goes back to the game's own program by "
                         "itself until the game page's Try again. emulated: the game's own program, as before. Automatic: native with "
                         "experimental-speed = 1, else emulated. Logs [godot-lane] and [dotnet-lane]. Not tried on a device yet."},
+    # Silverspot (2026-12-08): roadmap N3, a game's own Windows ARM64 build from Steam (app/Madeira/SilverspotArm64Build.swift).
+    "steam-arm64": {"category": "App & front end", "title": "A game's own Windows ARM64 build",
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotArm64Build.swift"],
+                "choices": [("", "Automatic (default)"), ("native", "Its ARM64 build, natively"), ("emulated", "Its x64 program, emulated")],
+                "note": "Best in a game's own settings. native: when the game's install folder holds a Windows ARM64 build of its program "
+                        "(the same name in another folder, or the name with an arm64 suffix; its PE header says ARM64) and every library "
+                        "it loads from its folder is ARM64 too, the game starts on it, natively, with no translation. In bcd.cfg it also "
+                        "takes Steam depots whose architecture looks like ARM64, beside the x64 ones. A game started through Steam's "
+                        "client keeps its x64 program. A start on it that crashes, or ends before its first frame, goes back to the x64 "
+                        "program by itself until the game page's Try again. Automatic: native with experimental-speed = 1, else "
+                        "emulated. Logs [arm64-build]. Not tried on a device yet."},
     # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
     # Silverspot (2026-12-06): the native C runtime lane (app/Madeira/SilverspotCRTLane.swift, roadmap N1).
     "crt": {"category": "App & front end", "title": "C runtime of 64-bit games",
