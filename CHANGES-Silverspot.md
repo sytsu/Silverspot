@@ -355,8 +355,8 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
-### DXMT: an append/counter UAV's counter starts at zero; the fixes in the 64-bit opt-in d3d11-src.dll
-Upstream DXMT 3260451 is added to `tools/patch-dxmt-upstream-081.py`, adapted to the label the fork gives the allocation. A UAV
+### DXMT: an append/counter UAV's counter starts at zero, empty draws return early; the fixes in the 64-bit opt-in d3d11-src.dll
+Upstream DXMT 3260451 and the d3d11 half of 46911d7 (a draw with a zero count returns before any work) are added to `tools/patch-dxmt-upstream-081.py`, 3260451 adapted to the label the fork gives the allocation. A UAV
 created with the append or counter flag started with whatever the new allocation held. Not tried on a device. The
 opt-in 64-bit `d3d11-src.dll` now gets the d3d11 and dxmt fixes as well (`--only src/d3d11,src/dxmt` on its copy).
 - **Changed (Silverspot's):** `tools/patch-dxmt-upstream-081.py`, `tests/host/check-silverspot-dxmt-upstream.py`,
