@@ -463,6 +463,13 @@ program natively, so such a game needs no FEX at all. With `steam-arm64 = native
   - `.github/workflows/build-ipa.yml`: the check.
 - **Modified (Silverspot's):** `app/Madeira/SilverspotFastLoad.swift` (the start), `app/Madeira/SilverspotPrepare.swift` (the row).
 
+### Unity Mono on native code (roadmap N5, spike)
+A write-up, no code: `docs/silverspot/unity-mono.md`. Unity's Mono fork already builds for pure Windows ARM64, but a Unity Mono game's
+process runs x64 `UnityPlayer.dll`, which can only load x64, ARM64EC or ARM64X libraries. An ARM64EC JIT is a new backend. The one
+candidate is an ARM64EC runtime and GC that keeps Mono's x64 JIT, and it is built only if a per-module profile on a device shows at
+least 15 % of frame time in `mono-2.0-bdwgc.dll`.
+- **New:** `docs/silverspot/unity-mono.md`, `tests/host/check-silverspot-unity-mono.py`; the check in `build-ipa.yml`.
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)
