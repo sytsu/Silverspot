@@ -67,11 +67,12 @@ OVERLAY = {
     # Silverspot (2026-12-07): the roadmap's master switch (as on the S5 branch; here read by SilverspotPipelineRebuild.swift and
     # SilverspotShaderScavenge.swift, roadmaps S6 and S7).
     "experimental-speed": {"category": "Silverspot", "title": "Speed changes not yet tried on a device",
-                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotPipelineRebuild.swift", "app/Madeira/SilverspotShaderScavenge.swift",
+                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotSettingsRows.swift", "app/Madeira/SilverspotPipelineRebuild.swift", "app/Madeira/SilverspotShaderScavenge.swift",
                                                          "app/Madeira/SilverspotGodotLane.swift", "app/Madeira/SilverspotDotnetLane.swift",
                                                          "app/Madeira/SilverspotFramePacing.swift", "app/Madeira/SilverspotArm64Build.swift"],
                 "note": "1: every Silverspot speed change that waits for a device test turns on at once, unless its own switch says 0: "
-                        "here the pipeline manifest and its rebuild at Prepare (pso-manifest), the shader scavenger at Prepare "
+                        "DXMT's shader cache for 64-bit games (env.SILVERSPOT_DXMT_CACHE_64) and Direct3D 12 pipeline archives "
+                        "(pso-archive), where a switch set by hand in Settings > Storage > Faster starts wins; the pipeline manifest and its rebuild at Prepare (pso-manifest), the shader scavenger at Prepare "
                         "(shader-scavenge), the C runtime lane (crt), the Godot and .NET lanes (engine-lane), a game's own ARM64 build "
                         "(steam-arm64) and the frame cap paced by the display (frame-pacing). Loosened memory ordering and draw skipping stay opt-in on their own."},
     # Silverspot (2026-12-07): the pipeline manifest and its rebuild at Prepare (app/Madeira/SilverspotPipelineRebuild.swift,

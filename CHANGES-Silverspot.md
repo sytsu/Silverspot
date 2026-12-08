@@ -586,4 +586,13 @@ On by default (it only measures). See `docs/silverspot/measurement.md`.
   `.github/workflows/build-ipa.yml` (the check).
 - **Modified (Silverspot's):** `app/Madeira/SilverspotLaunchTimeline.swift`, `app/Madeira/SilverspotFastLoad.swift`,
   `tools/patch-winemetal-pipeline-count.py`, `build/fex-ircache/SilverspotIRCache.cpp`.
+### The master switch and the cache switches' device steps (roadmap S5)
+`experimental-speed = 1` in bcd.cfg turns on every speed change still waiting for a device test; today the DXMT shader cache for
+64-bit games and Direct3D 12 pipeline archives. A switch set by hand in Settings keeps its value. Default off. The device steps that
+decide whether each switch becomes the default are in `docs/silverspot/cache-switches.md`.
+- **New:** `docs/silverspot/cache-switches.md`, `tests/host/check-silverspot-s5.py`.
+- **Modified (BCD, small hooks):** `build/tools/gen-config-catalog.py` (one overlay entry), `app/Madeira/ConfigCatalog.generated.swift`
+  (regenerated), `.github/workflows/build-ipa.yml` (the check).
+- **Modified (Silverspot's):** `app/Madeira/SilverspotSettingsRows.swift`, `docs/silverspot/shader-caches.md`.
+
 
