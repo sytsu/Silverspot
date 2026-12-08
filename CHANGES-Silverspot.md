@@ -542,6 +542,13 @@ switch for every speed change not yet tried on a device. Off by default; nothing
 - **Modified (Silverspot's):** `SilverspotSettingsRows.swift` (the row), `docs/silverspot/cache-switches.md`.
 - **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the check).
 
+### The device test protocol (roadmap section 10)
+How to run one device pass of any speed change: the device, one proposed game per engine family and graphics route (from BCD's
+compatibility list, confirmed by the game page's Engine row), the three starts and the 10-minute session, the bench tool, and what
+passes. Documentation only.
+- **New:** `docs/silverspot/device-test-protocol.md`, `tests/host/check-silverspot-device-protocol.py`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the check).
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)
