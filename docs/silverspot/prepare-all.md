@@ -34,3 +34,7 @@ own page empties the list too. The log tags are `[prepare] every game: ...`.
 - **The list is not kept** if Silverspot is closed. Tap the row again: games already prepared are not taken again.
 - **"Prepared" is Prepare's own test:** the game ran for at least a minute. A game that needs a menu choice before its real code runs
   is only prepared up to its menu.
+
+**Across restarts (2026-12-08).** BCD starts one game session per run of the app, so between games Silverspot asks to be closed and
+opened again. The list is saved, and the next game starts by itself when Silverspot opens. With the ahead-of-time stage, a game takes
+two openings: one for the stage and one for the game. A list saved more than 6 hours ago is dropped. See `relaunch.md`.

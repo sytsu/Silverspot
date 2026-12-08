@@ -105,8 +105,34 @@ import UserNotifications
 
     // MARK: Every game (Silverspot, 2026-12-08; SilverspotPrepareQueue.swift)
 
-    /// The games "Prepare every game" still has to start, in order.
-    private(set) var queue: [String] = []
+    /// The games "Prepare every game" still has to start, in order. Saved across Silverspot's restarts (SilverspotRelaunch).
+    private(set) var queue: [String] = [] { didSet { saveQueue() } }
+    /// The game whose ahead-of-time stage ran before Silverspot had to open again: it starts at once, without the stages.
+    private var warm: String? { didSet { saveQueue() } }
+    /// "Close Silverspot to restart?" asked in this run of the app for what is waiting (asked once; a tap asks again).
+    private var askedRelaunch = false
+    private static let queueKey = "silverspot.prepare.queue"
+
+    private func saveQueue() {
+        guard !queue.isEmpty || warm != nil else { UserDefaults.standard.removeObject(forKey: Self.queueKey); return }
+        UserDefaults.standard.set(SilverspotPrepareQueue.encode(.init(ids: queue, warm: warm, saved: Date().timeIntervalSince1970)),
+                                  forKey: Self.queueKey)
+    }
+
+    /// At launch (SilverspotRelaunch.resumeAtLaunch): what was left when Silverspot closed goes on, unless it was saved too long ago.
+    func resumeSaved() {
+        guard run == nil, queue.isEmpty, let saved = SilverspotPrepareQueue.decode(UserDefaults.standard.data(forKey: Self.queueKey)) else { return }
+        guard !saved.ids.isEmpty, SilverspotRelaunch.fresh(saved: Date(timeIntervalSince1970: saved.saved), now: Date()) else {
+            log("\(saved.ids.count) game(s) left from an earlier run of Silverspot, saved too long ago; not started")
+            UserDefaults.standard.removeObject(forKey: Self.queueKey)
+            return
+        }
+        warm = saved.warm
+        queue = saved.ids
+        log("going on after Silverspot opened again: \(saved.ids.count) game(s) to prepare" + (saved.warm != nil ? ", the first already translated ahead of time" : ""))
+        onChange?()
+        startQueued(after: 6)
+    }
 
     /// The games the queue would take now.
     static func candidates() -> [String] {
@@ -118,6 +144,7 @@ import UserNotifications
     }
 
     func prepareAll() {
+        askedRelaunch = false
         queue = Self.candidates().filter { $0 != run?.gameID }
         log("every game: \(queue.count) to prepare, one after another")
         onChange?()
@@ -138,17 +165,41 @@ import UserNotifications
             MainActor.assumeIsolated {
                 let me = SilverspotPrepare.shared
                 guard me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active,
-                      SilverspotABTest.shared.testing == nil else { return }
-                while !me.queue.isEmpty {
-                    let id = me.queue.removeFirst()
-                    guard let game = BCDLiveStore.shared.store.games.first(where: { $0.id == id }), game.state.isInstalled else { continue }
-                    me.log("every game: \(game.title) next, \(me.queue.count) after it")
-                    me.start(game, title: game.title)
-                    break
+                      SilverspotABTest.shared.testing == nil, let first = me.queue.first else { return }
+                if SilverspotRelaunch.needed {   // one Wine session per run of the app: the next game after Silverspot opens again
+                    if !me.askedRelaunch {
+                        me.askedRelaunch = true
+                        let n = me.queue.count
+                        SilverspotRelaunch.ask(SilverspotRelaunch.message(done: "Preparing: \(n) game\(n == 1 ? "" : "s") to go.", next: "the next one starts"))
+                    }
+                    return
                 }
-                me.onChange?()
+                SilverspotRelaunch.game(first) { _ in SilverspotPrepare.shared.takeNext() }   // after the library loaded (at launch)
             }
         }
+    }
+
+    /// The queue's next installed game.
+    private func takeNext() {
+        guard run == nil, LibraryModel.shared.current == nil, SilverspotABTest.shared.testing == nil else { return }
+        while !queue.isEmpty {
+            let id = queue.removeFirst()
+            guard let game = BCDLiveStore.shared.store.games.first(where: { $0.id == id }), game.state.isInstalled else {
+                if warm == id { warm = nil }
+                continue
+            }
+            log("next: \(game.title), \(queue.count) after it")
+            if warm == id {
+                warm = nil
+                run = Run(gameID: game.id, title: game.title, asked: Date(), game: game)
+                SilverspotPrepareTask.shared.begin(title: game.title)
+                warmRun(game, title: game.title, aheadOfTime: false)
+            } else {
+                start(game, title: game.title)
+            }
+            break
+        }
+        onChange?()
     }
 
     private func say(_ gameID: String, _ text: String) {
@@ -160,6 +211,13 @@ import UserNotifications
     func start(_ game: BCDGame, title: String) {
         guard run == nil else { say(game.id, "Another game is being prepared."); return }
         guard LibraryModel.shared.current == nil else { say(game.id, "Close the game that is running first."); return }
+        if SilverspotRelaunch.needed {   // one Wine session per run of the app (SilverspotRelaunch.swift): first in line after it opens again
+            queue = SilverspotPrepareQueue.front(game.id, of: queue)
+            askedRelaunch = true
+            say(game.id, "Waiting for Silverspot to open again.")
+            SilverspotRelaunch.ask(SilverspotRelaunch.message(done: "To prepare \(title), Silverspot needs a fresh start.", next: "\(title) is prepared"))
+            return
+        }
         if !SilverspotTranslationCache.on {
             SilverspotTranslationCache.on = true
             log("turned the translation cache on to prepare \(title)")
@@ -218,12 +276,12 @@ import UserNotifications
     }
 
     /// The run that starts the game (after the pipeline and shader stages, when there were any).
-    private func warmRun(_ game: BCDGame, title: String) {
+    private func warmRun(_ game: BCDGame, title: String, aheadOfTime: Bool = true) {
         guard var current = run, current.gameID == game.id else { return }
         current.asked = Date()   // the 3 minutes the game has to start count from here
         run = current
         // Roadmap C4b: with SilverspotAOT on, the game's code is first translated without running it (SilverspotAOT.swift).
-        if SilverspotAOT.enabled, case .steam(let appID)? = BCDLiveID.parse(game.id),
+        if aheadOfTime, SilverspotAOT.enabled, case .steam(let appID)? = BCDLiveID.parse(game.id),
            let installed = SteamGamesModel.shared.games.first(where: { $0.id == appID }),
            let plan = SilverspotAOT.plan(for: LibraryModel.shared.steamEntry(installed, title: title)) {
             run?.aot = plan
@@ -244,6 +302,7 @@ import UserNotifications
     /// Stops preparing (the game page's row while it runs): the game is asked to close.
     func cancel() {
         queue.removeAll()   // stopping one game stops "Prepare every game" too
+        warm = nil
         guard let run else { return }
         if SilverspotGodotDownload.shared.running != nil {   // Silverspot N7: the download stops; its end clears the run
             log("\(run.title): stopped by the player while downloading Godot")
@@ -361,6 +420,18 @@ import UserNotifications
                 self.run = nil
                 SilverspotPrepareTask.shared.end(success: false)
                 timer?.invalidate(); timer = nil
+                return
+            }
+            if SilverspotRelaunch.needed {   // the stage was this run's Wine session: the game after Silverspot opens again
+                askedRelaunch = true
+                warm = current.gameID
+                queue = SilverspotPrepareQueue.front(current.gameID, of: queue)
+                self.run = nil
+                SilverspotPrepareTask.shared.end(success: true)
+                timer?.invalidate(); timer = nil
+                say(current.gameID, "Translated ahead of time. The game starts when Silverspot opens again.")
+                SilverspotRelaunch.ask(SilverspotRelaunch.message(done: "\(current.title)'s code is translated ahead of time.",
+                                                                  next: "the game starts to finish preparing it"))
                 return
             }
             current.aot = nil; current.started = nil; current.lastGrowth = nil; current.asked = now

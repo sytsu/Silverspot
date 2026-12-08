@@ -75,6 +75,21 @@ enum SilverspotAB {
         var code: Int?
     }
 
+    /// A run between starts, kept across Silverspot's restarts (SilverspotRelaunch: one game session per run of the app). `original`
+    /// is the switch as the player had it ("1", "0", another value of bcd.cfg, or nil: not set).
+    struct Saved: Codable, Equatable {
+        var game: String
+        var sw: String
+        var original: String?
+        var index: Int
+        var samples: [Sample]
+        var saved: Double
+    }
+
+    static let savedKey = "silverspot.ab.saved"
+    static func encode(_ s: Saved) -> Data? { try? JSONEncoder().encode(s) }
+    static func decode(_ d: Data?) -> Saved? { d.flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } }
+
     static func median(_ xs: [Double]) -> Double? {
         guard !xs.isEmpty else { return nil }
         let s = xs.sorted()
@@ -117,29 +132,28 @@ enum SilverspotAB {
 
     /// How a switch is read, set for one side and put back.
     private struct Lever {
-        let save: () -> Any?
+        let save: () -> String?
         let set: (Bool) -> Void
-        let restore: (Any?) -> Void
+        let restore: (String?) -> Void
     }
 
     /// A bcd.cfg key. An env line is exported at each start and stays in Silverspot's process after it: gone from bcd.cfg, it goes
     /// from there too.
     private static func configLever(_ key: String, env: String? = nil) -> Lever {
-        Lever(save: { MadeiraConfig.get(key).map { $0 as Any } },
+        Lever(save: { MadeiraConfig.get(key) },
               set: { MadeiraConfig.set(key, $0 ? "1" : "0") },
               restore: { old in
-                  let value = old as? String
-                  MadeiraConfig.set(key, value)
-                  if let env, value == nil { unsetenv(env) }
+                  MadeiraConfig.set(key, old)
+                  if let env, old == nil { unsetenv(env) }
               })
     }
 
-    /// A switch of Settings › Storage › Faster starts.
+    /// A switch of Settings › Storage › Faster starts ("1" or "0" while saved; nil: never set by hand).
     private static func defaultsLever(_ key: String) -> Lever {
-        Lever(save: { UserDefaults.standard.object(forKey: key) },
+        Lever(save: { (UserDefaults.standard.object(forKey: key) as? Bool).map { $0 ? "1" : "0" } },
               set: { UserDefaults.standard.set($0, forKey: key) },
               restore: { old in
-                  if let old { UserDefaults.standard.set(old, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+                  if let old { UserDefaults.standard.set(old == "1", forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
               })
     }
 
@@ -169,7 +183,7 @@ enum SilverspotAB {
         let game: BCDGame
         let sw: SilverspotAB.Switch
         let lever: Lever
-        let original: Any?
+        let original: String?
         var index = 0
         var startedAt = Date()
         var running: Date?
@@ -207,10 +221,45 @@ enum SilverspotAB {
         return nil
     }
 
+    /// At launch (SilverspotRelaunch.resumeAtLaunch): a measurement Silverspot closed for goes on; one saved too long ago puts the
+    /// switch back and stops.
+    func resumeSaved() {
+        guard run == nil, let saved = SilverspotAB.decode(UserDefaults.standard.data(forKey: SilverspotAB.savedKey)) else { return }
+        let sw = SilverspotAB.named(saved.sw), lever = Self.lever(sw.id)
+        guard SilverspotRelaunch.fresh(saved: Date(timeIntervalSince1970: saved.saved), now: Date()), saved.index < SilverspotAB.arms.count else {
+            lever.restore(saved.original)
+            Self.clearSaved()
+            log("a measurement of \(sw.id) left from an earlier run of Silverspot, saved too long ago: stopped, the switch put back")
+            return
+        }
+        SilverspotRelaunch.game(saved.game) { game in
+            let me = SilverspotABTest.shared
+            guard me.run == nil else { return }
+            guard let game else {
+                lever.restore(saved.original)
+                SilverspotABTest.clearSaved()
+                me.log("a measurement's game is not in the library: stopped, the switch put back")
+                return
+            }
+            me.run = Run(game: game, sw: sw, lever: lever, original: saved.original, index: saved.index, samples: saved.samples)
+            me.log("\(game.title): going on after Silverspot opened again, start \(saved.index + 1) of \(SilverspotAB.arms.count)")
+            me.onChange?()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { MainActor.assumeIsolated { SilverspotABTest.shared.begin() } }
+        }
+    }
+
+    private func save(_ r: Run) {
+        UserDefaults.standard.set(SilverspotAB.encode(.init(game: r.game.id, sw: r.sw.id, original: r.original, index: r.index, samples: r.samples,
+                                                            saved: Date().timeIntervalSince1970)), forKey: SilverspotAB.savedKey)
+    }
+
+    private static func clearSaved() { UserDefaults.standard.removeObject(forKey: SilverspotAB.savedKey) }
+
     func cancel() {
         guard let r = run else { return }
         log("\(r.game.title): stopped by the player after \(r.samples.count) start(s)")
         restore(r)
+        Self.clearSaved()
         run = nil
         timer?.invalidate(); timer = nil
         if LibraryModel.shared.current != nil { LibraryModel.shared.requestQuit() }
@@ -221,6 +270,17 @@ enum SilverspotAB {
 
     private func begin() {
         guard var r = run else { return }
+        save(r)
+        if SilverspotRelaunch.needed {   // one Wine session per run of the app (SilverspotRelaunch.swift): the start after it opens again
+            timer?.invalidate(); timer = nil
+            log("\(r.game.title): start \(r.index + 1) of \(SilverspotAB.arms.count) waits for Silverspot to open again")
+            SilverspotRelaunch.ask(SilverspotRelaunch.message(
+                done: r.index == 0 ? "To measure \(r.game.title), Silverspot needs a fresh start."
+                                   : "Measuring \(r.game.title): \(r.index) of \(SilverspotAB.arms.count) starts done.",
+                next: "the next start begins"))
+            onChange?()
+            return
+        }
         let on = SilverspotAB.arms[r.index]
         r.lever.set(on)
         r.startedAt = Date(); r.running = nil; r.quitAsked = nil; r.ended = nil
@@ -273,6 +333,7 @@ enum SilverspotAB {
 
     private func finish(_ r: Run) {
         restore(r)
+        Self.clearSaved()
         run = nil
         let s = SilverspotAB.summary(r.samples)
         var all = UserDefaults.standard.dictionary(forKey: SilverspotAB.resultKey) ?? [:]
@@ -307,7 +368,7 @@ extension BCDGamePageLive {
             locked: blocked,
             question: BCDGameQuestion(
                 title: "Measure \(game.title)?",
-                message: "Silverspot starts the game \(SilverspotAB.arms.count) times and closes it by itself each time. Keep Silverspot in front and leave the game alone: the result compares how fast it reaches steady frames and how much it stutters, with \(sw.what) off and on. Your setting comes back afterwards.",
+                message: "Silverspot starts the game \(SilverspotAB.arms.count) times and closes it by itself each time. Keep Silverspot in front and leave the game alone: the result compares how fast it reaches steady frames and how much it stutters, with \(sw.what) off and on. Silverspot starts one game each time it opens, so between starts it asks you to close it and open it again; the next start then begins by itself. Your setting comes back afterwards.",
                 confirm: "Measure", destructive: false))]
     }
 

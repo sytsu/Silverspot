@@ -17,6 +17,20 @@ enum SilverspotPrepareQueue {
         var stale: Bool
     }
 
+    /// What is left, kept across Silverspot's restarts (SilverspotRelaunch): the games still to start and, when Silverspot had to open
+    /// again between a game's ahead-of-time stage and the game itself, that game, which then starts at once.
+    struct Saved: Codable, Equatable {
+        var ids: [String]
+        var warm: String?
+        var saved: Double
+    }
+
+    static func encode(_ s: Saved) -> Data? { try? JSONEncoder().encode(s) }
+    static func decode(_ d: Data?) -> Saved? { d.flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } }
+
+    /// `id` first, once, keeping the rest in order (a game asked for by hand goes ahead of the list).
+    static func front(_ id: String, of ids: [String]) -> [String] { [id] + ids.filter { $0 != id } }
+
     static func order(_ games: [Candidate]) -> [String] {
         games.filter { $0.installed && ($0.preparedAt == nil || $0.stale) }
             .sorted { a, b in
@@ -39,7 +53,8 @@ enum SilverspotPrepareQueue {
         if waiting == 0 { return ("Prepare every game", "Every installed game is prepared.", false) }
         return ("Prepare every game",
                 "Starts \(waiting == 1 ? "the 1 installed game" : "the \(waiting) installed games") not prepared yet, or not since an update, one "
-                + "after another with their sound off; each closes by itself when its code is translated (3 to 20 minutes). Keep Silverspot "
-                + "open between games; you can lock your phone while one runs.", true)
+                + "after another with their sound off; each closes by itself when its code is translated (3 to 20 minutes). Silverspot starts one "
+                + "game each time it opens, so between games it asks you to close it and open it again; the next one then starts by itself. "
+                + "You can lock your phone while one runs.", true)
     }
 }

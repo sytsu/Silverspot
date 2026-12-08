@@ -94,3 +94,7 @@ never played. Everything the native tier has for such a game came from this stag
   whatever bytes are there. The block is never entered at run time, so it only costs time and cache space.
 - If the app is killed during the stage while Auto-tune is on for the game, Auto-tune's recovery at the next launch may count the
   stage as an unfinished session.
+
+**The game after the stage (2026-12-08).** The stage is a game session of its own, and BCD starts one per run of the app. So after
+it, Silverspot asks to be closed and opened again. The game then starts by itself, without running the stage again
+(`relaunch.md`). Before this change, the game was held and Prepare reported that it did not start.

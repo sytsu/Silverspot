@@ -355,6 +355,30 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### Several starts in a row, across Silverspot's restarts
+BCD starts one game session per run of the app (`env.MADEIRA_ONE_SESSION_PER_RUN`, on by default). Before this change, every
+Silverspot feature that starts more than one session stopped after its first:
+- Prepare every game stopped after its first game.
+- Prepare with the ahead-of-time stage never started the game (the stage is a session of its own).
+- The A/B measurement ended with "Not enough".
+
+Now each of these saves where it is, asks BCD's own "Close Silverspot to restart?", and goes on by itself when Silverspot opens again:
+- the next game;
+- the game whose code was translated ahead of time, at once;
+- the next start of the measurement.
+
+A run saved more than 6 hours ago is dropped, and the A/B then puts its switch back. A Prepare asked for after a game was played
+goes first in line for the next opening. No switch: this only changes what happens when BCD would hold the start anyway. Not tried
+on a device: `docs/silverspot/relaunch.md`.
+- **New:** `app/Madeira/SilverspotRelaunch.swift`, `tests/host/check-silverspot-relaunch.py`, `docs/silverspot/relaunch.md`.
+- **Changed (Silverspot's):**
+  - `SilverspotPrepare.swift`: the saved list, the resume, and the handoff from the stage to the game.
+  - `SilverspotPrepareQueue.swift`: the saved form, and the Settings row's words.
+  - `SilverspotABTest.swift`: the saved measurement and the resume.
+  - `SilverspotLinks.swift`: the resume at launch.
+  - `tests/host/check-silverspot-ab.py`.
+- **Modified (BCD's):** the Xcode project, `.github/workflows/build-ipa.yml`.
+
 ### Recorded code maps for Prepare (roadmap C4c part 1)
 The translation cache writes down where each block a 64-bit game translated starts in its EXE or DLL (one small file per module
 build, offsets only). Prepare's ahead-of-time stage compiles those first, so after an update that brought another FEX a game gets

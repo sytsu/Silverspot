@@ -60,6 +60,10 @@ a tap before it draws steadily never reaches "loaded" and gives "Not enough". Th
 spreads that over both sides; it does not clear them. Switches set one by one in Settings keep their own value on both sides. It is
 a first look, not a pass: a switch still needs the full protocol above before it becomes a default.
 
+**Across restarts (2026-12-08).** BCD starts one game session per run of the app, so the four starts need Silverspot opened four
+times. After each start, Silverspot saves the measurement and asks to be closed and opened again. The next start then begins by itself
+(`relaunch.md`). A measurement saved more than 6 hours ago is dropped, and its switch is put back.
+
 **Any one switch (2026-12-08).** The "What to measure" row above it picks the switch the four starts turn off and on:
 
 | Row | What moves | Held (not measured) when |
@@ -123,3 +127,4 @@ also be set alone, and a switch set by hand wins.
   information and is confirmed only by the Engine row on the device.
 - One device. A result on the A18 says little about an older chip's memory or a ProMotion display's cap.
 - `tools/silverspot-bench.py` compares the lines a start logged; a start closed before "loaded" has no timeline and is left out.
+

@@ -28,7 +28,7 @@ check("r.lever.set(on)" in src and 'set: { MadeiraConfig.set(key, $0 ? "1" : "0"
 check("private func restore(_ r: Run) { r.lever.restore(r.original) }" in src and src.count("restore(r)") == 2
       and "original: lever.save()" in src, "the player's setting comes back at the end and on stop")
 check("UserDefaults.standard.removeObject(forKey: key)" in src, "a Settings switch never touched by hand is left untouched again")
-check("if let env, value == nil { unsetenv(env) }" in src, "an env line the run added leaves Silverspot's process with it")
+check("if let env, old == nil { unsetenv(env) }" in src, "an env line the run added leaves Silverspot's process with it")
 ids = ["experimental-speed", "translation-cache", "native-cache", "dxmt-cache-64", "pso-archive"]
 i = src.find("static let switches = [")
 check(i > 0 and [src.find(f'Switch(id: "{x}"', i) for x in ids] == sorted(src.find(f'Switch(id: "{x}"', i) for x in ids)

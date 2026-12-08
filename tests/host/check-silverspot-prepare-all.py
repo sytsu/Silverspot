@@ -29,7 +29,9 @@ sq = p[p.index("private func startQueued"):]
 sq = sq[:sq.index("\n    }\n")]
 check("me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active" in sq
       and "SilverspotABTest.shared.testing == nil" in sq, "only in front, with nothing running, prepared or measured")
-check("game.state.isInstalled else { continue }" in sq, "a game no longer installed is skipped")
+tn = p[p.index("private func takeNext() {"):]
+tn = tn[:tn.index("\n    }\n")]
+check("game.state.isInstalled else {" in tn and "continue\n" in tn, "a game no longer installed is skipped")
 check("SilverspotPrepare.shared.startQueued(after: 5)" in p, "the list goes on when Silverspot comes back to the front")
 c = p[p.index("    func cancel() {"):]
 check(c.index("queue.removeAll()") < c.index("guard let run else { return }"), "stopping a game empties the list")

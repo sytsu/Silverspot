@@ -163,6 +163,7 @@ import UniformTypeIdentifiers
         started = true
         SilverspotRewarm.check()   // S3: at launch, so the game pages and rewarm-after-update know at once (SilverspotRewarm.swift)
         SilverspotRewarm.startAutomatic()
+        SilverspotRelaunch.resumeAtLaunch()   // Prepare's list and the A/B measurement go on after Silverspot opened again (SilverspotRelaunch.swift)
         let center = NotificationCenter.default
         center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { SilverspotLinks.shared.refresh() }
