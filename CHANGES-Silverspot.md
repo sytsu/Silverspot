@@ -348,6 +348,11 @@ See `docs/silverspot/middleware.md`.
   `app/Madeira/ConfigCatalog.generated.swift` (`env.MADEIRA_DLL_COMPAT`), `.gitignore` (the build's outputs).
 - **Modified (Silverspot's):** `app/Madeira/SilverspotDefaults.swift` (experimental-speed allows it).
 
+### LÖVE on native ARM64EC: spike (roadmap N7, LÖVE lane)
+A write-up only: upstream LuaJIT has no ARM64EC support, so the LÖVE cluster (love.dll, lua51.dll, SDL2, OpenAL) cannot run natively
+yet. It records what was checked, what is ready (E1, N2) and the order of work. See `docs/silverspot/love-native.md`.
+- **New:** `docs/silverspot/love-native.md`.
+
 ## 2026-12-08
 
 ### Shared shaders counted for Metal 4 (roadmap S4)
