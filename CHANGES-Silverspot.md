@@ -338,6 +338,29 @@ See `docs/silverspot/crt-lane.md`.
 
 ## 2026-12-08
 
+### The .NET lane (roadmap N4)
+A framework-dependent .NET 5 or later game can run on Microsoft's ARM64 .NET runtime, natively, in Wine's aarch64-windows core. The
+lane runs `dotnet.exe <Game>.dll` in place of the game's x64 launcher.
+- **When it applies:** `engine-lane = native` (the Godot lane's switch) or `experimental-speed = 1`, for a game that:
+  - needs only `Microsoft.NETCore.App`;
+  - is not self-contained;
+  - has no x64-only, 32-bit or native x64 code in its folder;
+  - starts directly.
+- **The runtime:** the latest patch of the game's major.minor. It comes from Microsoft's release list (about 30 MB), its SHA-512 is
+  checked, and it goes to `C:\silverspot\engines\dotnet\`. Prepare and the game page both download it.
+- **On the lane:** CoreCLR's write-xor-execute mapping is off (N0). A start that crashes or ends before its first frame falls back
+  until Try again.
+- **.NET Framework programs:** they wait for an ARM64 Wine Mono, as documented.
+- Off by default. Not tried on a device. See `docs/silverspot/dotnet-lane.md`.
+- **New:** `app/Madeira/SilverspotDotnetLane.swift`, `tests/host/check-silverspot-dotnet-lane.py`, `docs/silverspot/dotnet-lane.md`.
+- **Modified (BCD, small hooks):**
+  - `app/Madeira/Library.swift`: the session end;
+  - `app/Madeira.xcodeproj/project.pbxproj`: one file;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `engine-lane` and `experimental-speed`;
+  - `.github/workflows/build-ipa.yml`: the check.
+- **Modified (Silverspot's):** `app/Madeira/SilverspotFastLoad.swift` (the start) and `app/Madeira/SilverspotPrepare.swift` (the
+  row, its action, the download stage, which is now shared by both lanes, and Stop).
+
 ### The Godot lane (roadmap N7, Godot)
 A Godot 4.3 or later game can run its data on Godot's own Windows ARM64 build of the same version, natively, in Wine's
 aarch64-windows core, with `--main-pack`. This needs `engine-lane = native` (in the game's settings or in `bcd.cfg`) or

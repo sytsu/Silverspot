@@ -2116,6 +2116,7 @@ final class LibraryModel: ObservableObject {
         let presents = now >= launchPresent ? Int(now - launchPresent) : 0
         SilverspotCRTLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)
         SilverspotGodotLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N7
+        SilverspotDotnetLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N4
     }
     /// madeira-bcd: what auto-tune needs from a session that ended (AutoTune.swift).
     private func autoTuneSessionEnded() {

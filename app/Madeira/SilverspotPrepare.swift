@@ -124,24 +124,38 @@ import UserNotifications
         afterPipelines(game, title: title)
     }
 
-    /// Roadmap N7 (SilverspotGodotLane.swift): a game on the Godot lane gets Godot's ARM64 build first, when the game page found it
-    /// missing. True while that runs; the other stages follow, also when it failed (the game then runs emulated).
+    /// Roadmap N7 and N4 (SilverspotGodotLane.swift, SilverspotDotnetLane.swift): a game on the Godot or the .NET lane gets its ARM64
+    /// engine or runtime first, when the game page found it missing. True while that runs; the other stages follow, also when it
+    /// failed (the game then runs emulated).
     private func fetchNativeEngine(_ game: BCDGame, title: String) -> Bool {
-        guard let b = SilverspotGodotLane.wanted[game.id], !SilverspotGodotLane.installed(b) else { return false }
-        log("\(title): downloading \(b.words) for ARM64 first")
-        say(game.id, "Downloading \(b.words) for ARM64… You can lock your phone.")
-        SilverspotGodotDownload.shared.start(b) { [weak self] result in
+        let finished: (Error?) -> Void = { [weak self] error in
             guard let self, let current = self.run, current.gameID == game.id else { return }
-            if case .failure(let e) = result, e is CancellationError || (e as? URLError)?.code == .cancelled {
+            if let e = error, e is CancellationError || (e as? URLError)?.code == .cancelled {
                 self.run = nil
                 SilverspotPrepareTask.shared.end(success: false)
                 self.say(game.id, "Stopped.")
                 return
             }
-            if case .failure(let e) = result { self.log("\(title): \(b.words) for ARM64 not downloaded (\(e.localizedDescription)); it runs emulated") }
+            if let e = error { self.log("\(title): its ARM64 engine was not downloaded (\(e.localizedDescription)); it runs emulated") }
             self.afterEngine(game, title: title)
         }
-        return true
+        if let b = SilverspotGodotLane.wanted[game.id], !SilverspotGodotLane.installed(b) {
+            log("\(title): downloading \(b.words) for ARM64 first")
+            say(game.id, "Downloading \(b.words) for ARM64… You can lock your phone.")
+            SilverspotGodotDownload.shared.start(b) { result in
+                if case .failure(let e) = result { finished(e) } else { finished(nil) }
+            }
+            return true
+        }
+        if let channel = SilverspotDotnetLane.wanted[game.id], SilverspotDotnetLane.installed(channel) == nil {
+            log("\(title): downloading .NET \(channel) for ARM64 first")
+            say(game.id, "Downloading .NET \(channel) for ARM64… You can lock your phone.")
+            SilverspotDotnetDownload.shared.start(channel) { result in
+                if case .failure(let e) = result { finished(e) } else { finished(nil) }
+            }
+            return true
+        }
+        return false
     }
 
     /// After the pipeline stage: the shader stage (roadmap S7), then the warm run.
@@ -170,6 +184,11 @@ import UserNotifications
         if SilverspotGodotDownload.shared.running != nil {   // Silverspot N7: the download stops; its end clears the run
             log("\(run.title): stopped by the player while downloading Godot")
             SilverspotGodotDownload.shared.cancel()
+            return
+        }
+        if SilverspotDotnetDownload.shared.running != nil {   // Silverspot N4: the same for the .NET runtime
+            log("\(run.title): stopped by the player while downloading .NET")
+            SilverspotDotnetDownload.shared.cancel()
             return
         }
         if SilverspotPipelineRebuild.running {   // Silverspot S6: the rebuild stops between pipelines; its end clears the run
@@ -363,6 +382,7 @@ extension BCDGamePageLive {
         if let engine = silverspotEngineRow(game) { rows.append(engine) }   // the engine classifier (SilverspotEngineLive.swift, roadmap E1)
         if let crt = silverspotCRTRow(game) { rows.append(crt) }   // the native C runtime lane (SilverspotCRTLane.swift, roadmap N1)
         if let godot = silverspotGodotRow(game) { rows.append(godot) }   // the Godot lane (SilverspotGodotLane.swift, roadmap N7)
+        if let dotnet = silverspotDotnetRow(game) { rows.append(dotnet) }   // the .NET lane (SilverspotDotnetLane.swift, roadmap N4)
         // After an iOS update or a new GPU (SilverspotRewarm.swift): saved pipelines no longer match until the game runs again.
         let rewarm = SilverspotRewarm.isMarked(game.id)
         if rewarm {
@@ -387,6 +407,7 @@ extension BCDGamePageLive {
     func silverspotPrepareSet(_ setting: String, for game: BCDGame) -> Bool {
         if silverspotCRTSet(setting, for: game) { return true }   // roadmap N1
         if silverspotGodotSet(setting, for: game) { return true }   // roadmap N7
+        if silverspotDotnetSet(setting, for: game) { return true }   // roadmap N4
         guard setting == SilverspotPrepare.rowID else { return false }
         let prepare = SilverspotPrepare.shared
         prepare.onChange = { [weak self] in self?.onChange?() }

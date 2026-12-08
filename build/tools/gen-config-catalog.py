@@ -68,10 +68,10 @@ OVERLAY = {
     # SilverspotShaderScavenge.swift, roadmaps S6 and S7).
     "experimental-speed": {"category": "Silverspot", "title": "Speed changes not yet tried on a device",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotPipelineRebuild.swift", "app/Madeira/SilverspotShaderScavenge.swift",
-                                                         "app/Madeira/SilverspotGodotLane.swift"],
+                                                         "app/Madeira/SilverspotGodotLane.swift", "app/Madeira/SilverspotDotnetLane.swift"],
                 "note": "1: every Silverspot speed change that waits for a device test turns on at once, unless its own switch says 0: "
                         "here the pipeline manifest and its rebuild at Prepare (pso-manifest), the shader scavenger at Prepare "
-                        "(shader-scavenge), the C runtime lane (crt) and the Godot lane (engine-lane). Loosened memory ordering and draw skipping stay opt-in on their own."},
+                        "(shader-scavenge), the C runtime lane (crt) and the Godot and .NET lanes (engine-lane). Loosened memory ordering and draw skipping stay opt-in on their own."},
     # Silverspot (2026-12-07): the pipeline manifest and its rebuild at Prepare (app/Madeira/SilverspotPipelineRebuild.swift,
     # tools/patch-winemetal-pso-manifest.py, roadmap S6).
     "pso-manifest": {"category": "Silverspot", "title": "Write down Direct3D 12 pipelines and rebuild them when preparing",
@@ -93,14 +93,16 @@ OVERLAY = {
                         "docs/silverspot/shader-scavenger.md."},
     # Silverspot (2026-12-08): the Godot lane (app/Madeira/SilverspotGodotLane.swift, roadmap N7).
     "engine-lane": {"category": "App & front end", "title": "Open-source engines on their own ARM64 builds",
-                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotGodotLane.swift"],
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotGodotLane.swift", "app/Madeira/SilverspotDotnetLane.swift"],
                 "choices": [("", "Automatic (default)"), ("native", "Native ARM64 engine"), ("emulated", "The game's own program, emulated")],
                 "note": "Best in a game's own settings. native: a Godot 4.3 or later game (official build, no C#, no GDExtension libraries) "
                         "starts on Godot's own Windows ARM64 build of the same version with its data, natively; the build (about 25 MB) is "
-                        "downloaded from Godot's releases on the game page or by Prepare, and a game started through Steam's client keeps its "
-                        "own program. A start on it that crashes, or ends before its first frame, goes back to the game's own program by "
+                        "downloaded from Godot's releases on the game page or by Prepare. A framework-dependent .NET 5 or later game "
+                        "(no WinForms/WPF, no x64 or 32-bit code in its folder) runs on Microsoft's ARM64 .NET runtime of its major.minor "
+                        "(about 30 MB, SHA-512 checked, from Microsoft). A game started through Steam's client keeps its own program. "
+                        "A start on it that crashes, or ends before its first frame, goes back to the game's own program by "
                         "itself until the game page's Try again. emulated: the game's own program, as before. Automatic: native with "
-                        "experimental-speed = 1, else emulated. Logs [godot-lane]. Not tried on a device yet."},
+                        "experimental-speed = 1, else emulated. Logs [godot-lane] and [dotnet-lane]. Not tried on a device yet."},
     # Silverspot (2026-12-04): re-warm pipelines after an iOS update (app/Madeira/SilverspotRewarm.swift, brief S3).
     # Silverspot (2026-12-06): the native C runtime lane (app/Madeira/SilverspotCRTLane.swift, roadmap N1).
     "crt": {"category": "App & front end", "title": "C runtime of 64-bit games",
