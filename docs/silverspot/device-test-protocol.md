@@ -47,6 +47,19 @@ control: nothing in the engine lanes applies to it, so only C3, C4 and the cache
 Do the off runs and the on runs on the same day, in the order off, on, off for a switch whose result looks marginal (a second off run
 shows how much the device itself drifts).
 
+### By itself, for a first look
+
+The game page › Faster starts › **Measure experimental speed-ups** (`app/Madeira/SilverspotABTest.swift`) does steps 3 to 5 for one
+game on its own: four starts, `experimental-speed` off, on, off, on, each closed by Silverspot after 150 s, then the median time to
+steady frames, the stutter blamed on translation or pipelines per minute, and the code from the cache, off against on. The result
+stays on the row and goes into the log as an `[ab]` line. The player's own `experimental-speed` comes back afterwards, and when
+stopped. It never runs while a game is prepared.
+
+Its limits: nobody plays, so it measures the start and whatever the game shows by itself (a menu, an attract mode). A game that needs
+a tap before it draws steadily never reaches "loaded" and gives "Not enough". The caches fill over the four starts, and alternating
+spreads that over both sides; it does not clear them. Switches set one by one in Settings keep their own value on both sides. It is
+a first look, not a pass: a switch still needs the full protocol above before it becomes a default.
+
 ## What passes
 
 - **The brief's own acceptance line** (its page, "Measuring it" or "Device acceptance").

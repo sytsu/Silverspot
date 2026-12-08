@@ -137,7 +137,8 @@ import UserNotifications
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
             MainActor.assumeIsolated {
                 let me = SilverspotPrepare.shared
-                guard me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active else { return }
+                guard me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active,
+                      SilverspotABTest.shared.testing == nil else { return }
                 while !me.queue.isEmpty {
                     let id = me.queue.removeFirst()
                     guard let game = BCDLiveStore.shared.store.games.first(where: { $0.id == id }), game.state.isInstalled else { continue }
@@ -481,6 +482,7 @@ extension BCDGamePageLive {
         if let dotnet = silverspotDotnetRow(game) { rows.append(dotnet) }   // the .NET lane (SilverspotDotnetLane.swift, roadmap N4)
         if let arm = silverspotArm64Row(game) { rows.append(arm) }   // the game's own ARM64 build (SilverspotArm64Build.swift, roadmap N3)
         if let dll = silverspotDLLCompatRow(game) { rows.append(dll) }   // the ARM64EC middleware after a fall back (SilverspotDLLCompat.swift, roadmap N2)
+        rows.append(silverspotABRow(game))   // experimental speed-ups off against on, by itself (SilverspotABTest.swift)
         if let advice = silverspotAdviceRow(game) { rows.insert(advice, at: 1) }   // one line from the last sessions (SilverspotAdvice.swift, roadmap R1)
         // After an iOS update or a new GPU (SilverspotRewarm.swift): saved pipelines no longer match until the game runs again.
         let rewarm = SilverspotRewarm.isMarked(game.id)
@@ -510,6 +512,7 @@ extension BCDGamePageLive {
         if silverspotArm64Set(setting, for: game) { return true }   // roadmap N3
         if silverspotDLLCompatSet(setting, for: game) { return true }   // roadmap N2
         if silverspotAdviceSet(setting, for: game) { return true }   // roadmap R1
+        if silverspotABSet(setting, for: game) { return true }   // the A/B measurement (SilverspotABTest.swift)
         guard setting == SilverspotPrepare.rowID else { return false }
         let prepare = SilverspotPrepare.shared
         prepare.onChange = { [weak self] in self?.onChange?() }

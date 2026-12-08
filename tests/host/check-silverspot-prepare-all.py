@@ -27,8 +27,8 @@ p = (R / "app/Madeira/SilverspotPrepare.swift").read_text()
 check("didSet { if run == nil, oldValue != nil, !queue.isEmpty { startQueued(after: 8) } }" in p, "the next game when a run ends")
 sq = p[p.index("private func startQueued"):]
 sq = sq[:sq.index("\n    }\n")]
-check("me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active" in sq,
-      "only in front, with nothing running or being prepared")
+check("me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active" in sq
+      and "SilverspotABTest.shared.testing == nil" in sq, "only in front, with nothing running, prepared or measured")
 check("game.state.isInstalled else { continue }" in sq, "a game no longer installed is skipped")
 check("SilverspotPrepare.shared.startQueued(after: 5)" in p, "the list goes on when Silverspot comes back to the front")
 c = p[p.index("    func cancel() {"):]

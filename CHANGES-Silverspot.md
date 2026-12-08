@@ -355,6 +355,15 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### Measure experimental speed-ups on a game
+The game page's Faster starts gets "Measure experimental speed-ups": four starts with `experimental-speed` off, on, off, on, each
+closed after 150 s, then the median time to steady frames, the stutter a minute and the code from the cache, off against on, kept
+on the row and logged as `[ab]`. The player's setting comes back afterwards. A first look before the device test protocol.
+- **New:** `app/Madeira/SilverspotABTest.swift`, `tests/host/check-silverspot-ab.py`.
+- **Changed (Silverspot's):** `SilverspotPrepare.swift` (the row; Prepare's list waits for it),
+  `docs/silverspot/device-test-protocol.md`.
+- **Modified (BCD's):** the Xcode project, `.github/workflows/build-ipa.yml`.
+
 ### Prepare every game
 Settings › Storage › Faster starts › Prepare every game runs Prepare on each installed game that was never prepared, or is marked
 for re-warming after an update, one after another, most recently played first. Each closes by itself; the next starts while
