@@ -513,6 +513,18 @@ Two write-ups, no code: `docs/silverspot/shader-delivery-spikes.md`.
 - **New:** `docs/silverspot/shader-delivery-spikes.md`, `tests/host/check-silverspot-shader-delivery-spikes.py`; the check in
   `build-ipa.yml`.
 
+### FEX: two FEX-2612 changes, opt-in
+Upstream FEX 604f0188f: `SHUFPS xmm, xmm, imm` with one source register is translated like `PSHUFD` (one `DUP` for a broadcast
+instead of three instructions, one table register instead of two otherwise); MSVC writes float shuffles this way. Upstream
+ba800514b: memory that is only reserved, not committed, is no longer reported to the code-invalidation tracker. Each behind its
+own switch, default off (`env.MADEIRA_FEX_SHUFPS_SAME`, `env.MADEIRA_FEX_RESERVE_UNTRACKED`). Not tried on a device.
+- **New:** `tools/patch-fex-ios-upstream-2612.py` (applied at build time; the submodule is not changed),
+  `tests/host/check-silverspot-fex-2612.py`.
+- **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh` apply it; `.github/workflows/build-ipa.yml` runs
+  the check.
+- **Modified (Silverspot's):** `docs/silverspot/fex-upstream.md` (both done; the FEX-2612 changes not taken, and why),
+  `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (the two switches).
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)

@@ -32,6 +32,24 @@ long-divide blocks, verbatim) into `JIT/ALUOps.cpp`. A 64-bit `DIV`/`IDIV` with 
 division inline instead (upstream: about 4x on that path). Divides that fit in 64 bits were one instruction already. Upstream's
 removal of the helpers is not taken, so the off state is the old code byte for byte.
 
+## Done, opt-in: two FEX-2612 changes (604f0188f, ba800514b)
+`tools/patch-fex-ios-upstream-2612.py`, after the inline divide in both builds (the 64-bit one before the exit pool, which stays
+last), its three files restored with the rest. Each part has its own switch, read once per program, default off:
+- `MADEIRA_FEX_SHUFPS_SAME=1` (catalog `env.MADEIRA_FEX_SHUFPS_SAME`): `SHUFPS xmm, xmm, imm` with both sources the same register is
+  lowered like `PSHUFD` (`Single128Bit4ByteVectorShuffle`): one `DUP` for a broadcast instead of `DUP` + `DUP` + `ZIP1`, and one
+  table register instead of two on the `TBL` fallback. MSVC writes float shuffles this way; upstream counted 6,554 such SHUFPS in
+  one game's executable, its skeleton transform a hot block. Same results for every immediate (the check compares all 256), so
+  translation-cache entries from either state stay correct. Off: `SHUFOpImpl` as before.
+- `MADEIRA_FEX_RESERVE_UNTRACKED=1` (catalog `env.MADEIRA_FEX_RESERVE_UNTRACKED`): `NotifyMemoryAlloc` (ARM64EC) and
+  `BTCpuNotifyMemoryAlloc` (WOW64) stop reporting a `MEM_RESERVE` without `MEM_COMMIT` to the invalidation tracker; nothing can run
+  from reserved memory, and the commit that follows is reported as before. Fewer tracker passes when .NET, Unity or Unreal reserve
+  their heaps. The switch is read in `ProcessInit` / `BTCpuProcessInit` right after `InitCRTProcess()`, never inside the hook (a
+  `getenv` there could wait on the CRT's lock from inside an allocation). Off: every allocation reported as before.
+
+**Limits:** neither is measured on a device. The SHUFPS gain is per instruction, so it shows only where a hot loop is SHUFPS-heavy
+(skinning, matrix maths); try it with a frame-time capture on such a game. The reserve change saves tracker work at load, not per
+frame.
+
 ## Not done, and why
 | Upstream | What | Why not here |
 |---|---|---|
@@ -41,6 +59,10 @@ removal of the helpers is not taken, so the off state is the old code byte for b
 | 6f29dfcbb | wraparound check in `CheckRangeExecutable` | applies; a guard for a range that wraps past the top of the address space, left for the rebase |
 | 1bab28dad | lock-free bitset | applies, but only feeds the JIT-lock change above |
 | e7a190420, c4a5ac892, 5ec147109 | SHA256RNDS2 peephole, 256-bit VMOVMSKPD, VPCMPEQD+VGATHERDPS | do not apply cleanly; AVX paths are off by default here anyway |
+| 5f8b5d670 (FEX-2612) | SHA-1 peepholes (SHA1RNDS4 and friends) | the same dispatcher code as the SHA256 peephole, which does not apply cleanly; SHA instructions are rare in games outside DRM/hashing at load |
+| 502a1900e | syscall return through the L1 lookup | fixes a regression from upstream #5978, which the pinned FEX does not have |
+| 503968891 (FEX-2612) | 8 MB of 32-bit address space returned | the Linux allocator path (jemalloc, FEXInterpreter); the Windows builds here use rpmalloc and WOW64's own layout |
+| DiskCache series (#5832 on) | upstream's on-disk code cache | BCD's `patch-fex-ios-ircache.py` (and Silverspot's native tier) is the cache here; the two would key and store differently |
 | x87StackOptimizationPass series | x87 tag-word fixes | do not apply: BCD's x87 exact-int64 work edits the same pass |
 
 **Next, when a rebase is worth it:** take FEX-2611.1, re-apply the overlays in `build-xtajit64.sh`'s order one at a time with their
