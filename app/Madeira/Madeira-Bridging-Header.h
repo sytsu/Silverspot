@@ -176,3 +176,6 @@ int madeira_d3d12_canary_run(const char *fixture_dir, const char *dylib_path,
 int madeira_d3d12_canary_run_log(const char *fixture_dir, const char *dylib_path,
                                  void (*sink)(const char *), const char *log_path,
                                  const char *build_id);
+
+// Silverspot (2026-12-06, roadmap M1): the start's shared counters (SilverspotStats.c).
+#include "SilverspotStats.h"

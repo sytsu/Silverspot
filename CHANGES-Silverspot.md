@@ -350,6 +350,58 @@ the share and say whether S8 is worth building for the game (30 % or more, over 
   rewritten (what is counted, device steps, S8's design, honest limits).
 - **Not built:** S8 itself. It waits for this count on a device.
 
+### Speculative translation on idle cores (roadmap R3, spike) and the measured gates
+`tools/silverspot-bench.py --gates LOG` prints the roadmap's two measured gates per game:
+- **R3:** is translation still most of the stutter once the native cache is in? It reads M1's `[stutter]` and `[launch-timeline]`
+  with R1's thresholds.
+- **S8:** do enough pipelines share their shaders? It reads Prepare's shared-shader lines.
+
+R3's translation itself is designed in `docs/silverspot/speculative-translation.md`: static branch targets from FEX's frontend,
+translated on an efficiency-core worker into C3's native cache, bounded by the JIT region. It is not built: it waits for C3/C4 and a
+go on a device. The bench tables also show R1's median frame and GPU time.
+- **New:** `tests/host/check-silverspot-speculative-translation.py`, `docs/silverspot/speculative-translation.md`.
+- **Modified (Silverspot's):** `tools/silverspot-bench.py` (`--gates`, two metrics), `.github/workflows/build-ipa.yml` (the check).
+
+### Deck-style frame pacing (roadmap R2)
+With `frame-pacing = 1` (or `experimental-speed = 1`), a fixed frame cap the panel can show evenly is paced by the display: DXMT's vsync
+mode (30, 40 on 120 Hz, 60, 120 on 120 Hz) instead of the governor's wait before each present, so every frame stays for the same
+number of refreshes. The lower of the game's limit and the cap wins. Other caps are held as before. Settings › Frame cap offers 120,
+and the HUD shows the frame-time target (`cap 40 · 25.0 ms · 120 Hz`). Off by default. Not tried on a device. See
+`docs/silverspot/frame-pacing.md`.
+- **New:** `app/Madeira/SilverspotFramePacing.swift`, `tests/host/check-silverspot-frame-pacing.py`, `docs/silverspot/frame-pacing.md`.
+- **Modified (BCD, small hooks):**
+  - `app/Madeira/Library.swift`: `LibraryEntry.effectiveFPSMode` reads the paced mode first, and `applyEnvironment` sets the governor's flag;
+  - `build/ntdll-unix/server_ios.c`: the governor doesn't arm a cap the display paces;
+  - `app/Madeira/BCDHUDLive.swift`: the limit words;
+  - `app/Madeira/BCDSettingsSections.swift`: 120;
+  - `app/Madeira.xcodeproj/project.pbxproj`: one file;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `frame-pacing`, `env.MADEIRA_FPS_CAP_PACED`, and the
+    notes of `env.MADEIRA_FPS_CAP` and `experimental-speed`;
+  - `.github/workflows/build-ipa.yml`: the check.
+
+### Advice from the last sessions (roadmap R1)
+The game page's Faster starts section says in one line why a game stutters or is slow, from M1's measurements of its last sessions,
+with a one-tap fix:
+- **"Stutter: mostly code"** offers Prepare again.
+- **"Stutter: mostly shaders"** offers Prepare with the pipeline manifest and the shader scavenger. If they are off, it asks before
+  turning them on.
+- **"CPU-bound"** offers the game's speed profile one step looser, after a question that says saves are at risk and the game is
+  translated again.
+
+A start on a profile Silverspot loosened that crashes, or ends before its first frame, goes back to the profile before by itself.
+To support this, sessions now also record their median frame and the GPU's busy time per frame. On by default (nothing changes
+without a tap); `stutter-advice = 0` turns it off. Not tried on a device. See `docs/silverspot/stutter-advice.md`.
+- **New:** `app/Madeira/SilverspotAdvice.swift`, `tests/host/check-silverspot-stutter-advice.py`, `docs/silverspot/stutter-advice.md`.
+- **Modified (BCD, small hooks):**
+  - `app/Madeira/BCDHUDLive.swift`: the GPU meter goes through a shared switch;
+  - `app/Madeira/Library.swift`: the session end;
+  - `app/Madeira.xcodeproj/project.pbxproj`: one file;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `stutter-advice`;
+  - `.github/workflows/build-ipa.yml`: the check.
+- **Modified (Silverspot's):** `app/Madeira/SilverspotSessionStats.swift` and `SilverspotLaunchTimeline.swift` (M1's: the median frame,
+  the GPU's time, the frame cap), `app/Madeira/SilverspotPrepare.swift` (the row).
+- **Merged:** M1 (measurement) comes in with this branch, since R1 reads it.
+
 ### The .NET lane (roadmap N4)
 A framework-dependent .NET 5 or later game can run on Microsoft's ARM64 .NET runtime, natively, in Wine's aarch64-windows core. The
 lane runs `dotnet.exe <Game>.dll` in place of the game's x64 launcher.
@@ -465,3 +517,20 @@ Off by default and not tried on a device yet: `docs/silverspot/pipeline-manifest
   - `.github/workflows/build-ipa.yml`: the patch step before the pipeline count, and the check;
   - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `pso-manifest`, and `experimental-speed` as on the S5 branch;
   - the Xcode project.
+
+### Measuring every start and session (roadmap M1)
+A shared page of counters, in the app, that FEX and winemetal add to: translation time (frontend, IR passes, backend), blocks from the
+IR cache or new, the code buffer's high-water mark, DXMT shader conversion, pipelines, damaged cache entries and short audio
+callbacks, plus an event ring the app uses to blame slow frames on translation or on shaders. `[launch-timeline]` gains the counters;
+`[stutter]` and `[cache-miss-corrupt]` are new lines when a game closes. `tools/silverspot-bench.py` compares starts from logs.
+On by default (it only measures). See `docs/silverspot/measurement.md`.
+- **New:** `build/silverspot-stats/silverspot_stats.h`, `app/Madeira/SilverspotStats.{c,h}`, `app/Madeira/SilverspotSessionStats.swift`,
+  `build/fex-ircache/SilverspotStatsFEX.h`, `tools/patch-fex-ios-stats.py`, `tools/silverspot-bench.py`,
+  `tests/host/check-silverspot-m1.py`, `docs/silverspot/measurement.md`.
+- **Modified (BCD, small hooks):** `build/ntdll-unix/audio_null_ios.c` (a counter beside `st_short_cbs` and
+  `silverspot_audio_underruns()`), `app/Madeira/Madeira-Bridging-Header.h` (one include), `app/Madeira.xcodeproj/project.pbxproj`
+  (two files), `tools/build-xtajit64.sh` and `tools/build-xtajit-wow64.sh` (the patch after the IR cache's, and the restore lists),
+  `.github/workflows/build-ipa.yml` (the check).
+- **Modified (Silverspot's):** `app/Madeira/SilverspotLaunchTimeline.swift`, `app/Madeira/SilverspotFastLoad.swift`,
+  `tools/patch-winemetal-pipeline-count.py`, `build/fex-ircache/SilverspotIRCache.cpp`.
+

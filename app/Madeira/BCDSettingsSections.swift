@@ -22,7 +22,7 @@ private func gigabytes(_ megabytes: Int) -> String { String(format: "%g GB", Dou
 private func memoryText(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .memory) }
 
 /// Graphics' frame caps, Controls' opacity and speed steps (frames a second, fractions, multiples).
-private let frameCaps = [20, 24, 25, 30, 40, 60]   // round 707 (A2 F12, 140WHX): 20 and 25, which frame generation doubles to 40 and 50
+private let frameCaps = [20, 24, 25, 30, 40, 60, 120]   // round 707 (A2 F12, 140WHX): 20 and 25, which frame generation doubles to 40 and 50; Silverspot R2: 120
 private let opacitySteps = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 private let speedSteps = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8]
 

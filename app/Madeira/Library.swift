@@ -555,7 +555,8 @@ struct LibraryEntry: Codable, Identifiable {
 
     /// The vsync mode to apply: a saved 30 or 40 FPS limit runs as 60 when it is
     /// not offered (DXMT without that cap would present uncapped).
-    var effectiveFPSMode: Int32 { ProMotionIntent.supportedMode(fpsMode) }
+    /// Silverspot R2 (SilverspotFramePacing.swift): with frame-pacing on, a fixed frame cap the panel paces evenly, when it is the lower.
+    var effectiveFPSMode: Int32 { SilverspotFramePacing.sessionMode(for: self) ?? ProMotionIntent.supportedMode(fpsMode) }
 
     func validate() throws {
         let size = resolution.split(separator: "x").compactMap { Int($0) }
@@ -705,6 +706,7 @@ struct LibraryEntry: Codable, Identifiable {
         // madeira-bcd (round 626, agent H S2): the rate this session holds the panel at; win32u reports it to Windows programs only with
         // env.MADEIRA_REPORT_HZ = 1 (sysparams_ios.c ios_report_hz); nothing else reads it. Fixed for the session.
         setenv("BCD_SESSION_HZ", String(ProMotionIntent.sessionHz(for: effectiveFPSMode)), 1)
+        SilverspotFramePacing.applyAtSessionStart(self)   // Silverspot R2: when the display paces the frame cap, the governor does not wait too
         // This game's own lines; a launch without any unsets the previous game's.
         do {
             let pairs = try MadeiraConfig.applyGame(gameConfigText)
@@ -2117,6 +2119,8 @@ final class LibraryModel: ObservableObject {
         SilverspotCRTLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)
         SilverspotGodotLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N7
         SilverspotDotnetLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N4
+        SilverspotAdvice.sessionEnded(path: activeEntry?.windowsPath, title: activeEntry?.title ?? "", crashStatus: crashed ? status : nil,
+                                      presents: presents, quitRequested: quitRequested)   // roadmap R1: a loosened speed goes back after a crash
     }
     /// madeira-bcd: what auto-tune needs from a session that ended (AutoTune.swift).
     private func autoTuneSessionEnded() {

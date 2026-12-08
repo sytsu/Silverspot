@@ -68,10 +68,12 @@ OVERLAY = {
     # SilverspotShaderScavenge.swift, roadmaps S6 and S7).
     "experimental-speed": {"category": "Silverspot", "title": "Speed changes not yet tried on a device",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotPipelineRebuild.swift", "app/Madeira/SilverspotShaderScavenge.swift",
-                                                         "app/Madeira/SilverspotGodotLane.swift", "app/Madeira/SilverspotDotnetLane.swift"],
+                                                         "app/Madeira/SilverspotGodotLane.swift", "app/Madeira/SilverspotDotnetLane.swift",
+                                                         "app/Madeira/SilverspotFramePacing.swift"],
                 "note": "1: every Silverspot speed change that waits for a device test turns on at once, unless its own switch says 0: "
                         "here the pipeline manifest and its rebuild at Prepare (pso-manifest), the shader scavenger at Prepare "
-                        "(shader-scavenge), the C runtime lane (crt) and the Godot and .NET lanes (engine-lane). Loosened memory ordering and draw skipping stay opt-in on their own."},
+                        "(shader-scavenge), the C runtime lane (crt), the Godot and .NET lanes (engine-lane) and the frame cap paced by the "
+                        "display (frame-pacing). Loosened memory ordering and draw skipping stay opt-in on their own."},
     # Silverspot (2026-12-07): the pipeline manifest and its rebuild at Prepare (app/Madeira/SilverspotPipelineRebuild.swift,
     # tools/patch-winemetal-pso-manifest.py, roadmap S6).
     "pso-manifest": {"category": "Silverspot", "title": "Write down Direct3D 12 pipelines and rebuild them when preparing",
@@ -90,6 +92,24 @@ OVERLAY = {
                         "pipelines share their shaders and differ only in output state, which Metal 4 could compile once and specialize "
                         "cheaply. The log's [pso-pairs] line says whether that work (roadmap S8) is worth building for the game. Changes "
                         "nothing: docs/silverspot/metal4-unspecialized.md."},
+    # Silverspot (2026-12-08): roadmap R1, the game page's one line from the last sessions (app/Madeira/SilverspotAdvice.swift).
+    "stutter-advice": {"category": "Silverspot", "title": "Advice from the last sessions on the game page",
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotAdvice.swift"],
+                "choices": [("", "On (default; nothing changes without a tap)"), ("0", "Off")],
+                "note": "From what Silverspot measured in a game's last sessions, its page says in one line why it stutters or is slow, with "
+                        "a fix: Prepare again when new code caused the stutter, Prepare its shaders when pipelines did, or a looser speed "
+                        "profile when the processor side is the limit. A looser profile is only offered: you confirm it, the question says "
+                        "saves are at risk and the game is translated again, and a start on it that crashes goes back by itself. While on, "
+                        "the GPU's busy time is read during each session. docs/silverspot/stutter-advice.md."},
+    # Silverspot (2026-12-08): roadmap R2, Deck-style frame pacing (app/Madeira/SilverspotFramePacing.swift).
+    "frame-pacing": {"category": "Silverspot", "title": "Pace the frame cap by the display",
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotFramePacing.swift"],
+                "choices": [("", "Off (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off, even with experimental-speed")],
+                "note": "A fixed frame cap (Settings › Graphics › Frame cap) of 30, 40, 60 or 120 is held by the display, so every frame stays "
+                        "on screen for the same number of refreshes (40 on a 120 Hz panel is three, like the Steam Deck's 40 Hz mode), "
+                        "instead of the game waiting before each present. Caps a panel can't pace evenly (20, 24, 25; 40 and 120 on a 60 Hz "
+                        "panel) are held as before. The HUD shows the frame-time target. Not tried on a device yet: "
+                        "docs/silverspot/frame-pacing.md."},
     # Silverspot (2026-12-07): the shader scavenger at Prepare (app/Madeira/SilverspotShaderScavenge.swift,
     # tools/patch-winemetal-shader-scavenge.py, roadmap S7).
     "shader-scavenge": {"category": "Silverspot", "title": "Convert Direct3D 10 and 11 shaders when preparing",
@@ -3374,7 +3394,14 @@ OVERLAY = {
                         "the whole session: a Direct3D 12 game's thread waits after each Present, a DXMT game's encode "
                         "thread before each present (a timed kernel wait, not a spin). Any value, e.g. 20 or 24, unlike "
                         "the FPS limit's 30/40/60; the lower of the two applies. While it is set, env.MADEIRA_FPS_GOV_MW "
-                        "is ignored. Needs the [xp] sampler (MADEIRA_PROBES not 0). Read at session start."},
+                        "is ignored. Needs the [xp] sampler (MADEIRA_PROBES not 0). Read at session start. With frame-pacing on, "
+                        "30, 40 (120 Hz panels), 60 and 120 (120 Hz panels) are paced by the display instead (Silverspot, roadmap R2)."},
+    # Silverspot (2026-12-08): roadmap R2 (app/Madeira/SilverspotFramePacing.swift); set by the app for a session, never by hand.
+    "env.MADEIRA_FPS_CAP_PACED": {"category": "Windows, display & input", "title": "Frame cap paced by the display (set by Silverspot)",
+                "kind": "bool", "default": "",
+                "sources": ["build/ntdll-unix/server_ios.c", "app/Madeira/SilverspotFramePacing.swift"],
+                "note": "Silverspot sets it for a session whose fixed frame cap (env.MADEIRA_FPS_CAP) the display paces (frame-pacing). "
+                        "The governor then does not wait for the cap as well. Not a setting: frame-pacing decides it."},
     "env.MADEIRA_FPS_GOV_MW": {"category": "Windows, display & input", "title": "Hold CPU power with a frame cap (mW)",
                 "kind": "int", "default": "",
                 "sources": ["build/ntdll-unix/server_ios.c", "madeira-d3d12/src/pe/madeira_d3d12.c",

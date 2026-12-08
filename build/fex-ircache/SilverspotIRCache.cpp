@@ -9,6 +9,13 @@
 #include <xxhash.h>
 
 #include "Interface/Core/SilverspotIRCache.h"
+// Silverspot (2026-12-06, roadmap M1): damaged records counted for [cache-miss-corrupt] (tools/patch-fex-ios-stats.py adds the header).
+#if __has_include("Interface/Core/SilverspotStatsFEX.h")
+#include "Interface/Core/SilverspotStatsFEX.h"
+#define SILVERSPOT_IR_CORRUPT(Reason) FEXCore::SilverspotStats::Corrupt(SILVERSPOT_TIER_IR, Reason)
+#else
+#define SILVERSPOT_IR_CORRUPT(Reason) ((void)0)
+#endif
 
 #include "Interface/Context/Context.h"
 #include "Interface/Core/Frontend.h"
@@ -158,10 +165,12 @@ namespace {
       RecordHeader H;
       if (fread(&H, sizeof(H), 1, File) != 1 || H.Magic != Magic || H.PayloadSize == 0 || H.PayloadSize > MaxRecordBytes ||
           Offset + sizeof(H) + H.PayloadSize > static_cast<uint64_t>(End)) {
+        SILVERSPOT_IR_CORRUPT(H.Magic != Magic ? SILVERSPOT_BAD_VERSION : SILVERSPOT_BAD_TRUNCATED);
         break;
       }
       Payload.resize(H.PayloadSize);
       if (fread(Payload.data(), H.PayloadSize, 1, File) != 1 || Hash(Payload.data(), Payload.size()) != H.Checksum) {
+        SILVERSPOT_IR_CORRUPT(SILVERSPOT_BAD_CHECKSUM);
         break;
       }
       (*Index)[H.Key] = Entry {Offset + sizeof(H), H.PayloadSize};
@@ -282,6 +291,7 @@ bool Lookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadSta
   const long At = static_cast<long>(It->second.Offset - sizeof(H));
   if (fseek(File, At, SEEK_SET) != 0 || fread(&H, sizeof(H), 1, File) != 1 || H.Magic != Magic || H.Key != Key || H.PayloadSize != Size ||
       fread(Bytes, Size, 1, File) != 1 || Hash(Bytes, Size) != H.Checksum) {
+    SILVERSPOT_IR_CORRUPT(SILVERSPOT_BAD_CHECKSUM);
     Index->erase(It);
     fseek(File, static_cast<long>(FileBytes), SEEK_SET);
     return false;

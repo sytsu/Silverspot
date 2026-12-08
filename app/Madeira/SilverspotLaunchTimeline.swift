@@ -16,6 +16,10 @@ import Foundation
 // Counted alongside: Metal pipelines compiled and their time (winemetal, found with dlsym: nothing without the patch), blocks the
 // translation cache reused and translated anew ("[ircache]" lines), pipelines found and missed in the Direct3D 12 archive
 // ("[pso-archive]" lines), and bytes read from storage (proc_pid_rusage).
+// Roadmap M1 (2026-12-06): the shared counters (SilverspotStats.c) add translation time by stage (frontend, IR passes, backend),
+// blocks by origin (native cache, IR cache, new), the code buffer's high-water mark and DXMT's shader conversions. After "loaded"
+// SilverspotSessionStats.swift watches the rest of the session (slow frames and what overlapped them, pipelines compiled late,
+// audio underruns, damaged cache entries) and adds that to the same record when the game closes.
 // At the end: one "[launch-timeline]" log line and the last 10 starts of the game in Application Support/Silverspot/Timelines/<game>.json.
 // The game page's Faster starts section shows the last one (SilverspotPrepare.swift); the starting screen names the stage.
 // Engine-bound (not in the preview app). Costs: a 0.5 s timer while a start is open; a log line is looked at only then.
@@ -41,6 +45,29 @@ final class SilverspotLaunchTimeline {
         var archiveFound: Int?
         var archiveMissed: Int?
         var bytesRead: Int64?
+        // M1, to "loaded" (or the end): translation and conversion.
+        var jitMs: Double?
+        var jitFrontendMs: Double?
+        var jitPassesMs: Double?
+        var jitBackendMs: Double?
+        var blocksNativeHit: Int?
+        var blocksIRHit: Int?
+        var blocksNew: Int?
+        var jitRegionBytes: Int?
+        var convertMs: Double?
+        var converts: Int?
+        // M1, after "loaded" until the game closed (SilverspotSessionStats).
+        var sessionSeconds: Double?
+        var psoAfterLoaded: Int?
+        var slowFrames: Int?
+        var slowJIT: Int?
+        var slowPSO: Int?
+        var slowOther: Int?
+        var audioUnderruns: Int?
+        // R1 (2026-12-08): the session's median frame, the GPU's busy time per frame, the frame cap (SilverspotAdvice.swift).
+        var medianFrameMs: Double?
+        var gpuFrameMs: Double?
+        var frameCap: Int?
     }
 
     static let order = ["pool", "environment", "wineserver", "wine", "steam", "process", "graphics", "first-frame", "loaded"]
@@ -56,6 +83,7 @@ final class SilverspotLaunchTimeline {
     private var lastPresent = 0.0, steadySince = 0.0
     private var bytesAtStart: Int64?
     private var pipelinesAtStart: (UInt64, UInt64) = (0, 0)
+    private var statsAtStart = [UInt64](repeating: 0, count: Int(SILVERSPOT_STAT_COUNT))
     /// A log line is looked at only while a start is open (read without the lock: a stale answer costs one line).
     nonisolated(unsafe) private static var listening = false
 
@@ -128,6 +156,8 @@ final class SilverspotLaunchTimeline {
         lastPresent = 0; steadySince = 0
         bytesAtStart = Self.bytesRead()
         pipelinesAtStart = Self.pipelineStats() ?? (0, 0)
+        statsAtStart = Self.stats()
+        SilverspotSessionStats.shared.cancel()
         Self.listening = true
         timer?.invalidate()
         let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
@@ -189,7 +219,11 @@ final class SilverspotLaunchTimeline {
             r.pipelineSeconds = bcd_frame_ticks_to_seconds(p.1 &- pipelinesAtStart.1)
         }
         if let b = Self.bytesRead(), let a = bytesAtStart { r.bytesRead = max(0, b - a) }
+        Self.addStats(&r, from: statsAtStart, to: Self.stats())
         LogStore.shared.log(Self.logLine(r))
+        // After "loaded", the rest of the session; a start that never loaded says only what was damaged.
+        if how == "loaded" { SilverspotSessionStats.shared.begin(record: r, statsAtStart: statsAtStart) }
+        else { SilverspotSessionStats.logCorrupt(game: r.game, from: statsAtStart, to: Self.stats()) }
         let record = r
         DispatchQueue.global(qos: .utility).async { Self.save(record) }
     }
@@ -206,6 +240,20 @@ final class SilverspotLaunchTimeline {
         parts.append("archive-found=" + (r.archiveFound.map(String.init) ?? "-"))
         parts.append("archive-missed=" + (r.archiveMissed.map(String.init) ?? "-"))
         parts.append("read-mb=" + (r.bytesRead.map { String($0 / 1_000_000) } ?? "-"))
+        // M1: the names the roadmap's tools read (tools/silverspot-bench.py).
+        func ms(_ v: Double?) -> String { v.map { String(format: "%.0f", $0) } ?? "-" }
+        func n(_ v: Int?) -> String { v.map(String.init) ?? "-" }
+        parts.append("jit-ms=\(ms(r.jitMs))")
+        parts.append("jit-frontend-ms=\(ms(r.jitFrontendMs))")
+        parts.append("jit-passes-ms=\(ms(r.jitPassesMs))")
+        parts.append("jit-backend-ms=\(ms(r.jitBackendMs))")
+        parts.append("blocks-native-hit=\(n(r.blocksNativeHit))")
+        parts.append("blocks-ir-hit=\(n(r.blocksIRHit))")
+        parts.append("blocks-new=\(n(r.blocksNew))")
+        parts.append("jit-region-bytes=\(n(r.jitRegionBytes))")
+        parts.append("dxmt-convert-ms=\(ms(r.convertMs))")
+        parts.append("pso-prewarmed=\(n(r.archiveFound))")
+        parts.append("pso-runtime-compiled=\(r.pipelines)")
         return parts.joined(separator: " ")
     }
 
@@ -262,7 +310,43 @@ final class SilverspotLaunchTimeline {
         if let data = try? JSONEncoder().encode(all) { try? data.write(to: url, options: .atomic) }
     }
 
+    /// The session's numbers added to the start they belong to (the same game and date), when the game closed after "loaded".
+    static func update(_ r: Record) {
+        guard let folder, let url = file(r.game) else { return }
+        var all = load(r.game)
+        if let i = all.lastIndex(where: { $0.date == r.date }) { all[i] = r } else { all = Array((all + [r]).suffix(keep)) }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(all) { try? data.write(to: url, options: .atomic) }
+    }
+
     // MARK: The engine's counters
+
+    /// The shared counters now (SilverspotStats.c): SILVERSPOT_STAT_COUNT values.
+    static func stats() -> [UInt64] {
+        var v = [UInt64](repeating: 0, count: Int(SILVERSPOT_STAT_COUNT))
+        v.withUnsafeMutableBufferPointer { silverspot_stats_read($0.baseAddress) }
+        return v
+    }
+
+    /// The translation and conversion figures between two readings; nothing when FEX never wrote (an engine without the patch).
+    static func addStats(_ r: inout Record, from a: [UInt64], to b: [UInt64]) {
+        func d(_ i: Int32) -> UInt64 { b[Int(i)] &- a[Int(i)] }
+        func ms(_ i: Int32) -> Double { silverspot_stats_seconds(d(i)) * 1000 }
+        let translated = [SILVERSPOT_STAT_JIT_FRONTEND, SILVERSPOT_STAT_JIT_PASSES, SILVERSPOT_STAT_JIT_BACKEND,
+                          SILVERSPOT_STAT_BLOCKS_NATIVE, SILVERSPOT_STAT_BLOCKS_IR, SILVERSPOT_STAT_BLOCKS_NEW].reduce(UInt64(0)) { $0 + d($1) }
+        if translated > 0 {
+            r.jitFrontendMs = ms(SILVERSPOT_STAT_JIT_FRONTEND)
+            r.jitPassesMs = ms(SILVERSPOT_STAT_JIT_PASSES)
+            r.jitBackendMs = ms(SILVERSPOT_STAT_JIT_BACKEND)
+            r.jitMs = (r.jitFrontendMs ?? 0) + (r.jitPassesMs ?? 0) + (r.jitBackendMs ?? 0)
+            r.blocksNativeHit = Int(d(SILVERSPOT_STAT_BLOCKS_NATIVE))
+            r.blocksIRHit = Int(d(SILVERSPOT_STAT_BLOCKS_IR))
+            r.blocksNew = Int(d(SILVERSPOT_STAT_BLOCKS_NEW))
+            r.jitRegionBytes = Int(b[Int(SILVERSPOT_STAT_JIT_CODE_BYTES)])
+        }
+        let converts = d(SILVERSPOT_STAT_CONVERTS)
+        if converts > 0 { r.converts = Int(converts); r.convertMs = ms(SILVERSPOT_STAT_CONVERT_TICKS) }
+    }
 
     private typealias StatsFn = @convention(c) (UnsafeMutablePointer<UInt64>?, UnsafeMutablePointer<UInt64>?) -> Void
     private static let statsFn: StatsFn? = {

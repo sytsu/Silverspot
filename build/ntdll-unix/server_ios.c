@@ -2575,6 +2575,15 @@ static void ios_fps_gov_step( uint64_t now, double dt_ms, double mj, uint64_t pr
         inited = 1;
         fixed = c ? atoi( c ) : 0;
         if (fixed < 10 || fixed > 120) fixed = 0;
+        {   /* Silverspot (2026-12-08, roadmap R2; app/Madeira/SilverspotFramePacing.swift): the app paces this cap by the display
+             * (DXMT's vsync mode, presentDrawable:afterMinimumDuration:), so the governor does not wait for it as well */
+            const char *paced = getenv( "MADEIRA_FPS_CAP_PACED" );
+            if (fixed && paced && paced[0] == '1' && !paced[1])
+            {
+                wine_log_write( "[fps-gov] the %d fps cap is paced by the display (MADEIRA_FPS_CAP_PACED, frame-pacing); no wait here", fixed );
+                fixed = 0;
+            }
+        }
         target_mw = e ? atoi( e ) : 0;
         if (target_mw < 0 || target_mw > 20000) target_mw = 0;
         band_mj = b && *b ? atoi( b ) : 1500;
