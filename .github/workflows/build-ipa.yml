@@ -96,6 +96,7 @@ jobs:
           python3 tests/host/check-silverspot-qpc32.py
           python3 tests/host/check-silverspot-dxmt-upstream.py
           python3 tests/host/check-silverspot-fex-fixes.py
+          python3 tests/host/check-silverspot-wine-fixes.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py
@@ -2427,6 +2428,12 @@ jobs:
           grep -q wine_vk_client_ptr wine/dlls/winevulkan/vulkan_thunks.c
           grep -q host_alloc wine/dlls/win32u/vulkan.c
 
+      # Silverspot (2026-12-08): sixteen upstream Wine bug fixes (Wine 11.5 to 11.23; tools/patch-wine-upstream-fixes.py), no switch. Here,
+      # before the unix sides are compiled: win32u's freetype.c and server/sock.c reach every game; the PE files reach the i386 farm and are
+      # put back after it, so the 64-bit DLLs built later from this tree stay as they are.
+      - name: Patch wine with upstream bug fixes (Silverspot)
+        run: python3 tools/patch-wine-upstream-fixes.py wine
+
       # Engine review 2026-11-17: the unix side is compiled with -Wno-implicit-function-declaration, so an undeclared function that returns
       # 64 bits is silently cut to 32 (mach_absolute_time in signal_arm64_ios.c was). Every undeclared call must be a known int/void one.
       - name: Check undeclared calls of the unix side (no 64-bit result cut to 32)
@@ -4265,6 +4272,7 @@ jobs:
           git -C wine checkout -- dlls/dinput   # round 669: tools/patch-wine-dinput-cdecl-callbacks.py
           git -C wine checkout -- dlls/kernelbase/file.c   # build 666: the overlapped poll (i386 farm here; arm64ec only in kernelbase-optin.dll)
           git -C wine checkout -- dlls/winegstreamer/wm_reader.c   # 2026-11-25: tools/patch-wine-wmreader-compressed-streams.py (i386 farm here; the extra-DLL step builds the 64-bit winegstreamer.dll from this tree)
+          git -C wine checkout -- dlls/dsound/dsound.c dlls/win32u/freetype.c dlls/msvcrt/except_i386.c dlls/msvcrt/file.c dlls/msvcrt/heap.c server/sock.c dlls/kernelbase/string.c dlls/ntdll/rtlstr.c dlls/d3dx9_36/mesh.c dlls/d3dx9_36/skin.c dlls/d3dx9_36/d3dx9_private.h dlls/user32/lstr.c dlls/kernel32/file.c dlls/ntdll/path.c   # Silverspot 2026-12-08: tools/patch-wine-upstream-fixes.py
 
       # madeira-bcd: DXMT's Direct3D 9 frontend compiled for arm64ec (tools/build-d3d9-x64-dll.sh), shipped as
       # arm64ec-windows/d3d9-dxmt.dll NEXT TO Wine's d3d9.dll, which stays the default: a 64-bit game gets it as its d3d9.dll only
