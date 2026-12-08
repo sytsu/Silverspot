@@ -56,6 +56,12 @@ top of the address space. Before, a block start just below the top made the sum 
 bytes that were not the guest's. There is no switch, because nothing changes for a range that does not wrap. Upstream's Linux
 signal test is not taken. Both FEX builds apply it after the FEX-2612 changes.
 
+## Done: INT 0x81 in 32-bit code (63ff922e7)
+`tools/patch-fex-ios-upstream-int81.py` answers `INT 0x81` (Windows' counter read on ARM64) in 32-bit code too: the counter goes to
+EDX:EAX, the low half in EAX. The pinned FEX answered it only in ARM64EC code and raised a general-protection fault in a 32-bit
+process. There is no switch. Nothing in the shipped 32-bit Wine executes it unless `env.SILVERSPOT_QPC32 = 1` (see `qpc32.md`).
+Both FEX builds apply it after the range guard.
+
 ## Not done, and why
 | Upstream | What | Why not here |
 |---|---|---|

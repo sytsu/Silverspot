@@ -355,13 +355,26 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### 32-bit QueryPerformanceCounter without a system call (opt-in)
+A 32-bit game's `QueryPerformanceCounter` made a full WOW64 system call on every read; the 64-bit ntdll already reads the counter in
+user mode. With `env.SILVERSPOT_QPC32 = 1` the i386 ntdll reads it with `INT 0x81`, which FEX now answers in 32-bit code (upstream
+FEX 63ff922e7, ported at build time, no switch). The rate comes from CPUID leaf 0x15, and the offset to the system clock follows the
+64-bit path (moves forward only, for a sleep). It falls back to the system call when FEX does not answer. Off by default, not tried
+on a device.
+- **New:** `tools/patch-fex-ios-upstream-int81.py`, `tools/patch-wine-qpc32.py`, `tests/host/check-silverspot-qpc32.py`,
+  `docs/silverspot/qpc32.md`.
+- **Changed (Silverspot's):** `docs/silverspot/fex-upstream.md`, `docs/silverspot/device-test-protocol.md`.
+- **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml` (the i386 farm
+  patch and its put-back), `build/tools/gen-config-catalog.py` and `app/Madeira/ConfigCatalog.generated.swift` (`env.SILVERSPOT_QPC32`).
+
 ### FEX: upstream's range wraparound guard
 Upstream FEX 6f29dfcbb, the `Frontend.cpp` part, is now applied at build time in both FEX builds. A block start whose range wraps
 past the top of the address space is refused, so the guest gets its fault. Before, the decoder read memory that was not the guest's.
 There is no switch, because nothing changes for any other range. Not tried on a device.
 - **New:** `tools/patch-fex-ios-upstream-range-wrap.py`, `tests/host/check-silverspot-fex-range-wrap.py`.
 - **Changed (Silverspot's):** `docs/silverspot/fex-upstream.md`.
-- **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml`.
+- **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml`,
+  `tests/host/fex_chain.py` (it also reads the `"$R"/tools/` call spelling, so a check runs the chain the build runs).
 
 ### The A/B leaves the JIT wait out
 The measurement's time to steady frames is now counted from the launch timeline's `environment` stage (the JIT pool is there), not

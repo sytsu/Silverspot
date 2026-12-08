@@ -122,6 +122,7 @@ also be set alone, and a switch set by hand wins.
 | R2 | `frame-pacing` | `frame-pacing.md` |
 | R3 | gate only | `speculative-translation.md` |
 | FEX upstream | `env.MADEIRA_FEX_PCMPX_INLINE`, `env.MADEIRA_FEX_INLINE_DIV`, `env.MADEIRA_FEX_SHUFPS_SAME`, `env.MADEIRA_FEX_RESERVE_UNTRACKED` | `fex-upstream.md` |
+| 32-bit timer | `env.SILVERSPOT_QPC32` (a 32-bit game; frame times and the A/B's steady frames) | `qpc32.md` |
 
 ## Limits
 

@@ -289,6 +289,8 @@ python3 "$R/tools/patch-fex-ios-upstream-divllu.py" "$R/FEX" || echo "::warning:
 python3 "$R/tools/patch-fex-ios-upstream-2612.py" "$R/FEX" || echo "::warning::the upstream FEX-2612 changes were not applied (FEX anchor changed); xtajit64.dll is built without them"
 # Silverspot (2026-12-08): upstream FEX 6f29dfcbb's wraparound guard in CheckRangeExecutable (no switch; a wrapped range is refused).
 python3 "$R/tools/patch-fex-ios-upstream-range-wrap.py" "$R/FEX" || echo "::warning::the upstream range wraparound guard was not applied (FEX anchor changed); xtajit64.dll is built without it"
+# Silverspot (2026-12-08): upstream FEX 63ff922e7, INT 0x81 reads the counter in 32-bit code too (EDX:EAX); no switch.
+python3 "$R/tools/patch-fex-ios-upstream-int81.py" "$R/FEX" || echo "::warning::the upstream INT 0x81 counter read was not applied (FEX anchor changed); xtajit64.dll is built without it"
 # Opt-in, whichever pin (round 670; the owner's yes of 2026-11-18 to the engine review's I10): MADEIRA_FEX_EC_EXIT_POOL=1 installs
 # ExitFunctionECJitPool, the lean JIT exit with a per-thread hint for targets that are already pool addresses (method tables of an
 # image's pool copy), which ExitFunctionECJit walks the whole alias table for. Last, after every overlay that touches Module.cpp.
