@@ -433,8 +433,8 @@ extension SilverspotGodotLane {
         guard let entry = LibraryModel.shared.activeEntry, direct(entry),
               let program = LibraryEntry.hostURL(ofWindowsPath: entry.launchWindowsPath),
               let known = SilverspotEngineStore.known(program: program), known.family == .godot else { return }
-        let exe = getenv("MADEIRA_EXE").map { String(cString: $0) } ?? ""
-        guard getenv("MADEIRA_DOCK_SESSION") == nil, !exe.lowercased().hasSuffix("cmd.exe"), !exe.lowercased().hasSuffix("explorer.exe") else { return }
+        let exe = env("MADEIRA_EXE") ?? ""
+        guard env("MADEIRA_DOCK_SESSION") == nil, !exe.lowercased().hasSuffix("cmd.exe"), !exe.lowercased().hasSuffix("explorer.exe") else { return }
         let c = choice(for: entry, family: known.family.rawValue)
         guard c.native else {
             LogStore.shared.log("[godot-lane] \(entry.title): the game's own program (emulated) because \(c.why)")
@@ -453,13 +453,16 @@ extension SilverspotGodotLane {
             return
         }
         let folder = entry.launchWindowsPath.split(separator: "\\", omittingEmptySubsequences: false).dropLast().joined(separator: "\\")
-        let args = getenv("MADEIRA_ARGS").map { String(cString: $0) } ?? ""
+        let args = env("MADEIRA_ARGS") ?? ""
         setenv("MADEIRA_EXE", windowsPath(b), 1)
         setenv("MADEIRA_ARGS", "--main-pack \"\(folder)\\\(pack)\"" + (args.isEmpty ? "" : " " + args), 1)
         setenv("MADEIRA_WORKDIR", entry.launchDirectory, 1)
         lock.lock(); current = (entry.windowsPath, entry.title); lock.unlock()
         LogStore.shared.log("[godot-lane] \(entry.title): \(b.words) ARM64 (native) with its data \(pack), because \(c.why)")
     }
+
+    /// An environment variable the launch has set (read through here so the settings catalog keeps the bridge's notes for them).
+    static func env(_ name: String) -> String? { getenv(name).map { String(cString: $0) } }
 
     /// The session has ended (LibraryModel, with the C runtime lane's): a start on the lane by rule that crashed, or ended by itself
     /// before its first frame, falls back.

@@ -60,7 +60,7 @@ check('ConfigOption(key: "engine-lane"' in read("app/Madeira/ConfigCatalog.gener
       and '"engine-lane": {' in read("build/tools/gen-config-catalog.py"), "engine-lane is in the settings catalog")
 check("static let passedFamilies: Set<String> = []" in lane, "no engine family is on the lane by default until a device pass")
 check('MadeiraConfig.get("experimental-speed") == "1"' in lane, "experimental-speed = 1 turns the lane on")
-check("getenv(\"MADEIRA_DOCK_SESSION\") == nil" in lane and "startsSteamGameDirectly" in lane,
+check("env(\"MADEIRA_DOCK_SESSION\") == nil" in lane and "startsSteamGameDirectly" in lane,
       "a start through Steam's client (BCD Dock) keeps its own program")
 check('setenv("MADEIRA_WORKDIR", entry.launchDirectory, 1)' in lane and "--main-pack" in lane,
       "on the lane the game's folder stays the working folder and its data goes in --main-pack")
