@@ -525,6 +525,16 @@ own switch, default off (`env.MADEIRA_FEX_SHUFPS_SAME`, `env.MADEIRA_FEX_RESERVE
 - **Modified (Silverspot's):** `docs/silverspot/fex-upstream.md` (both done; the FEX-2612 changes not taken, and why),
   `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` (the two switches).
 
+### ARM64EC middleware falls back by itself (roadmap N2)
+A game where `experimental-speed = 1` mapped Silverspot's native SDL2, OpenAL Soft, FAudio or zlib, and whose start then crashed or
+ended before its first frame, keeps its own x64 copies from its next start on, until the game page's "Try native middleware again".
+A player's own `env.MADEIRA_DLL_COMPAT` line never falls back. Not tried on a device.
+- **New:** `app/Madeira/SilverspotDLLCompat.swift`, `tests/host/check-silverspot-dll-compat-fallback.py`.
+- **Modified (BCD's):** `LogStore.swift` (each log line), `Library.swift` (the session's end), the Xcode project,
+  `.github/workflows/build-ipa.yml` (the check).
+- **Modified (Silverspot's):** `SilverspotFastLoad.swift` (the start), `SilverspotPrepare.swift` (the row),
+  `docs/silverspot/middleware.md`.
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)
