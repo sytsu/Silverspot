@@ -65,6 +65,7 @@ struct StubSMC {
 };
 struct StubFileInfo {
   uint64_t FileId;
+  fextl::string Filename;
 };
 struct StubSection {
   uint64_t FileStartVA, BeginVA, EndVA;

@@ -5,8 +5,10 @@
 import Foundation
 
 // The game page's Faster starts section gets one line: "Code ✓ · Graphics ✓", where
-//   Code      the game was prepared (or played far enough to count) with this build of Silverspot; an app update brings a new FEX,
-//             whose translation cache starts empty, so it reads "after the app update" until the game is prepared or played again;
+//   Code      the game was prepared (or played far enough to count) with this build of Silverspot; an app update may bring a new FEX,
+//             whose translation cache starts empty, so it reads "after the app update" until the game is prepared or played again,
+//             or until a start on the new build found its code in the cache anyway (the cache keyed by FEX's sources,
+//             docs/silverspot/cache-identity.md: an update that rebuilt the same FEX keeps it);
 //   Graphics  no iOS update or new GPU since (SilverspotRewarm marks the game when its saved Metal pipelines no longer match).
 // Its note gives the last start's measured coverage (M1's counters): code from the cache = blocks found translated / all blocks the
 // start needed; pipelines from the archive = found / looked up. No percentage before a first start: nothing to divide by yet.
@@ -49,8 +51,19 @@ enum SilverspotReadiness {
     }
 
     /// Pure (tests/host/check-silverspot-readiness.py runs it on macOS).
-    static func line(prepared: Bool, appUpdatedSince: Bool, graphicsStale: Bool, coverage: Coverage?) -> Line {
-        let code = !prepared ? "Code —" : appUpdatedSince ? "Code — after the app update" : "Code ✓"
+    /// Pure. An app update brought another FEX: the game's last start before the update found its code in the cache (the target or
+    /// more) and its first start after it found under half, so the cache started over. Starts without counts tell nothing.
+    static func fexChanged(previousBuild: String?, previousCode: Int?, currentBuild: String?, currentCode: Int?) -> Bool {
+        guard let pb = previousBuild, let cb = currentBuild, !pb.isEmpty, pb != cb, let p = previousCode, let c = currentCode else { return false }
+        return p >= target && c < 50
+    }
+
+    /// measuredSinceUpdate: the last start ran on this build; with its code from the cache at the target, an app update undid nothing.
+    static func line(prepared: Bool, appUpdatedSince: Bool, measuredSinceUpdate: Bool = false, graphicsStale: Bool,
+                     coverage: Coverage?) -> Line {
+        let kept = measuredSinceUpdate && (coverage?.code ?? 0) >= target
+        let updated = appUpdatedSince && !kept
+        let code = !prepared ? "Code —" : updated ? "Code — after the app update" : "Code ✓"
         let graphics = graphicsStale ? "Graphics — after the update" : "Graphics ✓"
         var parts: [String] = []
         if let p = coverage?.code { parts.append("code from the cache \(p) %") }
@@ -62,7 +75,7 @@ enum SilverspotReadiness {
             note = "The last start: " + parts.joined(separator: ", ") + ". \"Prepared\" needs \(target) % or more of each."
         }
         let met = (coverage?.code).map { $0 >= target } ?? false && ((coverage?.pipelines).map { $0 >= target } ?? true)
-        return Line(value: code + " · " + graphics, note: note, ready: prepared && !appUpdatedSince && !graphicsStale && met)
+        return Line(value: code + " · " + graphics, note: note, ready: prepared && !updated && !graphicsStale && met)
     }
 }
 
@@ -92,6 +105,7 @@ extension BCDGamePageLive {
                                                      codeReused: $0.codeReused, codeNew: $0.codeNew,
                                                      archiveFound: $0.archiveFound, archiveMissed: $0.archiveMissed) }
         let l = SilverspotReadiness.line(prepared: true, appUpdatedSince: SilverspotReadiness.appUpdatedSince(game.id),
+                                         measuredSinceUpdate: r?.build != nil && r?.build == SilverspotReadiness.build,
                                          graphicsStale: SilverspotRewarm.isMarked(game.id), coverage: c)
         return (BCDGameSetting(id: SilverspotReadiness.rowID, title: "Ready", kind: .info, value: l.value, note: l.note), l.ready)
     }

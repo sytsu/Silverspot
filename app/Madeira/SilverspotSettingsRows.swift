@@ -89,6 +89,9 @@ struct SilverspotTranslationCacheRows: View {
             SilverspotTranslationCache.afterDownload = value
             afterDownload = value
         }
+        #if !BCD_PREVIEW
+        SilverspotPrepareAllRow()
+        #endif
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "dxmt-cache-64"), title: "Keep shaders of 64-bit Direct3D 11 games",
                              note: "Experimental, not tried on a device yet. 64-bit Direct3D 9 to 11 games keep the shaders DXMT compiled, as 32-bit ones already do, so their next start compiles fewer. Turn it off if such a game starts drawing wrong. From the next start. On by default with experimental-speed = 1 in bcd.cfg.",
                              isOn: dxmt64) { value in
@@ -103,6 +106,30 @@ struct SilverspotTranslationCacheRows: View {
         }
     }
 }
+
+#if !BCD_PREVIEW
+/// Settings › Storage › Faster starts (Silverspot, 2026-12-08): Prepare every game, one after another (SilverspotPrepareQueue.swift).
+struct SilverspotPrepareAllRow: View {
+    @State private var waiting = 0
+    @State private var running = false
+
+    var body: some View {
+        let r = SilverspotPrepareQueue.row(waiting: waiting, running: running)
+        BCDSettingsActionRow(id: BCDSettingsID.control(.storage, "prepare-all"), title: r.title, note: r.note,
+                             detail: running || waiting == 0 ? nil : "\(waiting)", enabled: r.enabled) {
+            if running { SilverspotPrepare.shared.stopAll() } else { SilverspotPrepare.shared.prepareAll() }
+            refresh()
+        }
+        .onAppear(perform: refresh)
+    }
+
+    private func refresh() {
+        let p = SilverspotPrepare.shared
+        running = p.preparing != nil || !p.queue.isEmpty
+        waiting = running ? p.queue.count : SilverspotPrepare.candidates().count
+    }
+}
+#endif
 
 /// Settings › Storage › Faster starts (Silverspot, 2026-12-04): the shader and code caches each game has, largest first, with a Clear
 /// for each, and what backups keep. Foundation only, so the preview build takes it too.

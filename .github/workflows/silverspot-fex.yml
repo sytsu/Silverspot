@@ -46,6 +46,9 @@ jobs:
           bash tools/build-xtajit-wow64.sh 2>&1 | tail -40
           ls -la FEX/build-wow64/Bin/*.dll 2>/dev/null || true
 
+      - name: Build silverspot-aot.exe (a compile check; Silverspot 2026-12-08)
+        run: bash build/silverspot-aot/build.sh
+
       - name: Errors
         if: failure()
         run: |

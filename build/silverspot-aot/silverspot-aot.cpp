@@ -18,6 +18,7 @@
 // Exit: 0 every module done, 1 usage, 2 the FEX module has no SilverspotCompileFromMap, 3 stopped for memory, 4 stopped for storage.
 // SILVERSPOT_AOT_AS (the game's executable name, set by the app) makes FEX load the game's configuration in this process.
 #include "SilverspotAotCheckpoint.h"
+#include "SilverspotCodeMap.h"
 #include "SilverspotStaticMap.h"
 
 #include <windows.h>
@@ -155,12 +156,35 @@ int main() {
     }
   };
 
-  const auto Modules = SilverspotStaticMap::ScanFolder(Root, Main);
+  auto Modules = SilverspotStaticMap::ScanFolder(Root, Main);
+  // Roadmap C4c part 1 (Silverspot, 2026-12-08): the blocks earlier starts of the game translated (the translation cache's recorded
+  // code maps, SilverspotCodeMap.h) go first in each module's list, so a cache that started over (a new FEX) gets back everything
+  // the game ran, without playing. Their order breaks StartSources' pairing with Starts, which nothing here reads after the scan.
+  uint64_t Recorded = 0, RecordedNew = 0;
+  if (const char* Cache = getenv("SILVERSPOT_FEX_IRCACHE"); Cache && *Cache) {
+    const std::wstring Maps = Wide(Cache) + L"\\maps\\";
+    for (auto& M : Modules) {
+      if (!M.Is64 || M.ImageSize == 0) {
+        continue;
+      }
+      const std::string Bytes = ReadAll(Maps + Wide(SilverspotCodeMap::Name(M.Path, M.TimeDateStamp, M.ImageSize)));
+      const auto R = SilverspotCodeMap::Read(std::vector<uint8_t>(Bytes.begin(), Bytes.end()), M.ImageSize);
+      if (R.empty()) {
+        continue;
+      }
+      const size_t New = SilverspotCodeMap::Merge(R, M.Starts);
+      M.StartSources.clear();
+      Recorded += R.size();
+      RecordedNew += New;
+      Log("%s: %zu recorded block starts (%zu the static map did not have)", M.Path.c_str(), R.size(), New);
+    }
+  }
   uint64_t Total = 0;
   for (auto& M : Modules) {
     Total += M.Is64 ? M.Starts.size() : 0;
   }
-  Log("silverspot-aot-v1: %zu modules, %llu block starts in 64-bit ones, %u workers", Modules.size(), (unsigned long long)Total, Workers);
+  Log("silverspot-aot-v1: %zu modules, %llu block starts in 64-bit ones (%llu recorded, %llu of them only recorded), %u workers", Modules.size(),
+      (unsigned long long)Total, (unsigned long long)Recorded, (unsigned long long)RecordedNew, Workers);
 
   std::atomic<uint64_t> Done {0};
   uint64_t Skipped = 0;

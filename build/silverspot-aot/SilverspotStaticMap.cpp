@@ -397,6 +397,7 @@ Module Read(const std::string& Path, const std::vector<uint8_t>& File, size_t Ma
   I.Is64 = M.Is64 = Magic == 0x20b;
   I.Base = M.ImageBase = I.Is64 ? I.U64(Opt + 24) : I.U32(Opt + 28);
   M.ImageSize = I.U32(Opt + 56);
+  M.TimeDateStamp = I.U32(Nt + 8);
   const uint64_t DirAt = Opt + (I.Is64 ? 112 : 96);
   const uint32_t NDirs = std::min<uint32_t>(16, I.U32(DirAt - 4));
   for (uint32_t i = 0; i < NDirs && DirAt + i * 8 + 8 <= Opt + OptSize; ++i) {

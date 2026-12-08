@@ -355,6 +355,43 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### Recorded code maps for Prepare (roadmap C4c part 1)
+The translation cache writes down where each block a 64-bit game translated starts in its EXE or DLL (one small file per module
+build, offsets only). Prepare's ahead-of-time stage compiles those first, so after an update that brought another FEX a game gets
+back everything it ran, without playing. Its checkpoint is reset when the app build changed. With `env.SILVERSPOT_FEX_CODEMAP = 1`,
+or `experimental-speed = 1`. Not tried on a device.
+- **New:** `build/silverspot-aot/SilverspotCodeMap.h`, `tests/host/check-silverspot-code-maps.py`.
+- **Changed (Silverspot's):** `build/fex-ircache/SilverspotIRCache.cpp` (`RecordMap`), `build/silverspot-aot/silverspot-aot.cpp`,
+  `SilverspotStaticMap.h`/`.cpp` (the PE time stamp), `app/Madeira/SilverspotAOT.swift` (`resetAfterUpdate`),
+  `SilverspotDefaults.swift`, `build/tools/gen-config-catalog.py`, `docs/silverspot/static-map.md`,
+  `.github/workflows/silverspot-fex.yml` (compiles `silverspot-aot.exe` too).
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml`.
+- **Fixed:** `SilverspotDefaults.swift` had lost the declaration of the flag the cache identity switch keeps (`irSourceByUs`).
+
+The game page's Faster starts gets "Measure experimental speed-ups": four starts with `experimental-speed` off, on, off, on, each
+closed after 150 s, then the median time to steady frames, the stutter a minute and the code from the cache, off against on, kept
+on the row and logged as `[ab]`. The player's setting comes back afterwards. A first look before the device test protocol.
+- **New:** `app/Madeira/SilverspotABTest.swift`, `tests/host/check-silverspot-ab.py`.
+- **Changed (Silverspot's):** `SilverspotPrepare.swift` (the row; Prepare's list waits for it),
+  `docs/silverspot/device-test-protocol.md`.
+- **Modified (BCD's):** the Xcode project, `.github/workflows/build-ipa.yml`.
+
+### Prepare every game
+Settings › Storage › Faster starts › Prepare every game runs Prepare on each installed game that was never prepared, or is marked
+for re-warming after an update, one after another, most recently played first. Each closes by itself; the next starts while
+Silverspot is in front and nothing runs. Not tried on a device.
+- **New:** `app/Madeira/SilverspotPrepareQueue.swift`, `tests/host/check-silverspot-prepare-all.py`, `docs/silverspot/prepare-all.md`.
+- **Changed (Silverspot's):** `SilverspotPrepare.swift` (the list, `prepareAll`, `stopAll`), `SilverspotSettingsRows.swift` (the row).
+- **Modified (BCD's):** the Xcode project, `.github/workflows/build-ipa.yml`.
+
+### Readiness after an app update that kept the cache
+The game page's Ready row read "Code — after the app update" after every update. With the cache keyed by FEX's sources, an update
+that rebuilt the same FEX keeps the translated code, so a first start on the new build that finds 90 % or more of its code in the
+cache now turns it back to Code ✓. When the first start after an update found under half of its code there instead, while the one
+before found 90 % or more, the update brought another FEX: every other played game is marked for re-warming, once per build.
+- **Changed (Silverspot's):** `SilverspotLaunchTimeline.swift` (each start's record keeps the build it ran on, and is compared with
+  the one before), `SilverspotRewarm.swift` (`codeCheck`), `SilverspotReadiness.swift` (`fexChanged`), `tests/host/check-silverspot-readiness.py`, `docs/silverspot/native-cache.md`.
+
 ### Old translation cache files removed
 Nothing ever removed a translation cache file, and each FEX build or option set writes its own, so old ones piled up. Each start's
 `[ircache]` line now records which file it opened. Before a game starts, a file no start has opened for 30 days is removed, and

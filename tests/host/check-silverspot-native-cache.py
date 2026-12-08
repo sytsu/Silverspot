@@ -122,7 +122,7 @@ else:
             r = subprocess.run([cxx, "-std=c++20", "-O1", "-Wall", "-Wno-unused-function", "-DFMT_HEADER_ONLY", "-DXXH_INLINE_ALL", "-I", str(inc), "-I", str(fmt),
                                 "-I", str(xxh.parent), *extra, str(t / "SilverspotIRCache.cpp"), str(here / "main.cpp"), "-o", str(out), "-lpthread"],
                                capture_output=True, text=True)
-            check(r.returncode == 0, f"SilverspotIRCache.cpp compiles on the host ({'with' if with_stats else 'without'} the counters)", r.stderr[-1200:])
+            check(r.returncode == 0, f"SilverspotIRCache.cpp compiles on the host ({'with' if with_stats else 'without'} the counters)", r.stderr[-1200:] if "error" not in r.stderr else r.stderr[r.stderr.find("error") - 300:][:1500])
             builds[with_stats] = out if r.returncode == 0 else None
 
         def run(binary, folder, mode, *args, native="1", rebase=False):

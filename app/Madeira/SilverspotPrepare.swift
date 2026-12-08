@@ -37,7 +37,9 @@ import UserNotifications
         var quitAsked: Date?
     }
 
-    private var run: Run?
+    private var run: Run? {
+        didSet { if run == nil, oldValue != nil, !queue.isEmpty { startQueued(after: 8) } }   // Prepare every game: the next one
+    }
     private var timer: Timer?
     /// What the game page's row says for a game, by game id (the last run's outcome).
     private(set) var notes: [String: String] = [:]
@@ -70,7 +72,7 @@ import UserNotifications
 
     private init() {
         activeWatch = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { SilverspotPrepare.shared.startPending(after: 4) }
+            MainActor.assumeIsolated { SilverspotPrepare.shared.startPending(after: 4); SilverspotPrepare.shared.startQueued(after: 5) }
         }
     }
 
@@ -97,6 +99,54 @@ import UserNotifications
                     return
                 }
                 me.start(game, title: game.title)
+            }
+        }
+    }
+
+    // MARK: Every game (Silverspot, 2026-12-08; SilverspotPrepareQueue.swift)
+
+    /// The games "Prepare every game" still has to start, in order.
+    private(set) var queue: [String] = []
+
+    /// The games the queue would take now.
+    static func candidates() -> [String] {
+        let games = BCDLiveStore.shared.store.games.map {
+            SilverspotPrepareQueue.Candidate(id: $0.id, title: $0.title, installed: $0.state.isInstalled, lastPlayed: $0.lastPlayed,
+                                             preparedAt: preparedAt($0.id), stale: SilverspotRewarm.isMarked($0.id))
+        }
+        return SilverspotPrepareQueue.order(games)
+    }
+
+    func prepareAll() {
+        queue = Self.candidates().filter { $0 != run?.gameID }
+        log("every game: \(queue.count) to prepare, one after another")
+        onChange?()
+        if run == nil { startQueued(after: 1) }
+    }
+
+    func stopAll() {
+        let left = queue.count
+        queue.removeAll()
+        if left > 0 { log("every game: stopped by the player, \(left) not started") }
+        cancel()
+        onChange?()
+    }
+
+    private func startQueued(after seconds: Double) {
+        guard !queue.isEmpty else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            MainActor.assumeIsolated {
+                let me = SilverspotPrepare.shared
+                guard me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active,
+                      SilverspotABTest.shared.testing == nil else { return }
+                while !me.queue.isEmpty {
+                    let id = me.queue.removeFirst()
+                    guard let game = BCDLiveStore.shared.store.games.first(where: { $0.id == id }), game.state.isInstalled else { continue }
+                    me.log("every game: \(game.title) next, \(me.queue.count) after it")
+                    me.start(game, title: game.title)
+                    break
+                }
+                me.onChange?()
             }
         }
     }
@@ -193,6 +243,7 @@ import UserNotifications
 
     /// Stops preparing (the game page's row while it runs): the game is asked to close.
     func cancel() {
+        queue.removeAll()   // stopping one game stops "Prepare every game" too
         guard let run else { return }
         if SilverspotGodotDownload.shared.running != nil {   // Silverspot N7: the download stops; its end clears the run
             log("\(run.title): stopped by the player while downloading Godot")
@@ -431,6 +482,7 @@ extension BCDGamePageLive {
         if let dotnet = silverspotDotnetRow(game) { rows.append(dotnet) }   // the .NET lane (SilverspotDotnetLane.swift, roadmap N4)
         if let arm = silverspotArm64Row(game) { rows.append(arm) }   // the game's own ARM64 build (SilverspotArm64Build.swift, roadmap N3)
         if let dll = silverspotDLLCompatRow(game) { rows.append(dll) }   // the ARM64EC middleware after a fall back (SilverspotDLLCompat.swift, roadmap N2)
+        rows.append(silverspotABRow(game))   // experimental speed-ups off against on, by itself (SilverspotABTest.swift)
         if let advice = silverspotAdviceRow(game) { rows.insert(advice, at: 1) }   // one line from the last sessions (SilverspotAdvice.swift, roadmap R1)
         // After an iOS update or a new GPU (SilverspotRewarm.swift): saved pipelines no longer match until the game runs again.
         let rewarm = SilverspotRewarm.isMarked(game.id)
@@ -460,6 +512,7 @@ extension BCDGamePageLive {
         if silverspotArm64Set(setting, for: game) { return true }   // roadmap N3
         if silverspotDLLCompatSet(setting, for: game) { return true }   // roadmap N2
         if silverspotAdviceSet(setting, for: game) { return true }   // roadmap R1
+        if silverspotABSet(setting, for: game) { return true }   // the A/B measurement (SilverspotABTest.swift)
         guard setting == SilverspotPrepare.rowID else { return false }
         let prepare = SilverspotPrepare.shared
         prepare.onChange = { [weak self] in self?.onChange?() }
