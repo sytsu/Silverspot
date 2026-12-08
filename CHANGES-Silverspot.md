@@ -453,3 +453,20 @@ Off by default and not tried on a device yet: `docs/silverspot/pipeline-manifest
   - `.github/workflows/build-ipa.yml`: the patch step before the pipeline count, and the check;
   - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `pso-manifest`, and `experimental-speed` as on the S5 branch;
   - the Xcode project.
+
+### Measuring every start and session (roadmap M1)
+A shared page of counters, in the app, that FEX and winemetal add to: translation time (frontend, IR passes, backend), blocks from the
+IR cache or new, the code buffer's high-water mark, DXMT shader conversion, pipelines, damaged cache entries and short audio
+callbacks, plus an event ring the app uses to blame slow frames on translation or on shaders. `[launch-timeline]` gains the counters;
+`[stutter]` and `[cache-miss-corrupt]` are new lines when a game closes. `tools/silverspot-bench.py` compares starts from logs.
+On by default (it only measures). See `docs/silverspot/measurement.md`.
+- **New:** `build/silverspot-stats/silverspot_stats.h`, `app/Madeira/SilverspotStats.{c,h}`, `app/Madeira/SilverspotSessionStats.swift`,
+  `build/fex-ircache/SilverspotStatsFEX.h`, `tools/patch-fex-ios-stats.py`, `tools/silverspot-bench.py`,
+  `tests/host/check-silverspot-m1.py`, `docs/silverspot/measurement.md`.
+- **Modified (BCD, small hooks):** `build/ntdll-unix/audio_null_ios.c` (a counter beside `st_short_cbs` and
+  `silverspot_audio_underruns()`), `app/Madeira/Madeira-Bridging-Header.h` (one include), `app/Madeira.xcodeproj/project.pbxproj`
+  (two files), `tools/build-xtajit64.sh` and `tools/build-xtajit-wow64.sh` (the patch after the IR cache's, and the restore lists),
+  `.github/workflows/build-ipa.yml` (the check).
+- **Modified (Silverspot's):** `app/Madeira/SilverspotLaunchTimeline.swift`, `app/Madeira/SilverspotFastLoad.swift`,
+  `tools/patch-winemetal-pipeline-count.py`, `build/fex-ircache/SilverspotIRCache.cpp`.
+

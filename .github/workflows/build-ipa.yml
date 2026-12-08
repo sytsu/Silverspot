@@ -58,6 +58,8 @@ jobs:
           python3 tests/host/check-silverspot-engine.py
           # Silverspot (2026-12-06, roadmap N1)
           python3 tests/host/check-silverspot-crt-lane.py
+          # Silverspot (2026-12-06, roadmap M1)
+          python3 tests/host/check-silverspot-m1.py
           python3 tests/host/check-silverspot-backup.py
           python3 tests/host/check-silverspot-defaults.py
           python3 tests/host/check-silverspot-skip-intro.py
