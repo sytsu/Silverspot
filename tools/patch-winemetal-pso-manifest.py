@@ -9,6 +9,8 @@
 #   - silverspot_pso_rebuild(folder, status): the app's Prepare builds every recorded descriptor again with the same builders and
 #     compiles it into new archive chunks (one archive per worker thread), so pipelines an iOS update made unreadable come back
 #     without playing.
+#   - silverspot_pso_count_pairs(folder, counts) (2026-12-08, roadmap S4): how many recorded render pipelines share their shaders
+#     and differ only in output state, i.e. what Metal 4's unspecialized pipelines (S8) would save. Read-only.
 # Hooks: newLibrary, newFunction, newFunctionWithConstants, the compute / render / render-with-vertex-descriptor builders (a note at
 # their start and a capture point the rebuild uses before they look in any archive) and madeira_arch_name. Mesh pipelines are
 # left out: on iOS they never use an archive. Remote mode records and rebuilds nothing. Idempotent; refuses by name when an
@@ -702,6 +704,74 @@ int silverspot_pso_rebuild(const char *dir, struct silverspot_pso_status *st) {
 
 '''
 
+PAIRS = r'''
+/* Silverspot (2026-12-08): roadmap S4 (docs/silverspot/metal4-unspecialized.md). How many of a manifest's render pipelines
+ * Metal 4 would compile once with their output state left open and specialize cheaply (ssm_pairs_count in the format above).
+ * Read-only; the app's Prepare calls it after the rebuild when pso-pairs is not 0 (SilverspotPipelineRebuild.swift). The render
+ * info's bytes that stay part of the pipeline then: everything but the colour attachments (formats, write masks, blending), the
+ * depth and stencil formats (not part of a Metal 4 render pipeline), the function handles, the archive fields and padding.
+ * Log tag: [pso-pairs]. */
+struct silverspot_pso_pairs {
+  int64_t render, pairs, compiles, other, bad;
+};
+
+static void ssm_pairs_keep(uint8_t *keep) {
+  memset(keep, 0, sizeof(struct WMTRenderPipelineInfo));
+#define SSM_KEEP(f) memset(keep + offsetof(struct WMTRenderPipelineInfo, f), 0xff, sizeof(((struct WMTRenderPipelineInfo *)0)->f))
+  SSM_KEEP(alpha_to_coverage_enabled);
+  SSM_KEEP(logic_operation_enabled);
+  SSM_KEEP(logic_operation);
+  SSM_KEEP(rasterization_enabled);
+  SSM_KEEP(raster_sample_count);
+  SSM_KEEP(immutable_vertex_buffers);
+  SSM_KEEP(immutable_fragment_buffers);
+  SSM_KEEP(input_primitive_topology);
+  SSM_KEEP(tessellation_partition_mode);
+  SSM_KEEP(max_tessellation_factor);
+  SSM_KEEP(tessellation_output_winding_order);
+  SSM_KEEP(tessellation_factor_step);
+#undef SSM_KEEP
+}
+
+/* 0, or -1 no readable manifest, -2 a manifest of another winemetal layout, -4 out of memory. */
+int silverspot_pso_count_pairs(const char *dir, struct silverspot_pso_pairs *out) {
+  uint8_t keep[sizeof(struct WMTRenderPipelineInfo)];
+  struct ssm_pairs s;
+  char path[1100];
+  struct stat sb;
+  uint8_t *buf;
+  ssize_t got;
+  int fd, r;
+  if (!dir || !*dir || !out || strlen(dir) > 1000) return -1;
+  memset(out, 0, sizeof *out);
+  snprintf(path, sizeof path, "%s/manifest.ssm", dir);
+  if ((fd = open(path, O_RDONLY | O_CLOEXEC)) < 0) return -1;
+  if (fstat(fd, &sb) || sb.st_size <= (off_t)SSM_HEADER_BYTES || sb.st_size > (64ll << 20) || !(buf = malloc((size_t)sb.st_size))) {
+    close(fd);
+    return -1;
+  }
+  got = pread(fd, buf, (size_t)sb.st_size, 0);
+  close(fd);
+  if (got != (ssize_t)sb.st_size || !ssm_header_ok(buf, (size_t)got, ssm_layout_now())) { free(buf); return -2; }
+  ssm_pairs_keep(keep);
+  r = ssm_pairs_count(buf, (size_t)got, keep, (uint32_t)sizeof keep, &s);
+  free(buf);
+  if (r < 0) return -4;
+  out->render = s.render;
+  out->pairs = s.pairs;
+  out->compiles = s.compiles;
+  out->other = s.other;
+  out->bad = s.bad;
+  fprintf(stderr, "[pso-pairs] %s: %ld render pipelines over %ld shader pairs; %ld to compile with the output state left open, "
+                  "the other %ld (%ld.%ld %%) only specialized (S8 is worth building at 30 %%); %ld compute, %ld unreadable\n",
+          dir, s.render, s.pairs, s.compiles, s.render - s.compiles, ssm_pairs_permille(&s) / 10, ssm_pairs_permille(&s) % 10, s.other,
+          s.bad);
+  return 0;
+}
+
+'''
+
+
 LIB_ANCHOR = "static NTSTATUS\n_MTLDevice_newLibrary(void *obj) {\n"
 HOOKS = [
     # (what, old, new, count)
@@ -792,7 +862,7 @@ def main():
     header = HEADER.read_text()
     body = header[header.index("#ifndef SILVERSPOT_PSO_MANIFEST_H"):]
     text = text.replace(LIB_ANCHOR, RECORDER.replace("@@HEADER@@", body) + LIB_ANCHOR, 1)
-    text = text.replace(CTL_ANCHOR, REBUILD + CTL_ANCHOR, 1)
+    text = text.replace(CTL_ANCHOR, REBUILD + PAIRS + CTL_ANCHOR, 1)
     SRC.write_text(text)
     print("patch-winemetal-pso-manifest: pipeline manifest and rebuild patched in")
 

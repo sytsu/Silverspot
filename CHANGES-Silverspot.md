@@ -338,6 +338,18 @@ See `docs/silverspot/crt-lane.md`.
 
 ## 2026-12-08
 
+### Shared shaders counted for Metal 4 (roadmap S4)
+After Prepare rebuilds a game's written-down Direct3D 12 pipelines (S6), Silverspot now counts how many of its render pipelines
+share their vertex and fragment functions and differ only in output state (colour formats, write masks, blending, depth and stencil
+formats). Metal 4 could compile those once and specialize them cheaply (roadmap S8). The `[pso-pairs]` and `[prepare]` log lines give
+the share and say whether S8 is worth building for the game (30 % or more, over at least 200 pipelines). It only reads the manifest.
+- **Changed:** `build/silverspot-pso/SilverspotPsoManifest.h` (`ssm_pairs_count`), `tools/patch-winemetal-pso-manifest.py`
+  (`silverspot_pso_count_pairs`), `app/Madeira/SilverspotPipelineRebuild.swift`, `SilverspotPrepare.swift`, the bridging header,
+  `build/tools/gen-config-catalog.py` (`pso-pairs`, on by default, `0` turns it off).
+- **New:** `tests/host/check-silverspot-pso-pairs.py` (with `tests/host/pso/pairs_test.c`), `docs/silverspot/metal4-unspecialized.md`
+  rewritten (what is counted, device steps, S8's design, honest limits).
+- **Not built:** S8 itself. It waits for this count on a device.
+
 ### The .NET lane (roadmap N4)
 A framework-dependent .NET 5 or later game can run on Microsoft's ARM64 .NET runtime, natively, in Wine's aarch64-windows core. The
 lane runs `dotnet.exe <Game>.dll` in place of the game's x64 launcher.

@@ -291,6 +291,62 @@ static inline void ssm_set_free(struct ssm_set *s) {
   s->cap = s->n = 0;
 }
 
+/* --- render pipelines that share their shaders (Silverspot 2026-12-08, roadmap S4; docs/silverspot/metal4-unspecialized.md) -- */
+
+/* Metal 4 can compile a render pipeline once with its output state left open (colour formats, write masks and blending
+ * unspecialized; depth and stencil formats are not part of a Metal 4 render pipeline at all) and specialize it cheaply per pass.
+ * S4 counts how much of a manifest that would save. keep has one byte per byte of the recorded render info: 0xff where the byte
+ * stays part of the pipeline then, 0 for output state, function handles, archive fields and padding. */
+struct ssm_pairs {
+  long render; /* render pipelines (each recorded once) */
+  long pairs;  /* distinct (vertex, fragment) function pairs among them, constants included */
+  long compiles; /* distinct pipelines once the output state is left open: what Metal 4 would compile in full */
+  long other;  /* compute records (not counted) */
+  long bad;    /* records that did not parse, or render info that is not keep_len bytes */
+};
+
+static inline uint64_t ssm_pairs_bytes(uint64_t h, const uint8_t *p, uint32_t n) {
+  uint8_t l[4];
+  ssm_wr32(l, n);
+  return ssm_hash(p, n, ssm_hash(l, 4, h));
+}
+
+/* Counts the records after a manifest's header (the caller checked it with ssm_header_ok), up to the first damaged one as every
+ * reader does. 0, or -1 when out of memory. */
+static inline int ssm_pairs_count(const uint8_t *p, size_t n, const uint8_t *keep, uint32_t keep_len, struct ssm_pairs *out) {
+  struct ssm_set pairs, whole;
+  struct ssm_pipeline pl;
+  size_t off = SSM_HEADER_BYTES, next;
+  const uint8_t *pay;
+  uint32_t len;
+  int r = 0;
+  memset(out, 0, sizeof *out);
+  memset(&pairs, 0, sizeof pairs);
+  memset(&whole, 0, sizeof whole);
+  while ((next = ssm_next(p, n, off, &pay, &len, NULL))) {
+    uint64_t pair, h;
+    off = next;
+    if (!ssm_payload_parse(pay, len, &pl)) { out->bad++; continue; }
+    if (pl.kind != SSM_RENDER && pl.kind != SSM_RENDER_VD) { out->other++; continue; }
+    if (pl.info_len != keep_len) { out->bad++; continue; }
+    pair = ssm_pairs_bytes(ssm_pairs_bytes(SSM_HASH_SEED, pl.func[0], pl.func_len[0]), pl.func[1], pl.func_len[1]);
+    h = ssm_pairs_bytes(pair, pl.vd, pl.vd_len);   /* the vertex descriptor is fetch code: never left open */
+    for (uint32_t i = 0; i < keep_len; i++) h = (h ^ (uint8_t)(pl.info[i] & keep[i])) * 0x100000001b3ull;
+    out->render++;
+    if (ssm_set_add(&pairs, pair) < 0 || ssm_set_add(&whole, h) < 0) { r = -1; break; }
+  }
+  out->pairs = (long)pairs.n;
+  out->compiles = (long)whole.n;
+  ssm_set_free(&pairs);
+  ssm_set_free(&whole);
+  return r;
+}
+
+/* The share of render pipelines Metal 4 would specialize instead of compiling, in tenths of a percent. */
+static inline long ssm_pairs_permille(const struct ssm_pairs *s) {
+  return s->render > 0 ? (s->render - s->compiles) * 1000 / s->render : 0;
+}
+
 /* --- the index of manifests (Application Support/Silverspot/PipelineManifests.txt) ------------------------------------------ */
 
 /* One line: the game's folder as the app published it (BCD_GAME_FOLDER, a Windows path), a tab, the manifest's directory. Tabs

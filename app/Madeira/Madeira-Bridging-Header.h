@@ -68,6 +68,10 @@ unsigned long long madeira_hud_swap_bytes(void);
 // tools/patch-winemetal-pso-manifest.py; SilverspotPipelineRebuild.swift). Returns the pipelines compiled, or a negative refusal.
 struct silverspot_pso_status { int64_t total, done, built, found, failed, skipped; int32_t cancel, workers; };
 int silverspot_pso_rebuild(const char *dir, struct silverspot_pso_status *status);
+// Silverspot (2026-12-08, roadmap S4): a manifest's render pipelines, their shader pairs, and how many Metal 4 would compile with
+// the output state left open (same patch; SilverspotPipelineRebuild.swift). Read-only. 0, or a negative refusal.
+struct silverspot_pso_pairs { int64_t render, pairs, compiles, other, bad; };
+int silverspot_pso_count_pairs(const char *dir, struct silverspot_pso_pairs *out);
 // Silverspot (2026-12-07, roadmap S7): convert a game's Direct3D 10/11 shaders into DXMT's cache before its first start (winemetal_unix.c,
 // tools/patch-winemetal-shader-scavenge.py; SilverspotShaderScavenge.swift). databases: one path per line. 0 done, or a negative refusal.
 struct silverspot_shader_codecs {

@@ -218,6 +218,7 @@ import UserNotifications
         }) { [weak self] outcome in
             guard let self, let current = self.run, current.gameID == game.id else { return }
             self.log("\(title): pipelines: " + outcome.summary)
+            if let pairs = outcome.pairs { self.log("\(title): shared shaders (roadmap S4): " + pairs.summary) }
             if outcome.stopped {
                 self.run = nil
                 SilverspotPrepareTask.shared.end(success: false)

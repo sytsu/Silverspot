@@ -75,6 +75,7 @@ enum SilverspotPipelineRebuild {
         var total: Int64 = 0, built: Int64 = 0, found: Int64 = 0, failed: Int64 = 0, skipped: Int64 = 0
         var refused: [String] = []
         var stopped = false
+        var pairs: Pairs?   // roadmap S4, when pso-pairs is not 0
         var seconds: TimeInterval = 0
 
         /// Every recorded pipeline is in a chunk this Metal reads now.
@@ -139,6 +140,7 @@ enum SilverspotPipelineRebuild {
                 outcome.found += st.pointee.found
                 outcome.failed += st.pointee.failed
                 outcome.skipped += st.pointee.skipped
+                if countsPairs, st.pointee.cancel == 0, let found = Pairs.count(dir) { outcome.pairs = (outcome.pairs ?? Pairs()) + found }
             }
             outcome.stopped = st.pointee.cancel != 0
             outcome.seconds = Date().timeIntervalSince(started)
@@ -154,6 +156,46 @@ enum SilverspotPipelineRebuild {
                     done(finished)
                 }
             }
+        }
+    }
+
+    // MARK: - Roadmap S4: render pipelines that share their shaders
+
+    /// pso-pairs: "0" turns the count off. Otherwise Prepare, after the rebuild, counts how many of the manifest's render pipelines
+    /// share their vertex and fragment functions and differ only in output state (colour formats, write masks, blending, depth and
+    /// stencil formats): what Metal 4's unspecialized pipelines (S8) would compile once and specialize cheaply. Read-only; the
+    /// [pso-pairs] and [prepare] log lines carry it (docs/silverspot/metal4-unspecialized.md).
+    static var countsPairs: Bool { MadeiraConfig.get("pso-pairs") != "0" }
+
+    struct Pairs: Equatable {
+        var render: Int64 = 0, pairs: Int64 = 0, compiles: Int64 = 0
+
+        /// The roadmap's gate for S8: at least 30 % of the render pipelines only specialized, over enough pipelines to judge.
+        static let goPermille: Int64 = 300
+        static let enough: Int64 = 200
+
+        static func + (a: Pairs, b: Pairs) -> Pairs {
+            Pairs(render: a.render + b.render, pairs: a.pairs + b.pairs, compiles: a.compiles + b.compiles)
+        }
+
+        /// Tenths of a percent of the render pipelines that Metal 4 would specialize instead of compiling.
+        var permille: Int64 { render > 0 ? (render - compiles) * 1000 / render : 0 }
+
+        var verdict: String {
+            guard render >= Self.enough else { return "too few render pipelines to judge (S8 wants at least \(Self.enough))" }
+            return permille >= Self.goPermille ? "S8 go (at least 30 %)" : "S8 no-go (under 30 %)"
+        }
+
+        var summary: String {
+            "\(render) render pipelines over \(pairs) shader pairs, \(compiles) to compile with the output state left open, "
+                + "\(permille / 10).\(permille % 10) % only specialized: " + verdict
+        }
+
+        /// One manifest folder's count (silverspot_pso_count_pairs; nil when it has no readable manifest of this engine build).
+        static func count(_ dir: String) -> Pairs? {
+            var c = silverspot_pso_pairs()
+            guard dir.withCString({ silverspot_pso_count_pairs($0, &c) }) == 0 else { return nil }
+            return Pairs(render: c.render, pairs: c.pairs, compiles: c.compiles)
         }
     }
 

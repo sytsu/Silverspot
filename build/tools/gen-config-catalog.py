@@ -81,6 +81,15 @@ OVERLAY = {
                         "creates and keeps the shaders they use (MADEIRA_PSO_MANIFEST_MB, default 512 MB a game). Prepare then compiles "
                         "them into the archive before the game starts, so after an iOS update the pipelines come back without playing. "
                         "Not tried on a device yet: docs/silverspot/pipeline-manifest.md."},
+    # Silverspot (2026-12-08): roadmap S4, the shared-shader count after Prepare's pipeline rebuild (app/Madeira/SilverspotPipelineRebuild.swift,
+    # tools/patch-winemetal-pso-manifest.py).
+    "pso-pairs": {"category": "Silverspot", "title": "Count pipelines that share their shaders (Metal 4 measurement)",
+                "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotPipelineRebuild.swift", "tools/patch-winemetal-pso-manifest.py"],
+                "choices": [("", "On (default; only reads the pipeline manifest)"), ("0", "Off")],
+                "note": "After Prepare rebuilds a game's written-down pipelines (pso-manifest), Silverspot counts how many of its render "
+                        "pipelines share their shaders and differ only in output state, which Metal 4 could compile once and specialize "
+                        "cheaply. The log's [pso-pairs] line says whether that work (roadmap S8) is worth building for the game. Changes "
+                        "nothing: docs/silverspot/metal4-unspecialized.md."},
     # Silverspot (2026-12-07): the shader scavenger at Prepare (app/Madeira/SilverspotShaderScavenge.swift,
     # tools/patch-winemetal-shader-scavenge.py, roadmap S7).
     "shader-scavenge": {"category": "Silverspot", "title": "Convert Direct3D 10 and 11 shaders when preparing",
