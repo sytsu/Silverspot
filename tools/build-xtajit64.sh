@@ -287,6 +287,8 @@ python3 "$R/tools/patch-fex-ios-upstream-divllu.py" "$R/FEX" || echo "::warning:
 # Opt-in (Silverspot 2026-12-08): MADEIRA_FEX_SHUFPS_SAME=1, SHUFPS with one source as PSHUFD (upstream FEX 604f0188f), and
 # MADEIRA_FEX_RESERVE_UNTRACKED=1, reserve-only allocations not reported to the tracker (ba800514b). Before the exit pool, which stays last.
 python3 "$R/tools/patch-fex-ios-upstream-2612.py" "$R/FEX" || echo "::warning::the upstream FEX-2612 changes were not applied (FEX anchor changed); xtajit64.dll is built without them"
+# Silverspot (2026-12-08): upstream FEX 6f29dfcbb's wraparound guard in CheckRangeExecutable (no switch; a wrapped range is refused).
+python3 "$R/tools/patch-fex-ios-upstream-range-wrap.py" "$R/FEX" || echo "::warning::the upstream range wraparound guard was not applied (FEX anchor changed); xtajit64.dll is built without it"
 # Opt-in, whichever pin (round 670; the owner's yes of 2026-11-18 to the engine review's I10): MADEIRA_FEX_EC_EXIT_POOL=1 installs
 # ExitFunctionECJitPool, the lean JIT exit with a per-thread hint for targets that are already pool addresses (method tables of an
 # image's pool copy), which ExitFunctionECJit walks the whole alias table for. Last, after every overlay that touches Module.cpp.

@@ -355,6 +355,14 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### FEX: upstream's range wraparound guard
+Upstream FEX 6f29dfcbb, the `Frontend.cpp` part, is now applied at build time in both FEX builds. A block start whose range wraps
+past the top of the address space is refused, so the guest gets its fault. Before, the decoder read memory that was not the guest's.
+There is no switch, because nothing changes for any other range. Not tried on a device.
+- **New:** `tools/patch-fex-ios-upstream-range-wrap.py`, `tests/host/check-silverspot-fex-range-wrap.py`.
+- **Changed (Silverspot's):** `docs/silverspot/fex-upstream.md`.
+- **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml`.
+
 ### The A/B leaves the JIT wait out
 The measurement's time to steady frames is now counted from the launch timeline's `environment` stage (the JIT pool is there), not
 from Play. Each of its starts comes after Silverspot opened again, so each waits for JIT first, and that wait varied with the
