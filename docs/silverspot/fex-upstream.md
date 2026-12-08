@@ -62,20 +62,25 @@ EDX:EAX, the low half in EAX. The pinned FEX answered it only in ARM64EC code an
 process. There is no switch. Nothing in the shipped 32-bit Wine executes it unless `env.SILVERSPOT_QPC32 = 1` (see `qpc32.md`).
 Both FEX builds apply it after the range guard.
 
-## Done: sixteen upstream bug fixes (after FEX-2607)
-`tools/patch-fex-ios-upstream-fixes.py` carries 28 hunks from 16 upstream commits, code verbatim, with no switch. Its docstring lists
+## Done: twenty-four upstream bug fixes (after FEX-2607)
+`tools/patch-fex-ios-upstream-fixes.py` carries 38 hunks from 24 upstream commits, code verbatim, with no switch. Its docstring lists
 each commit and what it fixes.
 
 | Area | Commits |
 |---|---|
-| Instruction results | 3d65c030a (32-bit CMPXCHG, EAX destination), 4d7890142 (MOVD with 0x66), fe08b9684 (CVTTSS2SI with 0x66), 54263bb5a (32-bit MulH), 655102fc7 (PDEP overlap), 6646a5cc7 (SHLD by 16, carry flag), 6ebcf6545 (f64 to i32 without SVE) |
+| Instruction results | 3d65c030a (32-bit CMPXCHG, EAX destination), 4d7890142 (MOVD with 0x66), fe08b9684 (CVTTSS2SI with 0x66), 54263bb5a (32-bit MulH), 655102fc7 (PDEP overlap), 6646a5cc7 (SHLD by 16, carry flag), 635befb4c (32-bit BLSMSK/BLSR, carry flag), 6ebcf6545 (f64 to i32 without SVE), 613e9ef70 (FPCR rounding bits), 5080c6ffc (unaligned indexed context access), 8ed4c52d5 (MMX state on a same-register MOVQ), 34a87cc94 (register-form LEA faults) |
+| Exceptions | 85efb47a3 (`INT 3`, two-byte form, is a breakpoint), ea67665bb (`INT 0x2C` is an assertion failure), cf2f831ad (an assert inside FEX ends the process) |
 | CPUID | b9fc587ac (per-CPU table clamp), eb7a9f233 (HTT and MaximumProcessors), 65da98d64 (ApicIdSize), 849d60253 (MIDR walk) |
-| Other | 852e93aa7 (forced-TSO end iterator), 9e26c5764 (x87 stack pass validity), 517a1836e (ARM64EC ThreadTerm context), f5ae88859 (`SetFilePointerEx(FILE_END)`), cf2f831ad (an assert inside FEX ends the process) |
+| Other | 852e93aa7 (forced-TSO end iterator), 9e26c5764 (x87 stack pass validity), 517a1836e (ARM64EC ThreadTerm context), f5ae88859 (`SetFilePointerEx(FILE_END)`), 9e8e87bbb (telemetry store-exclusive) |
 
 Both FEX builds apply it after the INT 0x81 port; the ARM64EC build applies it before the exit pool. Each build restores the files
 it touches. Left out:
 - 9d18ecc5c: it makes RDTSCP an unimplemented op under Wine while CPUID still advertises it.
 - 7d0cf9b16: no effect here, because iOS has its own `FEX_IOS_HOST` path.
+- b5660c8a9: it fixes the Linux path of the ProcessorID op; a Windows build stops before that path.
+- 21b8f8e20, e4e45bcc5, 7236c2bf0: x87 stack pass changes. BCD's x87-exact changes rework the same code, so they do not apply as they are.
+- 8e6060827: SWAPGS in 32-bit code, which a game cannot use.
+- 38c9f14db: no change to the generated code.
 - b21a8dafa: its new text contains the old, so the port could not tell it was applied.
 - 35bc50206: a refactor.
 - 6646a5cc7's unit-test data.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# Silverspot (2026-12-08): sixteen upstream FEX bug fixes into the pinned FEX (tools/patch-fex-ios-upstream-fixes.py), no switch.
+# Silverspot (2026-12-08): twenty-four upstream FEX bug fixes into the pinned FEX (tools/patch-fex-ios-upstream-fixes.py), no switch.
 # Both FEX builds run it after the INT 0x81 port (the ARM64EC build before the exit pool, which stays last) and restore every file
 # it touches; it applies on top of every script ahead of it and every script behind it still applies, for both builds; twice is a
 # no-op; a moved anchor is refused by commit and nothing is written. A few hunks are checked for the upstream text they carry.
@@ -30,7 +30,7 @@ spec = importlib.util.spec_from_file_location("fixes", script)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 commits = sorted(set(c for c, *_ in mod.HUNKS))
-check(len(commits) == 16 and set(commits) == set(mod.TITLES), "sixteen upstream commits, each titled", commits)
+check(len(commits) == 24 and set(commits) == set(mod.TITLES), "twenty-four upstream commits, each titled", commits)
 doc = mod.__doc__
 check(all(c in doc for c in commits) and all(c in doc for c in ("9d18ecc5c", "7d0cf9b16", "b21a8dafa", "35bc50206")),
       "the docstring lists every commit taken and the ones left out")
@@ -69,7 +69,7 @@ else:
             check(not fex_chain.failures(before), f"{label}: every script ahead of it applies", fex_chain.failures(before))
             snap = {f: (tree / f).read_text() for f in files}
             p = subprocess.run([sys.executable, str(script), str(tree)], capture_output=True, text=True)
-            check(p.returncode == 0 and "applied (28 hunks of 16 upstream fixes; 0 already in)" in p.stdout, f"{label}: all 28 hunks apply after them", p.stdout + p.stderr)
+            check(p.returncode == 0 and "applied (38 hunks of 24 upstream fixes; 0 already in)" in p.stdout, f"{label}: all 38 hunks apply after them", p.stdout + p.stderr)
             once = {f: (tree / f).read_text() for f in files}
             p2 = subprocess.run([sys.executable, str(script), str(tree)], capture_output=True, text=True)
             check(p2.returncode == 0 and "already applied" in p2.stdout and all((tree / f).read_text() == once[f] for f in files), f"{label}: twice is a no-op")

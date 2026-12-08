@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# Silverspot (2026-12-08): sixteen upstream FEX bug fixes into the pinned FEX, at build time.
+# Silverspot (2026-12-08): twenty-four upstream FEX bug fixes into the pinned FEX, at build time.
 """Upstream FEX bug fixes (MIT) into BCD's pinned FEX (c2c6997, FEX-2607 based), code verbatim from upstream; no switch.
 
 Taken (commit: title; what it fixes for a game):
@@ -20,9 +20,19 @@ Taken (commit: title; what it fixes for a game):
   849d60253  CPUID: the MIDR walk for the little-core check indexed the wrong entry
   f5ae88859  SetFilePointerEx(FILE_END) ignored the distance (the WinAPI shim)
   cf2f831ad  a forced assert inside FEX ends the process (0x42) instead of being passed to the game as an exception
+  5080c6ffc  an unaligned indexed context load/store added the base offset twice
+  613e9ef70  setting round-up/round-down left the other rounding bit of FPCR as it was
+  9e8e87bbb  the telemetry store-exclusive used one register for both status and value (unpredictable on ARM)
+  34a87cc94  LEA with a register operand (an illegal encoding) decoded instead of raising #UD
+  ea67665bb  INT 0x2C reaches the game as STATUS_ASSERTION_FAILURE (Windows' __int2c)
+  85efb47a3  INT 3 in its two-byte form (CD 03) reaches the game as a breakpoint, as on Windows
+  635befb4c  BLSMSK and BLSR on 32-bit operands computed the carry flag from 64 bits
+  8ed4c52d5  a MOVQ between the same MMX register skipped the switch into MMX state
 
 Not taken: 9d18ecc5c (RDTSCP as an unimplemented op under Wine while CPUID still advertises it), 7d0cf9b16 (no effect: iOS has its
-own FEX_IOS_HOST path), b21a8dafa (its new text contains the old, so it cannot be made idempotent here), 35bc50206 (refactor), and
+own FEX_IOS_HOST path), 21b8f8e20/e4e45bcc5/7236c2bf0 (the x87 stack pass, which BCD's x87-exact changes rework), 8e6060827 (SWAPGS,
+not reachable from a game), 38c9f14db (no code change), b21a8dafa (its new text contains the old, so it cannot be made idempotent
+here), 35bc50206 (refactor), b5660c8a9 (the ProcessorID path it fixes is the Linux one; a Windows build stops before it), and
 6646a5cc7's unit-test hunks (FEX's test data, not built).
 
 Idempotent: a hunk whose new text is in and old text out counts as already in. Any other hunk fails by commit and title, and then
@@ -115,8 +125,38 @@ HUNKS = [
     ('cf2f831ad', 'Source/Windows/WOW64/Module.cpp',
      '    }\n  }\n\n  if (!Thread || !IsAddressInJit(Context->Pc)) {\n    return false;\n  }\n',
      '    }\n  }\n\n  if (Context->Pc == reinterpret_cast<uint64_t>(&FEXCore::Assert::ForcedAssert)) {\n    LogMan::Msg::DFmt("FEX: Forced assert");\n    NtTerminateProcess(NtCurrentProcess(), 0x42);\n  }\n\n  if (!Thread || !IsAddressInJit(Context->Pc)) {\n    return false;\n  }\n'),
+    ('5080c6ffc', 'FEXCore/Source/Interface/Core/JIT/MemoryOps.cpp',
+     '          ldr(Dst.Q(), TMP1, Op->BaseOffset);\n        } else {\n          add(ARMEmitter::Size::i64Bit, TMP1, TMP1, Op->BaseOffset);\n          ldur(Dst.Q(), TMP1, Op->BaseOffset);\n        }\n        break;\n      case IR::OpSize::i256Bit:\n',
+     '          ldr(Dst.Q(), TMP1, Op->BaseOffset);\n        } else {\n          add(ARMEmitter::Size::i64Bit, TMP1, TMP1, Op->BaseOffset);\n          ldur(Dst.Q(), TMP1);\n        }\n        break;\n      case IR::OpSize::i256Bit:\n'),
+    ('5080c6ffc', 'FEXCore/Source/Interface/Core/JIT/MemoryOps.cpp',
+     '          str(Value.Q(), TMP1, Op->BaseOffset);\n        } else {\n          add(ARMEmitter::Size::i64Bit, TMP1, TMP1, Op->BaseOffset);\n          stur(Value.Q(), TMP1, Op->BaseOffset);\n        }\n        break;\n      case IR::OpSize::i256Bit:\n',
+     '          str(Value.Q(), TMP1, Op->BaseOffset);\n        } else {\n          add(ARMEmitter::Size::i64Bit, TMP1, TMP1, Op->BaseOffset);\n          stur(Value.Q(), TMP1);\n        }\n        break;\n      case IR::OpSize::i256Bit:\n'),
+    ('613e9ef70', 'FEXCore/Source/Interface/Core/JIT/MiscOps.cpp',
+     '  } else {\n    LOGMAN_THROW_A_FMT(Op->RoundMode == 1 || Op->RoundMode == 2, "expect a valid round mode");\n\n    and_(ARMEmitter::Size::i64Bit, TMP1, Dest, ~(Op->RoundMode << 22));\n    orr(ARMEmitter::Size::i64Bit, TMP1, TMP1, (Op->RoundMode == 2 ? 1 : 2) << 22);\n  }\n\n',
+     '  } else {\n    LOGMAN_THROW_A_FMT(Op->RoundMode == 1 || Op->RoundMode == 2, "expect a valid round mode");\n\n    and_(ARMEmitter::Size::i64Bit, TMP1, Dest, ~(3 << 22));\n    orr(ARMEmitter::Size::i64Bit, TMP1, TMP1, (Op->RoundMode == 2 ? 1 : 2) << 22);\n  }\n\n'),
+    ('9e8e87bbb', 'FEXCore/Source/Interface/Core/JIT/AtomicOps.cpp',
+     '    (void)Bind(&LoopTop);\n    ldaxr(ARMEmitter::SubRegSize::i64Bit, TMP3, TMP2);\n    orr(ARMEmitter::Size::i32Bit, TMP3, TMP3, Src);\n    stlxr(ARMEmitter::SubRegSize::i64Bit, TMP3, TMP3, TMP2);\n    (void)cbnz(ARMEmitter::Size::i32Bit, TMP3, &LoopTop);\n  }\n#endif\n}\n',
+     '    (void)Bind(&LoopTop);\n    ldaxr(ARMEmitter::SubRegSize::i64Bit, TMP3, TMP2);\n    orr(ARMEmitter::Size::i32Bit, TMP3, TMP3, Src);\n    stlxr(ARMEmitter::SubRegSize::i64Bit, TMP4, TMP3, TMP2);\n    (void)cbnz(ARMEmitter::Size::i32Bit, TMP4, &LoopTop);\n  }\n#endif\n}\n'),
+    ('34a87cc94', 'FEXCore/Source/Interface/Core/X86Tables/BaseTables.cpp',
+     '    {0x8A, 1, X86InstInfo{"MOV",    TYPE_INST, GenFlagsSameSize(SIZE_8BIT) | FLAGS_MODRM,         0}},\n    {0x8B, 1, X86InstInfo{"MOV",    TYPE_INST, FLAGS_MODRM,                         0}},\n    {0x8C, 1, X86InstInfo{"MOV",    TYPE_INST, GenFlagsSrcSize(SIZE_16BIT) | FLAGS_MODRM | FLAGS_SF_MOD_DST,                      0}},\n    {0x8D, 1, X86InstInfo{"LEA",    TYPE_INST, GenFlagsSameSize(SIZE_64BITDEF) | FLAGS_MODRM,                         0}},\n    {0x8E, 1, X86InstInfo{"MOV",    TYPE_INST, GenFlagsSameSize(SIZE_16BIT) | FLAGS_MODRM,                      0}},\n    {0x8F, 1, X86InstInfo{"POP",    TYPE_INST, GenFlagsSameSize(SIZE_64BITDEF) | FLAGS_MODRM | FLAGS_SF_MOD_DST | FLAGS_SF_MOD_ZERO_REG | FLAGS_DEBUG_MEM_ACCESS, 0}},\n    {0x90, 8, X86InstInfo{"XCHG",   TYPE_INST, FLAGS_SF_REX_IN_BYTE | FLAGS_SF_SRC_RAX, 0}},\n',
+     '    {0x8A, 1, X86InstInfo{"MOV",    TYPE_INST, GenFlagsSameSize(SIZE_8BIT) | FLAGS_MODRM,         0}},\n    {0x8B, 1, X86InstInfo{"MOV",    TYPE_INST, FLAGS_MODRM,                         0}},\n    {0x8C, 1, X86InstInfo{"MOV",    TYPE_INST, GenFlagsSrcSize(SIZE_16BIT) | FLAGS_MODRM | FLAGS_SF_MOD_DST,                      0}},\n    {0x8D, 1, X86InstInfo{"LEA",    TYPE_INST, GenFlagsSameSize(SIZE_64BITDEF) | FLAGS_MODRM | FLAGS_SF_MOD_MEM_ONLY, 0}},\n    {0x8E, 1, X86InstInfo{"MOV",    TYPE_INST, GenFlagsSameSize(SIZE_16BIT) | FLAGS_MODRM,                      0}},\n    {0x8F, 1, X86InstInfo{"POP",    TYPE_INST, GenFlagsSameSize(SIZE_64BITDEF) | FLAGS_MODRM | FLAGS_SF_MOD_DST | FLAGS_SF_MOD_ZERO_REG | FLAGS_DEBUG_MEM_ACCESS, 0}},\n    {0x90, 8, X86InstInfo{"XCHG",   TYPE_INST, FLAGS_SF_REX_IN_BYTE | FLAGS_SF_SRC_RAX, 0}},\n'),
+    ('ea67665bb', 'Source/Windows/Common/Exception.h',
+     '          Dst.NumberParameters = 1;\n          Dst.ExceptionInformation[0] = Cx;\n          return Dst;\n        case 0x2d:\n          Rip += 3;\n          Dst.ExceptionCode = EXCEPTION_BREAKPOINT;\n',
+     '          Dst.NumberParameters = 1;\n          Dst.ExceptionInformation[0] = Cx;\n          return Dst;\n        case 0x2c: Dst.ExceptionCode = STATUS_ASSERTION_FAILURE; return Dst;\n        case 0x2d:\n          Rip += 3;\n          Dst.ExceptionCode = EXCEPTION_BREAKPOINT;\n'),
+    ('85efb47a3', 'Source/Windows/Common/Exception.h',
+     '    case FEXCore::X86State::X86_TRAPNO_GP:\n      if ((Fault.err_code & 0b111) == 0b010) {\n        switch (Fault.err_code >> 3) {\n        case 0x29:\n          Dst.ExceptionCode = STATUS_STACK_BUFFER_OVERRUN;\n          Dst.ExceptionAddress = reinterpret_cast<void*>(Rip);\n',
+     '    case FEXCore::X86State::X86_TRAPNO_GP:\n      if ((Fault.err_code & 0b111) == 0b010) {\n        switch (Fault.err_code >> 3) {\n        case 3:\n          Rip += 2;\n          Dst.ExceptionAddress = reinterpret_cast<void*>(Rip - 1);\n          Dst.ExceptionCode = EXCEPTION_BREAKPOINT;\n          Dst.NumberParameters = 1;\n          Dst.ExceptionInformation[0] = 0;\n          return Dst;\n        case 0x29:\n          Dst.ExceptionCode = STATUS_STACK_BUFFER_OVERRUN;\n          Dst.ExceptionAddress = reinterpret_cast<void*>(Rip);\n'),
+    ('635befb4c', 'FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp',
+     '  InvalidatePF_AF();\n\n  // CF set according to the Src\n  auto CFInv = To01(OpSize::i64Bit, Src);\n\n  // The output of BLSMSK is always nonzero, so TST will clear Z (along with C\n  // and O) while setting S.\n',
+     '  InvalidatePF_AF();\n\n  // CF set according to the Src\n  auto CFInv = To01(Size, Src);\n\n  // The output of BLSMSK is always nonzero, so TST will clear Z (along with C\n  // and O) while setting S.\n'),
+    ('635befb4c', 'FEXCore/Source/Interface/Core/OpcodeDispatcher.cpp',
+     '\n  StoreResultGPR(Op, Result);\n\n  auto CFInv = To01(OpSize::i64Bit, Src);\n\n  SetNZ_ZeroCV(Size, Result);\n  SetCFInverted(CFInv);\n',
+     '\n  StoreResultGPR(Op, Result);\n\n  auto CFInv = To01(Size, Src);\n\n  SetNZ_ZeroCV(Size, Result);\n  SetCFInverted(CFInv);\n'),
+    ('8ed4c52d5', 'FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp',
+     '}\n\nvoid OpDispatchBuilder::MOVVectorUnalignedOp(OpcodeArgs) {\n  if (Op->Dest.IsGPR() && Op->Src[0].IsGPR() && Op->Dest.Data.GPR.GPR == Op->Src[0].Data.GPR.GPR) {\n    // Nop\n    return;\n  }\n',
+     '}\n\nvoid OpDispatchBuilder::MOVVectorUnalignedOp(OpcodeArgs) {\n  const bool DestIsMMX =\n    Op->Dest.IsGPR() && Op->Dest.Data.GPR.GPR >= FEXCore::X86State::REG_MM_0 && Op->Dest.Data.GPR.GPR <= FEXCore::X86State::REG_MM_7;\n\n  if (!DestIsMMX && Op->Dest.IsGPR() && Op->Src[0].IsGPR() && Op->Dest.Data.GPR.GPR == Op->Src[0].Data.GPR.GPR) {\n    // Nop\n    return;\n  }\n'),
 ]
-TITLES = {'3d65c030a': 'OpcodeDispatcher: Fix 32bit cmpxchg zero extension with eax as destination operand and remove incorrect comment.', '4d7890142': 'OpcodeDispatcher: Fix movd when prefixed with 0x66', '54263bb5a': 'ALUOps: Fix 32-bit MulH case', '655102fc7': 'JIT/ALUOps: Fix operand overlapping bug for pdep', '6646a5cc7': 'OpcodeDispatcher: Fixes SHLD by 16 behaviour', '6ebcf6545': 'JIT: Fix f64->i32 precision loss in non-SVE path in Vector_F64ToI32', 'fe08b9684': 'OpcodeDispatcher: Fix cvttss2si when prefixed with 0x66', '852e93aa7': 'Core: Fix dereference of invalid iterator', '9e26c5764': 'x87StackOptimizationPass: Fix isValid()', '517a1836e': 'ARM64EC: Use correct context flags in ThreadTerm', 'b9fc587ac': 'CPUID: Fixes crash in CPUID', 'eb7a9f233': 'CPUID: Fixes for CPU count', '65da98d64': 'CPUID: Fixes ApicIdSize.', '849d60253': 'CPUID: Fix MIDR walking in SetupHostHybridFlag()', 'f5ae88859': 'WinAPI/IO: Fix handling of end of file offset in SetFilePointerEx', 'cf2f831ad': 'Windows: Fixes forced assert'}
+TITLES = {'3d65c030a': 'OpcodeDispatcher: Fix 32bit cmpxchg zero extension with eax as destination operand and remove incorrect comment.', '4d7890142': 'OpcodeDispatcher: Fix movd when prefixed with 0x66', '54263bb5a': 'ALUOps: Fix 32-bit MulH case', '655102fc7': 'JIT/ALUOps: Fix operand overlapping bug for pdep', '6646a5cc7': 'OpcodeDispatcher: Fixes SHLD by 16 behaviour', '6ebcf6545': 'JIT: Fix f64->i32 precision loss in non-SVE path in Vector_F64ToI32', 'fe08b9684': 'OpcodeDispatcher: Fix cvttss2si when prefixed with 0x66', '852e93aa7': 'Core: Fix dereference of invalid iterator', '9e26c5764': 'x87StackOptimizationPass: Fix isValid()', '517a1836e': 'ARM64EC: Use correct context flags in ThreadTerm', 'b9fc587ac': 'CPUID: Fixes crash in CPUID', 'eb7a9f233': 'CPUID: Fixes for CPU count', '65da98d64': 'CPUID: Fixes ApicIdSize.', '849d60253': 'CPUID: Fix MIDR walking in SetupHostHybridFlag()', 'f5ae88859': 'WinAPI/IO: Fix handling of end of file offset in SetFilePointerEx', 'cf2f831ad': 'Windows: Fixes forced assert', '5080c6ffc': 'MemoryOps: Avoid double application of base offset in {Load,Store}ContextIndexed unaligned case', '613e9ef70': 'MiscOps: Fix round mode clearing for RP/RM modes in PushRoundingMode', '9e8e87bbb': 'AtomicOps: Avoid constrained unpredictable case in TelemetrySetValue()', '34a87cc94': 'Decoder: fix illegal LEA encoding', 'ea67665bb': 'Windows: Handle 0x2c interrupt in HandleGuestException', '85efb47a3': 'Windows: Handle interrupt 3 in HandleGuestException', '635befb4c': 'FEXCore: Fix CF calculation for BLSMSK and BLSR for 32-bit operands', '8ed4c52d5': "OpcodeDispatcher: Don't skip the MMX state transition for same-register writes in MOVVectorUnalignedOp"}
 
 
 def main():

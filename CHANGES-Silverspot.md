@@ -406,13 +406,16 @@ There is no switch, because nothing changes for any other range. Not tried on a 
 - **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml`,
   `tests/host/fex_chain.py` (it also reads the `"$R"/tools/` call spelling, so a check runs the chain the build runs).
 
-### FEX: sixteen upstream bug fixes
-Sixteen fixes from upstream FEX since the pinned FEX-2607 are now applied at build time in both FEX builds, with no switch. They
+### FEX: twenty-four upstream bug fixes
+Twenty-four fixes from upstream FEX since the pinned FEX-2607 are now applied at build time in both FEX builds, with no switch. They
 cover wrong results in 32-bit CMPXCHG, MOVD and CVTTSS2SI with an extra 0x66 prefix, the high half of a 32-bit multiply, PDEP with
-overlapping registers, the carry flag of SHLD by 16, and CVT(T)PD2DQ precision on chips without SVE (every Apple chip). They also
-fix crashes and wrong answers in CPUID (the per-CPU table, HTT and the processor count, ApicIdSize, the MIDR walk), an end iterator
-in the forced-TSO lookup, the x87 stack pass's validity test, ARM64EC thread termination, `SetFilePointerEx(FILE_END)`, and an
-assert inside FEX that reached the game as an exception. Not tried on a device.
+overlapping registers, the carry flag of SHLD by 16 and of 32-bit BLSMSK/BLSR, CVT(T)PD2DQ precision on chips without SVE (every
+Apple chip), the FPCR rounding bits for round-up/round-down, an unaligned indexed context access, and the MMX state switch on a
+same-register MOVQ. An illegal register-form LEA now faults, and `INT 3` (two-byte form) and `INT 0x2C` reach the game as a
+breakpoint and an assertion failure, as on Windows. They also fix crashes and wrong answers in CPUID (the per-CPU table, HTT and the
+processor count, ApicIdSize, the MIDR walk), an end iterator in the forced-TSO lookup, the x87 stack pass's validity test, ARM64EC
+thread termination, `SetFilePointerEx(FILE_END)`, the telemetry store, and an assert inside FEX that reached the game as an
+exception. Not tried on a device.
 - **New:** `tools/patch-fex-ios-upstream-fixes.py`, `tests/host/check-silverspot-fex-fixes.py`.
 - **Changed (Silverspot's):** `docs/silverspot/fex-upstream.md`.
 - **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh` (the script, and its files in the restore lists),
