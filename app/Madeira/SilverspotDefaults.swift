@@ -45,6 +45,13 @@ enum SilverspotDefaults {
             dllCompatByUs = true
             LogStore.shared.log("[dll-compat] experimental-speed = 1: ARM64EC middleware allowed this start (env.MADEIRA_DLL_COMPAT wins)")
         }
+        // Silverspot (2026-12-08): the translation cache's file chosen by the FEX sources' identity, not the build's compile time
+        // (tools/silverspot-fex-source-id.py), so an app update that rebuilt the same FEX keeps every game's translated code.
+        if irSourceByUs { unsetenv("SILVERSPOT_FEX_IRCACHE_SOURCE"); irSourceByUs = false }
+        if MadeiraConfig.get("experimental-speed") == "1", getenv("SILVERSPOT_FEX_IRCACHE_SOURCE") == nil {
+            setenv("SILVERSPOT_FEX_IRCACHE_SOURCE", "1", 1)
+            irSourceByUs = true
+        }
         guard let file else { return }
         let lines = lines()
         let text = "# Silverspot's defaults (SilverspotDefaults.swift). bcd.cfg and a game's own lines win over these.\n"

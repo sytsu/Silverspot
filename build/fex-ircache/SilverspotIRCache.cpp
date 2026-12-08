@@ -9,6 +9,9 @@
 #include <xxhash.h>
 
 #include "Interface/Core/SilverspotIRCache.h"
+#if __has_include("Interface/Core/SilverspotSourceId.h")
+#include "Interface/Core/SilverspotSourceId.h" // Silverspot: tools/silverspot-fex-source-id.py, written for each build
+#endif
 // Silverspot (2026-12-06, roadmap M1): damaged records counted for [cache-miss-corrupt] (tools/patch-fex-ios-stats.py adds the header).
 #if __has_include("Interface/Core/SilverspotStatsFEX.h")
 #include "Interface/Core/SilverspotStatsFEX.h"
@@ -342,8 +345,22 @@ void Init(FEXCore::Context::ContextImpl* CTX) {
   // Everything that changes how x86 code is translated picks its own file.
   XXH3_state_t S;
   XXH3_64bits_reset(&S);
+  bool KeyedBySource = false;
+  // The module's build: its compile time, or -- with SILVERSPOT_FEX_IRCACHE_SOURCE=1 and an id from tools/silverspot-fex-source-id.py --
+  // a hash of the sources, the compiler and the build script, so an app update that rebuilt the same FEX keeps the file.
   static const char Build[] = "silverspot-ircache-v1 " __DATE__ " " __TIME__;
+#ifdef SILVERSPOT_FEX_SOURCE_ID
+  static const char Source[] = "silverspot-ircache-v1 src " SILVERSPOT_FEX_SOURCE_ID;
+  const char* const BySource = getenv("SILVERSPOT_FEX_IRCACHE_SOURCE");
+  if (BySource && BySource[0] == '1' && !BySource[1]) {
+    Mix(&S, Source, sizeof(Source));
+    KeyedBySource = true;
+  } else {
+    Mix(&S, Build, sizeof(Build));
+  }
+#else
   Mix(&S, Build, sizeof(Build));
+#endif
   const uintptr_t Self = reinterpret_cast<uintptr_t>(&Init); // this FEX module's own address: a module moved elsewhere starts over
   Mix(&S, &Self, sizeof(Self));
   const uint64_t Opts[] = {
@@ -411,8 +428,8 @@ void Init(FEXCore::Context::ContextImpl* CTX) {
     LogMan::Msg::IFmt("[nativecache] silverspot-nativecache-v1 {}: {} blocks of ARM64 code kept from earlier runs", NativeMode == 2 ? "verify" : "on",
                       NativeIndex->size());
   }
-  LogMan::Msg::IFmt("[ircache] silverspot-ircache-v1 on: {} blocks kept from earlier runs, {} KB, bucket {:016x}", Index->size(),
-                    FileBytes / 1024, Bucket);
+  LogMan::Msg::IFmt("[ircache] silverspot-ircache-v1 on: {} blocks kept from earlier runs, {} KB, bucket {:016x} ({})", Index->size(),
+                    FileBytes / 1024, Bucket, KeyedBySource ? "by source: kept across app updates" : "by build");
 }
 
 bool Lookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst,

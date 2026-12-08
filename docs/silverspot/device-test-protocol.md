@@ -74,6 +74,7 @@ also be set alone, and a switch set by hand wins.
 | S5 | `env.SILVERSPOT_DXMT_CACHE_64`, `pso-archive` | `cache-switches.md` |
 | C3, C4a | `env.SILVERSPOT_FEX_NATIVECACHE = 1` (`= verify` first) | `native-cache.md` |
 | C4b, C4c | `silverspot-aot = 1` | `aot.md`, `static-map.md` |
+| Cache identity | `env.SILVERSPOT_FEX_IRCACHE_SOURCE = 1`, `translation-cache-age = 1` (play, install an IPA of the same FEX, play again) | `cache-identity.md` |
 | N1 | `crt = builtin` | `crt-lane.md` |
 | N2 | `env.MADEIRA_DLL_COMPAT = 1` | `middleware.md` |
 | N3 | `steam-arm64 = native` | `steam-arm64.md` |

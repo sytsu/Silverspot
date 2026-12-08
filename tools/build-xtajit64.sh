@@ -69,6 +69,12 @@ fi
 }
 
 build() {
+    # Silverspot (2026-12-08): in the patched build (the translation cache is in), after the last patch, the sources' identity for
+    # the cache (tools/silverspot-fex-source-id.py), so with SILVERSPOT_FEX_IRCACHE_SOURCE=1 an app update that rebuilt the same FEX
+    # keeps every game's translated code.
+    if [ -f "$R/FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp" ]; then
+        python3 "$R/tools/silverspot-fex-source-id.py" "$R/FEX" "$R/FEX/FEXCore/Source/Interface/Core/SilverspotSourceId.h" "$MINGW/clang" "$R/tools/build-xtajit64.sh"
+    fi
     cmake --build "$B" --target arm64ecfex -j"$JOBS" > "$B.build.log" 2>&1 \
         || { grep -m 20 "error" "$B.build.log"; exit 1; }
 }
@@ -290,6 +296,7 @@ git -C FEX checkout -- "$CPUF" Source/Windows/ARM64EC/Module.cpp Source/Windows/
 git -C FEX/External/rpmalloc checkout -- rpmalloc/rpmalloc.c
 # Silverspot: the translation cache's files (tools/patch-fex-ios-ircache.py)
 rm -f FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.h FEX/FEXCore/Source/Interface/Core/SilverspotIRCache.cpp FEX/FEXCore/Source/Interface/Core/silverspot_stats.h FEX/FEXCore/Source/Interface/Core/SilverspotStatsFEX.h
+rm -f "$R/FEX/FEXCore/Source/Interface/Core/SilverspotSourceId.h"
 git -C "$R/FEX" checkout -- FEXCore/Source/CMakeLists.txt   # (not "git -C FEX checkout --": check-smc-store-fastpath.py counts those lines)
 git -C "$R/FEX" checkout -- FEXCore/Source/Interface/IR/IR.json FEXCore/Source/Interface/Core/JIT/VectorOps.cpp FEXCore/Source/Interface/Core/OpcodeDispatcher/Vector.cpp FEXCore/Source/Interface/Core/CPUBackend.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/InterpreterFallbacks.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/StringCompareFallbacks.cpp FEXCore/Source/Interface/Core/Interpreter/Fallbacks/VectorFallbacks.h FEXCore/Source/Interface/Core/OpcodeDispatcher.h FEXCore/Source/Interface/IR/IRDumper.cpp FEXCore/include/FEXCore/IR/IR.h FEXCore/Source/Interface/Core/JIT/ALUOps.cpp FEXCore/Source/Interface/Core/JIT/JITClass.h FEXCore/Source/Interface/Core/JIT/JIT.cpp FEXCore/Source/Interface/Core/ArchHelpers/Arm64Emitter.cpp FEXCore/Source/Interface/Core/CPUBackend.h FEXCore/Source/Interface/Core/JIT/JITClass.h FEXCore/Source/Interface/Core/Core.cpp   # Silverspot: patch-fex-ios-upstream-pmulhrsw.py, -pcmpxstrx.py, -divllu.py, -stats.py
 cp "$B/Bin/libarm64ecfex.dll" "$SHIP"

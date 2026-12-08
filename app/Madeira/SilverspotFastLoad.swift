@@ -26,6 +26,7 @@ enum SilverspotFastLoad {
             setenv(item.name, item.value, 0)
             LogStore.shared.log("[fast-load] Silverspot: \(item.name)=\(item.value) (bcd.cfg env.\(item.name) = 0 turns it off)")
         }
+        SilverspotCacheAge.pruneAtStart()   // translation cache files no start used for 30 days, or beyond 2 GB (SilverspotCacheAge.swift)
         // The translation cache (tools/patch-fex-ios-ircache.py): FEX keeps each translated block in C:\ProgramData\Silverspot\
         // TranslationCache, so a game started again skips translating the code it ran before.
         if SilverspotTranslationCache.on, getenv(SilverspotTranslationCache.env) == nil {

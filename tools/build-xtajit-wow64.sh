@@ -102,8 +102,11 @@ cmake -S "$R/FEX" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DTUNE_ARCH=generic -DTUNE_CPU=none \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > "$B.cfg.log" 2>&1 \
     || { tail -30 "$B.cfg.log"; exit 1; }
+# Silverspot (2026-12-08): the sources' identity for the translation cache (tools/silverspot-fex-source-id.py), after every patch.
+python3 "$R/tools/silverspot-fex-source-id.py" "$R/FEX" "$R/FEX/FEXCore/Source/Interface/Core/SilverspotSourceId.h" "$MINGW/clang" "$R/tools/build-xtajit-wow64.sh"
 cmake --build "$B" --target wow64fex -j"$JOBS" > "$B.build.log" 2>&1 \
     || { grep -m 20 "error" "$B.build.log"; exit 1; }
+rm -f "$R/FEX/FEXCore/Source/Interface/Core/SilverspotSourceId.h"
 
 "$MINGW/llvm-readobj" --coff-exports "$B/Bin/libwow64fex.dll" | awk '$1 == "Name:" { print $2 }' | sort > "$B.new-exports"
 "$MINGW/llvm-readobj" --coff-exports "$SHIP" | awk '$1 == "Name:" { print $2 }' | sort > "$B.old-exports"
