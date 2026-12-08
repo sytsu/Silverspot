@@ -52,6 +52,7 @@ enum SilverspotFastLoad {
         SilverspotBackup.apply()   // games and caches out of backups (SilverspotBackup.swift)
         SilverspotDefaults.apply()   // Silverspot's defaults for engine keys (SilverspotDefaults.swift)
         SilverspotSkipIntro.applyAtStart()   // intro videos skipped (SilverspotSkipIntro.swift)
+        SilverspotGodotLane.applyAtStart()   // a Godot game on Godot's own ARM64 build (SilverspotGodotLane.swift, roadmap N7)
     }
 
     /// DXMT's caches were in Library/Caches/dxmt, which iOS empties when storage runs low: moved once to Application Support/Silverspot/

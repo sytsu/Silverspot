@@ -113,8 +113,35 @@ import UserNotifications
         }
         run = Run(gameID: game.id, title: title, asked: Date())
         SilverspotPrepareTask.shared.begin(title: title)   // iOS 26: the system's progress view with Cancel
+        if fetchNativeEngine(game, title: title) { return }   // Silverspot N7: Godot's ARM64 build first; afterEngine follows
         if rebuildPipelines(game, title: title) { return }   // Silverspot S6: saved pipelines first; afterPipelines follows
         afterPipelines(game, title: title)
+    }
+
+    /// After the engine stage (roadmap N7): the pipeline stage, then the rest.
+    private func afterEngine(_ game: BCDGame, title: String) {
+        if rebuildPipelines(game, title: title) { return }
+        afterPipelines(game, title: title)
+    }
+
+    /// Roadmap N7 (SilverspotGodotLane.swift): a game on the Godot lane gets Godot's ARM64 build first, when the game page found it
+    /// missing. True while that runs; the other stages follow, also when it failed (the game then runs emulated).
+    private func fetchNativeEngine(_ game: BCDGame, title: String) -> Bool {
+        guard let b = SilverspotGodotLane.wanted[game.id], !SilverspotGodotLane.installed(b) else { return false }
+        log("\(title): downloading \(b.words) for ARM64 first")
+        say(game.id, "Downloading \(b.words) for ARM64… You can lock your phone.")
+        SilverspotGodotDownload.shared.start(b) { [weak self] result in
+            guard let self, let current = self.run, current.gameID == game.id else { return }
+            if case .failure(let e) = result, e is CancellationError || (e as? URLError)?.code == .cancelled {
+                self.run = nil
+                SilverspotPrepareTask.shared.end(success: false)
+                self.say(game.id, "Stopped.")
+                return
+            }
+            if case .failure(let e) = result { self.log("\(title): \(b.words) for ARM64 not downloaded (\(e.localizedDescription)); it runs emulated") }
+            self.afterEngine(game, title: title)
+        }
+        return true
     }
 
     /// After the pipeline stage: the shader stage (roadmap S7), then the warm run.
@@ -140,6 +167,11 @@ import UserNotifications
     /// Stops preparing (the game page's row while it runs): the game is asked to close.
     func cancel() {
         guard let run else { return }
+        if SilverspotGodotDownload.shared.running != nil {   // Silverspot N7: the download stops; its end clears the run
+            log("\(run.title): stopped by the player while downloading Godot")
+            SilverspotGodotDownload.shared.cancel()
+            return
+        }
         if SilverspotPipelineRebuild.running {   // Silverspot S6: the rebuild stops between pipelines; its end clears the run
             log("\(run.title): stopped by the player while rebuilding pipelines")
             SilverspotPipelineRebuild.cancel()
@@ -330,6 +362,7 @@ extension BCDGamePageLive {
         if let skip = silverspotSkipIntroRow(game) { rows.append(skip) }   // SilverspotSkipIntro.swift
         if let engine = silverspotEngineRow(game) { rows.append(engine) }   // the engine classifier (SilverspotEngineLive.swift, roadmap E1)
         if let crt = silverspotCRTRow(game) { rows.append(crt) }   // the native C runtime lane (SilverspotCRTLane.swift, roadmap N1)
+        if let godot = silverspotGodotRow(game) { rows.append(godot) }   // the Godot lane (SilverspotGodotLane.swift, roadmap N7)
         // After an iOS update or a new GPU (SilverspotRewarm.swift): saved pipelines no longer match until the game runs again.
         let rewarm = SilverspotRewarm.isMarked(game.id)
         if rewarm {
@@ -353,6 +386,7 @@ extension BCDGamePageLive {
     /// The section's row: true when `setting` was it.
     func silverspotPrepareSet(_ setting: String, for game: BCDGame) -> Bool {
         if silverspotCRTSet(setting, for: game) { return true }   // roadmap N1
+        if silverspotGodotSet(setting, for: game) { return true }   // roadmap N7
         guard setting == SilverspotPrepare.rowID else { return false }
         let prepare = SilverspotPrepare.shared
         prepare.onChange = { [weak self] in self?.onChange?() }

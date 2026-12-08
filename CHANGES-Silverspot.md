@@ -336,6 +336,26 @@ See `docs/silverspot/crt-lane.md`.
 - **Modified (Silverspot's):** `app/Madeira/SilverspotEngineLive.swift` (the family by program), `app/Madeira/SilverspotPrepare.swift`
   (the row).
 
+## 2026-12-08
+
+### The Godot lane (roadmap N7, Godot)
+A Godot 4.3 or later game can run its data on Godot's own Windows ARM64 build of the same version, natively, in Wine's
+aarch64-windows core, with `--main-pack`. This needs `engine-lane = native` (in the game's settings or in `bcd.cfg`) or
+`experimental-speed = 1`. It applies only to official builds, without C# or GDExtension libraries, that start directly.
+- The download reads only the ARM64 template's bytes from Godot's release archive (about 25 MB of 1 GB), using HTTP ranges. Prepare
+  and the game page both start it. The file goes to `C:\silverspot\engines\godot\`, and the game's folder is not touched.
+- A start on the lane that crashes, or that ends before its first frame, falls back until Try again.
+- Off by default. Not tried on a device. See `docs/silverspot/godot-lane.md`.
+- **New:** `app/Madeira/SilverspotGodotLane.swift`, `tests/host/check-silverspot-godot-lane.py`, `docs/silverspot/godot-lane.md`.
+- **Modified (BCD, small hooks):**
+  - `app/Madeira/Library.swift`: the session end tells the lane, next to the C runtime lane;
+  - `app/Madeira.xcodeproj/project.pbxproj`: one file;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `engine-lane`, and the sources and note of
+    `experimental-speed`;
+  - `.github/workflows/build-ipa.yml`: the check.
+- **Modified (Silverspot's):** `app/Madeira/SilverspotFastLoad.swift` (the start), `app/Madeira/SilverspotPrepare.swift` (the row,
+  its action, the download stage and Stop).
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)

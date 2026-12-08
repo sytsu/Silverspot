@@ -2113,8 +2113,9 @@ final class LibraryModel: ObservableObject {
         var status: UInt32 = 0
         let crashed = wine_crash_exit_status(&status) != 0
         let now = madeira_get_present_count()
-        SilverspotCRTLane.sessionEnded(crashStatus: crashed ? status : nil, presents: now >= launchPresent ? Int(now - launchPresent) : 0,
-                                       quitRequested: quitRequested)
+        let presents = now >= launchPresent ? Int(now - launchPresent) : 0
+        SilverspotCRTLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)
+        SilverspotGodotLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N7
     }
     /// madeira-bcd: what auto-tune needs from a session that ended (AutoTune.swift).
     private func autoTuneSessionEnded() {
