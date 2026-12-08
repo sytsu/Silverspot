@@ -406,6 +406,15 @@ There is no switch, because nothing changes for any other range. Not tried on a 
 - **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml`,
   `tests/host/fex_chain.py` (it also reads the `"$R"/tools/` call spelling, so a check runs the chain the build runs).
 
+### DXMT: fourteen more upstream fixes (October to December, v0.81)
+`tools/patch-dxmt-upstream-081.py` now carries thirty upstream DXMT fixes. The new ones fix: an airconv subroutine return
+point; geometry shader pass-through; d3d11 locking in `Signal`/`Wait`; a `ResizeTarget` deadlock; NULL arguments to `Map`,
+`CreateBlendState` and `CreateRasterizerState`; deferred contexts on a single-threaded device; device creation with a bad driver
+type; and DLSS's motion vectors, pre-exposure and error codes (`_nvngx.dll`). Same reach as before: the native library, the i386
+farm, `_nvngx.dll` and the opt-in `d3d11-src.dll`. Not tried on a device.
+- **Changed (Silverspot's):** `tools/patch-dxmt-upstream-081.py`, `tests/host/check-silverspot-dxmt-upstream.py`,
+  `docs/silverspot/dxmt-upstream.md`.
+
 ### Wine: nineteen upstream bug fixes
 Sixteen fixes from upstream Wine (11.5 to 11.23) now go into the pinned Wine 11.4 tree at build time, with no switch. 32-bit games
 get those in ntdll's loader and strings, kernelbase, kernel32, msvcrt, user32, dsound and d3dx9: crashes with a read-only /GS cookie,

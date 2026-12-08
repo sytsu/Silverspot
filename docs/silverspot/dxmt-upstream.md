@@ -4,11 +4,11 @@
 
 The pinned DXMT is BCD's fork, a shallow checkout. Its upstream base is not recorded. Comparing file contents with upstream
 (3Shain/dxmt) puts it closest to upstream's tree of early March 2026: 231 identical files at db4720e and 2da814b. Upstream has 329
-commits since then, 59 of them fixes, up to v0.81. Each fix was tried against the pinned tree with every DXMT, airconv and
+commits since then up to v0.81 (tagged 2026-12-08); a second pass covered the fixes from October to December. Each fix was tried against the pinned tree with every DXMT, airconv and
 winemetal patch of the workflow applied.
 
 ## Taken: `tools/patch-dxmt-upstream-081.py`
-Sixteen fixes are taken, upstream's code verbatim, hunk by hunk (one adapted to a label the fork adds). The script runs after every other DXMT patch of the workflow, and
+Thirty fixes are taken, upstream's code verbatim, hunk by hunk (one adapted to a label the fork adds). The script runs after every other DXMT patch of the workflow, and
 there is no switch.
 
 | Upstream | Part | What changes |
@@ -29,14 +29,28 @@ there is no switch.
 | cde48cb | dxmt | The depth-stencil read-back kernel reads stencil from `.x`. Before, it read `.y`. |
 | 3260451 | d3d11 | An append or counter UAV's hidden counter starts at zero. Before, it started with whatever the new allocation held. Adapted: the fork names the allocation, so the anchor carries its label. |
 | 46911d7 | d3d11 | A draw with a zero vertex, index or instance count returns before any work. Before, `Draw` and `DrawInstanced` encoded an empty draw. The `dxmt_command.metal` half is BCD's `patch-dxmt-gsts-marshal.py` already. |
+| 9839e55 | airconv | A subroutine call's return point is copied before the branch is redirected. A shader that calls a subroutine returned to a dangling target. |
+| ae91269 | airconv | A geometry shader counts as pass-through only when its signature passes through too. An unknown instruction is a no-op. The sample-position interpolant takes float offsets. |
+| 0b63990 | d3d11 | `Signal()` and `Wait()` on the immediate context take the device lock. |
+| acda4f9 | d3d11 | The device mutex no longer has a `try_lock()` that always succeeded. |
+| e94c312 | d3d11 | A `ResizeTarget()` that re-enters itself through the window procedure no longer deadlocks on the swap chain lock. |
+| 186a232 | d3d11 | `Map()` accepts a NULL `pMappedResource` where D3D11 does, and refuses a NULL resource. |
+| 68af85e | d3d11 | `CreateBlendState` and `CreateRasterizerState` with a NULL output pointer (a validation call) no longer crash. |
+| 5e85544 | d3d11 | `QueryInterface` for a Direct3D 10 device answers `E_NOINTERFACE` on a device not created for it. |
+| bf14438 | d3d11 | `CreateDeferredContext` on a single-threaded device fails, as D3D11 does. The output is written only on success. |
+| fae6cb8 | d3d11 | `D3D11CreateDeviceAndSwapChain` refuses an unknown driver type, and a software one without a module. |
+| ce79ad0 | d3d11 | DLSS's dilated motion vectors keep their format and full view. The MetalFX upscale took them as RG32Float. |
+| 50102f9 | nvngx | A resource passed as `void *` is read as a Direct3D resource. |
+| 542ca17 | nvngx | The default pre-exposure is 1.0 instead of 0. |
+| 59eb4c1 | nvngx | The NGX error codes start at 0xBAD00000. They had one zero too few. |
 
 ## What it reaches
 The script reaches what CI compiles from DXMT's source, like every DXMT patch here:
 - the native library (winemetal and airconv), which every game uses;
-- the i386 farm's d3d10 and d3d11, which 32-bit games use.
+- the i386 farm's d3d10 and d3d11, which 32-bit games use;
+- `_nvngx.dll` (`tools/build-dxmt-nvngx.sh`, DLSS on MetalFX), which is built from the same tree.
 
-The 64-bit games' default `d3d11.dll` is a committed binary and keeps its own copy. A 64-bit game gets the nine d3d11 rows and the
-three dxmt rows only through the opt-in `d3d11-src.dll` (`env.MADEIRA_D3D11_SRC = 1` or `env.MADEIRA_DXMT_FRESH = 1`):
+The 64-bit games' default `d3d11.dll` is a committed binary and keeps its own copy. A 64-bit game gets the d3d11 and dxmt rows only through the opt-in `d3d11-src.dll` (`env.MADEIRA_D3D11_SRC = 1` or `env.MADEIRA_DXMT_FRESH = 1`):
 `tools/build-d3d11-dll.sh` runs the script with `--only src/d3d11,src/dxmt` on that DLL's copy. A miss there only warns. The
 airconv rows apply to shaders compiled after the update. Shaders already in a game's shader cache keep their old code until that
 cache is cleared. The cache version is not raised, so nobody loses a warm cache.
@@ -51,6 +65,8 @@ cache is cleared. The cache version is not raised, so nobody loses a warm cache.
 | The D3D12 fixes (09a7045, 1bc139d, 28349b8, 38a10bd, 4c5c1c4, 8b6cf21, 97e1509, c01cbbc, ca431e4, d022796, dd78f1a, e55ad28, ecb2085, f80f198) | They do not apply. The fork's D3D12 is older than upstream's rework. |
 | a11ff7f, bd18e5f, c0b3a37, c7da5a5, b1f8bdf, fd7763b, 20af9fc, 430d64d, 6449d48, d1c926c | They do not apply to the patched tree, because BCD's scripts or older code are in the same lines. Each would need its own port. |
 | 767d462, eec0b65, ffd907f | They conflict after BCD's scripts. eec0b65 covers the same case as BCD's `MADEIRA_SAMPLE_L_BIAS` switch. |
+| ce001df | `OUTPUT_CONTROL_POINT_ID` relative indexing. One hunk's new text contains its old text, so the script could not tell whether it was applied. |
+| The other October to December fixes | They do not apply to the patched tree as they are (airconv tessellation and geometry, winemetal leaks, d3d11 shared textures, swap chain formats), or they are D3D12, warnings, or a build with `DXMT_NO_PRIVATE_API`. |
 
 ## Limits
 - Nothing here was tried on a device. These are upstream's fixes for games upstream tested on macOS.
