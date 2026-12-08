@@ -98,6 +98,12 @@ enum SilverspotAB {
 
     static func one(_ x: Double) -> String { String(format: "%.1f", x) }
 
+    /// Seconds from the launch timeline's "environment" stage (the JIT pool is there) to "loaded", or to the end without it. Every
+    /// start after Silverspot opened again waits for JIT first, for however long that takes; that wait is not the switch's doing.
+    static func sinceEnvironment(_ stages: [String: Double], total: Double) -> Double {
+        max(0, (stages["loaded"] ?? total) - (stages["environment"] ?? 0))
+    }
+
     /// The comparison, in words. Needs two starts on each side that reached steady frames.
     static func summary(_ samples: [Sample]) -> (value: String, note: String, conclusive: Bool) {
         let off = samples.filter { !$0.on }, on = samples.filter(\.on)
@@ -317,7 +323,8 @@ enum SilverspotAB {
             let code = SilverspotReadiness.coverage(nativeHit: rec.blocksNativeHit, irHit: rec.blocksIRHit, blocksNew: rec.blocksNew,
                                                     codeReused: rec.codeReused, codeNew: rec.codeNew, archiveFound: nil, archiveMissed: nil).code
             return SilverspotAB.Sample(on: SilverspotAB.arms[r.index], loaded: rec.ended == "loaded" || rec.stages["loaded"] != nil,
-                                       toLoaded: rec.stages["loaded"] ?? rec.total, stutters: slow, seconds: rec.sessionSeconds, code: code)
+                                       toLoaded: SilverspotAB.sinceEnvironment(rec.stages, total: rec.total), stutters: slow,
+                                       seconds: rec.sessionSeconds, code: code)
         })
     }
 

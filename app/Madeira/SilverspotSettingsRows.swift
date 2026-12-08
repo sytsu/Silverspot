@@ -112,9 +112,10 @@ struct SilverspotTranslationCacheRows: View {
 struct SilverspotPrepareAllRow: View {
     @State private var waiting = 0
     @State private var running = false
+    @State private var paused = false
 
     var body: some View {
-        let r = SilverspotPrepareQueue.row(waiting: waiting, running: running)
+        let r = SilverspotPrepareQueue.row(waiting: waiting, running: running, paused: paused)
         BCDSettingsActionRow(id: BCDSettingsID.control(.storage, "prepare-all"), title: r.title, note: r.note,
                              detail: running || waiting == 0 ? nil : "\(waiting)", enabled: r.enabled) {
             if running { SilverspotPrepare.shared.stopAll() } else { SilverspotPrepare.shared.prepareAll() }
@@ -126,6 +127,7 @@ struct SilverspotPrepareAllRow: View {
     private func refresh() {
         let p = SilverspotPrepare.shared
         running = p.preparing != nil || !p.queue.isEmpty
+        paused = p.preparing == nil && !p.queue.isEmpty && SilverspotRelaunch.needed   // waits for Silverspot to open again
         waiting = running ? p.queue.count : SilverspotPrepare.candidates().count
     }
 }

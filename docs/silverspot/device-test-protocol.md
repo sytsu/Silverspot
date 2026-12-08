@@ -62,7 +62,9 @@ a first look, not a pass: a switch still needs the full protocol above before it
 
 **Across restarts (2026-12-08).** BCD starts one game session per run of the app, so the four starts need Silverspot opened four
 times. After each start, Silverspot saves the measurement and asks to be closed and opened again. The next start then begins by itself
-(`relaunch.md`). A measurement saved more than 6 hours ago is dropped, and its switch is put back.
+(`relaunch.md`). A measurement saved more than 6 hours ago is dropped, and its switch is put back. The time to steady frames
+is counted from the launch timeline's `environment` stage, not from Play. Each start after Silverspot opens again waits for JIT
+first, and that wait is not the switch's doing.
 
 **Any one switch (2026-12-08).** The "What to measure" row above it picks the switch the four starts turn off and on:
 
@@ -120,6 +122,7 @@ also be set alone, and a switch set by hand wins.
 | R2 | `frame-pacing` | `frame-pacing.md` |
 | R3 | gate only | `speculative-translation.md` |
 | FEX upstream | `env.MADEIRA_FEX_PCMPX_INLINE`, `env.MADEIRA_FEX_INLINE_DIV`, `env.MADEIRA_FEX_SHUFPS_SAME`, `env.MADEIRA_FEX_RESERVE_UNTRACKED` | `fex-upstream.md` |
+| 32-bit timer | `env.SILVERSPOT_QPC32` (a 32-bit game; frame times and the A/B's steady frames) | `qpc32.md` |
 
 ## Limits
 

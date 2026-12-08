@@ -92,6 +92,9 @@ jobs:
           python3 tests/host/check-silverspot-ab.py
           python3 tests/host/check-silverspot-code-maps.py
           python3 tests/host/check-silverspot-relaunch.py
+          python3 tests/host/check-silverspot-fex-range-wrap.py
+          python3 tests/host/check-silverspot-qpc32.py
+          python3 tests/host/check-silverspot-dxmt-upstream.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py
@@ -4136,6 +4139,11 @@ jobs:
       - name: Patch winemetal cache home (Silverspot)
         run: python3 tools/patch-winemetal-cache-home.py
 
+      # Silverspot (2026-12-08): fourteen upstream DXMT fixes (Feb-Sep 2026, up to v0.81) the pinned fork lacks, verbatim, after every other
+      # DXMT patch: the WoW64 pixel-shader formats, udiv by zero, GS/HS conversion, D3D11 state and blend read-back, and more (docs/silverspot/dxmt-upstream.md).
+      - name: Patch DXMT with upstream fixes (Silverspot)
+        run: python3 tools/patch-dxmt-upstream-081.py
+
       # madeira-bcd: env.MADEIRA_X64_MACHINE = 1 (off by default): a 32-bit program that asks which machine is native
       # (IsWow64Process2, PROCESSOR_ARCHITEW6432) hears AMD64 instead of ARM64 (BeamNG.drive's launcher starts its
       # native ARM64 build, which cannot load, otherwise). Applied to kernelbase/process.c and ntdll/env.c ONLY for
@@ -4204,6 +4212,10 @@ jobs:
         run: |
           python3 tests/host/check-dinput-cdecl-callbacks.py
           python3 tools/patch-wine-dinput-cdecl-callbacks.py wine
+      # Silverspot (2026-12-08): env.SILVERSPOT_QPC32 = 1 (default off) reads a 32-bit program's QueryPerformanceCounter in user mode
+      # (INT 0x81, which tools/patch-fex-ios-upstream-int81.py answers) instead of a WOW64 system call. i386 farm only, put back with the others.
+      - name: Patch wine with the user-mode 32-bit QueryPerformanceCounter (i386 farm only)
+        run: python3 tools/patch-wine-qpc32.py wine/dlls/ntdll/time.c
 
       # WoW64's 32-bit Windows farm (app/Madeira/i386-windows), which upstream
       # builds from the pinned wine and DXMT (build/wine-i386) and does not
@@ -4247,6 +4259,7 @@ jobs:
         run: |
           git -C wine checkout -- dlls/ntdll/env.c dlls/kernelbase/process.c dlls/ntdll/exception.c dlls/kernelbase/debug.c dlls/msvcrt/main.c
           git -C wine checkout -- dlls/ntdll/heap.c
+          git -C wine checkout -- dlls/ntdll/time.c   # Silverspot 2026-12-08: tools/patch-wine-qpc32.py
           git -C wine checkout -- dlls/ntdll/loader.c
           git -C wine checkout -- dlls/dinput   # round 669: tools/patch-wine-dinput-cdecl-callbacks.py
           git -C wine checkout -- dlls/kernelbase/file.c   # build 666: the overlapped poll (i386 farm here; arm64ec only in kernelbase-optin.dll)

@@ -96,6 +96,10 @@ body = body[body.find("if SilverspotRelaunch.needed {"):]
 check("if SilverspotRelaunch.needed {" in body and "warm = current.gameID" in body and body.find("warm = current.gameID") < body.find("self.run = nil")
       and "SilverspotPrepareTask.shared.end(success: true)" in body, "after the ahead-of-time stage, the game waits for the restart")
 check("queue.removeAll()   // stopping one game stops \"Prepare every game\" too\n        warm = nil" in pr, "stopping forgets what was saved")
+check('private static let pendingKey = "silverspot.prepare.pending"' in pr and "private static let pendingMaxAge: TimeInterval = 24 * 3600" in pr
+      and "if age >= 0, age <= Self.pendingMaxAge { pending = ids }" in pr, "games downloaded while Silverspot was away are kept a day")
+i = pr.find("func resumeSaved() {")
+check(pr[i:].startswith("func resumeSaved() {\n        startPending(after: 4)"), "and prepared at the next opening")
 i = pr.find("func resumeSaved() {")
 body = pr[i:pr.find("\n    }\n", i)]
 check("SilverspotRelaunch.fresh(saved:" in body and "UserDefaults.standard.removeObject(forKey: Self.queueKey)" in body and "startQueued(after: 6)" in body,
@@ -116,6 +120,9 @@ check('save: { (UserDefaults.standard.object(forKey: key) as? Bool).map { $0 ? "
 pq = (A / "SilverspotPrepareQueue.swift").read_text()
 check("struct Saved: Codable, Equatable {" in pq and "static func front(" in pq, "the list's saved form")
 check("between games it asks you to close it and open it again" in pq, "the Settings row says so")
+rows = (A / "SilverspotSettingsRows.swift").read_text()
+check("paused = p.preparing == nil && !p.queue.isEmpty && SilverspotRelaunch.needed" in rows and "paused: paused)" in rows,
+      "the row says when the list waits for Silverspot to open again")
 
 pbx = (R / "app/Madeira.xcodeproj/project.pbxproj").read_text()
 check(pbx.count("SilverspotRelaunch.swift") == 6, "in the Xcode project")

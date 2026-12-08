@@ -18,7 +18,9 @@ run_chain does not raise, the caller asserts.
 from pathlib import Path
 import re, shlex, shutil, subprocess, sys
 
-CALL = re.compile(r'^\s*python3 "\$R/tools/(patch-fex-ios-[A-Za-z0-9-]+\.py)"(.*)$')
+# both spellings the build scripts use: "$R/tools/x.py" and "$R"/tools/x.py (Silverspot 2026-12-08: the second was skipped, so a
+# script that needs an earlier "$R"/tools/ one, such as the native cache behind the IR cache, failed here but not in the build)
+CALL = re.compile(r'^\s*python3 "\$R(?:/tools/(patch-fex-ios-[A-Za-z0-9-]+\.py)"|"/tools/(patch-fex-ios-[A-Za-z0-9-]+\.py))(.*)$')
 
 
 def copy_sources(fex, dst):
@@ -60,11 +62,11 @@ def chain_steps(root, kind, tree):
         m = CALL.match(line)
         if not m:
             continue
-        args = m.group(2).split(" || ")[0]
+        args = m.group(3).split(" || ")[0]
         for k, v in shvars.items():
             args = args.replace("$" + k, v)
         args = args.replace('"$R/FEX"', str(tree)).replace("$R/FEX/", str(tree) + "/").replace("$R/", str(root) + "/")
-        steps.append((m.group(1), shlex.split(args)))
+        steps.append((m.group(1) or m.group(2), shlex.split(args)))
     return steps
 
 

@@ -1,0 +1,57 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Silverspot (2026-12-08) -->
+# DXMT and upstream
+
+The pinned DXMT is BCD's fork, a shallow checkout. Its upstream base is not recorded. Comparing file contents with upstream
+(3Shain/dxmt) puts it closest to upstream's tree of early March 2026: 231 identical files at db4720e and 2da814b. Upstream has 329
+commits since then, 59 of them fixes, up to v0.81. Each fix was tried against the pinned tree with every DXMT, airconv and
+winemetal patch of the workflow applied.
+
+## Taken: `tools/patch-dxmt-upstream-081.py`
+Fourteen fixes are taken, upstream's code verbatim, hunk by hunk. The script runs after every other DXMT patch of the workflow, and
+there is no switch.
+
+| Upstream | Part | What changes |
+|---|---|---|
+| 5c6ca00 | winemetal | A 32-bit game's pixel shaders are compiled with their render-target formats. The WoW64 conversion of the compile arguments did not copy `pixel_formats`, so they were zeros, and outputs to integer or packed formats were converted wrong. |
+| 46b1146 | airconv | `udiv` by zero gives D3D's 0xFFFFFFFF for the quotient and the remainder, not Metal's undefined value. |
+| 92438a3 | airconv | A hull shader's control-point pass-through accepts a vertex shader with more outputs than it reads. Before, the shader was refused. |
+| aa9df0b | airconv | A geometry shader with point input works with any input-assembler topology. |
+| 7d59ed1 | d3d11 | `OMSetRenderTargets` unbinds the pixel shader UAVs, as D3D11 does. |
+| b49afe0 | d3d11 | `RSSetState` with a state equal to the default still binds it, so `RSGetState` returns it, not NULL. |
+| 778d70f | d3d11 | `MIP_AUTOGEN` is reported only for formats that can be rendered to. Compressed and depth formats no longer report it. |
+| 589adb7 | d3d11 | `CreateGeometryShaderWithStreamOutput` falls back to a plain geometry shader instead of failing. Upstream: missing effects in Overwatch 2. |
+| 05e4a9f | d3d11 | `ID3D11BlendState::GetDesc` no longer swaps `DestBlend` and `SrcBlendAlpha`. Upstream: wrong blending in "Nino2" (its commit message). |
+| ab984cf | d3d11 | A geometry or tessellation (mesh) pipeline without a pixel shader has no colour attachments. Before, it hit a Metal assertion. |
+| 66277b8 | d3d11 | A pure virtual call is logged, not a trap, in release builds. Upstream: Skyrim Anniversary Edition releases a destroyed texture. |
+| 1df5dd9 | d3d11 | A fence is held by a smart pointer, so a failed `QueryInterface` does not leak it. |
+| 7130169 | dxmt | A 3D render target's zero-fill uses the mip level's depth. |
+| cde48cb | dxmt | The depth-stencil read-back kernel reads stencil from `.x`. Before, it read `.y`. |
+
+## What it reaches
+The script reaches what CI compiles from DXMT's source, like every DXMT patch here:
+- the native library (winemetal and airconv), which every game uses;
+- the i386 farm's d3d10 and d3d11, which 32-bit games use.
+
+The 64-bit games' `d3d11.dll` is a committed binary and keeps its own copy, so the seven d3d11 rows reach 32-bit games only. The
+airconv rows apply to shaders compiled after the update. Shaders already in a game's shader cache keep their old code until that
+cache is cleared. The cache version is not raised, so nobody loses a warm cache.
+
+## Not taken, and why
+| Upstream | Why |
+|---|---|
+| cc59982 (staging texture pitch) | Upstream copies nothing for 1D textures (it copies `min(row pitch, 0)` bytes), and the code needs a helper the fork lacks. |
+| 2acf75a, 14045ed, 6aeae15, 594f3ec, 41b6868, 04d43e6, e67727f | Compiler warnings, a header and Xcode 27. They change no behaviour here. |
+| 654f547 | The macOS 27 HUD metrics. |
+| 40fae03 | The d3dkmt present rectangle for the macOS window system. Not this platform's present path. |
+| The D3D12 fixes (09a7045, 1bc139d, 28349b8, 38a10bd, 4c5c1c4, 8b6cf21, 97e1509, c01cbbc, ca431e4, d022796, dd78f1a, e55ad28, ecb2085, f80f198) | They do not apply. The fork's D3D12 is older than upstream's rework. |
+| 3260451, 46911d7, a11ff7f, bd18e5f, c0b3a37, c7da5a5, b1f8bdf, fd7763b, 20af9fc, 430d64d, 6449d48, d1c926c | They do not apply to the patched tree, because BCD's scripts or older code are in the same lines. Each would need its own port. |
+| 767d462, eec0b65, ffd907f | They conflict after BCD's scripts. eec0b65 covers the same case as BCD's `MADEIRA_SAMPLE_L_BIAS` switch. |
+
+## Limits
+- Nothing here was tried on a device. These are upstream's fixes for games upstream tested on macOS.
+- The host check applies the whole chain and verifies that each fix's code is in place. It does not compile DXMT, because the
+  native library needs the macOS SDK and DXMT's LLVM. An i686 syntax pass of the changed d3d11 files showed the same environment
+  errors before and after the port, and no new ones. The IPA build is the first full compile.
+- The fork's base is inferred from file contents, not recorded. A fix that matches by text but relies on a refactor in between
+  would fail to compile in the IPA build. The DXMT build would then fail and name it.

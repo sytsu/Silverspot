@@ -355,6 +355,68 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### DXMT: fourteen upstream fixes
+The pinned DXMT fork is closest to upstream's tree of early March 2026. Of upstream's fixes since (up to v0.81), fourteen apply to
+the patched tree. They are now applied at build time, verbatim and with no switch, after every other DXMT patch. They include:
+- a 32-bit game's pixel shaders getting their render-target formats (the WoW64 conversion dropped them);
+- `udiv` by zero;
+- two geometry and hull shader conversion cases;
+- `OMSetRenderTargets` unbinding UAVs;
+- `RSGetState` after a default state;
+- `MIP_AUTOGEN` reporting;
+- the stream-output fallback;
+- the blend state's `GetDesc`;
+- a mesh pipeline with no pixel shader;
+- a pure virtual call that no longer traps;
+- a fence leak;
+- 3D render target zero-fill;
+- the stencil read-back component.
+
+The d3d11 fixes reach 32-bit games only (the 64-bit `d3d11.dll` is a committed binary). The airconv fixes reach shaders compiled
+after the update. Not tried on a device.
+- **New:** `tools/patch-dxmt-upstream-081.py`, `tests/host/check-silverspot-dxmt-upstream.py`, `docs/silverspot/dxmt-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml`.
+
+### 32-bit QueryPerformanceCounter without a system call (opt-in)
+A 32-bit game's `QueryPerformanceCounter` made a full WOW64 system call on every read; the 64-bit ntdll already reads the counter in
+user mode. With `env.SILVERSPOT_QPC32 = 1` the i386 ntdll reads it with `INT 0x81`, which FEX now answers in 32-bit code (upstream
+FEX 63ff922e7, ported at build time, no switch). The rate comes from CPUID leaf 0x15, and the offset to the system clock follows the
+64-bit path (moves forward only, for a sleep). It falls back to the system call when FEX does not answer. Off by default, not tried
+on a device.
+- **New:** `tools/patch-fex-ios-upstream-int81.py`, `tools/patch-wine-qpc32.py`, `tests/host/check-silverspot-qpc32.py`,
+  `docs/silverspot/qpc32.md`.
+- **Changed (Silverspot's):** `docs/silverspot/fex-upstream.md`, `docs/silverspot/device-test-protocol.md`.
+- **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml` (the i386 farm
+  patch and its put-back), `build/tools/gen-config-catalog.py` and `app/Madeira/ConfigCatalog.generated.swift` (`env.SILVERSPOT_QPC32`).
+
+### FEX: upstream's range wraparound guard
+Upstream FEX 6f29dfcbb, the `Frontend.cpp` part, is now applied at build time in both FEX builds. A block start whose range wraps
+past the top of the address space is refused, so the guest gets its fault. Before, the decoder read memory that was not the guest's.
+There is no switch, because nothing changes for any other range. Not tried on a device.
+- **New:** `tools/patch-fex-ios-upstream-range-wrap.py`, `tests/host/check-silverspot-fex-range-wrap.py`.
+- **Changed (Silverspot's):** `docs/silverspot/fex-upstream.md`.
+- **Modified (BCD's):** `tools/build-xtajit64.sh`, `tools/build-xtajit-wow64.sh`, `.github/workflows/build-ipa.yml`,
+  `tests/host/fex_chain.py` (it also reads the `"$R"/tools/` call spelling, so a check runs the chain the build runs).
+
+### The A/B leaves the JIT wait out
+The measurement's time to steady frames is now counted from the launch timeline's `environment` stage (the JIT pool is there), not
+from Play. Each of its starts comes after Silverspot opened again, so each waits for JIT first, and that wait varied with the
+player, not with the switch.
+- **Changed (Silverspot's):** `SilverspotABTest.swift` (`sinceEnvironment`), `tests/host/check-silverspot-ab.py`,
+  `docs/silverspot/device-test-protocol.md`.
+
+### A download that ended while Silverspot was away is still prepared
+Steam games that finished downloading while Silverspot was in the background were remembered only in memory. If iOS then closed
+Silverspot, the "Open Silverspot to prepare it" notification led nowhere. The list is now saved and prepared at the next opening,
+within a day.
+- **Changed (Silverspot's):** `SilverspotPrepare.swift` (`pending`), `tests/host/check-silverspot-relaunch.py`.
+
+### Prepare every game says when it waits for a restart
+When the list waits for Silverspot to open again, Settings › Storage › Faster starts › Prepare every game now says "N games wait for
+Silverspot to open again". Before, it said one was "being prepared now".
+- **Changed (Silverspot's):** `SilverspotPrepareQueue.swift` (`row(paused:)`), `SilverspotSettingsRows.swift`,
+  `tests/host/check-silverspot-prepare-all.py`, `tests/host/check-silverspot-relaunch.py`.
+
 ### Automatic re-warm waits for a fresh run
 With `rewarm-after-update = 1`, Silverspot prepared the next marked game each time it came to the front. After a game had been
 played in that run of the app, this asked for a restart every time Silverspot came back. It now runs only before the run's game

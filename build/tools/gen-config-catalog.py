@@ -271,6 +271,13 @@ OVERLAY = {
                 "note": "Default off. 1: memory a game only reserves (no commit yet; .NET, Unity and Unreal reserve large ranges up front) "
                         "is not reported to the emulator's code-invalidation tracker; the commit that follows still is (upstream FEX, "
                         "FEX-2612). Fewer tracker passes at load. Not tried on a device yet. Read when each program starts."},
+    # Silverspot (2026-12-08): a 32-bit program's QueryPerformanceCounter in user mode (tools/patch-wine-qpc32.py, tools/patch-fex-ios-upstream-int81.py).
+    "env.SILVERSPOT_QPC32": {"category": "x86 emulation (FEX)", "title": "32-bit timer reads without a system call",
+                "kind": "bool", "default": "0", "sources": ["tools/patch-wine-qpc32.py", "tools/patch-fex-ios-upstream-int81.py"],
+                "note": "Default off. 1: a 32-bit game's QueryPerformanceCounter (read every frame, often many times a frame) reads the "
+                        "counter in user mode with INT 0x81, as Windows' x86 code does on ARM64, instead of a WOW64 system call each time; "
+                        "64-bit games already do. Same clock, still monotonic. Falls back to the system call when FEX does not answer. "
+                        "Not tried on a device yet. Read when each program starts."},
     # Silverspot (2026-12-04): Steam download speed (app/Madeira/SilverspotDownloadPace.swift, brief D1).
     "env.SILVERSPOT_DOWNLOAD_CONCURRENCY": {"category": "Steam & Dock", "title": "Steam downloads: chunks at once",
                 "kind": "choice", "default": "",
