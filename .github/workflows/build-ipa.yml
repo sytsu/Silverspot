@@ -82,6 +82,7 @@ jobs:
           python3 tests/host/check-silverspot-dlss.py
           python3 tests/host/check-silverspot-optiscaler.py
           python3 tests/host/check-silverspot-fex-upstream.py
+          python3 tests/host/check-silverspot-fex-2612.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py

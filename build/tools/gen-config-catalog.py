@@ -233,6 +233,18 @@ OVERLAY = {
                         "fixed-point maths, hashing) is done inline instead of a call into a helper; upstream FEX (FEX-2611) measured "
                         "about 4 times faster on that path. Divides that fit in 64 bits were already one instruction and do not change. "
                         "Same results. Not tried on a device yet. Read when each program starts."},
+    # Silverspot (2026-12-08): upstream FEX-2612's SHUFPS lowering and reserve tracking (tools/patch-fex-ios-upstream-2612.py).
+    "env.MADEIRA_FEX_SHUFPS_SAME": {"category": "x86 emulation (FEX)", "title": "SHUFPS with one source as PSHUFD",
+                "kind": "bool", "default": "0", "sources": ["tools/patch-fex-ios-upstream-2612.py"],
+                "note": "Default off. 1: SHUFPS with the same register as both sources (MSVC's usual float shuffle; skinning, "
+                        "matrix and physics code) is translated like PSHUFD: one DUP for a broadcast instead of three instructions, one "
+                        "table register instead of two for the rest (upstream FEX, FEX-2612). Same results. Not tried on a device yet. "
+                        "Read when each program starts."},
+    "env.MADEIRA_FEX_RESERVE_UNTRACKED": {"category": "x86 emulation (FEX)", "title": "Don't track reserve-only memory",
+                "kind": "bool", "default": "0", "sources": ["tools/patch-fex-ios-upstream-2612.py"],
+                "note": "Default off. 1: memory a game only reserves (no commit yet; .NET, Unity and Unreal reserve large ranges up front) "
+                        "is not reported to the emulator's code-invalidation tracker; the commit that follows still is (upstream FEX, "
+                        "FEX-2612). Fewer tracker passes at load. Not tried on a device yet. Read when each program starts."},
     # Silverspot (2026-12-04): Steam download speed (app/Madeira/SilverspotDownloadPace.swift, brief D1).
     "env.SILVERSPOT_DOWNLOAD_CONCURRENCY": {"category": "Steam & Dock", "title": "Steam downloads: chunks at once",
                 "kind": "choice", "default": "",
