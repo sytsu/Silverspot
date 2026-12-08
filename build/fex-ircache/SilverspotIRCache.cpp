@@ -43,6 +43,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -133,6 +134,66 @@ namespace {
   fextl::unordered_map<uint64_t, Entry>* NativeIndex = nullptr;
   fextl::unordered_map<const void*, Pending>* PendingNative = nullptr;
   std::atomic<uint64_t> NativeHits {0}, NativeStores {0}, NativeSame {0}, NativeDifferent {0}, NativeRefused {0};
+
+  // Roadmap C4c part 1 (Silverspot, 2026-12-08): recorded code maps, with SILVERSPOT_FEX_CODEMAP=1. Each block a 64-bit game has
+  // translated is written down as its offset in its image, one file per image build, so silverspot-aot.exe (Prepare's ahead-of-time
+  // stage) compiles everything the game ran before when the cache starts over (a new FEX), without playing. Maps hold module names
+  // and offsets only, no game bytes. Under Lock.
+  bool MapsOn = false;
+  fextl::string MapsFolder;
+  fextl::unordered_map<uint64_t, FILE*>* Maps = nullptr; // by FileId; nullptr: not written (no header, or the file is full)
+  constexpr long MaxMapBytes = 4l << 20;
+  std::atomic<uint64_t> MapEntries {0};
+
+  // <base name>-<TimeDateStamp>-<SizeOfImage>.ssmap, the name silverspot-aot.exe gives the module it reads
+  // (build/silverspot-aot/SilverspotCodeMap.h). Empty when the image's headers do not read.
+  fextl::string MapName(uint64_t GuestBase, uint64_t FileStartVA, const fextl::string& Filename) {
+    const auto* Image = reinterpret_cast<const uint8_t*>(GuestBase + FileStartVA);
+    if (Image[0] != 'M' || Image[1] != 'Z') {
+      return {};
+    }
+    uint32_t Nt, Stamp, Size;
+    memcpy(&Nt, Image + 60, 4);
+    if (Nt < 64 || Nt > 4096 - 24 - 60 || memcmp(Image + Nt, "PE\0\0", 4) != 0) {
+      return {};
+    }
+    memcpy(&Stamp, Image + Nt + 8, 4);
+    memcpy(&Size, Image + Nt + 24 + 56, 4);
+    const auto Slash = Filename.find_last_of("\\/");
+    fextl::string Base = Slash == fextl::string::npos ? Filename : Filename.substr(Slash + 1);
+    if (Base.empty()) {
+      return {};
+    }
+    for (auto& C : Base) {
+      C = static_cast<char>(tolower(static_cast<unsigned char>(C)));
+    }
+    return fextl::fmt::format("{}-{:08x}-{:08x}.ssmap", Base, Stamp, Size);
+  }
+
+  void RecordMap(uint64_t Id, const fextl::string& Name, uint32_t Rva) {
+    auto It = Maps->find(Id);
+    if (It == Maps->end()) {
+      FILE* F = Name.empty() ? nullptr : fopen((MapsFolder + Name).c_str(), "ab");
+      if (F) {
+        fseek(F, 0, SEEK_END);
+        const long At = ftell(F);
+        static const uint8_t Header[8] = {'S', 'S', 'M', 'P', 1, 0, 0, 0};
+        if (At >= MaxMapBytes || (At == 0 && fwrite(Header, sizeof(Header), 1, F) != 1)) {
+          fclose(F);
+          F = nullptr;
+        }
+      }
+      It = Maps->emplace(Id, F).first;
+    }
+    if (It->second) {
+      if (fwrite(&Rva, sizeof(Rva), 1, It->second) == 1 && fflush(It->second) == 0) {
+        MapEntries.fetch_add(1, std::memory_order_relaxed);
+      } else {
+        fclose(It->second);
+        It->second = nullptr;
+      }
+    }
+  }
 
   uint64_t Hash(const void* Data, size_t Size, uint64_t Seed = 0) {
     return XXH3_64bits_withSeed(Data, Size, Seed);
@@ -406,6 +467,13 @@ void Init(FEXCore::Context::ContextImpl* CTX) {
     Path += '\\';
   }
   MakeDir(Path);
+  // Roadmap C4c part 1: recorded code maps, 64-bit games only (silverspot-aot.exe is 64-bit), never in silverspot-aot.exe itself.
+  if (const char* M = getenv("SILVERSPOT_FEX_CODEMAP"); M && M[0] == '1' && !M[1] && CTX->Config.Is64BitMode() && !getenv("SILVERSPOT_AOT_AS")) {
+    MapsFolder = Path + "maps\\";
+    MakeDir(MapsFolder);
+    Maps = new fextl::unordered_map<uint64_t, FILE*>();
+    MapsOn = true;
+  }
   Path += CTX->Config.Is64BitMode() ? "x64-" : "x86-";
   Path += fextl::fmt::format("{:016x}.ssir", Bucket);
   File = fopen(Path.c_str(), "r+b");
@@ -430,6 +498,9 @@ void Init(FEXCore::Context::ContextImpl* CTX) {
   }
   LogMan::Msg::IFmt("[ircache] silverspot-ircache-v1 on: {} blocks kept from earlier runs, {} KB, bucket {:016x} ({})", Index->size(),
                     FileBytes / 1024, Bucket, KeyedBySource ? "by source: kept across app updates" : "by build");
+  if (MapsOn) {
+    LogMan::Msg::IFmt("[ircache] code maps on: {}", MapsFolder);
+  }
 }
 
 bool Lookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadState* Thread, uint64_t GuestRIP, uint64_t MaxInst,
@@ -564,6 +635,18 @@ void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadStat
     Put(&V, 8);
   }
 
+  // Roadmap C4c part 1: the block's image and offset, for its recorded code map.
+  uint64_t MapId = 0;
+  uint32_t MapRva = 0;
+  fextl::string MapFile;
+  if (MapsOn) {
+    if (auto Region = CTX->SyscallHandler->LookupExecutableFileSection(Thread, GuestRIP); Region && GuestRIP - Region->FileStartVA < (1ull << 32)) {
+      MapId = Region->FileInfo.FileId;
+      MapRva = static_cast<uint32_t>(GuestRIP - Region->FileStartVA);
+      MapFile = MapName(CTX->GetGuestBase(), Region->FileStartVA, Region->FileInfo.Filename);
+    }
+  }
+
   std::lock_guard Guard(Lock);
   SetPending(Thread, GuestRIP, MaxInst, NKey, GuestBase, TotalInstructions, TotalInstructionsLength, StartAddr, Length, CTX->GetGuestBase(),
              Blocks, EntryPoints, CodePages);
@@ -588,6 +671,9 @@ void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadStat
   (*Index)[Key] = Entry {FileBytes + sizeof(H), static_cast<uint32_t>(Payload.size())};
   FileBytes += sizeof(H) + Payload.size();
   Stores.fetch_add(1, std::memory_order_relaxed);
+  if (MapId) {
+    RecordMap(MapId, MapFile, MapRva);
+  }
 }
 
 // ---- Roadmap C3: the native tier.

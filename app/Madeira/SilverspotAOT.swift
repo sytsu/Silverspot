@@ -58,8 +58,24 @@ enum SilverspotAOT {
     /// The next launch of `plan.entry` starts the compiler instead of the game (applyLaunch, on the launch worker).
     static func arm(_ plan: Plan) {
         try? FileManager.default.createDirectory(at: plan.state, withIntermediateDirectories: true)
+        resetAfterUpdate(plan.state)
         lock.lock(); armed = plan; lock.unlock()
         log("armed: \(plan.folder) main=\(plan.main.isEmpty ? "(largest .exe)" : plan.main) workers=\(plan.workers)")
+    }
+
+    /// Silverspot (2026-12-08): another app build may bring another FEX, whose translation cache starts over, so the checkpoint's
+    /// "done" modules are compiled again (from the static map and the recorded code maps, SilverspotCodeMap.h). With the same FEX
+    /// the cache is kept and the run is quick: every start is found in the cache.
+    static func resetAfterUpdate(_ state: URL) {
+        let stamp = state.appendingPathComponent("aot-build.txt")
+        let build = SilverspotReadiness.build
+        guard (try? String(contentsOf: stamp, encoding: .utf8)) != build else { return }
+        let checkpoint = state.appendingPathComponent("aot-checkpoint.txt")
+        if FileManager.default.fileExists(atPath: checkpoint.path) {
+            try? FileManager.default.removeItem(at: checkpoint)
+            log("another app build since the last run: every module is compiled again")
+        }
+        try? build.write(to: stamp, atomically: true, encoding: .utf8)
     }
 
     static func disarm() {

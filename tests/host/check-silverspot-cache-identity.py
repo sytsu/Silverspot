@@ -153,6 +153,7 @@ a = d[d.index("static func apply()"):]
 check('setenv("SILVERSPOT_FEX_IRCACHE_SOURCE", "1", 1)' in a and 'getenv("SILVERSPOT_FEX_IRCACHE_SOURCE") == nil' in a
       and 'MadeiraConfig.get("experimental-speed") == "1"' in a and 'unsetenv("SILVERSPOT_FEX_IRCACHE_SOURCE")' in a,
       "experimental-speed sets it when no env line did, and takes back its own")
+check("    private static var irSourceByUs = false\n" in d, "the flag it keeps is declared")
 doc = R / "docs/silverspot/cache-identity.md"
 check(doc.exists() and "Not tried on a device" in doc.read_text() and "SILVERSPOT_FEX_IRCACHE_SOURCE" in doc.read_text(), "docs with limits")
 check("silverspot-fex-source-id.py" in (R / "CHANGES-Silverspot.md").read_text(), "a CHANGES entry")

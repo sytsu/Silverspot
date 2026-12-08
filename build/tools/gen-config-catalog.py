@@ -163,6 +163,15 @@ OVERLAY = {
                         "before a game starts, a file no start has opened for 30 days is removed, and beyond 2 GB in all the least "
                         "recently used go too (never one used in the last day). A removed file only costs speed: the next start "
                         "that needs it translates again. Logs [ircache-age]. Not tried on a device yet: docs/silverspot/cache-identity.md."},
+    # Silverspot (2026-12-08): recorded code maps for Prepare's ahead-of-time stage (roadmap C4c part 1).
+    "env.SILVERSPOT_FEX_CODEMAP": {"category": "Silverspot", "title": "Write down the code each game runs",
+                "kind": "choice", "default": "",
+                "choices": [("", "Automatic (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off")],
+                "note": "The translation cache also writes down where each block of a 64-bit game's code starts in its EXE or DLL "
+                        "(TranslationCache/maps, offsets and module names only, no game bytes). Prepare's ahead-of-time stage "
+                        "(silverspot-aot = 1) then compiles all of it first, so after an update that brought another FEX the game "
+                        "gets back everything it ran before, without playing. Logs [ircache] code maps on and [aot] ... recorded "
+                        "block starts. Not tried on a device yet: docs/silverspot/static-map.md."},
     "env.SILVERSPOT_FEX_NATIVECACHE": {"category": "Silverspot", "title": "Keep translated ARM64 code between starts",
                 "kind": "choice", "default": "0",
                 "choices": [("", "Off (default)"), ("1", "On: place kept code"), ("verify", "Verify: keep and compare, never place")],

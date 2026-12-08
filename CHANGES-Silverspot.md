@@ -355,7 +355,19 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
-### Measure experimental speed-ups on a game
+### Recorded code maps for Prepare (roadmap C4c part 1)
+The translation cache writes down where each block a 64-bit game translated starts in its EXE or DLL (one small file per module
+build, offsets only). Prepare's ahead-of-time stage compiles those first, so after an update that brought another FEX a game gets
+back everything it ran, without playing. Its checkpoint is reset when the app build changed. With `env.SILVERSPOT_FEX_CODEMAP = 1`,
+or `experimental-speed = 1`. Not tried on a device.
+- **New:** `build/silverspot-aot/SilverspotCodeMap.h`, `tests/host/check-silverspot-code-maps.py`.
+- **Changed (Silverspot's):** `build/fex-ircache/SilverspotIRCache.cpp` (`RecordMap`), `build/silverspot-aot/silverspot-aot.cpp`,
+  `SilverspotStaticMap.h`/`.cpp` (the PE time stamp), `app/Madeira/SilverspotAOT.swift` (`resetAfterUpdate`),
+  `SilverspotDefaults.swift`, `build/tools/gen-config-catalog.py`, `docs/silverspot/static-map.md`,
+  `.github/workflows/silverspot-fex.yml` (compiles `silverspot-aot.exe` too).
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml`.
+- **Fixed:** `SilverspotDefaults.swift` had lost the declaration of the flag the cache identity switch keeps (`irSourceByUs`).
+
 The game page's Faster starts gets "Measure experimental speed-ups": four starts with `experimental-speed` off, on, off, on, each
 closed after 150 s, then the median time to steady frames, the stutter a minute and the code from the cache, off against on, kept
 on the row and logged as `[ab]`. The player's setting comes back afterwards. A first look before the device test protocol.

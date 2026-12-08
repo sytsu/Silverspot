@@ -90,6 +90,7 @@ jobs:
           python3 tests/host/check-silverspot-cache-age.py
           python3 tests/host/check-silverspot-prepare-all.py
           python3 tests/host/check-silverspot-ab.py
+          python3 tests/host/check-silverspot-code-maps.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py

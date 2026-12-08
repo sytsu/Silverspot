@@ -3,7 +3,7 @@
 # Static block map (roadmap C4c)
 
 C4b compiles a game's code ahead of time, before the first start. It needs a list of where blocks start. This is part 2 of C4c:
-that list read from the game's own PE files. Part 1 (maps recorded while playing) and part 3 (shared maps) are not built.
+that list read from the game's own PE files. Part 1, maps recorded while playing, is below (2026-12-08). Part 3, shared maps, is not built.
 
 ## What it reads
 
@@ -67,3 +67,30 @@ label that `llvm-objdump`'s linear sweep missed because a jump table came before
   (part 1) cover that.
 - Code a game generates while running (.NET, Mono, LuaJIT, DRM) is not in any PE file.
 - The x86 decoder skips 16-bit addressing, far transfers and VEX; a path ends there.
+
+## Recorded code maps (part 1, 2026-12-08)
+
+With `env.SILVERSPOT_FEX_CODEMAP = 1` (automatic: on with `experimental-speed = 1`), the translation cache
+(`build/fex-ircache/SilverspotIRCache.cpp`) writes down each block a 64-bit game translated, once the cache has kept it. It stores the
+block's offset in its EXE or DLL. There is one file per module build, in the cache folder's `maps`:
+`<base name>-<TimeDateStamp>-<SizeOfImage>.ssmap`. The file is an 8-byte header (`SSMP`, version 1), then 4-byte offsets, appended
+as the game runs. The maps hold module names and offsets only, no game bytes. A map stops growing at 4 MB, about a million blocks.
+
+`silverspot-aot.exe` reads the map of each 64-bit module it compiles (`build/silverspot-aot/SilverspotCodeMap.h`). It names the map
+from the module's own PE header, so a game update that changed the file reads no stale map. The recorded offsets go first in the
+module's list, then the static map's starts that are not among them. Its log says `[aot] <module>: N recorded block starts (M the
+static map did not have)`.
+
+This matters after an update that brought another FEX. The translation cache starts over, but the maps do not depend on FEX. So the
+next Prepare (with `silverspot-aot = 1`) compiles everything the game ran before, without playing it. Prepare's checkpoint is reset
+when the app build changed (`SilverspotAOT.resetAfterUpdate`). With the same FEX, the run is quick: every start is found in the
+cache.
+
+Limits:
+
+- **Not tried on a device yet.** The format, the reader and the merge are checked on the host
+  (`tests/host/check-silverspot-code-maps.py`), and both the FEX module and `silverspot-aot.exe` are compiled by `silverspot-fex.yml`.
+- **Only what ran is recorded**, and only blocks the cache kept. Code outside an image (JIT output), blocks on pages that change
+  (SMC) and 32-bit games are never recorded. `silverspot-aot.exe` is 64-bit only.
+- **The order within a module is by offset**, not by when the code ran first.
+- **Old maps are never removed.** They are small: 4 bytes a block.

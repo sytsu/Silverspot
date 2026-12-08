@@ -17,6 +17,7 @@ struct Module {
   bool Is64 = false;
   uint64_t ImageBase = 0;
   uint32_t ImageSize = 0;
+  uint32_t TimeDateStamp = 0;          // the PE file header's (Silverspot 2026-12-08: names its recorded code map)
   uint64_t FileSize = 0;
   std::vector<uint32_t> Starts;        // RVAs inside executable sections, sorted, unique
   std::vector<uint8_t> StartSources;   // Source bits per start (same order)
