@@ -549,6 +549,15 @@ passes. Documentation only.
 - **New:** `docs/silverspot/device-test-protocol.md`, `tests/host/check-silverspot-device-protocol.py`.
 - **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the check).
 
+### Readiness on the game page (roadmap section 9)
+The game page's Faster starts section shows "Code ✓ · Graphics ✓" under Prepare, with the last start's share of code and pipelines
+that came from the caches; its headline says "Prepared" only when both hold and the last start reached 90 %. After an app update or an
+iOS update the row says which part needs preparing again.
+- **New:** `app/Madeira/SilverspotReadiness.swift`, `tests/host/check-silverspot-readiness.py`.
+- **Modified (Silverspot's):** `SilverspotPrepare.swift` (the build stored with a prepared game, the row, the headline),
+  `docs/silverspot/native-cache.md`.
+- **Modified (BCD's):** the Xcode project, `.github/workflows/build-ipa.yml` (the check).
+
 ## 2026-12-07
 
 ### Native JIT memory inside Wine (roadmap N0, spike)

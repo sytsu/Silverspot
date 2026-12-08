@@ -57,6 +57,7 @@ import UserNotifications
         var all = UserDefaults.standard.dictionary(forKey: preparedKey) ?? [:]
         all[gameID] = Date().timeIntervalSince1970
         UserDefaults.standard.set(all, forKey: preparedKey)
+        SilverspotReadiness.notePrepared(gameID)   // this build, so an app update shows on the readiness row (SilverspotReadiness.swift)
     }
 
     private func log(_ line: String) { LogStore.shared.log("[prepare] " + line) }
@@ -421,6 +422,8 @@ extension BCDGamePageLive {
                 confirm: "Prepare", destructive: false))
         // The launch timeline's last start of this game (SilverspotLaunchTimeline.swift).
         var rows = [row]
+        let readiness = silverspotReadiness(game)   // which Prepare work still holds, and the last start's coverage (SilverspotReadiness.swift)
+        if let readiness { rows.append(readiness.row) }
         if let skip = silverspotSkipIntroRow(game) { rows.append(skip) }   // SilverspotSkipIntro.swift
         if let engine = silverspotEngineRow(game) { rows.append(engine) }   // the engine classifier (SilverspotEngineLive.swift, roadmap E1)
         if let crt = silverspotCRTRow(game) { rows.append(crt) }   // the native C runtime lane (SilverspotCRTLane.swift, roadmap N1)
@@ -446,7 +449,7 @@ extension BCDGamePageLive {
                                        note: SilverspotLaunchTimeline.summary(last) + "."))
         }
         return BCDGameSettingGroup(id: "silverspot.prepare", title: "Faster starts", symbol: "bolt.fill", settings: rows,
-                                   headline: rewarm ? "Getting ready after the update" : (when ?? "Not prepared yet"))
+                                   headline: rewarm ? "Getting ready after the update" : readiness?.ready == true ? "Prepared" : (when ?? "Not prepared yet"))
     }
 
     /// The section's row: true when `setting` was it.

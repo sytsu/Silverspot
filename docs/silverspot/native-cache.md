@@ -85,3 +85,17 @@ means every embedded address was a relocation. Any "different" line means `1` is
   placements.
 - The file is still named and kept by the translation cache (`C:\ProgramData\Silverspot\TranslationCache`). A rename to a
   general Silverspot cache waits for C4.
+
+## Readiness on the game page (roadmap section 9, 2026-12-08)
+
+`app/Madeira/SilverspotReadiness.swift` adds a "Ready" row under Prepare once a game was prepared (or played far enough to count):
+
+- **Code ✓** when it was prepared with this build of Silverspot. An app update brings a new FEX, whose cache starts empty, so the row
+  reads "Code — after the app update" until the game is prepared or played again.
+- **Graphics ✓** unless an iOS update or a new GPU marked the game for re-warming (`SilverspotRewarm`).
+- Its note gives the last start's coverage from M1's counters: code from the cache (blocks found translated, native or IR, over all
+  blocks the start needed) and pipelines from the archive (found over looked up). No percentage before a start that logged counts.
+- The section's headline says **Prepared** only when both hold and the last start reached 90 % on each it measured.
+
+Limits: a game prepared before this build has no build stored and is not shown as updated; the coverage is the last start's, which may
+be a short one; shader conversions (DXMT) are not counted yet.
