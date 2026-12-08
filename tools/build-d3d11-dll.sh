@@ -310,6 +310,14 @@ python3 "$R/tools/patch-d3d11-src-lsfg-bridge.py" "$OUT/tree/src/d3d11" || {
     echo "::warning::tools/patch-d3d11-src-lsfg-bridge.py did not apply: d3d11-src.dll is built without the Lossless Scaling bridge for Direct3D 12 games"
 }
 [ "$LSFG_BRIDGE" = 1 ] && BCD_NOTE="$BCD_NOTE + patch-d3d11-src-lsfg-bridge"
+# Silverspot (2026-12-08): upstream DXMT's d3d11 and dxmt fixes (tools/patch-dxmt-upstream-081.py --only src/d3d11,src/dxmt; airconv
+# is not in this copy), before the fresh shaders below so dxmt_command.metal's stencil fix is in them. The DLL is opt-in per game, so a
+# missed anchor leaves the copy without them (the script writes nothing then) and the build goes on.
+if (cd "$OUT/patchroot" && python3 "$R/tools/patch-dxmt-upstream-081.py" --only src/d3d11,src/dxmt); then
+    BCD_NOTE="$BCD_NOTE + patch-dxmt-upstream-081 (d3d11, dxmt)"
+else
+    echo "::warning::tools/patch-dxmt-upstream-081.py did not apply to the d3d11-src.dll copy: it is built without upstream DXMT's fixes"
+fi
 # madeira-bcd (2026-11-15): DXMT's internal shaders compiled from the copy's dxmt_command.metal (the pin's: the GS/TS marshal fix
 # d811847f among them) with the Metal flags of DXMT's meson build and build/dxmt-ios/build.sh, embedded as dxmt_command_fresh next to
 # upstream's library (dxmt_command, above) and loaded instead of it only when the process has MADEIRA_DXMT_FRESH=1

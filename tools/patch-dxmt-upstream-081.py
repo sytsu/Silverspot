@@ -31,6 +31,9 @@ and the i386 farm's d3d10/d3d11 (32-bit games). The 64-bit d3d11.dll is a commit
 reach shaders compiled after the update; shaders already in a game's shader cache keep their old code until the cache is cleared
 (the cache version is not raised, so nobody loses a warm cache).
 
+tools/build-d3d11-dll.sh also runs it with --only src/d3d11,src/dxmt on its copy for d3d11-src.dll, the opt-in 64-bit d3d11
+(env.MADEIRA_D3D11_SRC / MADEIRA_DXMT_FRESH), so a 64-bit game that asks for that DLL gets the d3d11 and dxmt fixes too.
+
 Each hunk is applied when its upstream "before" text is found exactly once, is skipped when its "after" text is already there, and
 otherwise stops the script by commit and file. Run from the repository root (like the other DXMT patch scripts)."""
 import pathlib
@@ -108,8 +111,14 @@ TITLES = {'3260451': 'fix(d3d11): initialize UAV counters to zero', '5c6ca00': '
 
 
 def main():
+    # --only src/d3d11,src/dxmt: just the hunks under those folders (tools/build-d3d11-dll.sh's copy for d3d11-src.dll has no airconv)
+    only = None
+    if len(sys.argv) > 2 and sys.argv[1] == "--only":
+        only = tuple(d.rstrip("/") + "/" for d in sys.argv[2].split(","))
     texts, changed, already = {}, 0, 0
     for commit, path, old, new in HUNKS:
+        if only and not path.startswith(only):
+            continue
         f = ROOT / path
         t = texts.get(path)
         if t is None:
@@ -129,7 +138,8 @@ def main():
     if changed == 0:
         print("patch-dxmt-upstream-081: already patched")
     else:
-        print(f"patch-dxmt-upstream-081: patched ({changed} hunks of {len(set(c for c, *_ in HUNKS))} upstream fixes; {already} already in)")
+        n = len(set(c for c, path, *_ in HUNKS if not only or path.startswith(only)))
+        print(f"patch-dxmt-upstream-081: patched ({changed} hunks of {n} upstream fixes; {already} already in)")
 
 
 if __name__ == "__main__":

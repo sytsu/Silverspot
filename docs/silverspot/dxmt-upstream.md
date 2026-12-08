@@ -34,7 +34,9 @@ The script reaches what CI compiles from DXMT's source, like every DXMT patch he
 - the native library (winemetal and airconv), which every game uses;
 - the i386 farm's d3d10 and d3d11, which 32-bit games use.
 
-The 64-bit games' `d3d11.dll` is a committed binary and keeps its own copy, so the eight d3d11 rows reach 32-bit games only. The
+The 64-bit games' default `d3d11.dll` is a committed binary and keeps its own copy. A 64-bit game gets the eight d3d11 rows and the
+three dxmt rows only through the opt-in `d3d11-src.dll` (`env.MADEIRA_D3D11_SRC = 1` or `env.MADEIRA_DXMT_FRESH = 1`):
+`tools/build-d3d11-dll.sh` runs the script with `--only src/d3d11,src/dxmt` on that DLL's copy. A miss there only warns. The
 airconv rows apply to shaders compiled after the update. Shaders already in a game's shader cache keep their old code until that
 cache is cleared. The cache version is not raised, so nobody loses a warm cache.
 

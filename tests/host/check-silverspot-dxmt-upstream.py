@@ -81,6 +81,22 @@ else:
               and all((t / "dxmt" / p).read_text() == (moved if p == p0 else before[p]) for p in before),
               "a moved anchor stops it by commit and nothing is written", r3.stdout + r3.stderr)
 
+# the 64-bit opt-in d3d11-src.dll: tools/build-d3d11-dll.sh runs it on its copy (no airconv there), before the fresh shaders
+b = (R / "tools/build-d3d11-dll.sh").read_text()
+k = b.find('python3 "$R/tools/patch-dxmt-upstream-081.py" --only src/d3d11,src/dxmt')
+check(0 < k < b.find("FRESH_SHADERS=0") and b.find('[ "$LSFG_BRIDGE" = 1 ]') < k and "did not apply to the d3d11-src.dll copy" in b,
+      "d3d11-src.dll: its copy gets the d3d11 and dxmt fixes after BCD's patches, before the fresh shaders; a miss only warns")
+if (dx / "d3d11").is_dir():
+    with tempfile.TemporaryDirectory() as tmp:
+        t2 = pathlib.Path(tmp)
+        for d in ("d3d11", "d3d10", "dxmt", "util", "winemetal"):
+            shutil.copytree(dx / d, t2 / "dxmt/src" / d)
+        r = subprocess.run([sys.executable, str(script), "--only", "src/d3d11,src/dxmt"], cwd=t2, capture_output=True, text=True)
+        n = len([h for h in hunks if h[1].startswith(("src/d3d11/", "src/dxmt/"))])
+        wm = (t2 / "dxmt/src/winemetal/unix/winemetal_unix.c").read_text() == (dx / "winemetal/unix/winemetal_unix.c").read_text()
+        check(r.returncode == 0 and f"patched ({n} hunks of 11 upstream fixes" in r.stdout and wm,
+              "--only src/d3d11,src/dxmt: those hunks on a copy without airconv, nothing else touched", r.stdout + r.stderr)
+
 doc = (R / "docs/silverspot/dxmt-upstream.md").read_text()
 check(all(c in doc for c in want) and "cc59982" in doc, "docs/silverspot/dxmt-upstream.md lists what was taken and what was not")
 check("tools/patch-dxmt-upstream-081.py" in (R / "CHANGES-Silverspot.md").read_text(), "CHANGES-Silverspot.md")
