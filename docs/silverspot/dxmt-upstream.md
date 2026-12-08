@@ -8,7 +8,7 @@ commits since then, 59 of them fixes, up to v0.81. Each fix was tried against th
 winemetal patch of the workflow applied.
 
 ## Taken: `tools/patch-dxmt-upstream-081.py`
-Fourteen fixes are taken, upstream's code verbatim, hunk by hunk. The script runs after every other DXMT patch of the workflow, and
+Sixteen fixes are taken, upstream's code verbatim, hunk by hunk (one adapted to a label the fork adds). The script runs after every other DXMT patch of the workflow, and
 there is no switch.
 
 | Upstream | Part | What changes |
@@ -27,13 +27,17 @@ there is no switch.
 | 1df5dd9 | d3d11 | A fence is held by a smart pointer, so a failed `QueryInterface` does not leak it. |
 | 7130169 | dxmt | A 3D render target's zero-fill uses the mip level's depth. |
 | cde48cb | dxmt | The depth-stencil read-back kernel reads stencil from `.x`. Before, it read `.y`. |
+| 3260451 | d3d11 | An append or counter UAV's hidden counter starts at zero. Before, it started with whatever the new allocation held. Adapted: the fork names the allocation, so the anchor carries its label. |
+| 46911d7 | d3d11 | A draw with a zero vertex, index or instance count returns before any work. Before, `Draw` and `DrawInstanced` encoded an empty draw. The `dxmt_command.metal` half is BCD's `patch-dxmt-gsts-marshal.py` already. |
 
 ## What it reaches
 The script reaches what CI compiles from DXMT's source, like every DXMT patch here:
 - the native library (winemetal and airconv), which every game uses;
 - the i386 farm's d3d10 and d3d11, which 32-bit games use.
 
-The 64-bit games' `d3d11.dll` is a committed binary and keeps its own copy, so the seven d3d11 rows reach 32-bit games only. The
+The 64-bit games' default `d3d11.dll` is a committed binary and keeps its own copy. A 64-bit game gets the nine d3d11 rows and the
+three dxmt rows only through the opt-in `d3d11-src.dll` (`env.MADEIRA_D3D11_SRC = 1` or `env.MADEIRA_DXMT_FRESH = 1`):
+`tools/build-d3d11-dll.sh` runs the script with `--only src/d3d11,src/dxmt` on that DLL's copy. A miss there only warns. The
 airconv rows apply to shaders compiled after the update. Shaders already in a game's shader cache keep their old code until that
 cache is cleared. The cache version is not raised, so nobody loses a warm cache.
 
@@ -45,7 +49,7 @@ cache is cleared. The cache version is not raised, so nobody loses a warm cache.
 | 654f547 | The macOS 27 HUD metrics. |
 | 40fae03 | The d3dkmt present rectangle for the macOS window system. Not this platform's present path. |
 | The D3D12 fixes (09a7045, 1bc139d, 28349b8, 38a10bd, 4c5c1c4, 8b6cf21, 97e1509, c01cbbc, ca431e4, d022796, dd78f1a, e55ad28, ecb2085, f80f198) | They do not apply. The fork's D3D12 is older than upstream's rework. |
-| 3260451, 46911d7, a11ff7f, bd18e5f, c0b3a37, c7da5a5, b1f8bdf, fd7763b, 20af9fc, 430d64d, 6449d48, d1c926c | They do not apply to the patched tree, because BCD's scripts or older code are in the same lines. Each would need its own port. |
+| a11ff7f, bd18e5f, c0b3a37, c7da5a5, b1f8bdf, fd7763b, 20af9fc, 430d64d, 6449d48, d1c926c | They do not apply to the patched tree, because BCD's scripts or older code are in the same lines. Each would need its own port. |
 | 767d462, eec0b65, ffd907f | They conflict after BCD's scripts. eec0b65 covers the same case as BCD's `MADEIRA_SAMPLE_L_BIAS` switch. |
 
 ## Limits

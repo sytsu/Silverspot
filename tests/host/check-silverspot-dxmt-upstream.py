@@ -29,8 +29,8 @@ mod = ast.parse(src)
 hunks = next(ast.literal_eval(n.value) for n in mod.body if isinstance(n, ast.Assign) and n.targets[0].id == "HUNKS")
 titles = next(ast.literal_eval(n.value) for n in mod.body if isinstance(n, ast.Assign) and n.targets[0].id == "TITLES")
 commits = sorted({c for c, *_ in hunks})
-want = sorted("5c6ca00 46b1146 92438a3 aa9df0b 7d59ed1 b49afe0 778d70f 589adb7 05e4a9f ab984cf 66277b8 1df5dd9 7130169 cde48cb".split())
-check(commits == want and set(titles) == set(want), "the fourteen upstream fixes, each with its title", commits)
+want = sorted("5c6ca00 46b1146 92438a3 aa9df0b 7d59ed1 b49afe0 778d70f 589adb7 05e4a9f ab984cf 66277b8 1df5dd9 7130169 cde48cb 3260451 46911d7".split())
+check(commits == want and set(titles) == set(want), "the sixteen upstream fixes, each with its title", commits)
 check(all(c in src.split('"""')[1] for c in want), "the docstring names every fix taken")
 
 wf = (R / ".github/workflows/build-ipa.yml").read_text()
@@ -59,7 +59,7 @@ else:
         r1 = subprocess.run([sys.executable, str(script)], cwd=t, capture_output=True, text=True)
         after = {path: (t / "dxmt" / path).read_text() for path in before}
         r2 = subprocess.run([sys.executable, str(script)], cwd=t, capture_output=True, text=True)
-        check(r1.returncode == 0 and f"patched ({len(hunks)} hunks of 14 upstream fixes; 0 already in)" in r1.stdout, "it applies after them, every hunk", r1.stdout + r1.stderr)
+        check(r1.returncode == 0 and f"patched ({len(hunks)} hunks of 16 upstream fixes; 0 already in)" in r1.stdout, "it applies after them, every hunk", r1.stdout + r1.stderr)
         check(r2.returncode == 0 and "already patched" in r2.stdout and all((t / "dxmt" / p).read_text() == after[p] for p in after), "twice is a no-op")
         for c, path, old, new in hunks:
             if not (new in after[path] and old not in after[path]):
@@ -80,6 +80,22 @@ else:
         check(r3.returncode != 0 and c0 in r3.stderr and "anchor moved" in r3.stderr
               and all((t / "dxmt" / p).read_text() == (moved if p == p0 else before[p]) for p in before),
               "a moved anchor stops it by commit and nothing is written", r3.stdout + r3.stderr)
+
+# the 64-bit opt-in d3d11-src.dll: tools/build-d3d11-dll.sh runs it on its copy (no airconv there), before the fresh shaders
+b = (R / "tools/build-d3d11-dll.sh").read_text()
+k = b.find('python3 "$R/tools/patch-dxmt-upstream-081.py" --only src/d3d11,src/dxmt')
+check(0 < k < b.find("FRESH_SHADERS=0") and b.find('[ "$LSFG_BRIDGE" = 1 ]') < k and "did not apply to the d3d11-src.dll copy" in b,
+      "d3d11-src.dll: its copy gets the d3d11 and dxmt fixes after BCD's patches, before the fresh shaders; a miss only warns")
+if (dx / "d3d11").is_dir():
+    with tempfile.TemporaryDirectory() as tmp:
+        t2 = pathlib.Path(tmp)
+        for d in ("d3d11", "d3d10", "dxmt", "util", "winemetal"):
+            shutil.copytree(dx / d, t2 / "dxmt/src" / d)
+        r = subprocess.run([sys.executable, str(script), "--only", "src/d3d11,src/dxmt"], cwd=t2, capture_output=True, text=True)
+        n = len([h for h in hunks if h[1].startswith(("src/d3d11/", "src/dxmt/"))])
+        wm = (t2 / "dxmt/src/winemetal/unix/winemetal_unix.c").read_text() == (dx / "winemetal/unix/winemetal_unix.c").read_text()
+        check(r.returncode == 0 and f"patched ({n} hunks of 12 upstream fixes" in r.stdout and wm,
+              "--only src/d3d11,src/dxmt: those hunks on a copy without airconv, nothing else touched", r.stdout + r.stderr)
 
 doc = (R / "docs/silverspot/dxmt-upstream.md").read_text()
 check(all(c in doc for c in want) and "cc59982" in doc, "docs/silverspot/dxmt-upstream.md lists what was taken and what was not")

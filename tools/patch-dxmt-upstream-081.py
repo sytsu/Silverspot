@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Silverspot (2026-12-08): upstream DXMT fixes (Feb-Sep 2026, up to v0.81) that the pinned DXMT lacks, at build time.
-"""Fourteen upstream DXMT fixes (3Shain/dxmt; the code is upstream's, LGPL-2.1-or-later like the files it goes into), taken
+"""Sixteen upstream DXMT fixes (3Shain/dxmt; the code is upstream's, LGPL-2.1-or-later like the files it goes into), taken
 verbatim, hunk by hunk, into BCD's pinned DXMT after every other DXMT/airconv/winemetal patch of the workflow.
 
 The pinned fork matches upstream's tree of early March 2026 most closely (231 identical files; db4720e/2da814b). Of upstream's fixes since,
@@ -21,6 +21,11 @@ these apply to the patched tree and were taken:
   1df5dd9  d3d11: a fence is held by a smart pointer, so a failed QueryInterface does not leak it.
   7130169  dxmt: a 3D render target's zero-fill uses the mip level's depth.
   cde48cb  dxmt: the depth-stencil read-back kernel reads stencil from .x (it read .y).
+  3260451  d3d11: an append/counter UAV's counter starts at zero (it started with whatever the allocation held). Adapted: the
+           fork names the allocation, so the anchor carries its label.
+  46911d7  d3d11: Draw, DrawIndexed, DrawInstanced and DrawIndexedInstanced with a zero vertex, index or instance count return
+           before any work (Draw and DrawInstanced encoded an empty draw). Its dxmt_command.metal half is BCD's
+           patch-dxmt-gsts-marshal.py already.
 Not taken: cc59982 (staging texture pitch: it copies nothing for 1D textures upstream too, and needs a helper the fork lacks), the
 warning and Xcode 27 fixes, and every fix that does not apply to the patched tree (the D3D12 ones and those BCD's scripts rework).
 
@@ -28,6 +33,9 @@ What it reaches: like every DXMT patch here, what CI compiles from DXMT's source
 and the i386 farm's d3d10/d3d11 (32-bit games). The 64-bit d3d11.dll is a committed binary and keeps its own copy. airconv's changes
 reach shaders compiled after the update; shaders already in a game's shader cache keep their old code until the cache is cleared
 (the cache version is not raised, so nobody loses a warm cache).
+
+tools/build-d3d11-dll.sh also runs it with --only src/d3d11,src/dxmt on its copy for d3d11-src.dll, the opt-in 64-bit d3d11
+(env.MADEIRA_D3D11_SRC / MADEIRA_DXMT_FRESH), so a 64-bit game that asks for that DLL gets the d3d11 and dxmt fixes too.
 
 Each hunk is applied when its upstream "before" text is found exactly once, is skipped when its "after" text is already there, and
 otherwise stops the script by commit and file. Run from the repository root (like the other DXMT patch scripts)."""
@@ -97,13 +105,36 @@ HUNKS = [
     ('cde48cb', 'src/dxmt/dxmt_command.metal',
      '  if (width > pos.x && height > pos.y) {\n    auto dst = reinterpret_cast<device uint *>(buffer + buffer_offset);\n    float depth = tex_depth.read(pos).x;\n    uint stencil = tex_stencil.read(pos).y;\n    *dst = (uint(0xffffff * clamp(depth, 0.0, 1.0)) & 0xffffff) | (stencil << 24);\n  }\n}\n',
      '  if (width > pos.x && height > pos.y) {\n    auto dst = reinterpret_cast<device uint *>(buffer + buffer_offset);\n    float depth = tex_depth.read(pos).x;\n    uint stencil = tex_stencil.read(pos).x;\n    *dst = (uint(0xffffff * clamp(depth, 0.0, 1.0)) & 0xffffff) | (stencil << 24);\n  }\n}\n'),
+    # 3260451, adapted: the fork names the allocation ("d3d11_buffer:counter"); upstream's lines otherwise verbatim
+    ('3260451', 'src/d3d11/d3d11_buffer.cpp',
+     '        counter = new dxmt::Buffer(sizeof(uint32_t), m_parent->GetMTLDevice());\n        counter->rename(counter->allocate(BufferAllocationFlag::GpuManaged, "d3d11_buffer:counter"));\n',
+     '        counter = new dxmt::Buffer(sizeof(uint32_t), m_parent->GetMTLDevice());\n        auto allocation = counter->allocate(BufferAllocationFlag::GpuManaged, "d3d11_buffer:counter");\n        const uint32_t initial_counter = 0;\n        allocation->updateContents(0, &initial_counter, sizeof(initial_counter));\n        allocation->buffer().didModifyRange(0, sizeof(initial_counter));\n        counter->rename(std::move(allocation));\n'),
+    # 46911d7: the d3d11 part (BCD's patch-dxmt-gsts-marshal.py already has the dxmt_command.metal part; upstream's file header is not taken)
+    ('46911d7', 'src/d3d11/d3d11_context_impl.cpp',
+     '  void\n  STDMETHODCALLTYPE\n  Draw(UINT VertexCount, UINT StartVertexLocation) override {\n    std::lock_guard<mutex_t> lock(mutex);\n\n    WMTPrimitiveType Primitive;\n',
+     '  void\n  STDMETHODCALLTYPE\n  Draw(UINT VertexCount, UINT StartVertexLocation) override {\n    if (unlikely(!VertexCount))\n      return;\n    std::lock_guard<mutex_t> lock(mutex);\n\n    WMTPrimitiveType Primitive;\n'),
+    ('46911d7', 'src/d3d11/d3d11_context_impl.cpp',
+     '  void\n  STDMETHODCALLTYPE\n  DrawIndexed(UINT IndexCount, UINT StartIndexLocation, INT BaseVertexLocation) override {\n    std::lock_guard<mutex_t> lock(mutex);\n\n    if (!IndexCount)\n      return;\n    WMTPrimitiveType Primitive;\n    uint32_t ControlPointCount;\n    if(!to_metal_primitive_type(state_.InputAssembler.Topology, Primitive, ControlPointCount))\n',
+     '  void\n  STDMETHODCALLTYPE\n  DrawIndexed(UINT IndexCount, UINT StartIndexLocation, INT BaseVertexLocation) override {\n    if (unlikely(!IndexCount))\n      return;\n    std::lock_guard<mutex_t> lock(mutex);\n\n    WMTPrimitiveType Primitive;\n    uint32_t ControlPointCount;\n    if(!to_metal_primitive_type(state_.InputAssembler.Topology, Primitive, ControlPointCount))\n'),
+    ('46911d7', 'src/d3d11/d3d11_context_impl.cpp',
+     '  STDMETHODCALLTYPE\n  DrawInstanced(UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation)\n      override {\n    std::lock_guard<mutex_t> lock(mutex);\n\n    WMTPrimitiveType Primitive;\n',
+     '  STDMETHODCALLTYPE\n  DrawInstanced(UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation)\n      override {\n    if (unlikely(!VertexCountPerInstance || !InstanceCount))\n      return;\n    std::lock_guard<mutex_t> lock(mutex);\n\n    WMTPrimitiveType Primitive;\n'),
+    ('46911d7', 'src/d3d11/d3d11_context_impl.cpp',
+     '      UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation,\n      UINT StartInstanceLocation\n  ) override {\n    std::lock_guard<mutex_t> lock(mutex);\n\n    if (!IndexCountPerInstance)\n      return;\n    WMTPrimitiveType Primitive;\n    uint32_t ControlPointCount;\n    if(!to_metal_primitive_type(state_.InputAssembler.Topology, Primitive, ControlPointCount))\n',
+     '      UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation,\n      UINT StartInstanceLocation\n  ) override {\n    if (unlikely(!IndexCountPerInstance || !InstanceCount))\n      return;\n    std::lock_guard<mutex_t> lock(mutex);\n\n    WMTPrimitiveType Primitive;\n    uint32_t ControlPointCount;\n    if(!to_metal_primitive_type(state_.InputAssembler.Topology, Primitive, ControlPointCount))\n'),
 ]
-TITLES = {'5c6ca00': 'fix(winemetal): add missing `pixel_formats` member in WoW64 struct `SM50_SHADER_PSO_PIXEL_SHADER_DATA32` conversion', '46b1146': 'fix(airconv): respect division-by-zero behavior of `udiv`', '92438a3': 'fix(airconv): handle unmatched hs-input/vs-output element count of control point passthrough', 'aa9df0b': 'fix(airconv): allow gs input primitive to be point regardless of IA topology', '7d59ed1': 'fix(d3d11): unbind all UAVs on `OMSetRenderTargets()`', 'b49afe0': 'fix(d3d11): set rasterizer state even if it is identical to default state', '778d70f': "fix(d3d11): don't unconditionally advertise `_SUPPORT_MIP_AUTOGEN`", '589adb7': 'fix(d3d11): always create geometry shader with stream output', '05e4a9f': 'fix(d3d11): correct reported `DestBlend` and `SrcBlendAlpha` values in `ID3D11BlendState::GetDesc()`', 'ab984cf': 'fix(d3d11): disable color attachments in mesh pipeline if no pixel shader is bound and rasterization is enabled', '66277b8': 'fix(d3d11): make pure virtual call non-fatal', '1df5dd9': 'fix(d3d11): create `MTLD3D11FenceImpl` with a smart pointer container', '7130169': 'fix(dxmt): populate correct render target array length for RT zero-init', 'cde48cb': 'fix(dxmt): correct stencil read component in blit kernel'}
+TITLES = {'46911d7': 'fix(d3d11, dxmt): sanitize invalid draw calls', '3260451': 'fix(d3d11): initialize UAV counters to zero', '5c6ca00': 'fix(winemetal): add missing `pixel_formats` member in WoW64 struct `SM50_SHADER_PSO_PIXEL_SHADER_DATA32` conversion', '46b1146': 'fix(airconv): respect division-by-zero behavior of `udiv`', '92438a3': 'fix(airconv): handle unmatched hs-input/vs-output element count of control point passthrough', 'aa9df0b': 'fix(airconv): allow gs input primitive to be point regardless of IA topology', '7d59ed1': 'fix(d3d11): unbind all UAVs on `OMSetRenderTargets()`', 'b49afe0': 'fix(d3d11): set rasterizer state even if it is identical to default state', '778d70f': "fix(d3d11): don't unconditionally advertise `_SUPPORT_MIP_AUTOGEN`", '589adb7': 'fix(d3d11): always create geometry shader with stream output', '05e4a9f': 'fix(d3d11): correct reported `DestBlend` and `SrcBlendAlpha` values in `ID3D11BlendState::GetDesc()`', 'ab984cf': 'fix(d3d11): disable color attachments in mesh pipeline if no pixel shader is bound and rasterization is enabled', '66277b8': 'fix(d3d11): make pure virtual call non-fatal', '1df5dd9': 'fix(d3d11): create `MTLD3D11FenceImpl` with a smart pointer container', '7130169': 'fix(dxmt): populate correct render target array length for RT zero-init', 'cde48cb': 'fix(dxmt): correct stencil read component in blit kernel'}
 
 
 def main():
+    # --only src/d3d11,src/dxmt: just the hunks under those folders (tools/build-d3d11-dll.sh's copy for d3d11-src.dll has no airconv)
+    only = None
+    if len(sys.argv) > 2 and sys.argv[1] == "--only":
+        only = tuple(d.rstrip("/") + "/" for d in sys.argv[2].split(","))
     texts, changed, already = {}, 0, 0
     for commit, path, old, new in HUNKS:
+        if only and not path.startswith(only):
+            continue
         f = ROOT / path
         t = texts.get(path)
         if t is None:
@@ -123,7 +154,8 @@ def main():
     if changed == 0:
         print("patch-dxmt-upstream-081: already patched")
     else:
-        print(f"patch-dxmt-upstream-081: patched ({changed} hunks of {len(set(c for c, *_ in HUNKS))} upstream fixes; {already} already in)")
+        n = len(set(c for c, path, *_ in HUNKS if not only or path.startswith(only)))
+        print(f"patch-dxmt-upstream-081: patched ({changed} hunks of {n} upstream fixes; {already} already in)")
 
 
 if __name__ == "__main__":
