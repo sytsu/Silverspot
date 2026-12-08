@@ -355,6 +355,12 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-08
 
+### A download that ended while Silverspot was away is still prepared
+Steam games that finished downloading while Silverspot was in the background were remembered only in memory. If iOS then closed
+Silverspot, the "Open Silverspot to prepare it" notification led nowhere. The list is now saved and prepared at the next opening,
+within a day.
+- **Changed (Silverspot's):** `SilverspotPrepare.swift` (`pending`), `tests/host/check-silverspot-relaunch.py`.
+
 ### Prepare every game says when it waits for a restart
 When the list waits for Silverspot to open again, Settings › Storage › Faster starts › Prepare every game now says "N games wait for
 Silverspot to open again". Before, it said one was "being prepared now".

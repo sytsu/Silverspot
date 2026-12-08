@@ -96,6 +96,10 @@ body = body[body.find("if SilverspotRelaunch.needed {"):]
 check("if SilverspotRelaunch.needed {" in body and "warm = current.gameID" in body and body.find("warm = current.gameID") < body.find("self.run = nil")
       and "SilverspotPrepareTask.shared.end(success: true)" in body, "after the ahead-of-time stage, the game waits for the restart")
 check("queue.removeAll()   // stopping one game stops \"Prepare every game\" too\n        warm = nil" in pr, "stopping forgets what was saved")
+check('private static let pendingKey = "silverspot.prepare.pending"' in pr and "private static let pendingMaxAge: TimeInterval = 24 * 3600" in pr
+      and "if age >= 0, age <= Self.pendingMaxAge { pending = ids }" in pr, "games downloaded while Silverspot was away are kept a day")
+i = pr.find("func resumeSaved() {")
+check(pr[i:].startswith("func resumeSaved() {\n        startPending(after: 4)"), "and prepared at the next opening")
 i = pr.find("func resumeSaved() {")
 body = pr[i:pr.find("\n    }\n", i)]
 check("SilverspotRelaunch.fresh(saved:" in body and "UserDefaults.standard.removeObject(forKey: Self.queueKey)" in body and "startQueued(after: 6)" in body,

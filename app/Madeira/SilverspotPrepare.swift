@@ -66,11 +66,23 @@ import UserNotifications
 
     // MARK: After a download
 
-    /// Steam games downloaded and not prepared yet, newest last: prepared when Silverspot is in front and nothing runs.
-    private var pending: [Int] = []
+    /// Steam games downloaded and not prepared yet, newest last: prepared when Silverspot is in front and nothing runs. Saved, so a
+    /// download that ended while iOS later closed Silverspot in the background is still prepared at the next opening (within a day).
+    private var pending: [Int] = [] {
+        didSet {
+            UserDefaults.standard.set(pending.isEmpty ? nil : ["ids": pending, "saved": Date().timeIntervalSince1970] as [String: Any],
+                                      forKey: Self.pendingKey)
+        }
+    }
+    private static let pendingKey = "silverspot.prepare.pending"
+    private static let pendingMaxAge: TimeInterval = 24 * 3600
     private var activeWatch: NSObjectProtocol?
 
     private init() {
+        if let d = UserDefaults.standard.dictionary(forKey: Self.pendingKey), let ids = d["ids"] as? [Int], let t = d["saved"] as? Double {
+            let age = Date().timeIntervalSince1970 - t
+            if age >= 0, age <= Self.pendingMaxAge { pending = ids } else { UserDefaults.standard.removeObject(forKey: Self.pendingKey) }
+        }
         activeWatch = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { SilverspotPrepare.shared.startPending(after: 4); SilverspotPrepare.shared.startQueued(after: 5) }
         }
@@ -121,6 +133,7 @@ import UserNotifications
 
     /// At launch (SilverspotRelaunch.resumeAtLaunch): what was left when Silverspot closed goes on, unless it was saved too long ago.
     func resumeSaved() {
+        startPending(after: 4)   // downloads that ended before Silverspot closed (didBecomeActive may have come before this object)
         guard run == nil, queue.isEmpty, let saved = SilverspotPrepareQueue.decode(UserDefaults.standard.data(forKey: Self.queueKey)) else { return }
         guard !saved.ids.isEmpty, SilverspotRelaunch.fresh(saved: Date(timeIntervalSince1970: saved.saved), now: Date()) else {
             log("\(saved.ids.count) game(s) left from an earlier run of Silverspot, saved too long ago; not started")
