@@ -338,6 +338,23 @@ See `docs/silverspot/crt-lane.md`.
 
 ## 2026-12-08
 
+### Deck-style frame pacing (roadmap R2)
+With `frame-pacing = 1` (or `experimental-speed = 1`), a fixed frame cap the panel can show evenly is paced by the display: DXMT's vsync
+mode (30, 40 on 120 Hz, 60, 120 on 120 Hz) instead of the governor's wait before each present, so every frame stays for the same
+number of refreshes. The lower of the game's limit and the cap wins. Other caps are held as before. Settings › Frame cap offers 120,
+and the HUD shows the frame-time target (`cap 40 · 25.0 ms · 120 Hz`). Off by default. Not tried on a device. See
+`docs/silverspot/frame-pacing.md`.
+- **New:** `app/Madeira/SilverspotFramePacing.swift`, `tests/host/check-silverspot-frame-pacing.py`, `docs/silverspot/frame-pacing.md`.
+- **Modified (BCD, small hooks):**
+  - `app/Madeira/Library.swift`: `LibraryEntry.effectiveFPSMode` reads the paced mode first, and `applyEnvironment` sets the governor's flag;
+  - `build/ntdll-unix/server_ios.c`: the governor doesn't arm a cap the display paces;
+  - `app/Madeira/BCDHUDLive.swift`: the limit words;
+  - `app/Madeira/BCDSettingsSections.swift`: 120;
+  - `app/Madeira.xcodeproj/project.pbxproj`: one file;
+  - `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift`: `frame-pacing`, `env.MADEIRA_FPS_CAP_PACED`, and the
+    notes of `env.MADEIRA_FPS_CAP` and `experimental-speed`;
+  - `.github/workflows/build-ipa.yml`: the check.
+
 ### Advice from the last sessions (roadmap R1)
 The game page's Faster starts section says in one line why a game stutters or is slow, from M1's measurements of its last sessions,
 with a one-tap fix:

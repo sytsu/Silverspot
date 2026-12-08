@@ -380,6 +380,7 @@
 		B1000061 /* SilverspotGodotLane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000061 /* SilverspotGodotLane.swift */; };
 		B1000062 /* SilverspotDotnetLane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000062 /* SilverspotDotnetLane.swift */; };
 		B1000064 /* SilverspotAdvice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000064 /* SilverspotAdvice.swift */; };
+		B1000065 /* SilverspotFramePacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000065 /* SilverspotFramePacing.swift */; };
 		B1000032 /* SilverspotEngineLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000032 /* SilverspotEngineLive.swift */; };
 		B1000031 /* SilverspotEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000031 /* SilverspotEngine.swift */; };
 		B1000080 /* SilverspotPipelineRebuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2000080 /* SilverspotPipelineRebuild.swift */; };
@@ -968,6 +969,7 @@
 		B2000061 /* SilverspotGodotLane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotGodotLane.swift; sourceTree = "<group>"; };
 		B2000062 /* SilverspotDotnetLane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotDotnetLane.swift; sourceTree = "<group>"; };
 		B2000064 /* SilverspotAdvice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotAdvice.swift; sourceTree = "<group>"; };
+		B2000065 /* SilverspotFramePacing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotFramePacing.swift; sourceTree = "<group>"; };
 		B2000032 /* SilverspotEngineLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotEngineLive.swift; sourceTree = "<group>"; };
 		B2000031 /* SilverspotEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotEngine.swift; sourceTree = "<group>"; };
 		B2000080 /* SilverspotPipelineRebuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilverspotPipelineRebuild.swift; sourceTree = "<group>"; };
@@ -1551,6 +1553,7 @@
 				B2000061 /* SilverspotGodotLane.swift */,
 				B2000062 /* SilverspotDotnetLane.swift */,
 				B2000064 /* SilverspotAdvice.swift */,
+				B2000065 /* SilverspotFramePacing.swift */,
 				B2000032 /* SilverspotEngineLive.swift */,
 				B2000031 /* SilverspotEngine.swift */,
 				B2000080 /* SilverspotPipelineRebuild.swift */,
@@ -2299,6 +2302,7 @@
 				B1000061 /* SilverspotGodotLane.swift in Sources */,
 				B1000062 /* SilverspotDotnetLane.swift in Sources */,
 				B1000064 /* SilverspotAdvice.swift in Sources */,
+				B1000065 /* SilverspotFramePacing.swift in Sources */,
 				B1000032 /* SilverspotEngineLive.swift in Sources */,
 				B1000031 /* SilverspotEngine.swift in Sources */,
 				B1000080 /* SilverspotPipelineRebuild.swift in Sources */,

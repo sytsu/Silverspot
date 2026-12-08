@@ -311,7 +311,8 @@ final class BCDHUDState: ObservableObject {
             let seconds = setup.layout == .custom ? setup.custom.graphSeconds : setup.layout == .tune ? 15 : 30
             d.graph = BCDFrameMath.graph(frames, now: now, count: seconds * 4)
         }
-        d.limitWords = Self.limitWords(model.fpsMode)
+        d.limitWords = d.cap.map { SilverspotFramePacing.words(cap: $0, panelHz: UIScreen.main.maximumFramesPerSecond) }   // Silverspot R2: the frame-time target
+            ?? Self.limitWords(model.fpsMode)
         if needs.contains(.cpu) {
             cpu = cpuMeter.sample() ?? cpu
             d.cpuTotal = cpu?.total
