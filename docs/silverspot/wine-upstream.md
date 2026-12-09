@@ -94,6 +94,14 @@ syntax-checked for i686). That compile is what found 1d2603e020.
 | ff4ceb83af | `GetComboBoxInfo` without a message | needs `get_control_state`, which the pin does not have |
 | 209a01f4e7, 3f4393e5ff, 5fcf25652c, f01b373b05, a1bae27f21, f245eb3c81, c59db3f544, d8b9b7c087, 7c1a2f86e0 | SIMD exception codes, semaphores, export forwarders, the reserved area, i386 exception stack, raw mouse input, mouse clipping, dsound downsampling, XInput, wined3d | do not apply to the pin as they are |
 
+### Reviewed 2026-12-09: the Wine-Bug commits from 11.23 to 12.0-rc1
+Of the 28, eleven were already handled above (ten taken, 7c1a2f86e0 in the table). Of the other seventeen, none goes in. 7983864835 (mach ports at thread creation), b58c81c3f6 (a
+`get_fd` for `d3dkmt_sync`) and aad77110c0 (wined3d partial-update check) fix code that came after 11.4, which the pin does not have.
+00bebd7f54 (msxml3 SAX UTF-8), 7736055841 (win32u framebuffer resize) and 9e9e52e724 (opengl32 `glGetAttachedShaders`) touch code that
+was rewritten after 11.4, and their hunks do not apply. 9375e13e1e (button window words) and 50095cecee (tab control notifications)
+apply only with fuzz 3 or in part, which is not verbatim. The rest are a refactor (cdb55df800, 690fb750ee), header clean-ups, a build
+change, tests or a trace message.
+
 ## Limits
 None of this has been tried on a device. The committed 64-bit PE DLLs keep the pinned code; only the 64-bit extras listed above get
 the fixes. The opt-in rebuilt 64-bit set (`env.MADEIRA_WIN64_FRESH`) does not run these scripts. Every PE fix was syntax-checked for
