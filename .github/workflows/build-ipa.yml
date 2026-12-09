@@ -110,6 +110,7 @@ jobs:
           python3 tests/host/check-silverspot-wine-graphics-fixes.py
           python3 tests/host/check-silverspot-wine-misc-fixes.py
           python3 tests/host/check-silverspot-wine-crt-fixes.py
+          python3 tests/host/check-silverspot-wine-win32u-fixes.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py
@@ -2528,6 +2529,14 @@ jobs:
       - name: Patch wine with upstream fixes for the C and C++ runtimes (Silverspot)
         run: python3 tools/patch-wine-upstream-crt-fixes.py wine
 
+      # Silverspot (2026-12-09): seven upstream Wine fixes without a Wine-Bug line for win32u's unix side: an UpdateLayeredWindow deadlock,
+      # window-icon bitmaps never deleted (iOS's driver does not delete them), halftone stretching in fixed point, menu checkmarks, the US
+      # keyboard table, locale lookup and the WGL renderer version (tools/patch-wine-upstream-win32u-fixes.py), no switch. Before win32u-unix
+      # is compiled, so every game gets them; put back after the i386 farm. Six more are in BCD's iOS copies (build/win32u-unix/class_ios.c,
+      # defwnd_ios.c, sysparams_ios.c). A commit that does not apply is left out with a warning.
+      - name: Patch wine with upstream fixes for win32u (Silverspot)
+        run: python3 tools/patch-wine-upstream-win32u-fixes.py wine
+
       # Engine review 2026-11-17: the unix side is compiled with -Wno-implicit-function-declaration, so an undeclared function that returns
       # 64 bits is silently cut to 32 (mach_absolute_time in signal_arm64_ios.c was). Every undeclared call must be a known int/void one.
       - name: Check undeclared calls of the unix side (no 64-bit result cut to 32)
@@ -4369,6 +4378,7 @@ jobs:
           git -C wine checkout -- dlls/comctl32/tab.c dlls/comctl32/treeview.c dlls/comctl32_v6/listbox.c dlls/comdlg32/itemdlg.c dlls/dbghelp/dbghelp.c dlls/dbghelp/dwarf.c dlls/dbghelp/pdb.c dlls/dbghelp/source.c dlls/dsound/capture.c dlls/dwrite/Makefile.in dlls/dwrite/analyzer.c dlls/dwrite/bidi.c dlls/dwrite/font.c dlls/dwrite/format.c dlls/dwrite/gdiinterop.c dlls/dwrite/layout.c dlls/dwrite/opentype.c dlls/gdi32/dc.c dlls/gdi32/emfdc.c dlls/gdi32/uniscribe/shape.c dlls/gdi32/uniscribe/usp10.c dlls/gdi32/uniscribe/usp10_internal.h dlls/hidclass.sys/Makefile.in dlls/hidclass.sys/pnp.c dlls/rpcrt4/ndr_marshall.c dlls/sechost/service.c dlls/user32/class.c dlls/user32/controls.h dlls/user32/dialog.c dlls/user32/listbox.c dlls/user32/user_private.h dlls/user32/win.c dlls/uxtheme/draw.c dlls/uxtheme/msstyles.c dlls/windowscodecs/ddsformat.c dlls/wined3d/glsl_shader.c dlls/wined3d/surface.c dlls/wined3d/swapchain.c dlls/wined3d/texture_vk.c dlls/wined3d/utils.c dlls/wined3d/view.c dlls/wined3d/wined3d_private.h   # Silverspot 2026-12-09: tools/patch-wine-upstream-graphics-fixes.py (its i386-only files)
           git -C wine checkout -- dlls/cfgmgr32/cfgmgr32.c dlls/cfgmgr32/notification.c dlls/dbgeng/dbgeng.c dlls/kernelbase/locale.c dlls/mf/sar.c dlls/mfplat/buffer.c dlls/mfplat/main.c dlls/mfplat/mediatype.c dlls/mfreadwrite/reader.c dlls/mmdevapi/spatialaudio.c dlls/mscoree/mscoree_main.c dlls/quartz/window.c dlls/winmm/winmm.c dlls/wintrust/wintrust_main.c dlls/wldap32/bind.c dlls/wldap32/misc.c dlls/wldap32/page.c   # Silverspot 2026-12-09: tools/patch-wine-upstream-misc-fixes.py (its i386-only files)
           git -C wine checkout -- dlls/msvcr100/msvcr100.spec dlls/msvcr110/msvcr110.spec dlls/msvcr120/msvcr120.spec dlls/msvcr120_app/msvcr120_app.spec dlls/msvcr80/msvcr80.spec dlls/msvcr90/msvcr90.spec dlls/msvcrt/exit.c dlls/msvcrt/file.c dlls/msvcrt/heap.c dlls/msvcrt/msvcrt.spec dlls/msvcrt/time.c dlls/ucrtbase/ucrtbase.spec include/msvcrt/corecrt_malloc.h   # Silverspot 2026-12-09: tools/patch-wine-upstream-crt-fixes.py (its i386-only files)
+          git -C wine checkout -- dlls/win32u/dibdrv/primitives.c dlls/win32u/font.c dlls/win32u/input.c dlls/win32u/menu.c dlls/win32u/opengl.c dlls/win32u/window.c   # Silverspot 2026-12-09: tools/patch-wine-upstream-win32u-fixes.py (compiled into win32u-unix before the farm)
           git -C wine checkout -- dlls/ntdll/loader.c
           git -C wine checkout -- dlls/dinput   # round 669: tools/patch-wine-dinput-cdecl-callbacks.py
           git -C wine checkout -- dlls/kernelbase/file.c   # build 666: the overlapped poll (i386 farm here; arm64ec only in kernelbase-optin.dll)

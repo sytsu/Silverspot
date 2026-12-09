@@ -9,8 +9,8 @@ fixes one by one, with no switch. A fix goes in only if it applies cleanly and n
 | PE DLLs, 32-bit (every DLL the fixes touch) | this Wine tree, into the i386 farm | 32-bit games |
 | PE DLLs, 64-bit, that upstream's arm64ec set does not ship: d3dx9_24 to _42, d3dx10, d3dx11, d3dcompiler_33 to _46, d3d10, msvcp60 to msvcp120, riched20, gdiplus, cabinet, hnetcfg, d2d1 | this Wine tree, by the extra-DLL step (`tools/build-wine-extra-dlls.sh`) | 64-bit games |
 | PE DLLs, 64-bit, the rest | committed binaries | nobody (they stay as they are) |
-| win32u's `freetype.c`, `bitmap.c`, `menu.c`, `opengl.c`, `window.c`; ntdll's unix `file.c`, `socket.c` and `sync.c`; `server/sock.c`, `server/thread.c` | this Wine tree, for iOS | every game |
-| ntdll's `virtual.c`, the wineserver's `fd.c` and `window.c`, win32u's `sysparams.c`, `defwnd.c` and `winstation.c` | BCD's iOS copies (`build/ntdll-unix/virtual_ios.c`, `build/wineserver/fd_ios.c`, `build/wineserver/window_ios.c`, `build/win32u-unix/sysparams_ios.c`, `build/win32u-unix/defwnd_ios.c`, `build/win32u-unix/winstation_ios.c`) | every game |
+| win32u's `freetype.c`, `bitmap.c`, `menu.c`, `opengl.c`, `window.c`, `input.c`, `font.c`, `dibdrv/primitives.c`; ntdll's unix `file.c`, `socket.c` and `sync.c`; `server/sock.c`, `server/thread.c` | this Wine tree, for iOS | every game |
+| ntdll's `virtual.c`, the wineserver's `fd.c` and `window.c`, win32u's `sysparams.c`, `defwnd.c`, `winstation.c` and `class.c` | BCD's iOS copies (`build/ntdll-unix/virtual_ios.c`, `build/wineserver/fd_ios.c`, `build/wineserver/window_ios.c`, `build/win32u-unix/sysparams_ios.c`, `build/win32u-unix/defwnd_ios.c`, `build/win32u-unix/winstation_ios.c`, `build/win32u-unix/class_ios.c`) | every game |
 
 ## Done: seventeen fixes in the tree, three in the iOS copies
 `tools/patch-wine-upstream-fixes.py` carries 30 hunks from 17 upstream commits. The workflow applies it before the unix sides are
@@ -247,6 +247,28 @@ Left out: 53cdeec659 makes `abort()` raise a non-continuable exception when `_CA
 every `abort()` would start the crash handler instead of ending the process quietly; traces and refactors.
 `tests/host/check-silverspot-wine-crt-fixes.py` checks the wiring and both put-backs, and with a Wine tree applies the script after the
 earlier patches, twice, and with a moved anchor.
+
+## Done: thirteen fixes for win32u (tenth batch, 2026-12-09)
+win32u is the unix side of user32 and gdi32, built for iOS, so every game gets these, 32-bit and 64-bit. Seven are upstream commits
+from 11.5 to 12.0-rc1 without a Wine-Bug line that `tools/patch-wine-upstream-win32u-fixes.py` applies to the tree before
+`build/win32u-unix/build.sh` compiles it (25 hunks, rebuilt against the tree at that step; game-fixes changes three of the files first,
+and `tools/patch-wine-enumfonts-facename.py` still applies to font.c after it). The files are put back after the i386 farm. Six more go
+into BCD's iOS copies, which this tree does not build, edited in the repository. Built here: the seven tree files compiled as win32u's
+unix side for x86-64 with the pinned tree's flags, without a warning before or after; `class_ios.c` and `defwnd_ios.c` syntax-checked the
+same way without an error; `sysparams_ios.c` fails that check on its iOS-only globals before and after alike, so the iOS build in CI is
+its real compile.
+
+| Where | Commits |
+|---|---|
+| Tree | 8bbb829c72 (`UpdateLayeredWindow` with the window's own DC as the source deadlocked), e93c13bec0 (window-icon bitmaps were left for the driver to delete; iOS's driver has no `SetWindowIcons`, so every `WM_SETICON` leaked two to four GDI handles), eb3bde5485 (halftone `StretchBlt` in 32.32 fixed point instead of floats: upstream measured 18% faster on x86 with no visual change, and floats cost more under the emulator), 8cfb78cb0e (`SetMenuItemInfo` refuses a checkmark handle that is not a bitmap), 702e44767a (the US keyboard table's `bMaxVSCtoVK` one past its array), b4622e972d (`get_locale_data()` read the wrong locale), 0405e200e2 (`WGL_RENDERER_VERSION_WINE` returned three bytes of the version) |
+| `build/win32u-unix/class_ios.c` | 27aad48fa8 (registering and unregistering one class from two threads deadlocked; upstream: a program failed to start now and then), f7fed8d7d5 (`NtUserGetClassInfoEx` left the user lock held when the class's shared data was gone, which hangs every later window call; ported by hand, BCD's copy checks `menu_name` for NULL on the line between), 3e132b3cbb (`NtUserGetAtomName`'s buffer has room for the terminator) |
+| `build/win32u-unix/defwnd_ios.c` | d36039e588 (`WM_PRINT` excludes a child's whole rectangle from the parent's non-client area), e93c13bec0's other half |
+| `build/win32u-unix/sysparams_ios.c` | da3b638c85 (`VendorId` and `DeviceId` in the DirectX key are whole DWORDs, not two bytes) |
+
+Left out: e45f9ad9bd (X11 drag and drop), 98243d5be9 (restores a check the pin never lost), a755cb30cf, 9d12d135ad, f90e1febde and
+0fd66c4ffe (their context is not in the pin), the OpenGL and Vulkan reworks (BCD's iOS drivers), traces and refactors.
+`tests/host/check-silverspot-wine-win32u-fixes.py` checks the wiring, the put-back and the iOS copies, and with a Wine tree applies the
+script after game-fixes, twice, with the font.c patch after it, and with a moved anchor.
 
 ## Not taken, and why
 | Upstream | What | Why not here |
