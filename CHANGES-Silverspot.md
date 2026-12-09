@@ -355,6 +355,80 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-09
 
+### Wine: twenty-two upstream fixes for media, devices, time zones, LDAP and .NET's loader
+An eighth batch, `tools/patch-wine-upstream-misc-fixes.py`: upstream commits from 11.5 to 12.0-rc1 without a Wine-Bug line. Among them:
+Media Foundation's source reader no longer ends a video early or drains only one sample when a second transform is in the chain, and
+no longer hands out an uninitialised buffer after a failed surface lock; MIDI streams are freed the right way; cfgmgr32 catches invalid
+notification handles; time zone years out of range are clamped; LDAP no longer overflows a buffer, frees twice or frees a static
+buffer. Code verbatim, no switch. 32-bit programs get all of it; the arm64ec avifil32 that the extra-DLL step builds gets its fix too.
+Built here for i386 without a warning. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-misc-fixes.py`, `tests/host/check-silverspot-wine-misc-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, both put-backs, the check).
+
+### Wine: eighty-one upstream fixes for text, 2D graphics, windows and controls
+A seventh batch, `tools/patch-wine-upstream-graphics-fixes.py`: upstream commits from 11.5 to 12.0-rc1 without a Wine-Bug line for
+DirectWrite, GDI+, Direct2D, GDI and Uniscribe, user32's and comctl32's controls, comdlg32, uxtheme, wined3d's OpenGL path, DirectDraw,
+dbghelp, DirectSound capture, rpcrt4, sechost, hidclass and windowscodecs. Among them: Uniscribe no longer writes past its glyph
+buffer; DirectWrite checks font file offsets correctly and no longer uses freed memory when a layout fails; GDI+ and Direct2D gain
+missing NULL checks, an integer overflow check and fixes for leaks and use-after-frees on error paths; the DDS decoder checks for an
+integer overflow; wined3d keeps its command stream queue fields on separate cache lines. Code verbatim, no switch. 32-bit programs get
+all of it; the arm64ec gdiplus, d2d1 and ddraw that the extra-DLL step builds get their fixes too. Built here for i386 and, for the
+extras' files, compiled for arm64ec, without a new warning. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-graphics-fixes.py`, `tests/host/check-silverspot-wine-graphics-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, both put-backs, the check).
+
+### Wine: forty-two upstream fixes for scripting, installers, WMI and 16-bit programs
+A sixth batch, `tools/patch-wine-upstream-app-fixes.py`: upstream commits from 11.5 to 11.22 with a Wine-Bug line for the DLLs the
+game-fixes list left out. Among them: an exception of any kind in an MSI custom action DLL is caught and the install goes on; installer
+combo boxes show their values; VBScript gets `GetRef`, compares a string with a number as Windows does and parses several If/Else and
+call forms it rejected; WMI reports more processor and service properties and the SecurityCenter2 namespace; 16-bit programs keep their
+discardable resources. Code verbatim, no switch; two pairs go in as units. 32-bit programs get all of it; the arm64ec msi, msxml3,
+wbemprox and hnetcfg DLLs that the extra-DLL step builds get their fixes too. Built here for i386 and, for the extras' files, compiled
+for arm64ec, without a compiler warning. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-app-fixes.py`, `tests/host/check-silverspot-wine-app-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, both put-backs, the check).
+
+### Wine: forty-one upstream fixes for networking, TLS and crypto, OLE automation and kernelbase
+A fifth batch, `tools/patch-wine-upstream-system-fixes.py`: upstream commits since 11.4 for winhttp, wininet, urlmon, iphlpapi, dnsapi,
+crypt32, rsaenh, ncrypt, secur32 and msv1_0, sechost, ole32, oleaut32, shell32 and kernelbase without a Wine-Bug line. Among them:
+iphlpapi no longer reads past its table on a machine with no network interface; winhttp no longer writes past a buffer or leaves a
+redirect's URL unterminated, and reports no data for an empty response; schannel reports the right missing size for an incomplete TLS
+record and no longer leaks on two error paths; `OutputDebugStringW(NULL)` no longer crashes; several oleaut32 conversions and formats
+give the right result. Code verbatim, no switch; one pair goes in as a unit. 32-bit games and launchers get it (the i386 farm); the 64-bit
+DLLs stay the committed ones. Built here for i386 without a warning. Thirty-five more were tried or reviewed and left out. Not tried on
+a device.
+- **New:** `tools/patch-wine-upstream-system-fixes.py`, `tests/host/check-silverspot-wine-system-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`; `tests/host/check-silverspot-wine-runtime-fixes.py` (skips its Wine part on a
+  sparse checkout without `libs/`).
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, the put-back, the check).
+
+### Wine: twenty-nine upstream fixes for the C and C++ runtimes and the Direct3D helpers
+A fourth batch, `tools/patch-wine-upstream-runtime-fixes.py`: upstream commits since 11.4 for msvcrt, ucrtbase, the C++ runtime, d3dx9,
+d3dx10, d3dx11, d3dcompiler, d3d10 and DirectInput without a Wine-Bug line. Among them: `fscanf` on a NULL file and C++ stream
+operators on a stream with no buffer no longer crash; d3dx9 no longer writes past a vertex declaration or uses a freed name when an .x
+file fails to load; `rint` follows the program's rounding mode; DXT2/DXT4 and sRGB textures load correctly in d3dx9. Code verbatim, no
+switch; two groups of commits go in as units. 32-bit games get all of it; the arm64ec d3dx, d3dcompiler, d3d10 and msvcp DLLs that the
+extra-DLL step builds get the Direct3D helper and C++ runtime fixes too. Built here for i386 and, for the extras' files, compiled for
+arm64ec, without a warning. Ten more were tried and left out. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-runtime-fixes.py`, `tests/host/check-silverspot-wine-runtime-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, both put-backs, the check).
+
+### Wine: twenty-two upstream fixes for audio, video and input DLLs (32-bit games)
+A third batch of upstream Wine fixes, `tools/patch-wine-upstream-media-fixes.py`: commits since 11.4 for Media Foundation, DirectShow,
+winegstreamer, XInput, winmm's joysticks, mmdevapi and DirectMusic that carry no Wine-Bug line. Among them: XInput no longer waits
+forever when a controller's read cannot be cancelled and finds an open controller in its own slot; a joystick is no longer listed twice;
+the source reader no longer reads past its streams or leaks a command per read; a collection insert no longer writes past its end; a
+filter graph no longer leaks an event handle. Hunks rebuilt against the tree after the first two batches, code verbatim, no switch. The
+files reach the i386 farm and are put back after it. The touched DLLs built here for i386 without a warning. Ten more were tried and
+left out. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-media-fixes.py`, `tests/host/check-silverspot-wine-media-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, the put-back after the i386 farm, the check).
+
 ### Wine: XAudio2's failed source voice no longer leaves a lock held
 Upstream Wine b68ea3b878 (Wine 11.16): when FAudio could not create a source voice (an xWMA voice, say), `CreateSourceVoice` released
 the engine's lock, which it had already released, and kept the voice's own lock, so the audio thread could hang later. It goes into
