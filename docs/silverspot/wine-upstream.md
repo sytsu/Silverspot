@@ -84,6 +84,49 @@ The 32-bit PE side was compiled here: the full pinned tree with both scripts app
 Wine tools, for every module either script touches but winegstreamer (not configured here without GStreamer; its files were
 syntax-checked for i686). That compile is what found 1d2603e020.
 
+## Done: twenty-two fixes for audio, video and input (third batch, 2026-12-09)
+`tools/patch-wine-upstream-media-fixes.py` carries 32 hunks from 22 upstream commits since 11.4 that fix Media Foundation, DirectShow,
+winegstreamer's PE side, XInput, winmm's joysticks, mmdevapi and DirectMusic but have no Wine-Bug line, so the second batch did not take
+them. The hunks were rebuilt against the tree as the workflow leaves it after `patch-wine-mf-session-keep-node.py` and the first two
+batches; what each removes and adds is upstream's, line for line. The workflow runs it after the second batch and puts its 15 files back
+after the i386 farm, so they reach 32-bit games only: the 64-bit DLLs are committed binaries, and the extra-DLL step's winegstreamer and
+xinput builds keep the pinned files. The touched DLLs (mf, mfplat, mfreadwrite, quartz, xinput1_3, xinput1_4, mmdevapi, dmime, winmm)
+were built here for i386 with llvm-mingw without a warning; winegstreamer's three files were compiled with Wine's own command line.
+
+| Area | Commits |
+|---|---|
+| Crashes and hangs | 4241f00fb7 (XInput waited forever when `CancelIoEx` failed), 5fc7c7958b (`ReadSample`'s error path read past the streams), 26b318f826 (`InsertElementAt` inside a collection wrote past its end), 14ce5342a4 (the byte stream's write callback found the wrong stream), 3e2bd8f3a7 (a topology that failed to resolve was started) |
+| Leaks | 8f15e858e3 (one event handle per filter graph), 2f73d9efc2 (one command object per source-reader read), 2dce08ea74 (the MIDI parser's collection) |
+| Wrong results | e18697c3b8 (an open controller answered with a free slot), 38ef683d6d (a joystick listed again on each enumeration), ddefc3d456 (audio period rounding), 578728cf40 (a music segment's chunk stretched to the loop end), 47cb71e9e2 (`WaitForCompletion` with default handling off), 50c2ab952f (a 0x0 frame size from a VIDEOINFOHEADER2), bb33d1d342, f360ce3e9b and 82fa5e33d3 (source reader and sink writer types and notifications), 601c15ae64 (clock sink notification), 0016dd69fa and 29ca3c9235 (winegstreamer copy-paste mistakes), 1f8d7f1cd3 (inactive streams selected), 8f4826ad8c (`SetSite(NULL)`) |
+
+Left out after a try: 12154421e3, c195a0b807, c20c9d9109, 55f6c30184, 16672b69f5, 712b80316c, 37fd158bfc, ed402589a4, bdf8e9b570 and
+146fbbe78b (their context is not in the pin), 24e09df9a0 (winegstreamer's unix side, not built here) and 0e1616f1f6 (hidclass.sys,
+64-bit only). `tests/host/check-silverspot-wine-media-fixes.py` checks the wiring and the put-back, and with a Wine tree applies the
+script after the earlier patches, twice, and with a moved anchor.
+
+## Done: twenty-nine fixes for the runtimes and Direct3D helpers (fourth batch, 2026-12-09)
+`tools/patch-wine-upstream-runtime-fixes.py` carries 142 hunks from 29 upstream commits since 11.4 for msvcrt, ucrtbase, the C++
+runtime (msvcp60 to msvcp140 are built from msvcp90's sources), d3dx9, d3dx10, d3dx11, d3dcompiler, d3d10 and DirectInput, again only
+commits without a Wine-Bug line. The hunks were rebuilt against the tree after the third batch. Two groups go in as units because a
+later commit rewrites lines an earlier one adds: c8a59256d7+beee00b852 (d3dx9 colour conversion) and 2058888b45+c09aa53c43+71640a8cc9
+(msvcrt's standard handles). The i386 farm gets everything. The Direct3D helpers' and msvcp90's files are put back after the extra-DLL
+step, so its arm64ec d3dx9_24 to _42, d3dx10, d3dx11, d3dcompiler_33 to _46, d3d10 and msvcp60 to msvcp120 get them too; msvcrt's,
+ucrtbase's, musl's and DirectInput's files are put back after the farm. Built here for i386 with llvm-mingw (msvcrt, ucrtbase, msvcp60,
+msvcp90, msvcp120, msvcp140, msvcr100, d3dx9_36, d3dx9_43, d3dx10_43, d3dx11_43, d3dcompiler_43, d3dcompiler_47, d3d10, dinput, dinput8)
+without a warning, and the extras' files (including msvcp60's, msvcp110's and msvcp120's and d3dx9_24's builds of them) compiled for
+arm64ec with Wine's command lines, also without a warning.
+
+| Area | Commits |
+|---|---|
+| Crashes and memory errors | 62621e50ba (`fscanf` on a NULL file), 3d27b08dde and c54fd1eac5 (C++ stream operators on a stream with no buffer), 9ead75872d (d3dx9 .x loading used a freed name), 686123da83, 9727d07d07 and cee9e84782 (d3dx9 vertex declaration overflows), 490f6d5dcb (d3dx NULL after a failed allocation), f011c203a0 (a double free in a locale error path), e74adffc04 (a failed shader blob serialisation went unnoticed) |
+| Wrong results | b9304e759a (`rint` ignored the rounding mode), b0150eda77 (`exp(NaN)`), c8a59256d7+beee00b852 (DXT2/DXT4 and sRGB textures in d3dx9), 16c13088f9 and 547e01858d (d3dx10/11 texture sizes rounded to the block size), a5c665c30f (d3d10 state block masks), d5eb523015 (d3dx10 sprite Begin/End state), 72ffda26fa (DirectInput action maps applied to the wrong device), 2058888b45+c09aa53c43+71640a8cc9 (standard handles at start), a0f1ef41f4 (`_wmktemp`), d5c7ea9089, 0740f54989, bbf2ae736c, 199cc0386e, f0fef9fef7 and 00469cf5cf (C++ runtime: vector capacity, `mbsrtowcs`, locale and number formatting, UTF-16 conversion) |
+
+Left out after a try: 4770bb50e6 and 0fd77d9dde (dinput), 0497d0ff62 (msvcrt `time()`), bbc4ceb829, 86e8b52efb and c0ab42fe30
+(d3dx10), c62acc73f2 (d3d9) and b40cc57f3b (d3dx10's compiler version): their context is not in the pin. b383d99849 (d3dx9 box
+filtering) applies but calls helpers from a later d3dx9 rework, so it does not compile here. 86b80d02b6 (vcruntime140_1) is 64-bit-only
+code in committed binaries. `tests/host/check-silverspot-wine-runtime-fixes.py` checks the wiring and both put-backs, and with a Wine
+tree applies the script after the earlier patches, twice, and with a moved anchor.
+
 ## Not taken, and why
 | Upstream | What | Why not here |
 |---|---|---|
