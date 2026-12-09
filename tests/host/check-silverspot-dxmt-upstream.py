@@ -30,8 +30,9 @@ hunks = next(ast.literal_eval(n.value) for n in mod.body if isinstance(n, ast.As
 titles = next(ast.literal_eval(n.value) for n in mod.body if isinstance(n, ast.Assign) and n.targets[0].id == "TITLES")
 commits = sorted({c for c, *_ in hunks})
 want = sorted("5c6ca00 46b1146 92438a3 aa9df0b 7d59ed1 b49afe0 778d70f 589adb7 05e4a9f ab984cf 66277b8 1df5dd9 7130169 cde48cb 3260451 46911d7 "
-              "9839e55 ae91269 0b63990 acda4f9 e94c312 186a232 68af85e 5e85544 bf14438 fae6cb8 ce79ad0 50102f9 542ca17 59eb4c1".split())
-check(commits == want and set(titles) == set(want), "the thirty upstream fixes, each with its title", commits)
+              "9839e55 ae91269 0b63990 acda4f9 e94c312 186a232 68af85e 5e85544 bf14438 fae6cb8 ce79ad0 50102f9 542ca17 59eb4c1 "
+              "ce001df ffd907f+d1c926c".split())
+check(commits == want and set(titles) == set(want), "the thirty-two upstream fixes (thirty-three commits), each with its title", commits)
 check(all(c in src.split('"""')[1] for c in want), "the docstring names every fix taken")
 
 wf = (R / ".github/workflows/build-ipa.yml").read_text()
@@ -60,7 +61,7 @@ else:
         r1 = subprocess.run([sys.executable, str(script)], cwd=t, capture_output=True, text=True)
         after = {path: (t / "dxmt" / path).read_text() for path in before}
         r2 = subprocess.run([sys.executable, str(script)], cwd=t, capture_output=True, text=True)
-        check(r1.returncode == 0 and f"patched ({len(hunks)} hunks of 30 upstream fixes; 0 already in)" in r1.stdout, "it applies after them, every hunk", r1.stdout + r1.stderr)
+        check(r1.returncode == 0 and f"patched ({len(hunks)} hunks of 32 upstream fixes; 0 already in)" in r1.stdout, "it applies after them, every hunk", r1.stdout + r1.stderr)
         check(r2.returncode == 0 and "already patched" in r2.stdout and all((t / "dxmt" / p).read_text() == after[p] for p in after), "twice is a no-op")
         for c, path, old, new in hunks:
             if not (new in after[path] and old not in after[path]):
@@ -71,6 +72,14 @@ else:
               "5c6ca00: the WoW64 pixel-shader arguments carry pixel_formats")
         check("pDesc->RenderTarget[i].DestBlend = desc_.RenderTarget[i].DestBlend;" in after["src/d3d11/d3d11_state_object.cpp"]
               and "DestBlend = renderTarget.SrcBlendAlpha" not in after["src/d3d11/d3d11_state_object.cpp"], "05e4a9f: GetDesc no longer swaps DestBlend and SrcBlendAlpha")
+        check("case D3D11_SB_OPERAND_TYPE_OUTPUT_CONTROL_POINT_ID: {" in after["src/airconv/dxbc_instructions.cpp"]
+              and "    DXASSERT_DXBC(false);\n    return 0u;\n" in after["src/airconv/dxbc_instructions.cpp"]
+              and "IndexByTempComponent, IndexByControlPointId>;" in after["src/airconv/dxbc_instructions.hpp"]
+              and "ir.CreateAdd(res.thread_id_in_patch, ir.getInt32(SrcOpIndex.offset))" in after["src/airconv/nt/dxbc_converter_base.cpp"],
+              "ce001df: a control-point-ID relative index is read and loaded, and the switch's default returns")
+        check("air.CreateCountZero(ir.CreateNot(Value), true)" not in after["src/airconv/nt/dxbc_converter_base.cpp"]
+              and "llvm::ConstantInt::get(Value->getType(), 1)" in after["src/airconv/nt/dxbc_converter_base.cpp"],
+              "ffd907f+d1c926c: firstbit_shi of a negative value counts leading bits, for vectors too")
         # a moved anchor: the first hunk's file changed; nothing is written anywhere
         for p in before:
             (t / "dxmt" / p).write_text(before[p])

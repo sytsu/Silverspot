@@ -8,7 +8,7 @@ commits since then up to v0.81 (tagged 2026-12-08); a second pass covered the fi
 winemetal patch of the workflow applied.
 
 ## Taken: `tools/patch-dxmt-upstream-081.py`
-Thirty fixes are taken, upstream's code verbatim, hunk by hunk (one adapted to a label the fork adds). The script runs after every other DXMT patch of the workflow, and
+Thirty-two fixes (thirty-three commits) are taken, upstream's code verbatim, hunk by hunk (one adapted to a label the fork adds). The script runs after every other DXMT patch of the workflow, and
 there is no switch.
 
 | Upstream | Part | What changes |
@@ -43,6 +43,8 @@ there is no switch.
 | 50102f9 | nvngx | A resource passed as `void *` is read as a Direct3D resource. |
 | 542ca17 | nvngx | The default pre-exposure is 1.0 instead of 0. |
 | 59eb4c1 | nvngx | The NGX error codes start at 0xBAD00000. They had one zero too few. |
+| ce001df (added 2026-12-09) | airconv | A hull shader that indexes the input patch with its output control point ID compiles. The converter did not know that register type as a relative index, returned an uninitialised index and crashed while compiling the tessellation pipeline. Upstream: S.T.A.L.K.E.R.: Call of Pripyat's R4 renderer (hair and gas-mask materials) crashed before its first frame. The port's anchors carry one more line, so a second run can tell the fix is in. Tried with the host converter (`tools/host-airconv.sh`) and a vertex and hull shader compiled with vkd3d: the converter without the fix stops at its assertion in `readOperandRelativeIndex` (a release build reads an uninitialised index), and with it the hull pipeline compiles. |
+| ffd907f+d1c926c (added 2026-12-09) | airconv | `firstbit_shi` of a negative integer counts from the most significant bit, as D3D defines it. It counted trailing zeros. The second commit makes it work on vectors too; the port takes the code as it stands after it. ffd907f's licence header for the file is not taken. With the host converter, an `int4` `firstbithigh` compiled with vkd3d now converts to leading-zero counts (`air.clz`) on both sides, and the IR verifies. |
 
 ## What it reaches
 The script reaches what CI compiles from DXMT's source, like every DXMT patch here:
@@ -63,9 +65,8 @@ cache is cleared. The cache version is not raised, so nobody loses a warm cache.
 | 654f547 | The macOS 27 HUD metrics. |
 | 40fae03 | The d3dkmt present rectangle for the macOS window system. Not this platform's present path. |
 | The D3D12 fixes (09a7045, 1bc139d, 28349b8, 38a10bd, 4c5c1c4, 8b6cf21, 97e1509, c01cbbc, ca431e4, d022796, dd78f1a, e55ad28, ecb2085, f80f198) | They do not apply. The fork's D3D12 is older than upstream's rework. |
-| a11ff7f, bd18e5f, c0b3a37, c7da5a5, b1f8bdf, fd7763b, 20af9fc, 430d64d, 6449d48, d1c926c | They do not apply to the patched tree, because BCD's scripts or older code are in the same lines. Each would need its own port. |
-| 767d462, eec0b65, ffd907f | They conflict after BCD's scripts. eec0b65 covers the same case as BCD's `MADEIRA_SAMPLE_L_BIAS` switch. |
-| ce001df | `OUTPUT_CONTROL_POINT_ID` relative indexing. One hunk's new text contains its old text, so the script could not tell whether it was applied. |
+| a11ff7f, bd18e5f, c0b3a37, c7da5a5, b1f8bdf, fd7763b, 20af9fc, 430d64d, 6449d48 | They do not apply to the patched tree, because BCD's scripts or older code are in the same lines. Each would need its own port. |
+| 767d462, eec0b65 | They are in already in another form. 767d462 (clip and cull distances read by a geometry shader) is part of BCD's `patch-airconv-gs-input-siv.py`, which also takes the render-target and viewport array indices. eec0b65 covers the same case as BCD's `MADEIRA_SAMPLE_L_BIAS` switch. |
 | ca4f7fb (hotpatchable methods called from each other, a Steam overlay double hook) | Its hunks are in the swap chain code that BCD reworked. It needs its own port against the fork. |
 | 41cb137, 0060b56 (memory budget event set at registration) | The fork's method is BCD's. By default it answers `DXGI_ERROR_UNSUPPORTED`: BCD measured RDR2 hang on a registration whose event never fires. With `MADEIRA_DXGI_BUDGET_EVENTS=1`, `patch-dxgi-budget-events.py` registers and sets the event at once, as 41cb137 does. |
 | f0f9000 (`simd_ballot` intrinsic name) | The pinned airconv has no SIMD ballot. |

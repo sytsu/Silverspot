@@ -355,6 +355,17 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-09
 
+### DXMT: two more upstream shader-converter fixes (a tessellation crash, firstbit_shi)
+`tools/patch-dxmt-upstream-081.py` takes three more upstream airconv commits, ported against the patched tree: ce001df lets a hull
+shader index the input patch with its output control point ID. The converter returned an uninitialised index there and crashed while
+compiling the tessellation pipeline (upstream: S.T.A.L.K.E.R.: Call of Pripyat's R4 renderer crashed before its first frame).
+ffd907f and d1c926c make `firstbit_shi` of a negative integer count from the most significant bit, for vectors too. Every game's
+shader converter gets them; shaders already in a cache keep their old code until it is cleared. Code verbatim, no switch. Applied here
+to the whole patched chain and built with the host converter (`tools/host-airconv.sh`): a test hull shader that reads
+`v[vOutputControlPointID]` stopped the converter before (its assertion; a release build reads an uninitialised index) and compiles
+after, and an `int4` `firstbithigh` now counts leading bits. Not tried on a device.
+- **Modified:** `tools/patch-dxmt-upstream-081.py`, `tests/host/check-silverspot-dxmt-upstream.py`, `docs/silverspot/dxmt-upstream.md`.
+
 ### Wine: twenty-four upstream fixes for media, devices, time zones, LDAP, .NET's loader and the thread pool
 An eighth batch, `tools/patch-wine-upstream-misc-fixes.py`: upstream commits from 11.5 to 12.0-rc1 without a Wine-Bug line. Among them:
 Media Foundation's source reader no longer ends a video early or drains only one sample when a second transform is in the chain, and
