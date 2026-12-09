@@ -224,6 +224,30 @@ Left out: 2c6cef02a5 (dbgeng) changes a public header; da00e5f5cc (ntdll's vecto
 and refactors. `tests/host/check-silverspot-wine-misc-fixes.py` checks the wiring and both put-backs, and with a Wine tree applies the
 script after the earlier patches (BCD's two included), twice, and with a moved anchor.
 
+## Done: nineteen fixes for the C and C++ runtimes (ninth batch, 2026-12-09)
+`tools/patch-wine-upstream-crt-fixes.py` carries 103 hunks from 19 upstream commits from 11.5 to 12.0-rc1 without a Wine-Bug line for
+msvcrt's sources (msvcrt, msvcr80 to msvcr120 and ucrtbase) and msvcp90's (msvcp60 to msvcp140). Seven exports that were stubs now
+work, so a program that calls one no longer crashes on it. The hunks were rebuilt against the tree as the workflow leaves it at this
+step (`tools/patch-wine-upstream-fixes.py`, `tools/patch-wine-upstream-game-fixes.py` and `tools/patch-wine-upstream-runtime-fixes.py`
+change some of these files first), and every commit applied there without fuzz. Two groups change neighbouring export-list lines and go
+in as one unit each (03f9037eb2+9bd34b1c62+ac8f33323b+2ab1f5057e and 2e6693e529+cfed9efa76+8bbb0f1988). The i386 farm gets everything;
+msvcp90's files and the msvcp export lists are put back after the extra-DLL step, so its arm64ec msvcp60 to msvcp120 get them too, and
+msvcrt's, ucrtbase's and the msvcr export lists after the farm (the 64-bit msvcrt.dll and ucrtbase.dll are committed binaries, and the
+arm64ec msvcr builds share msvcrt's sources). Built here for i386 with llvm-mingw (msvcrt, ucrtbase, msvcr80, msvcr100, msvcr120 and
+its app variant, msvcp60, msvcp70, msvcp90, msvcp120 and its app variant, msvcp140, msvcp_win) without a warning, the new exports
+checked in the DLLs, and msvcp90's three files compiled for arm64ec with Wine's command line, also without one.
+
+| Area | Commits |
+|---|---|
+| Exports that were stubs | 2581b7d7b2 and f129aee16a (`_vwprintf_l`, `_wprintf_l`), ba392e9016 (`_aligned_recalloc`, `_aligned_offset_recalloc`), 03f9037eb2, 9bd34b1c62, ac8f33323b and 2ab1f5057e (`_FCosh`, `_Cosh`, `_LCosh`, `_LSinh`), 2e6693e529, cfed9efa76 and 8bbb0f1988 (`_Ctraits<>::_Isinf`), 15e6c350d2 (Concurrency's `GetNextAsyncId`, msvcp110 and later) |
+| Files and time | ebf00fc6bf (`ctime_s` takes a zero time; a negative one returns `EINVAL` instead of calling the invalid-parameter handler, which ends the program by default), 815330fa9a (`_commit` on a closed descriptor sets `errno`), 38303d0d8d (a child inherits a descriptor's at-EOF and read-newline state), d8e85ca62a (the UCRT's `tmpnam()` names are full paths in the temporary folder, not the drive root, which a program on a read-only drive could not write), 8571f65844 and 9514f099f3 (`strftime`'s `%O`, passed along by msvcp140's `time_put`) |
+| Other | b7643150b1 (`_wassert` ends through `abort()`), 19b112a917 (`time_put<>`'s RTTI names) |
+
+Left out: 53cdeec659 makes `abort()` raise a non-continuable exception when `_CALL_REPORTFAULT` is set, and it is set by default, so
+every `abort()` would start the crash handler instead of ending the process quietly; traces and refactors.
+`tests/host/check-silverspot-wine-crt-fixes.py` checks the wiring and both put-backs, and with a Wine tree applies the script after the
+earlier patches, twice, and with a moved anchor.
+
 ## Not taken, and why
 | Upstream | What | Why not here |
 |---|---|---|
