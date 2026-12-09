@@ -101,6 +101,7 @@ jobs:
           python3 tests/host/check-silverspot-ffmpeg-716.py
           python3 tests/host/check-silverspot-gnutls-3813.py
           python3 tests/host/check-silverspot-freetype-2143.py
+          python3 tests/host/check-silverspot-7zip-2606.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py
@@ -5529,7 +5530,7 @@ jobs:
             if [ -f "$f" ] && LC_ALL=C grep -aq "\[open-url\] madeira-bcd" "$f"; then echo "::notice::$f is BCD's"; else echo "::warning::$f is not BCD's winebrowser.exe"; fi
           done
 
-      # 7-Zip 26.05 from the pinned release (third-party/7zip), without its RAR code: 7zFM.exe (the File Manager) and 7z.exe, x86-64
+      # 7-Zip 26.06 (Silverspot 2026-12-09; was 26.05) from the pinned release (third-party/7zip), without its RAR code: 7zFM.exe (the File Manager) and 7z.exe, x86-64
       # Windows programs next to Wine's programs in arm64ec-windows. About ten minutes; a build that fails keeps the tracked programs.
       - name: Build 7-Zip (7zFM.exe and 7z.exe, without the RAR code)
         continue-on-error: true

@@ -52,18 +52,18 @@ spec = importlib.util.spec_from_file_location("build7zip", ROOT / "tools" / "bui
 b7 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(b7)
 
-tarball = ROOT / "third-party" / "7zip" / "7z2605-src.tar.xz"
+tarball = ROOT / "third-party" / "7zip" / "7z2606-src.tar.xz"
 sums = (ROOT / "third-party" / "7zip" / "SHA256SUMS").read_text().split()
 source_txt = (ROOT / "third-party" / "7zip" / "BCD-SOURCE.txt").read_text()
 digest = sha256(tarball)
 
 # ---------------------------------------------------------------- 1. the source
 check("the tracked tarball is the pinned release (SHA256SUMS, the build script and BCD-SOURCE.txt agree on its SHA-256)",
-      digest == sums[0] == b7.PINNED_SHA256 and digest in source_txt and sums[1] == "7z2605-src.tar.xz", (digest, sums))
+      digest == sums[0] == b7.PINNED_SHA256 and digest in source_txt and sums[1] == "7z2606-src.tar.xz", (digest, sums))
 check("BCD-SOURCE.txt names the project, the version, its tag commit and where the file came from",
-      "7-Zip 26.05" in source_txt and "https://github.com/ip7z/7zip/releases/tag/26.05" in source_txt and "b88c6bc09339de32f7d18bbab900686b244f42ba" in source_txt
+      "7-Zip 26.06" in source_txt and "https://github.com/ip7z/7zip/releases/tag/26.06" in source_txt and "d3296e39e1f1f92c7b41c0c3848e65640428d42d" in source_txt
       and "Changes by BCD to the source: none" in source_txt)
-check("the file is 1565688 bytes, as the release page lists it", tarball.stat().st_size == 1565688)
+check("the file is 1567328 bytes, as the release page lists it", tarball.stat().st_size == 1567328)  # Silverspot 2026-12-09: 26.06
 
 work = Path(tempfile.mkdtemp(prefix="check-7zip-"))
 try:
@@ -134,8 +134,8 @@ for name, subsystem in (("7zFM.exe", 2), ("7z.exe", 3)):
     machine, sub, names, data = b7.machine_and_imports(str(p))
     check(name + ": no libc++.dll, libunwind.dll or hhctrl.ocx among the imports",
           not {"libc++.dll", "libunwind.dll", "hhctrl.ocx", "libstdc++-6.dll"} & set(names), names)
-    check(name + ": 7-Zip 26.05, the licence text of the project is in it",
-          b"26.05" in data or "26.05".encode("utf-16le") in data, None)
+    check(name + ": 7-Zip 26.06, the licence text of the project is in it",
+          b"26.06" in data or "26.06".encode("utf-16le") in data, None)
     check(name + ": built without the unRAR code (no Rar decoder class names, no unRAR text)",
           b"NRar" not in data and b"unRAR" not in data and b"RarHandler" not in data and b"Rar5Handler" not in data)
 _ming = os.environ.get("MINGW") or str(ROOT / "toolchains" / "llvm-mingw-20260421-ucrt-macos-universal" / "bin")
@@ -153,9 +153,9 @@ check("7zFM.exe carries the common-controls manifest (visual styles) and the Eng
 notices = (ROOT / "THIRD-PARTY-NOTICES.md").read_text()
 short = (ROOT / "app" / "Madeira" / "licenses" / "THIRD-PARTY-NOTICES.txt").read_text()
 check("THIRD-PARTY-NOTICES.md has a 7-Zip row: version, licences, the RAR code left out, the source and its SHA-256",
-      "**7-Zip** 26.05" in notices and "unRAR" in notices and "not built" in notices and b7.PINNED_SHA256 in notices and "tools/build-7zip.py" in notices)
+      "**7-Zip** 26.06" in notices and "unRAR" in notices and "not built" in notices and b7.PINNED_SHA256 in notices and "tools/build-7zip.py" in notices)
 check("the shipped short notice names 7-Zip, the RAR exclusion and where the source is",
-      "7-Zip 26.05" in short and "WITHOUT its" in short and "third-party/7zip" in short)
+      "7-Zip 26.06" in short and "WITHOUT its" in short and "third-party/7zip" in short)
 check("the bundled copy of the notices is the repository's", notices == (ROOT / "app" / "Madeira" / "legal" / "THIRD-PARTY-NOTICES.md").read_text())
 check("the MinGW-w64 runtime notice (statically linked) is bundled", (ROOT / "app/Madeira/legal/LICENSES/MinGW-w64-runtime.txt").is_file()
       and (ROOT / "LICENSES/MinGW-w64-runtime.txt").read_bytes() == (ROOT / "app/Madeira/legal/LICENSES/MinGW-w64-runtime.txt").read_bytes())

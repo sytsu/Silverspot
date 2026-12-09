@@ -369,6 +369,16 @@ lacks, and it is left out. 189 fixes in this script now. Not tried on a device.
 - **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the two put-back lists), `build/win32u-unix/winstation_ios.c`,
   `build/wineserver/window_ios.c`.
 
+### 7-Zip 26.06
+The 7-Zip File Manager and command-line program in the Wine desktop's Start menu move from 26.05 to 26.06 ("some bugs and
+vulnerabilities were fixed"). The source package is the release asset of tag 26.06; 26.05's asset from the same page is byte for byte the
+tarball BCD tracked. Both programs were rebuilt here with the same llvm-mingw release (its Linux build) and replace the tracked ones;
+the workflow builds them again as before. Not started on a device.
+- **New:** `tests/host/check-silverspot-7zip-2606.py`, `docs/silverspot/7zip.md`, `third-party/7zip/7z2606-src.tar.xz` (in place of 26.05's).
+- **Modified (BCD's):** `third-party/7zip/BCD-SOURCE.txt`, `third-party/7zip/SHA256SUMS`, `tools/build-7zip.py` (the pin),
+  `tests/host/check-7zip.py`, `app/Madeira/arm64ec-windows/7zFM.exe` and `7z.exe` (rebuilt), `.github/workflows/build-ipa.yml` (a
+  comment), the three notices files.
+
 ### FreeType 2.14.3
 Wine's font rendering moves from FreeType 2.13.3 to 2.14.3: two releases of security fixes for font parsing (games ship their own fonts),
 a faster TrueType interpreter and glyph loading, and faster LCD filtering. Built here for Linux with the same options; the 31 functions
