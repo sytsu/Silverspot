@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# Silverspot (2026-12-08): sixteen upstream Wine bug fixes into the pinned Wine tree (tools/patch-wine-upstream-fixes.py) and three into
+# Silverspot (2026-12-08): seventeen upstream Wine bug fixes (b68ea3b878, xaudio2, added 2026-12-09) into the pinned Wine tree (tools/patch-wine-upstream-fixes.py) and three into
 # BCD's iOS copies of Wine files, no switch. The workflow applies the script before the unix sides are compiled and puts every file it
-# touches back after the i386 farm (d3dx9's after the extra-DLL step, which builds the arm64ec d3dx9 DLLs); it applies to the pinned
+# touches back after the i386 farm (d3dx9's and xaudio2's after the extra-DLL step, which builds the arm64ec d3dx9 and xaudio2 DLLs); it applies to the pinned
 # tree, twice is a no-op, a moved anchor is refused by commit and nothing is written; the workflow's other Wine patches that touch
 # the same files still apply after it. The iOS copies carry the three fixes, and mmap_is_in_reserved_area, compiled here from build/ntdll-unix/virtual_ios.c, answers a range that starts before a reserved
 # area and ends inside it as partly reserved (-1) instead of not reserved (0).
@@ -30,7 +30,7 @@ spec = importlib.util.spec_from_file_location("wfixes", script)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 commits = sorted(set(c for c, *_ in mod.HUNKS))
-check(len(commits) == 16 and set(commits) == set(mod.TITLES), "sixteen upstream commits, each titled", commits)
+check(len(commits) == 17 and set(commits) == set(mod.TITLES), "seventeen upstream commits, each titled", commits)
 check(all(c in mod.__doc__ for c in commits + ["a5d6a7b0bf", "93939c0659", "2c6bc069d4"]), "the docstring lists every commit, the iOS-copy ones too")
 check(all(new != old and old not in new for _, _, old, new in mod.HUNKS), "every hunk is idempotent (its new text does not contain the old)")
 files = sorted(set(p for _, p, *_ in mod.HUNKS))
@@ -55,13 +55,13 @@ def put_back(name):
 
 farm_put = put_back("- name: Put back the files patched for the i386 farm only")
 extras_put = put_back("- name: Put back the upstream fixes' files of the arm64ec extras (Silverspot)")
-d3dx9 = [f for f in files if f.startswith("dlls/d3dx9_36/")]
-check(not [f for f in files if f not in d3dx9 and f not in farm_put], "workflow: every file it touches but d3dx9's is put back after the i386 farm",
+d3dx9 = [f for f in files if f.startswith(("dlls/d3dx9_36/", "dlls/xaudio2_7/"))]   # the extras build both for arm64ec
+check(not [f for f in files if f not in d3dx9 and f not in farm_put], "workflow: every file it touches but d3dx9's and xaudio2's is put back after the i386 farm",
       [f for f in files if f not in d3dx9 and f not in farm_put])
 check(d3dx9 and all(f in extras_put and f not in farm_put for f in d3dx9)
       and wf.find("- name: Build i386 farm (WoW64)") < wf.find("- name: Build extra Wine DLLs for arm64ec")
       < wf.find("- name: Put back the upstream fixes' files of the arm64ec extras (Silverspot)"),
-      "workflow: d3dx9's files are put back after the extra-DLL step (the arm64ec d3dx9_24 to _42 get the fixes)")
+      "workflow: d3dx9's and xaudio2's files are put back after the extra-DLL step (the arm64ec d3dx9_24 to _42 and xaudio2_0 to _9 get the fixes)")
 
 wine = R / "wine"
 if not (wine / "dlls/ntdll/loader.c").is_file():
@@ -75,7 +75,7 @@ else:
             shutil.copy2(wine / f, tree / f)
         snap = {f: (tree / f).read_text() for f in files}
         p = subprocess.run([sys.executable, str(script), str(tree)], capture_output=True, text=True)
-        check(p.returncode == 0 and "applied (29 hunks of 16 upstream fixes; 0 already in)" in p.stdout, "applies to the pinned Wine", p.stdout + p.stderr)
+        check(p.returncode == 0 and "applied (30 hunks of 17 upstream fixes; 0 already in)" in p.stdout, "applies to the pinned Wine", p.stdout + p.stderr)
         once = {f: (tree / f).read_text() for f in files}
         p2 = subprocess.run([sys.executable, str(script), str(tree)], capture_output=True, text=True)
         check(p2.returncode == 0 and "already applied" in p2.stdout and all((tree / f).read_text() == once[f] for f in files), "twice is a no-op")

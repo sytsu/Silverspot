@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# Silverspot (2026-12-08): sixteen upstream Wine bug fixes (Wine 11.5 to 11.23) into the pinned Wine 11.4, at build time.
+# Silverspot (2026-12-08): seventeen upstream Wine bug fixes (Wine 11.5 to 11.23) into the pinned Wine 11.4, at build time
+# (b68ea3b878 added 2026-12-09).
 """Upstream Wine bug fixes (the code is upstream Wine's, LGPL-2.1-or-later like the files it goes into), hunk by hunk, verbatim.
 
-Where it reaches: the PE files (ntdll's loader and string code, kernelbase, kernel32, msvcrt, user32, dsound, d3dx9) are built into
-the i386 farm, so 32-bit games get them; the 64-bit PE DLLs are committed binaries and stay as they are. win32u's freetype.c (which
+Where it reaches: the PE files (ntdll's loader and string code, kernelbase, kernel32, msvcrt, user32, dsound, d3dx9, xaudio2) are built
+into the i386 farm, so 32-bit games get them; the 64-bit PE DLLs are committed binaries and stay as they are, except d3dx9_24 to _42 and
+xaudio2_0 to _9, which the extra-DLL step builds from this tree for arm64ec. win32u's freetype.c (which
 build/win32u-unix/freetype_ios.c includes) and server/sock.c are built for iOS from this tree, so every game gets those two.
 
 Taken (commit: what it fixes):
@@ -24,6 +26,8 @@ Taken (commit: what it fixes):
   415a275e38  kernel32: FileTimeToDosDateTime rounds up as Windows does (Wine-Bug 60655)
   7384c8babc  kernelbase: StrCmpN* and StrIsIntlEqual* stop at a terminating null (Wine-Bug 60241)
   673e09be71  ntdll: get_unix_full_path() skips a handle with no name (Wine-Bug 60781)
+  b68ea3b878  xaudio2: a source voice that FAudio cannot create releases its own lock, not the engine's again (the voice stayed
+              locked and the engine's lock went negative: a later hang)
 
 Three more fixes go into BCD's own iOS copies of Wine files, which this tree does not build: a5d6a7b0bf (mmap_is_in_reserved_area,
 build/ntdll-unix/virtual_ios.c), 93939c0659 (NtUnlockFile of an unlocked range, build/wineserver/fd_ios.c) and 2c6bc069d4 (display
@@ -122,8 +126,11 @@ HUNKS = [
     ('673e09be71', 'dlls/ntdll/path.c',
      '        ULONG retsize, bufsize = sizeof(OBJECT_NAME_INFORMATION) + size + 4 * sizeof(WCHAR);\n        OBJECT_NAME_INFORMATION *info = RtlAllocateHeap( GetProcessHeap(), 0, bufsize );\n\n        if (!(status = NtQueryObject( handle, ObjectNameInformation, info, bufsize, &retsize )))\n        {\n            ULONG len = info->Name.Length;\n            WCHAR *name = info->Name.Buffer;\n',
      '        ULONG retsize, bufsize = sizeof(OBJECT_NAME_INFORMATION) + size + 4 * sizeof(WCHAR);\n        OBJECT_NAME_INFORMATION *info = RtlAllocateHeap( GetProcessHeap(), 0, bufsize );\n\n        if (!(status = NtQueryObject( handle, ObjectNameInformation, info, bufsize, &retsize )) &&\n            info->Name.Length)\n        {\n            ULONG len = info->Name.Length;\n            WCHAR *name = info->Name.Buffer;\n'),
+    ('b68ea3b878', 'dlls/xaudio2_7/xaudio_dll.c',
+     '            src->effect_chain);\n    free_voice_sends(faudio_sends);\n    if(FAILED(hr)){\n        LeaveCriticalSection(&This->lock);\n        free_effect_chain(src->effect_chain);\n        return hr;\n    }\n',
+     '            src->effect_chain);\n    free_voice_sends(faudio_sends);\n    if(FAILED(hr)){\n        LeaveCriticalSection(&src->lock);\n        free_effect_chain(src->effect_chain);\n        return hr;\n    }\n'),
 ]
-TITLES = {'ebc31cfbee': 'dsound: Create independent devices for each DirectSoundCreate call.', '1aa4e4a8c3': 'ntdll: Account for read-only cookie in loader.', '66a1d04995': 'win32u: Fixed incorrect glyph outline size.', 'b4186d5764': 'msvcrt: Save all registers when calling the exception filter on i386.', 'a811297907': "msvcrt: Don't append/read BOM in fopen binary mode.", 'c5c79c0f6a': 'msvcrt: Allow changing alignment and offset in _aligned_offset_realloc.', '864ca426a3': 'server: Clear connection failure events in IOCTL_AFD_WINE_CONNECT.', '9c62f14e69': 'kernelbase: Search backwards in CharPrevExA.', '6987ca475f': 'ntdll: Fix length computation in RtlUpcaseUnicodeStringToOemString.', 'd015c25d4e': 'd3dx9/mesh: Fix normal data size validation.', 'f6f8f0b79e': "d3dx9/mesh: Don't overflow vertex declaration buffer in SetDeclaration().", '8a68c4fed7': 'd3dx9: Handle 0 argument in make_pow2().', '8ab37b5ee3': 'user32: Correct the number of bytes that CharToOemBuffW writes.', '415a275e38': 'kernel32: Improve rounding behavior in FileTimeToDosDateTime().', '7384c8babc': "kernelbase: Don't go past null in StrCmpN* or StrIsIntlEqual*.", '673e09be71': "ntdll: Ignore files that don't have a name in get_unix_full_path()."}
+TITLES = {'b68ea3b878': 'xaudio2: Release the correct lock on failure in CreateSourceVoice().', 'ebc31cfbee': 'dsound: Create independent devices for each DirectSoundCreate call.', '1aa4e4a8c3': 'ntdll: Account for read-only cookie in loader.', '66a1d04995': 'win32u: Fixed incorrect glyph outline size.', 'b4186d5764': 'msvcrt: Save all registers when calling the exception filter on i386.', 'a811297907': "msvcrt: Don't append/read BOM in fopen binary mode.", 'c5c79c0f6a': 'msvcrt: Allow changing alignment and offset in _aligned_offset_realloc.', '864ca426a3': 'server: Clear connection failure events in IOCTL_AFD_WINE_CONNECT.', '9c62f14e69': 'kernelbase: Search backwards in CharPrevExA.', '6987ca475f': 'ntdll: Fix length computation in RtlUpcaseUnicodeStringToOemString.', 'd015c25d4e': 'd3dx9/mesh: Fix normal data size validation.', 'f6f8f0b79e': "d3dx9/mesh: Don't overflow vertex declaration buffer in SetDeclaration().", '8a68c4fed7': 'd3dx9: Handle 0 argument in make_pow2().', '8ab37b5ee3': 'user32: Correct the number of bytes that CharToOemBuffW writes.', '415a275e38': 'kernel32: Improve rounding behavior in FileTimeToDosDateTime().', '7384c8babc': "kernelbase: Don't go past null in StrCmpN* or StrIsIntlEqual*.", '673e09be71': "ntdll: Ignore files that don't have a name in get_unix_full_path()."}
 
 
 def main():

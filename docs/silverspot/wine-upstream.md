@@ -12,15 +12,16 @@ fixes one by one, with no switch. A fix goes in only if it applies cleanly and n
 | win32u's `freetype.c`, `bitmap.c`, `menu.c`, `opengl.c`, `window.c`; ntdll's unix `file.c`, `socket.c` and `sync.c`; `server/sock.c`, `server/thread.c` | this Wine tree, for iOS | every game |
 | ntdll's `virtual.c`, the wineserver's `fd.c` and `window.c`, win32u's `sysparams.c`, `defwnd.c` and `winstation.c` | BCD's iOS copies (`build/ntdll-unix/virtual_ios.c`, `build/wineserver/fd_ios.c`, `build/wineserver/window_ios.c`, `build/win32u-unix/sysparams_ios.c`, `build/win32u-unix/defwnd_ios.c`, `build/win32u-unix/winstation_ios.c`) | every game |
 
-## Done: sixteen fixes in the tree, three in the iOS copies
-`tools/patch-wine-upstream-fixes.py` carries 29 hunks from 16 upstream commits. The workflow applies it before the unix sides are
+## Done: seventeen fixes in the tree, three in the iOS copies
+`tools/patch-wine-upstream-fixes.py` carries 30 hunks from 17 upstream commits. The workflow applies it before the unix sides are
 compiled. It puts each file back after the i386 farm, so the 64-bit DLLs built later from the tree stay as they were. d3dx9's three
-files are the exception: they are put back after the extra-DLL step, so the arm64ec d3dx9_24 to _42 it builds get the d3dx9 fixes too.
+files and xaudio2's `xaudio_dll.c` are the exception: they are put back after the extra-DLL step, so the arm64ec d3dx9_24 to _42 and
+xaudio2_0 to _9 it builds get those fixes too.
 Its docstring lists what each commit fixes.
 
 | Area | Commits |
 |---|---|
-| Crashes | 1aa4e4a8c3 (a /GS cookie in read-only memory), b4186d5764 (an i386 C++ exception filter that uses EBX/ESI/EDI), 7384c8babc (StrCmpN* past a null), f6f8f0b79e (d3dx9 SetDeclaration overflow), d015c25d4e (d3dx9 mesh normals check), 8a68c4fed7 (d3dx9 `make_pow2(0)`) |
+| Crashes and hangs | b68ea3b878 (2026-12-09: a source voice FAudio cannot create, say an xWMA one, released the engine's lock a second time and left its own held, so the audio thread later hung), 1aa4e4a8c3 (a /GS cookie in read-only memory), b4186d5764 (an i386 C++ exception filter that uses EBX/ESI/EDI), 7384c8babc (StrCmpN* past a null), f6f8f0b79e (d3dx9 SetDeclaration overflow), d015c25d4e (d3dx9 mesh normals check), 8a68c4fed7 (d3dx9 `make_pow2(0)`) |
 | Wrong results | ebc31cfbee (one DirectSound device per `DirectSoundCreate`), a811297907 (no byte-order mark in binary `fopen`), c5c79c0f6a (`_aligned_offset_realloc`), 9c62f14e69 (`CharPrevExA`), 6987ca475f and 8ab37b5ee3 (OEM string sizes), 415a275e38 (`FileTimeToDosDateTime` rounding), 673e09be71 (a handle with no name), 66a1d04995 (glyph outline size) |
 | Network | 864ca426a3 (a socket's old connect failure is cleared when it connects again) |
 | iOS copies | a5d6a7b0bf (`mmap_is_in_reserved_area` for a range that starts before a reserved area), 93939c0659 (unlocking a range that is not locked returns `STATUS_RANGE_NOT_LOCKED`), 2c6bc069d4 (display and GPU registry paths compared without case; upstream saw missed GPU lookups and out-of-memory crashes in 32-bit games) |

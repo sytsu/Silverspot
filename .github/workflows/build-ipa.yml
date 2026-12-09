@@ -102,6 +102,7 @@ jobs:
           python3 tests/host/check-silverspot-gnutls-3813.py
           python3 tests/host/check-silverspot-freetype-2143.py
           python3 tests/host/check-silverspot-7zip-2606.py
+          python3 tests/host/check-silverspot-wine-libs.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py
@@ -2445,10 +2446,11 @@ jobs:
           grep -q wine_vk_client_ptr wine/dlls/winevulkan/vulkan_thunks.c
           grep -q host_alloc wine/dlls/win32u/vulkan.c
 
-      # Silverspot (2026-12-08): sixteen upstream Wine bug fixes (Wine 11.5 to 11.23; tools/patch-wine-upstream-fixes.py), no switch. Here,
+      # Silverspot (2026-12-08): seventeen upstream Wine bug fixes (Wine 11.5 to 11.23; tools/patch-wine-upstream-fixes.py), no switch. Here,
       # before the unix sides are compiled: win32u's freetype.c and server/sock.c reach every game; the PE files reach the i386 farm and are
-      # put back after it, so the 64-bit DLLs built later from this tree stay as they are, except d3dx9's three files: they are put back after
-      # the extra-DLL step, so the arm64ec d3dx9_24 to d3dx9_42 it builds get the d3dx9 fixes too.
+      # put back after it, so the 64-bit DLLs built later from this tree stay as they are, except d3dx9's three files and xaudio2's
+      # xaudio_dll.c (2026-12-09): they are put back after the extra-DLL step, so the arm64ec d3dx9_24 to d3dx9_42 and xaudio2_0 to
+      # xaudio2_9 it builds get those fixes too.
       - name: Patch wine with upstream bug fixes (Silverspot)
         run: python3 tools/patch-wine-upstream-fixes.py wine
 
@@ -2459,6 +2461,14 @@ jobs:
       # rest is put back after the farm. A commit whose anchor moved is left out with a warning; the others still go in.
       - name: Patch wine with upstream fixes for game DLLs (Silverspot)
         run: python3 tools/patch-wine-upstream-game-fixes.py wine
+
+      # Silverspot (2026-12-09): libpng 1.6.59, libtiff 4.7.2, zlib 1.4, mpg123 1.33.7, Little CMS 2.20 and FAudio 26.10, the releases upstream
+      # Wine imported into libs/ since 11.4 (tools/patch-wine-bundled-libs.py, the diffs in tools/wine-libs/), no switch. The i386 farm's
+      # windowscodecs, user32, l3codeca.acm, mp3dmod, mscms, cabinet, dbghelp, opcservices, wininet and XAudio2 DLLs link them; so do the
+      # arm64ec extras' cabinet, mscms and xaudio2/x3daudio DLLs. Put back after the extra-DLL step. A library whose diff does not apply
+      # stays as it is, with a warning.
+      - name: Patch wine's bundled libraries to upstream's newer releases (Silverspot)
+        run: python3 tools/patch-wine-bundled-libs.py wine
 
       # Engine review 2026-11-17: the unix side is compiled with -Wno-implicit-function-declaration, so an undeclared function that returns
       # 64 bits is silently cut to 32 (mach_absolute_time in signal_arm64_ios.c was). Every undeclared call must be a known int/void one.
@@ -5588,12 +5598,14 @@ jobs:
         run: bash tools/build-wine-extra-dlls.sh "$GITHUB_WORKSPACE/wine/build-native"
 
       # Silverspot (2026-12-08): the upstream fixes' files the arm64ec extras were built with (tools/patch-wine-upstream-fixes.py's d3dx9
-      # files, tools/patch-wine-upstream-game-fixes.py's d3dx, d3dcompiler, d3d10, msvcp, riched20, gdiplus, cabinet, hnetcfg and d2d1
-      # files and its header), put back once those are built.
+      # files and xaudio_dll.c, tools/patch-wine-upstream-game-fixes.py's d3dx, d3dcompiler, d3d10, msvcp, riched20, gdiplus, cabinet, hnetcfg
+      # and d2d1 files and its header, and 2026-12-09 tools/patch-wine-bundled-libs.py's libraries), put back once those are built. xaudio_dll.c
+      # goes back to the pin, without tools/patch-wine-xaudio2-callbacks.py's change too; nothing after this step builds xaudio2.
       - name: Put back the upstream fixes' files of the arm64ec extras (Silverspot)
         if: always()
         run: |
-          git -C wine checkout -- dlls/d3dx9_36/mesh.c dlls/d3dx9_36/skin.c dlls/d3dx9_36/d3dx9_private.h   # tools/patch-wine-upstream-fixes.py
+          git -C wine checkout -- dlls/d3dx9_36/mesh.c dlls/d3dx9_36/skin.c dlls/d3dx9_36/d3dx9_private.h dlls/xaudio2_7/xaudio_dll.c   # tools/patch-wine-upstream-fixes.py
+          git -C wine checkout -- libs/png libs/tiff libs/zlib libs/mpg123 libs/lcms2 libs/faudio   # tools/patch-wine-bundled-libs.py
           git -C wine checkout -- dlls/cabinet/fdi.c dlls/d2d1/effect.c dlls/d2d1/geometry.c dlls/d3d10/effect.c dlls/d3dcompiler_43/asmparser.c dlls/d3dcompiler_43/bytecodewriter.c dlls/d3dcompiler_43/compiler.c dlls/d3dx10_43/async.c dlls/d3dx11_43/async.c dlls/d3dx9_36/core.c dlls/d3dx9_36/d3dx_helpers.c dlls/d3dx9_36/effect.c dlls/d3dx9_36/mesh.c dlls/d3dx9_36/shader.c dlls/d3dx9_36/sprite.c dlls/d3dx9_36/surface.c dlls/d3dx9_36/texture.c dlls/gdiplus/graphics.c dlls/gdiplus/graphicspath.c dlls/gdiplus/image.c dlls/gdiplus/imageattributes.c dlls/gdiplus/metafile.c dlls/hnetcfg/apps.c dlls/msvcp100/msvcp100.spec dlls/msvcp110/msvcp110.spec dlls/msvcp120/msvcp120.spec dlls/msvcp120_app/msvcp120_app.spec dlls/msvcp140/msvcp140.spec dlls/msvcp60/msvcp60.spec dlls/msvcp70/msvcp70.spec dlls/msvcp71/msvcp71.spec dlls/msvcp80/msvcp80.spec dlls/msvcp90/math.c dlls/msvcp90/msvcp90.spec dlls/msvcp_win/msvcp_win.spec dlls/riched20/clipboard.c dlls/riched20/editor.c dlls/riched20/paint.c dlls/riched20/reader.c dlls/riched20/richole.c dlls/riched20/rtf.h include/threadpoolapiset.h   # tools/patch-wine-upstream-game-fixes.py
 
       - name: Patch opengl32's NULL sync again (Silverspot)

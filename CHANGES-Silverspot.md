@@ -355,6 +355,28 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-09
 
+### Wine: XAudio2's failed source voice no longer leaves a lock held
+Upstream Wine b68ea3b878 (Wine 11.16): when FAudio could not create a source voice (an xWMA voice, say), `CreateSourceVoice` released
+the engine's lock, which it had already released, and kept the voice's own lock, so the audio thread could hang later. It goes into
+`tools/patch-wine-upstream-fixes.py` (17 commits, 30 hunks now), verbatim. The i386 farm's XAudio2 DLLs and the arm64ec xaudio2_0 to
+_9 that the extra-DLL step builds get it; `xaudio_dll.c` is put back after that step, as d3dx9's files are. Not tried on a device.
+- **Modified:** `tools/patch-wine-upstream-fixes.py`, `tests/host/check-silverspot-wine-fixes.py`, `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (a comment and the put-back after the extra-DLL step).
+
+### Wine's bundled FAudio, libpng, libtiff, zlib, mpg123 and Little CMS at upstream's newer releases
+Wine builds these six libraries from its own `libs/` into its Windows modules. The pin has wine-11.4's; upstream Wine imported FAudio
+26.10 (XAudio2, X3DAudio and XACT: most DirectX 9 to 11 games' sound), libpng 1.6.59, libtiff 4.7.2, zlib 1.4, mpg123 1.33.7 and Little
+CMS 2.20 since. `tools/patch-wine-bundled-libs.py` applies upstream's own diffs of those imports (`tools/wine-libs/`, SHA-256 checked)
+at build time, no switch; a diff that does not apply leaves its library as it is, with a warning. Applied to wine-11.4's `libs/`, the
+result is upstream's, file for file. The 32-bit modules that link them (windowscodecs, user32, the MP3 codecs, mscms, cabinet, wininet,
+xaudio2, x3daudio, xapofx, xactengine and others) built here with llvm-mingw without a warning, and all six libraries compile for
+arm64ec with Wine's own command lines. They reach the i386 farm's DLLs and the arm64ec extras (xaudio2_0 to 2_9, cabinet, mscms); the
+prebuilt 64-bit DLLs BCD commits keep theirs. zlib 1.4's licence copy has the new year. Not tried on a device.
+- **New:** `tools/patch-wine-bundled-libs.py`, `tools/wine-libs/` (six diffs), `tests/host/check-silverspot-wine-libs.py`,
+  `docs/silverspot/wine-libs.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step and the put-back), `tests/host/check-notices.py` (accepts the
+  patched licence file), `app/Madeira/legal/LICENSES/wine-libs/zlib-LICENSE.txt`, the two `THIRD-PARTY-NOTICES.md`.
+
 ### Wine: thirteen more upstream fixes, and the touched 32-bit DLLs compiled
 Thirteen more upstream Wine bug fixes (11.5 to 11.23) go into `tools/patch-wine-upstream-game-fixes.py`. Their context lines moved in
 the pin, so their hunks carry the pin's context; the lines they remove and add are upstream's, checked line for line. They cover
