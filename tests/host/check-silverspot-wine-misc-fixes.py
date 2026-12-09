@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# Silverspot (2026-12-09): twenty-two upstream Wine fixes for media, devices, time zones, LDAP and .NET's loader
+# Silverspot (2026-12-09): twenty-four upstream Wine fixes for media, devices, time zones, LDAP, .NET's loader and the thread pool
 # (tools/patch-wine-upstream-misc-fixes.py).
 """Checks the eighth batch of upstream Wine fixes and its wiring (docs/silverspot/wine-upstream.md).
 
-- the script: SPDX header and date, 22 commits, each titled and listed in the docstring, every hunk idempotent, only the PE files of
+- the script: SPDX header and date, 24 commits, each titled and listed in the docstring, every hunk idempotent, only the PE files of
   the DLLs it names (no unix side, no iOS copy);
 - the workflow: it runs after the seventh batch and before the i386 farm; avifil32's file is put back after the extra-DLL step and not
   before, the rest after the farm; the farm's cache key hashes it, and this check runs;
@@ -39,14 +39,14 @@ mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 units = sorted(set(c for c, *_ in mod.HUNKS))
 commits = sorted(c for u in units for c in u.split("+"))
-check(len(commits) == 22 and len(set(commits)) == 22 and set(units) == set(mod.TITLES) and not any("+" in u for u in units),
-      "twenty-two upstream commits, one unit each, each titled", units)
+check(len(commits) == 24 and len(set(commits)) == 24 and set(units) == set(mod.TITLES) and not any("+" in u for u in units),
+      "twenty-four upstream commits, one unit each, each titled", units)
 check(all(f"  {c}  {mod.TITLES[c]}"[:60] in mod.__doc__ for c in commits), "the docstring lists every commit with its upstream subject")
 check(all(new != old and old not in new for _, _, old, new in mod.HUNKS), "every hunk is idempotent (its new text does not contain the old)")
 files = sorted(set(p for _, p, *_ in mod.HUNKS))
 extras_dlls = ("avifil32",)
 farm_dlls = ("mmdevapi", "mf", "cfgmgr32", "mfplat", "mfreadwrite", "wintrust", "dbgeng", "wldap32", "quartz", "winmm", "mscoree",
-             "kernelbase")
+             "kernelbase", "ntdll")
 extras_files = [f for f in files if f.split("/")[1] in extras_dlls]
 farm_files = [f for f in files if f not in extras_files]
 check(all(f.startswith("dlls/") and f.split("/")[1] in extras_dlls + farm_dlls for f in files), "only the DLLs it names", files)
@@ -111,7 +111,7 @@ else:
             check(q.returncode == 0, f"{sc} applies to the copy", q.stdout + q.stderr)
         snap = {f: (tree / f).read_text() for f in files}
         p = subprocess.run([sys.executable, str(script), str(tree)], capture_output=True, text=True)
-        check(p.returncode == 0 and "applied (32 hunks of 22 upstream fixes; 0 already in; 0 left out)" in p.stdout,
+        check(p.returncode == 0 and "applied (34 hunks of 24 upstream fixes; 0 already in; 0 left out)" in p.stdout,
               "after the steps before it, every commit applies", p.stdout + p.stderr)
         p2 = subprocess.run([sys.executable, str(script), str(tree)], capture_output=True, text=True)
         check(p2.returncode == 0 and "already applied" in p2.stdout, "a second run is a no-op", p2.stdout + p2.stderr)
