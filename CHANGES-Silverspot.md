@@ -369,6 +369,16 @@ lacks, and it is left out. 189 fixes in this script now. Not tried on a device.
 - **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the two put-back lists), `build/win32u-unix/winstation_ios.c`,
   `build/wineserver/window_ios.c`.
 
+### FreeType 2.14.3
+Wine's font rendering moves from FreeType 2.13.3 to 2.14.3: two releases of security fixes for font parsing (games ship their own fonts),
+a faster TrueType interpreter and glyph loading, and faster LCD filtering. Built here for Linux with the same options; the 31 functions
+the iOS shim maps are all there, and the shim with Wine's `freetype.c` compiles against 2.14.3's headers without a warning. The licence
+text and the credit (2026) follow the version. Not built for iOS here, not tried on a device.
+- **New:** `tests/host/check-silverspot-freetype-2143.py`, `docs/silverspot/freetype.md`,
+  `app/Madeira/legal/LICENSES/FTL-FreeType-2.14.3.txt` (in place of 2.13.3's).
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the clone), `build/freetype-ios/build.sh` (a comment), the three notices
+  files, `tests/host/check-notices.py`.
+
 ### GnuTLS 3.8.13 and Nettle 3.10.2, built from the tracked sources
 Wine's TLS (schannel), certificates and bcrypt run on GnuTLS. The app linked GnuTLS 3.8.9 and Nettle 3.10.1 archives that Madeira built and
 committed; the workflow built the stack too, but only for headers. Now it builds GnuTLS 3.8.13 (2026-04-29) and Nettle 3.10.2 from

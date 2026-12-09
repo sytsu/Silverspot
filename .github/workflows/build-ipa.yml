@@ -100,6 +100,7 @@ jobs:
           python3 tests/host/check-silverspot-wine-game-fixes.py
           python3 tests/host/check-silverspot-ffmpeg-716.py
           python3 tests/host/check-silverspot-gnutls-3813.py
+          python3 tests/host/check-silverspot-freetype-2143.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py
@@ -1598,8 +1599,9 @@ jobs:
       - name: Check the WMA decoder transform
         run: python3 tests/host/check-wma-decoder.py
 
-      - name: Clone freetype 2.13.3
-        run: git clone --depth 1 --branch VER-2-13-3 https://github.com/freetype/freetype.git research/freetype
+      # Silverspot (2026-12-09): FreeType 2.14.3 instead of 2.13.3 (docs/silverspot/freetype.md).
+      - name: Clone freetype 2.14.3
+        run: git clone --depth 1 --branch VER-2-14-3 https://github.com/freetype/freetype.git research/freetype
 
       - name: Build freetype-ios
         run: bash build/freetype-ios/build.sh

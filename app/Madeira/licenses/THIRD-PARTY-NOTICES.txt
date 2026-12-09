@@ -106,11 +106,11 @@ Statically linked into the application binary:
 - Wine (fork branch madeira-lgpl, from upstream wine-11.4): LGPL-2.1-or-later
   (LGPL-2.1.txt). Madeira's modifications: LGPL-2.1-or-later, (C) 2026 Will
   Faust. BCD's modifications: LGPL-2.1-or-later. Source: the wine submodule.
-- FreeType 2.13.3 (Wine's font rendering), under the FreeType License (FTL),
+- FreeType 2.14.3 (Wine's font rendering), under the FreeType License (FTL),
   chosen from its FTL / GPL-2.0 dual licence. Portions of this software are
-  copyright (C) 2024 The FreeType Project (www.freetype.org). All rights
+  copyright (C) 2026 The FreeType Project (https://freetype.org). All rights
   reserved. The software is based in part on the work of the FreeType Team.
-  Licence text: legal/LICENSES/FTL-FreeType-2.13.3.txt.
+  Licence text: legal/LICENSES/FTL-FreeType-2.14.3.txt.
 - FEX-Emu (fork): MIT (FEX-MIT.txt); Madeira's modifications GPL-3.0-or-later
   with the exception. rpmalloc (fork): 0BSD (rpmalloc-0BSD.txt); Madeira's
   modifications GPL-3.0-or-later with the exception.
