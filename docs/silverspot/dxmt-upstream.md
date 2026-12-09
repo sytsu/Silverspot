@@ -66,6 +66,9 @@ cache is cleared. The cache version is not raised, so nobody loses a warm cache.
 | a11ff7f, bd18e5f, c0b3a37, c7da5a5, b1f8bdf, fd7763b, 20af9fc, 430d64d, 6449d48, d1c926c | They do not apply to the patched tree, because BCD's scripts or older code are in the same lines. Each would need its own port. |
 | 767d462, eec0b65, ffd907f | They conflict after BCD's scripts. eec0b65 covers the same case as BCD's `MADEIRA_SAMPLE_L_BIAS` switch. |
 | ce001df | `OUTPUT_CONTROL_POINT_ID` relative indexing. One hunk's new text contains its old text, so the script could not tell whether it was applied. |
+| ca4f7fb (hotpatchable methods called from each other, a Steam overlay double hook) | Its hunks are in the swap chain code that BCD reworked. It needs its own port against the fork. |
+| 41cb137, 0060b56 (memory budget event set at registration) | The fork's method is BCD's. By default it answers `DXGI_ERROR_UNSUPPORTED`: BCD measured RDR2 hang on a registration whose event never fires. With `MADEIRA_DXGI_BUDGET_EVENTS=1`, `patch-dxgi-budget-events.py` registers and sets the event at once, as 41cb137 does. |
+| f0f9000 (`simd_ballot` intrinsic name) | The pinned airconv has no SIMD ballot. |
 | The other October to December fixes | They do not apply to the patched tree as they are (airconv tessellation and geometry, winemetal leaks, d3d11 shared textures, swap chain formats), or they are D3D12, warnings, or a build with `DXMT_NO_PRIVATE_API`. |
 
 ## Limits
