@@ -3,8 +3,9 @@
 # which compiles freetype_ios.c against these headers and merges
 # build/libfreetype.a into libwin32u_unix.a (no Xcode project changes).
 #
-# Source: shallow clone of freetype 2.13.3 in research/freetype
-#   git clone --depth 1 --branch VER-2-13-3 https://github.com/freetype/freetype.git research/freetype
+# Source: shallow clone of freetype 2.14.3 in research/freetype
+#   git clone --depth 1 --branch VER-2-14-3 https://github.com/freetype/freetype.git research/freetype
+# Modified (Silverspot, 2026-12-09): 2.14.3 instead of 2.13.3.
 # All optional deps disabled — fonts are plain TTFs from wine/fonts/.
 set -e
 

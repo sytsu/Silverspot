@@ -26,11 +26,11 @@ dependency license texts are in `LICENSES/`. See "Why GPL-3.0-or-later" below.
 | **DXMT — Direct3D 9 / DXSO frontend** | **LGPL-2.1-or-later** | **LGPL-2.1-or-later**, kept as received | Written by **David Acevedo** (his commit `fe69cd3`, "feat(d3d9): add a Direct3D 9 frontend") and imported into `dxmt` from his fork of the same upstream: `https://github.com/dacevedo12/dxmt.git`, tag `v0.4-d3d9`, commit `e8dd4c656dcb74a6d970a30a397d1558b0e3fb2b`. That tree's licence is the DXMT project notice ("Copyright (c) 2023-2026 Feifan He for CodeWeavers", LGPL-2.1-or-later), which postdates upstream's MIT→LGPL relicense, so the import is **not** MIT. It is kept under LGPL-2.1-or-later as received: the LGPL-2.1 §3 option to distribute a copy under the ordinary GPL is not exercised, and that choice is left to the maintainer. 125hz's additions to the D3D9 path are licensed like the DXMT row. Licence text in `dxmt/COPYING.LIB` and `LICENSES/LGPL-2.1.txt`; the file-by-file list is in `dxmt/LICENSE-MADEIRA.md`. |
 | **rpmalloc** | 0BSD | 0BSD + **Will Faust's modifications GPL-3.0-or-later** | Nested submodule of FEX, forked to `willfaust/rpmalloc`. Commits by Ryan Houdek are **not** relicensed. |
 | **GMP** 6.3.0 | **LGPL-3.0-or-later** or GPL-2.0-or-later | Static (`libgmp.a`). |
-| **Nettle / Hogweed** 3.10.1 | **LGPL-3.0-or-later** or GPL-2.0-or-later | Static (`libnettle.a`, `libhogweed.a`). |
-| **GnuTLS** 3.8.9 | LGPL-2.1-or-later | Static (`libgnutls.a`). Used by Wine's bcrypt/secur32/crypt32. |
-| **FreeType** 2.13.3 | FreeType License (FTL), chosen from its FTL / GPL-2.0 dual licence | Static, merged into `libwin32u_unix.a` (`build/freetype-ios/build.sh`) | Wine's font rendering. Portions of this software are copyright © 2024 The FreeType Project (www.freetype.org). All rights reserved. The software is based in part on the work of the FreeType Team. Licence text: `app/Madeira/legal/LICENSES/FTL-FreeType-2.13.3.txt`. |
+| **Nettle / Hogweed** 3.10.2 | **LGPL-3.0-or-later** or GPL-2.0-or-later | Static (`libnettle.a`, `libhogweed.a`). |
+| **GnuTLS** 3.8.13 | LGPL-2.1-or-later | Static (`libgnutls.a`). Used by Wine's bcrypt/secur32/crypt32. |
+| **FreeType** 2.14.3 | FreeType License (FTL), chosen from its FTL / GPL-2.0 dual licence | Static, merged into `libwin32u_unix.a` (`build/freetype-ios/build.sh`) | Wine's font rendering. Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org). All rights reserved. The software is based in part on the work of the FreeType Team. Licence text: `app/Madeira/legal/LICENSES/FTL-FreeType-2.14.3.txt`. Silverspot (2026-12-09): 2.14.3 instead of 2.13.3. |
 | **Libraries inside Wine's modules** | per library, below | Unmodified, built into Wine's Windows modules from Wine's `libs/` | capstone (3-clause BSD-style, with LLVM's licence for its LLVM-derived parts), compiler-rt (University of Illinois/NCSA or MIT), FAudio (zlib), FluidSynth (LGPL-2.1-or-later), GSM 06.10 (its own permissive licence), libjpeg (IJG: this software is based in part on the work of the Independent JPEG Group), jxrlib (BSD-2-Clause), Little CMS (MIT), OpenLDAP (OpenLDAP Public License), mpg123 (LGPL-2.1), musl (MIT), libpng (libpng licence), libtiff (libtiff licence), LibTomCrypt (public domain / WTFPL), vkd3d (LGPL-2.1-or-later), zlib (zlib). Their licence files, as Wine ships them: `app/Madeira/legal/LICENSES/wine-libs/`. |
-| **FFmpeg** 7.1.5 — libavformat, libavcodec, libavutil, libswresample | **LGPL-2.1-or-later** | Static (`libavformat.a`, `libavcodec.a`, `libavutil.a`, `libswresample.a`). Configured `--disable-gpl --disable-nonfree --disable-version3 --disable-everything`, then only: the WMA-family decoders (`wmav1,wmav2,wmapro,wmalossless,xma1,xma2`), the `mp1,mp2,mp3` and `pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le` decoders, the Windows Media Video decoders (`wmv1,wmv2,wmv3,vc1`; they select FFmpeg's h263 decoder code, and its `h263` parser comes with it), the `mp3`, `wav`, `mov` (MP4/MOV/M4A) and `asf` demuxers and the `mpegaudio` parser. No H.264, HEVC or AAC decoder or parser (those streams are decoded by Apple's VideoToolbox/AudioToolbox), no protocols, no muxers, no zlib. No GPL, version3 or non-free component is enabled, so the result is LGPL-2.1-or-later. Used only by `build/ntdll-unix/winegstreamer_unixlib_ios.c`, `build/ntdll-unix/winegstreamer_wmv_ios.c` and `build/ntdll-unix/wg_parser_av_ios.c`, winegstreamer's unix side on this port (the Windows WMA and WMV decoder MFT/DMOs, and the wg_parser behind quartz's MP3/WAV splitters and Media Foundation's MP4 source); upstream Wine implements all of it with GStreamer, which does not exist on iOS; and by `build/ntdll-unix/winedmo_unixlib_ios.c`, winedmo's unix side (the ASF demuxer behind Wine's ASF media source, for the games that opt in), which is taken from Wine's `dlls/winedmo` (LGPL-2.1-or-later, Copyright 2024 Rémi Bernon for CodeWeavers) and carries a "Modified by BCD" notice. |
+| **FFmpeg** 7.1.6 — libavformat, libavcodec, libavutil, libswresample | **LGPL-2.1-or-later** | Static (`libavformat.a`, `libavcodec.a`, `libavutil.a`, `libswresample.a`). Configured `--disable-gpl --disable-nonfree --disable-version3 --disable-everything`, then only: the WMA-family decoders (`wmav1,wmav2,wmapro,wmalossless,xma1,xma2`), the `mp1,mp2,mp3` and `pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le` decoders, the Windows Media Video decoders (`wmv1,wmv2,wmv3,vc1`; they select FFmpeg's h263 decoder code, and its `h263` parser comes with it), the `mp3`, `wav`, `mov` (MP4/MOV/M4A) and `asf` demuxers and the `mpegaudio` parser. No H.264, HEVC or AAC decoder or parser (those streams are decoded by Apple's VideoToolbox/AudioToolbox), no protocols, no muxers, no zlib. No GPL, version3 or non-free component is enabled, so the result is LGPL-2.1-or-later. Used only by `build/ntdll-unix/winegstreamer_unixlib_ios.c`, `build/ntdll-unix/winegstreamer_wmv_ios.c` and `build/ntdll-unix/wg_parser_av_ios.c`, winegstreamer's unix side on this port (the Windows WMA and WMV decoder MFT/DMOs, and the wg_parser behind quartz's MP3/WAV splitters and Media Foundation's MP4 source); upstream Wine implements all of it with GStreamer, which does not exist on iOS; and by `build/ntdll-unix/winedmo_unixlib_ios.c`, winedmo's unix side (the ASF demuxer behind Wine's ASF media source, for the games that opt in), which is taken from Wine's `dlls/winedmo` (LGPL-2.1-or-later, Copyright 2024 Rémi Bernon for CodeWeavers) and carries a "Modified by BCD" notice. |
 | **TimGM6mb SoundFont** (the General MIDI sound bank for games' MIDI music) | **GPL-2.0** (as Debian's copyright file for `timgm6mb-soundfont` records it; Copyright 2004 Tim Brechbill, 2010 David Bolton, who tidied it for MuseScore). The author told the MuseScore project that some of the samples are his own and that the rest are public domain or under the GPL | Unmodified data file (5,969,788 bytes), downloaded at build time by `tools/fetch-soundfont.sh` into `app/Madeira/soundfont/` (SHA-256 `c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854`, checked; two sources give the same file: Debian's archive and the MuseScore repository) and bundled; it is **not** committed to this repository | Played by Apple's AUMIDISynth when a game opens a MIDI output device (`build/ntdll-unix/bcd_midi_synth_ios.m`). It is a data file read by Apple's synthesizer, not a program linked with BCD, so it stays under its own licence beside BCD's as part of an aggregate (GPL-2.0 and GPL-3.0 section 5). A SoundFont is its own source: the file is the form it is edited in. Licence text: `LICENSES/GPL-2.0.txt` (in the app: `legal/LICENSES/GPL-2.0.txt`); the notice that ships beside it: `app/Madeira/soundfont/NOTICE-TimGM6mb.txt`. A bank of the player's own (Files > BCD > SoundFonts) is the player's, never part of BCD. |
 | **Noto Sans JP** (Noto Sans CJK, the Japanese SubsetOTF file, Regular, version 2.004; the Japanese locale's font) | **SIL Open Font License 1.1** (Copyright 2014-2021 Adobe, the file's own copyright record; "Noto is a trademark of Google Inc.", its trademark record) | Unmodified font file (4,533,028 bytes), downloaded at build time by `tools/fetch-japanese-font.sh` into `app/Madeira/fonts-ja/` (SHA-256 `dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073`, checked; two sources give the same file: [`notofonts/noto-cjk`](https://github.com/notofonts/noto-cjk) commit `f8d157532fbfaeda587e826d4cd5b21a49186f7c` and Madeira commit `025c0ca2` of pull request #567, by nekodesusan-prog, which bundles it) and bundled; it is **not** committed to this repository | Linked into a game's `C:\windows\Fonts` only for a session with the Japanese locale (`env.MADEIRA_JAPANESE = 1`, `app/Madeira/BCDJapanese.c`), with the Windows Japanese font names mapped onto it; the next session without it takes both away. A data file read by Wine's font code, not a program linked with BCD, so it stays under its own licence beside BCD's. Licence text: `app/Madeira/fonts-ja/LICENSE-NotoSansJP-OFL-1.1.txt` and `LICENSES/OFL-1.1-NotoSansJP.txt` (in the app: `fonts-ja/` and `legal/LICENSES/OFL-1.1-NotoSansJP.txt`); the notice beside it: `app/Madeira/fonts-ja/NOTICE-NotoSansJP.txt`. The Japanese locale also uses Wine's code page tables `c_932/936/949/950.nls`, which BCD has shipped unmodified in `app/Madeira/nls/extra` since build 591. |
 | **{fmt}** | MIT | Static (`libfmt.a`), via FEX. |
@@ -1091,16 +1091,21 @@ not redistribute those copies.
 
 ## Corresponding source for the statically linked libraries
 
-`libgmp.a`, `libnettle.a`, `libhogweed.a` and `libgnutls.a` are tracked as
-compiled binaries, so the exact sources they were built from are tracked too:
+`libgmp.a`, `libnettle.a`, `libhogweed.a` and `libgnutls.a` are built by
+`build/gnutls-ios/build.sh` from the tracked sources below, and the workflow
+copies them into `app/Madeira/` for the link (Silverspot, 2026-12-09: before,
+GnuTLS 3.8.9 and Nettle 3.10.1 archives built by Madeira were tracked
+there):
 
 - `build/gnutls-ios/src/gmp-6.3.0.tar.xz`
-- `build/gnutls-ios/src/nettle-3.10.1.tar.gz`
-- `build/gnutls-ios/src/gnutls-3.8.9.tar.xz`
+- `build/gnutls-ios/src/nettle-3.10.2.tar.gz`
+- `build/gnutls-ios/src/gnutls-3.8.13.tar.xz`
 - `build/gnutls-ios/src/SHA256SUMS` -- checksums for the above
 - `build/gnutls-ios/build.sh` -- the exact build machinery and configure flags
 
-All three are unmodified upstream releases; no patches are applied. A reference
+All three are unmodified upstream releases; no patches are applied. Nettle
+3.10.2 carries upstream's signature (checked against the key Debian ships);
+GnuTLS 3.8.13 matches the checksum in Ubuntu's signed source index. A reference
 to an upstream project would not have been enough on its own, which is why the
 tarballs themselves are here.
 
@@ -1108,10 +1113,13 @@ FFmpeg's archives are git-ignored outputs of its build script (like
 `libntdll_unix.a`), but the app links them, so a built package contains them
 and the exact source they are built from is tracked here in the same way:
 
-- `build/ffmpeg/src/ffmpeg-7.1.5.tar.xz` -- the unmodified upstream release
-  from `ffmpeg.org`
+- `build/ffmpeg/src/ffmpeg-7.1.6.tar.xz` -- the unmodified upstream release
+  (Silverspot, 2026-12-09: made from upstream's `n7.1.6` tag the way
+  `ffmpeg.org`'s release tarballs are made, by `tools/make-ffmpeg-tarball.sh`,
+  whose `--verify` checks that it holds exactly the tag's files; its bytes
+  are not those of `ffmpeg.org`'s tarball)
 - `build/ffmpeg/src/SHA256SUMS` -- its checksum
-  (`de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f`), which
+  (`68f5d56f2c939ad29b529b2c68d44e020fae3d366ce6a90d51ba048f1b2104e9`), which
   every run of the build script verifies before extracting
 - `build/ffmpeg/build.sh` -- the exact build machinery and configure flags. No
   patches are applied, and the script needs no network.

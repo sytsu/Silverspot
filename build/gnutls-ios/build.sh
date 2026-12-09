@@ -22,9 +22,10 @@ SRC_DIR="$BUILD_DIR/src"
 OBJ_DIR="$BUILD_DIR/obj"
 PREFIX="$REPO_ROOT/toolchains/gnutls-ios"
 
+# Modified (Silverspot, 2026-12-09): Nettle 3.10.2 and GnuTLS 3.8.13 (were 3.10.1 and 3.8.9); the workflow now links this build.
 GMP_VER=6.3.0
-NETTLE_VER=3.10.1
-GNUTLS_VER=3.8.9
+NETTLE_VER=3.10.2
+GNUTLS_VER=3.8.13
 
 SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 CLANG=$(xcrun -f clang)

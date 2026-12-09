@@ -37,7 +37,7 @@ check(all(stale not in short for stale in ("DRAFT", "not in effect", "the Madeir
 check("adopted by\nMadeira on 2026-09-24" in short and "LICENSE-BCD.txt" in short
       and "https://github.com/thebcd69/bcd-games" in short,
       "the exception's adoption date, BCD's terms and BCD's repository are named")
-freetype = "Portions of this software are\n  copyright (C) 2024 The FreeType Project (www.freetype.org). All rights\n  reserved."
+freetype = "Portions of this software are\n  copyright (C) 2026 The FreeType Project (https://freetype.org). All rights\n  reserved."  # Silverspot 2026-12-09: FreeType 2.14.3
 check(freetype in short and "based in part on the work of the FreeType Team" in short,
       "FreeType's credit, as its licence asks")
 check("based in\npart on the work of the Independent JPEG Group" in short, "libjpeg's IJG credit")
@@ -48,11 +48,11 @@ check("BCD's modifications: LGPL-2.1-or-later" in short, "BCD's changes to Wine 
 full = (root / "THIRD-PARTY-NOTICES.md").read_text()
 bundled = (app / "legal" / "THIRD-PARTY-NOTICES.md").read_text()
 check(full == bundled, "the bundled THIRD-PARTY-NOTICES.md is the repository's, word for word")
-check("**BCD** is a fork of **Madeira**" in full and "| **FreeType** 2.13.3 |" in full
+check("**BCD** is a fork of **Madeira**" in full and "| **FreeType** 2.14.3 |" in full
       and "| **Libraries inside Wine's modules** |" in full,
       "THIRD-PARTY-NOTICES.md names BCD, FreeType and the libraries inside Wine's modules")
 
-ftl = app / "legal" / "LICENSES" / "FTL-FreeType-2.13.3.txt"
+ftl = app / "legal" / "LICENSES" / "FTL-FreeType-2.14.3.txt"
 check(ftl.exists() and "The FreeType Project LICENSE" in ftl.read_text(), "FreeType's licence text is bundled")
 libs = app / "legal" / "LICENSES" / "wine-libs"
 expected = {"capstone", "compiler-rt", "faudio", "fluidsynth", "gsm", "jpeg", "jxr", "lcms2", "ldap", "mpg123",

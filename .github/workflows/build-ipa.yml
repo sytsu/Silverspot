@@ -98,6 +98,9 @@ jobs:
           python3 tests/host/check-silverspot-fex-fixes.py
           python3 tests/host/check-silverspot-wine-fixes.py
           python3 tests/host/check-silverspot-wine-game-fixes.py
+          python3 tests/host/check-silverspot-ffmpeg-716.py
+          python3 tests/host/check-silverspot-gnutls-3813.py
+          python3 tests/host/check-silverspot-freetype-2143.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py
@@ -1113,7 +1116,7 @@ jobs:
 
       # ===== Group 3: needs a host FFmpeg (built once, then cached) =====
 
-      # Builds a host FFmpeg 7.1.5 from the tracked tarball on first use (1 m 46 s cold here, 7 s warm) into ~/.cache/madeira-host-ffmpeg/ (set
+      # Builds a host FFmpeg 7.1.6 from the tracked tarball on first use (1 m 46 s cold here, 7 s warm) into ~/.cache/madeira-host-ffmpeg/ (set
       # MADEIRA_HOST_FFMPEG to a prebuilt prefix to move it); then the production wg_parser under ASan/UBSan. Needs the diff of check-wg-parser.py.
       - name: Check wg-parser on libavformat (MP3/WAV/MP4)
         run: python3 tests/host/check-wg-parser.py
@@ -1596,8 +1599,9 @@ jobs:
       - name: Check the WMA decoder transform
         run: python3 tests/host/check-wma-decoder.py
 
-      - name: Clone freetype 2.13.3
-        run: git clone --depth 1 --branch VER-2-13-3 https://github.com/freetype/freetype.git research/freetype
+      # Silverspot (2026-12-09): FreeType 2.14.3 instead of 2.13.3 (docs/silverspot/freetype.md).
+      - name: Clone freetype 2.14.3
+        run: git clone --depth 1 --branch VER-2-14-3 https://github.com/freetype/freetype.git research/freetype
 
       - name: Build freetype-ios
         run: bash build/freetype-ios/build.sh
@@ -1614,7 +1618,7 @@ jobs:
             toolchains/gnutls-ios
             build/gnutls-ios/obj
             build/gnutls-ios/src
-          key: gnutls-ios-gmp6.3.0-nettle3.10.1-gnutls3.8.9-v1
+          key: gnutls-ios-gmp6.3.0-nettle3.10.2-gnutls3.8.13-v1
 
       - name: Build GnuTLS stack for iOS
         if: steps.gnutlscache.outputs.cache-hit != 'true'
@@ -1633,6 +1637,17 @@ jobs:
             exit 1
           fi
 
+      # Silverspot (2026-12-09): the app links the GnuTLS stack built here from build/gnutls-ios/src (GnuTLS 3.8.13, nettle 3.10.2,
+      # GMP 6.3.0). Before, it linked the archives committed in app/Madeira (GnuTLS 3.8.9 and nettle 3.10.1, built by Madeira), and
+      # the stack built here gave only the headers and the symbol table (build/crypto-unix/gen_gnutls_symtab.sh).
+      - name: Link the GnuTLS stack built from build/gnutls-ios/src (Silverspot)
+        run: |
+          for a in libgmp.a libnettle.a libhogweed.a libgnutls.a; do
+            [ -f "toolchains/gnutls-ios/lib/$a" ] || { echo "::error::toolchains/gnutls-ios/lib/$a is missing"; exit 1; }
+            cp "toolchains/gnutls-ios/lib/$a" "app/Madeira/$a"
+          done
+          strings app/Madeira/libgnutls.a | grep -qx "3.8.13" || { echo "::error::app/Madeira/libgnutls.a is not GnuTLS 3.8.13"; exit 1; }
+
       - name: Save GnuTLS iOS stack
         if: steps.gnutlscache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -1641,7 +1656,7 @@ jobs:
             toolchains/gnutls-ios
             build/gnutls-ios/obj
             build/gnutls-ios/src
-          key: gnutls-ios-gmp6.3.0-nettle3.10.1-gnutls3.8.9-v1
+          key: gnutls-ios-gmp6.3.0-nettle3.10.2-gnutls3.8.13-v1
 
       # Upstream's winegstreamer unix side (build/ntdll-unix) compiles against
       # toolchains/ffmpeg-ios, and the app target links the four archives from
