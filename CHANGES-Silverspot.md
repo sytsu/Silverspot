@@ -355,6 +355,17 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-09
 
+### Wine: twenty-two upstream fixes for media, devices, time zones, LDAP and .NET's loader
+An eighth batch, `tools/patch-wine-upstream-misc-fixes.py`: upstream commits from 11.5 to 12.0-rc1 without a Wine-Bug line. Among them:
+Media Foundation's source reader no longer ends a video early or drains only one sample when a second transform is in the chain, and
+no longer hands out an uninitialised buffer after a failed surface lock; MIDI streams are freed the right way; cfgmgr32 catches invalid
+notification handles; time zone years out of range are clamped; LDAP no longer overflows a buffer, frees twice or frees a static
+buffer. Code verbatim, no switch. 32-bit programs get all of it; the arm64ec avifil32 that the extra-DLL step builds gets its fix too.
+Built here for i386 without a warning. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-misc-fixes.py`, `tests/host/check-silverspot-wine-misc-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, both put-backs, the check).
+
 ### Wine: eighty-one upstream fixes for text, 2D graphics, windows and controls
 A seventh batch, `tools/patch-wine-upstream-graphics-fixes.py`: upstream commits from 11.5 to 12.0-rc1 without a Wine-Bug line for
 DirectWrite, GDI+, Direct2D, GDI and Uniscribe, user32's and comctl32's controls, comdlg32, uxtheme, wined3d's OpenGL path, DirectDraw,

@@ -202,6 +202,27 @@ Left out: comments, traces, typos and header-only changes; wined3d's Vulkan rend
 d3d11 (DXMT replaces them) and win32u (the unix side). `tests/host/check-silverspot-wine-graphics-fixes.py` checks the wiring and both
 put-backs, and with a Wine tree applies the script after the earlier patches, twice, and with a moved anchor.
 
+## Done: twenty-two fixes for media, devices, time zones, LDAP and .NET's loader (eighth batch, 2026-12-09)
+`tools/patch-wine-upstream-misc-fixes.py` carries 32 hunks from 22 upstream commits from 11.5 to 12.0-rc1 without a Wine-Bug line for
+Media Foundation (mfplat, mfreadwrite, the audio renderer), DirectShow's video window, spatial audio, winmm's MIDI streams, AVI files,
+cfgmgr32 (device properties and notifications), kernelbase's time zones, wintrust, mscoree, dbgeng and LDAP. Cutscene players, .NET
+launchers and controller hot-plug use them. The hunks were rebuilt against the tree as the workflow leaves it at this step, BCD's own
+Wine patches included (`tools/patch-wine-mfplat-d3d9-discard-copy.py` and `tools/patch-wine-wintrust-diag.py` change two of these files
+first), and every commit applied there without fuzz. The i386 farm gets everything; avifil32's file is put back after the extra-DLL
+step, so its arm64ec avifil32 gets it too, and the rest after the farm. Built here for i386 with llvm-mingw (all thirteen DLLs) without
+a warning, and avifile.c compiled for arm64ec with Wine's command line, also without one.
+
+| Area | Commits |
+|---|---|
+| Video and audio | 277cfd53fe and 9a26041b38 (the source reader ended a stream early, or drained one sample only, with a second transform), 328a20b8a2 (byte streams without an extension), 5ff02cf188 (`MFCalculateImageSize` with zero height), f436af4047 and bfb465e290 (a buffer left uninitialised after a failed surface lock), d93ccd7221 (a presentation clock without a time source), 4edd8205ad (video size on an unconnected pin), e237972495 (spatial audio formats), 0e7224e852 (MIDI streams freed the right way), 55ac249ed7 (AVI stream types) |
+| Devices and system | 3501d052ce (unnamed device properties), a0236b658e (invalid notification handles), 37279f3648 (time zone years out of range), 2974626684 (a parameter check in wintrust), 4bd7fd80be (mscoree's class factory with NULL), 97227defd0 (dbgeng module parameters) |
+| LDAP | c6b04cebc0 (a buffer overflow escaping filters), ab46fffadd (a double free), 19f5f55984 (a static buffer freed), 7025063aa2 and d18c3f4d79 (leaks) |
+
+Left out: 2c6cef02a5 (dbgeng) changes a public header; da00e5f5cc (ntdll's vectored handlers) is in already as BCD's
+`tools/patch-wine-veh-next-handler.py`; the opengl32 changes (BCD patches the same code), winegstreamer's and ntdll's unix side, traces
+and refactors. `tests/host/check-silverspot-wine-misc-fixes.py` checks the wiring and both put-backs, and with a Wine tree applies the
+script after the earlier patches (BCD's two included), twice, and with a moved anchor.
+
 ## Not taken, and why
 | Upstream | What | Why not here |
 |---|---|---|
