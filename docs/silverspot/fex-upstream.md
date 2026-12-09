@@ -101,6 +101,7 @@ from either may start more threads than before. Not tried on a device.
 | 503968891 (FEX-2612) | 8 MB of 32-bit address space returned | the Linux allocator path (jemalloc, FEXInterpreter); the Windows builds here use rpmalloc and WOW64's own layout |
 | DiskCache series (#5832 on) | upstream's on-disk code cache | BCD's `patch-fex-ios-ircache.py` (and Silverspot's native tier) is the cache here; the two would key and store differently |
 | x87StackOptimizationPass series | x87 tag-word fixes | do not apply: BCD's x87 exact-int64 work edits the same pass |
+| 74270a77e (after FEX-2612) | WOW64: the JIT context is locked while the ThreadCreationMutex is held, so Wine's cooperative suspend cannot leave it locked | it is written for upstream's cooperative suspend (`InSimulation`, `SuspendDoorbell`), which the pinned FEX does not have: its WOW64 module pauses threads through the control word's `PAUSED` and `IN_JIT` bits, and the pinned Wine never calls `BTCpuSuspendLocalThread` |
 
 **Next, when a rebase is worth it:** take FEX-2611.1, re-apply the overlays in `build-xtajit64.sh`'s order one at a time with their
 `tests/host/check-fex-*.py`, then drop `patch-fex-ios-upstream-pmulhrsw.py` (it refuses to apply once `VRSHRN` is in the tree and says so).
