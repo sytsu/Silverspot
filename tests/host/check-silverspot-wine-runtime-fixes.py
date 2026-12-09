@@ -86,8 +86,8 @@ check("patch-wine-upstream-runtime-fixes.py" in doc and all(c in doc for c in co
 check("patch-wine-upstream-runtime-fixes.py" in (R / "CHANGES-Silverspot.md").read_text(), "CHANGES-Silverspot.md has the entry")
 
 wine = pathlib.Path(os.environ.get("MADEIRA_WINE_TREE") or R / "wine")
-if not (wine / "dlls/msvcrt/scanf.h").is_file():
-    print("skip the Wine part: no Wine tree with dlls/ here")
+if not all((wine / f).is_file() for f in files):
+    print("skip the Wine part: no Wine tree with these files here (a sparse checkout lacks libs/)")
 else:
     # the workflow's earlier Wine patches that touch these files, in its order
     before = ["tools/patch-wine-mf-session-keep-node.py", "tools/patch-wine-upstream-fixes.py", "tools/patch-wine-upstream-game-fixes.py",

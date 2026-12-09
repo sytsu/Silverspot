@@ -105,6 +105,7 @@ jobs:
           python3 tests/host/check-silverspot-wine-libs.py
           python3 tests/host/check-silverspot-wine-media-fixes.py
           python3 tests/host/check-silverspot-wine-runtime-fixes.py
+          python3 tests/host/check-silverspot-wine-system-fixes.py
           python3 tests/host/check-silverspot-pso-manifest.py
           python3 tests/host/check-silverspot-shader-scavenge.py
           python3 tests/host/check-silverspot-jit-memory.py
@@ -2485,6 +2486,13 @@ jobs:
       - name: Patch wine with upstream fixes for the runtimes and Direct3D helpers (Silverspot)
         run: python3 tools/patch-wine-upstream-runtime-fixes.py wine
 
+      # Silverspot (2026-12-09): forty-one upstream Wine fixes without a Wine-Bug line for winhttp, wininet, urlmon, iphlpapi, dnsapi, crypt32,
+      # rsaenh, ncrypt, secur32 and msv1_0 (PE side), sechost, ole32, oleaut32, shell32 and kernelbase (tools/patch-wine-upstream-system-fixes.py),
+      # no switch. Their files reach the i386 farm only and are put back after it (the 64-bit DLLs stay the committed ones); a commit that does
+      # not apply is left out with a warning.
+      - name: Patch wine with upstream fixes for networking, crypto and OLE (Silverspot)
+        run: python3 tools/patch-wine-upstream-system-fixes.py wine
+
       # Engine review 2026-11-17: the unix side is compiled with -Wno-implicit-function-declaration, so an undeclared function that returns
       # 64 bits is silently cut to 32 (mach_absolute_time in signal_arm64_ios.c was). Every undeclared call must be a known int/void one.
       - name: Check undeclared calls of the unix side (no 64-bit result cut to 32)
@@ -4321,6 +4329,7 @@ jobs:
           git -C wine checkout -- dlls/ntdll/time.c   # Silverspot 2026-12-08: tools/patch-wine-qpc32.py
           git -C wine checkout -- dlls/dmime/midi.c dlls/dmime/segmentstate.c dlls/mf/clock.c dlls/mf/session.c dlls/mfplat/main.c dlls/mfplat/mediatype.c dlls/mfreadwrite/reader.c dlls/mfreadwrite/writer.c dlls/mmdevapi/client.c dlls/quartz/filtergraph.c dlls/winegstreamer/aac_decoder.c dlls/winegstreamer/media_source.c dlls/winegstreamer/quartz_parser.c dlls/winmm/joystick.c dlls/xinput1_3/main.c   # Silverspot 2026-12-09: tools/patch-wine-upstream-media-fixes.py
           git -C wine checkout -- dlls/dinput/device.c dlls/msvcrt/file.c dlls/msvcrt/math.c dlls/msvcrt/scanf.h dlls/ucrtbase/ucrtbase.spec libs/musl/src/math/rint.c   # Silverspot 2026-12-09: tools/patch-wine-upstream-runtime-fixes.py (its i386-only files)
+          git -C wine checkout -- dlls/crypt32/base64.c dlls/crypt32/encode.c dlls/crypt32/oid.c dlls/crypt32/rootstore.c dlls/dnsapi/record.c dlls/iphlpapi/iphlpapi_main.c dlls/kernelbase/debug.c dlls/kernelbase/loader.c dlls/kernelbase/registry.c dlls/msv1_0/main.c dlls/ncrypt/main.c dlls/ole32/ole2.c dlls/oleaut32/safearray.c dlls/oleaut32/varformat.c dlls/oleaut32/variant.c dlls/rsaenh/rsaenh.c dlls/sechost/security.c dlls/secur32/schannel.c dlls/secur32/thunks.c dlls/shell32/shfldr_fs.c dlls/urlmon/umon.c dlls/winhttp/cookie.c dlls/winhttp/request.c dlls/winhttp/url.c dlls/wininet/http.c dlls/wininet/urlcache.c   # Silverspot 2026-12-09: tools/patch-wine-upstream-system-fixes.py
           git -C wine checkout -- dlls/ntdll/loader.c
           git -C wine checkout -- dlls/dinput   # round 669: tools/patch-wine-dinput-cdecl-callbacks.py
           git -C wine checkout -- dlls/kernelbase/file.c   # build 666: the overlapped poll (i386 farm here; arm64ec only in kernelbase-optin.dll)

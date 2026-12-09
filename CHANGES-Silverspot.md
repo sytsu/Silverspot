@@ -355,6 +355,20 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-09
 
+### Wine: forty-one upstream fixes for networking, TLS and crypto, OLE automation and kernelbase
+A fifth batch, `tools/patch-wine-upstream-system-fixes.py`: upstream commits since 11.4 for winhttp, wininet, urlmon, iphlpapi, dnsapi,
+crypt32, rsaenh, ncrypt, secur32 and msv1_0, sechost, ole32, oleaut32, shell32 and kernelbase without a Wine-Bug line. Among them:
+iphlpapi no longer reads past its table on a machine with no network interface; winhttp no longer writes past a buffer or leaves a
+redirect's URL unterminated, and reports no data for an empty response; schannel reports the right missing size for an incomplete TLS
+record and no longer leaks on two error paths; `OutputDebugStringW(NULL)` no longer crashes; several oleaut32 conversions and formats
+give the right result. Code verbatim, no switch; one pair goes in as a unit. 32-bit games and launchers get it (the i386 farm); the 64-bit
+DLLs stay the committed ones. Built here for i386 without a warning. Thirty-five more were tried or reviewed and left out. Not tried on
+a device.
+- **New:** `tools/patch-wine-upstream-system-fixes.py`, `tests/host/check-silverspot-wine-system-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`; `tests/host/check-silverspot-wine-runtime-fixes.py` (skips its Wine part on a
+  sparse checkout without `libs/`).
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, the put-back, the check).
+
 ### Wine: twenty-nine upstream fixes for the C and C++ runtimes and the Direct3D helpers
 A fourth batch, `tools/patch-wine-upstream-runtime-fixes.py`: upstream commits since 11.4 for msvcrt, ucrtbase, the C++ runtime, d3dx9,
 d3dx10, d3dx11, d3dcompiler, d3d10 and DirectInput without a Wine-Bug line. Among them: `fscanf` on a NULL file and C++ stream

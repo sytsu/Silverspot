@@ -127,6 +127,30 @@ filtering) applies but calls helpers from a later d3dx9 rework, so it does not c
 code in committed binaries. `tests/host/check-silverspot-wine-runtime-fixes.py` checks the wiring and both put-backs, and with a Wine
 tree applies the script after the earlier patches, twice, and with a moved anchor.
 
+## Done: forty-one fixes for networking, crypto and OLE (fifth batch, 2026-12-09)
+`tools/patch-wine-upstream-system-fixes.py` carries 59 hunks from 41 upstream commits since 11.4 for winhttp, wininet, urlmon,
+iphlpapi, dnsapi, crypt32, rsaenh, ncrypt, secur32 and msv1_0 (PE side only), sechost, ole32, oleaut32, shell32 and kernelbase, again
+only commits without a Wine-Bug line. Launchers, store front ends and online games use the networking and TLS DLLs; anything that
+formats or converts VARIANTs (VB-style scripting, many old games' tools) uses oleaut32. The hunks were rebuilt against the tree after
+the fourth batch. 199ef80eb0+863ffbe877 goes in as one unit because the second rewrites the first's lines; the result matches
+upstream's `VarImp` line for line. Everything reaches the i386 farm only: every file is put back after it, and the 64-bit DLLs stay
+the committed ones (the extra-DLL step builds none of these). Built here for i386 with llvm-mingw (all fifteen DLLs) without a warning.
+
+| Area | Commits |
+|---|---|
+| Crashes and memory errors | 4781a7128e (iphlpapi read past its table with no network interface), c031c7a265 (`OutputDebugStringW(NULL)`), df71145f22 and 99b764e094 (winhttp wrote past a buffer, a redirect's URL unterminated), a1cc1b9c98 and d52e2c87ae (winhttp failed allocations), a5ea938598 (a NULL count to the response stream's Read), cb47d15fc2 (`SafeArrayGetElement` checked the wrong allocation), 4220de1c29 and f8ca33aab8 (oleaut32 format buffers sized wrong), e240785fcb (secur32's ANSI package comment copied with the wrong length), eb4d67e498 (`ConvertStringSidToSid` read past a short string), 3f4bff72fa (urlmon download lengths), 244a31a814 (`SHRegGetUSValueW` with NULL data), bf9b5e567c (crypt32 returned from inside `__TRY`, leaving its handler registered), 70b5903fde (`HttpSendRequestExA` buffer sizes) |
+| Leaks | cb3de0f05b (wininet authorization), 703ae78590 and c034186e97 (schannel error paths) |
+| Wrong results | 020d0e36c4 (winhttp reported data for an empty response), 35b1e7eb9a (schannel's missing size for an incomplete TLS record), 8060d2d91d (`GetModuleFileName` truncation), 199ef80eb0+863ffbe877 (`VarImp` with NULL and CY or DATE), 777485c3f5, 3e48860db4, f8b1ce3c42 and f6317153b1 (oleaut32 conversions, `VarSub`, `VarFormatPercent`, the last second of the maximum date), ad7a877df2 (the Documents folder's display path), 84f282bd2a, 1b0c0e3b41 and f16ee9c3ea (rsaenh provider type, HMAC with an unknown hash, an ncrypt property that must stay read-only), 73e1322a1c (NTLM server token), 349d6af5b5, cfff3d00fb and 5df2ef62da (crypt32 OID registration, base64 line separators, a root certificate that fails to load), 0aabb19436 and 087af9aff4 (winhttp URL escaping length, out parameters on error), c1f55d60f3 (wininet cache sync time), 68302741b2 (`DnsRecordCopyEx` data length), 01599743e2 (`DoDragDrop` without OLE) |
+
+Left out after a try: eef8e97dd3 and e9ab7a9d63 (crypt32), a48b1ff36b, fd4f05012d, 93ef2498b3, 6f5922a916, eff89ef29c and d7f953859d
+(winhttp), the five iertutil URI fixes, f43cb2df17, 97fb9f9ad8 and f3770adbd1 (bcrypt), 95b5a111cb, c9d2b5d34f and 770f0b9c7b (secur32),
+d6086ff34c (rsaenh) and 2020261203 (ncrypt): their context is not in the pin. 08bdb1dcdd allocates with `VirtualAlloc` what the pin's
+`LsaFreeReturnBuffer` frees with `free()`, and 558b407d2f relies on later LSA changes. bf2a7ffd7a, f4a9724c89, df5c23cc34 and 1170e76ca5
+change unix-side code. f7ddcd148f (a public header), 0c3635270b (`GetUserNameW` rewritten), f0021d7919 and 00580f7d6b (behaviour
+changes), 46b4efbb47, c71e441de3 and 684e847754 (their rebuilt hunks did not match upstream's line for line) and 62fdad0b6d (a trace)
+are not taken. `tests/host/check-silverspot-wine-system-fixes.py` checks the wiring and the put-back, and with a Wine tree applies the
+script after the earlier patches, twice, and with a moved anchor.
+
 ## Not taken, and why
 | Upstream | What | Why not here |
 |---|---|---|
