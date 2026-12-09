@@ -353,6 +353,22 @@ A write-up only: upstream LuaJIT has no ARM64EC support, so the LÖVE cluster (l
 yet. It records what was checked, what is ready (E1, N2) and the order of work. See `docs/silverspot/love-native.md`.
 - **New:** `docs/silverspot/love-native.md`.
 
+## 2026-12-09
+
+### Wine: thirteen more upstream fixes, and the touched 32-bit DLLs compiled
+Thirteen more upstream Wine bug fixes (11.5 to 11.23) go into `tools/patch-wine-upstream-game-fixes.py`. Their context lines moved in
+the pin, so their hunks carry the pin's context; the lines they remove and add are upstream's, checked line for line. They cover
+GdipCreateBitmapFromGdiDib, `_Sinh`, overflow in msvcrt's aligned allocation, `_wassert`, `NtReleaseSemaphore`'s count check (unix
+side: every game), signature attribute order, menu bar height, the 8-bit DIB palette, empty OpenType name records, a DirectMusic leak
+and `SetupCopyOEMInf` retrying forever. Four of them change lines an earlier fix adds and go with it as one unit, so a second run stays a
+no-op. Two more go into BCD's iOS copies (Wine-Bug 60698: the desktop handle asks for `MAXIMUM_ALLOWED`, and creating a window no
+longer checks the desktop's access rights). The full pinned tree with both upstream scripts applied was built here for i386 with
+llvm-mingw, every touched module but winegstreamer; that build found 1d2603e020 (GDI+ antialiased fills), which needs code the pin
+lacks, and it is left out. 189 fixes in this script now. Not tried on a device.
+- **Modified:** `tools/patch-wine-upstream-game-fixes.py`, `tests/host/check-silverspot-wine-game-fixes.py`, `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the two put-back lists), `build/win32u-unix/winstation_ios.c`,
+  `build/wineserver/window_ios.c`.
+
 ## 2026-12-08
 
 ### DXMT: an append/counter UAV's counter starts at zero, empty draws return early; the fixes in the 64-bit opt-in d3d11-src.dll

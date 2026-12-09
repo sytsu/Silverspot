@@ -9,8 +9,8 @@ fixes one by one, with no switch. A fix goes in only if it applies cleanly and n
 | PE DLLs, 32-bit (every DLL the fixes touch) | this Wine tree, into the i386 farm | 32-bit games |
 | PE DLLs, 64-bit, that upstream's arm64ec set does not ship: d3dx9_24 to _42, d3dx10, d3dx11, d3dcompiler_33 to _46, d3d10, msvcp60 to msvcp120, riched20, gdiplus, cabinet, hnetcfg, d2d1 | this Wine tree, by the extra-DLL step (`tools/build-wine-extra-dlls.sh`) | 64-bit games |
 | PE DLLs, 64-bit, the rest | committed binaries | nobody (they stay as they are) |
-| win32u's `freetype.c`, `bitmap.c`, `menu.c`, `opengl.c`, `window.c`; ntdll's unix `file.c` and `socket.c`; `server/sock.c`, `server/thread.c` | this Wine tree, for iOS | every game |
-| ntdll's `virtual.c`, the wineserver's `fd.c`, win32u's `sysparams.c` and `defwnd.c` | BCD's iOS copies (`build/ntdll-unix/virtual_ios.c`, `build/wineserver/fd_ios.c`, `build/win32u-unix/sysparams_ios.c`, `build/win32u-unix/defwnd_ios.c`) | every game |
+| win32u's `freetype.c`, `bitmap.c`, `menu.c`, `opengl.c`, `window.c`; ntdll's unix `file.c`, `socket.c` and `sync.c`; `server/sock.c`, `server/thread.c` | this Wine tree, for iOS | every game |
+| ntdll's `virtual.c`, the wineserver's `fd.c` and `window.c`, win32u's `sysparams.c`, `defwnd.c` and `winstation.c` | BCD's iOS copies (`build/ntdll-unix/virtual_ios.c`, `build/wineserver/fd_ios.c`, `build/wineserver/window_ios.c`, `build/win32u-unix/sysparams_ios.c`, `build/win32u-unix/defwnd_ios.c`, `build/win32u-unix/winstation_ios.c`) | every game |
 
 ## Done: sixteen fixes in the tree, three in the iOS copies
 `tools/patch-wine-upstream-fixes.py` carries 29 hunks from 16 upstream commits. The workflow applies it before the unix sides are
@@ -29,11 +29,17 @@ Its docstring lists what each commit fixes.
 and with a moved anchor. It runs the workflow's later Wine patches on the same files after it, and compiles `mmap_is_in_reserved_area`
 from `virtual_ios.c` with test ranges.
 
-## Done: 176 more fixes for the DLLs games load
-`tools/patch-wine-upstream-game-fixes.py` carries 300 hunks from 176 upstream commits: every commit from Wine 11.5 to 11.23 that has a
-`Wine-Bug:` line, touches a DLL that a game, its launcher or its installer loads, and applies to the pin. The workflow runs it right
-after the first script. Each line of its docstring is the upstream subject. It works commit by commit: when a commit's anchor has
-moved (after a pin bump), that commit is left out with a `::warning::` line and the others still go in.
+## Done: 189 more fixes for the DLLs games load
+`tools/patch-wine-upstream-game-fixes.py` carries 326 hunks from 189 upstream commits: every commit from Wine 11.5 to 11.23 that has a
+`Wine-Bug:` line, touches a DLL that a game, its launcher or its installer loads, and applies to the pin. 176 apply as they are. 13 more
+apply once their context lines are taken from the pin. Their hunks were rebuilt that way, and the lines they remove and add were
+checked line for line against upstream's. The workflow runs the script right after the first one. One of the thirteen, 60551e1d7b,
+sits in code the first script's c5c79c0f6a changes, so it needs that script first. Each line of the script's docstring is the upstream
+subject.
+
+It works unit by unit. A unit is one commit, or one of four pairs where a later commit changes lines an earlier one adds:
+8adc2570ea+506b1585dd, fcb4ce047a+3d1bb905d0, 25f928ad07+80bac98816 and 89b51cc364+f3de8edf99. Pairing them keeps a second run a no-op.
+When a unit's anchor has moved (after a pin bump), that unit is left out with a `::warning::` line and the others still go in.
 
 | Area | Commits |
 |---|---|
@@ -46,11 +52,15 @@ moved (after a pin bump), that commit is left out with a `::warning::` line and 
 | 2D drawing and images (18: d2d1, windowscodecs, gdiplus) | 783df23166 c2f0d81c7b d8c6ee87b3 ae94d31a3e fc407f776b 89b35d3f70 4ae80e26e5 1fc89cc934 86dd3eed9a dec10790fc d4ec67a6f2 456f454324 779bdcb9b8 d22810d47b acedef2f0b 7832417985 7c7438bddb 30a8ee48ce |
 | COM and OLE (15: ole32, coml2, combase, oleaut32) | 0996e5c271 32bffb779d 4bf02ed101 d891fd33f6 a50748f6ba 5821f22093 e42cc66975 b7bf171ee7 de7152e0a1 81b91d695a 82e6473430 40551e9e17 968b915ea4 6880117619 e3c3d34867 |
 | Network and security (18: bcrypt, ws2_32, crypt32, wininet, mpr, mapi32, urlmon, hnetcfg, cryptnet, dplayx) | 809a5212e0 866547fb1f d71531e780 af25fb409c 98cddabf6a b47d5ddb5c 4afdeb537d acdbd8f9c5 eb02a3235f 793e2e71f3 436ec312c3 1af715fb57 81db815a81 563aa5f6fe 3fef3b5d3a cdc6f6c942 e199427123 412a292464 |
+| Thirteen with the pin's context (13) | 47c4fef676 (GdipCreateBitmapFromGdiDib), 3d1bb905d0 (`_Sinh`), e01036ca3a (opengl32 handle index), 105ced5bc1 (`_wassert` buffer size), 60551e1d7b (overflow in aligned allocation), 3e182735ea (`NtReleaseSemaphore` count check, unix side), a358d7ecf1 (signature attribute order), 1e3979fd3c (SysLink break characters), 0568158eca (DirectMusic wave format leak), f3de8edf99 (menu bar height), 80bac98816 (8-bit DIB palette from an 8-bit display DC), 506b1585dd (empty OpenType name records), bba498b42b (`SetupCopyOEMInf` retrying forever) |
 | Setup and shell (8: shell32, setupapi, cabinet) | 50f326a462 dc64d49e35 6a1df4121c c9723c90f1 2a662c61b5 2d2dc3db07 aa5d80283c 26df2000ed |
 
-Two more go into BCD's iOS copies of win32u files: 79e718d7bf (`WM_PRINT` with `PRF_CHILDREN` clips each child it draws,
-`defwnd_ios.c`) and 45f00f925f (`cleanup_devices()` runs before the display mutex is released, so another process cannot delete a GPU's
-registry keys it just marked, `sysparams_ios.c`).
+Four more go into BCD's iOS copies:
+- 79e718d7bf: `WM_PRINT` with `PRF_CHILDREN` clips each child it draws (`defwnd_ios.c`).
+- 45f00f925f: `cleanup_devices()` runs before the display mutex is released, so another process cannot delete a GPU's registry keys it
+  just marked (`sysparams_ios.c`).
+- abbb05d476 and d0ae314156 (Wine-Bug 60698): the desktop handle asks for `MAXIMUM_ALLOWED`, and creating a window no longer checks the
+  desktop's access rights (`winstation_ios.c`, the wineserver's `window_ios.c`).
 
 The files of the modules the extra-DLL step builds for arm64ec stay patched until that step, then are put back. Every other file is put
 back after the i386 farm. winegstreamer's files are among those, so the 64-bit `winegstreamer.dll` the extra-DLL step builds stays as it is.
@@ -62,11 +72,16 @@ Left out of this batch:
 | 154443024b | adds a new header file (`PssQuerySnapshot` stub) |
 | bfdb48f4e1 | a `D3D12GetInterface` stub at the end of a file: the text anchor would apply twice |
 | d04adb1f32 | wm_reader's streams freed only on the last release; `tools/patch-wine-wmreader-compressed-streams.py` resets the stream count where upstream stops freeing them |
+| 1d2603e020 | GDI+ antialiased fills: needs span code from earlier upstream commits the pin lacks (it did not compile) |
 | scripting, browser, 16-bit, X11 and Wayland, MSI, scanner and printer fixes | not what games load here |
 
-`tests/host/check-silverspot-wine-game-fixes.py` checks the wiring and both put-backs. It applies the script to the pinned tree alone,
-after the first batch, twice, and with a moved anchor (only that commit is left out). It runs the workflow's later Wine patches on the
-same files after it and checks the two iOS copies.
+`tests/host/check-silverspot-wine-game-fixes.py` checks the wiring and both put-backs. It applies the script to the pinned tree alone
+(all but 60551e1d7b), after the first batch (everything), twice, and with a moved anchor (only that unit is left out). It runs the
+workflow's later Wine patches with and without the script and checks the four iOS copies.
+
+The 32-bit PE side was compiled here: the full pinned tree with both scripts applied, built for i386 with llvm-mingw against native
+Wine tools, for every module either script touches but winegstreamer (not configured here without GStreamer; its files were
+syntax-checked for i686). That compile is what found 1d2603e020.
 
 ## Not taken, and why
 | Upstream | What | Why not here |
@@ -76,7 +91,7 @@ same files after it and checks the two iOS copies.
 | 1ad0e3fed6 | exit unwind without TEB frames | the ARM, ARM64 and x86-64 ntdll only: committed binaries here |
 | d7f7d8031a | `NtUserGetRawInputDeviceList` in WoW64 | wow64win.dll is a 64-bit committed binary |
 | ff4ceb83af | `GetComboBoxInfo` without a message | needs `get_control_state`, which the pin does not have |
-| 209a01f4e7, 3e182735ea, 3f4393e5ff, 5fcf25652c, f01b373b05, a1bae27f21, f245eb3c81, c59db3f544, d8b9b7c087, 7c1a2f86e0 | SIMD exception codes, semaphores, export forwarders, the reserved area, i386 exception stack, raw mouse input, mouse clipping, dsound downsampling, XInput, wined3d | do not apply to the pin as they are |
+| 209a01f4e7, 3f4393e5ff, 5fcf25652c, f01b373b05, a1bae27f21, f245eb3c81, c59db3f544, d8b9b7c087, 7c1a2f86e0 | SIMD exception codes, semaphores, export forwarders, the reserved area, i386 exception stack, raw mouse input, mouse clipping, dsound downsampling, XInput, wined3d | do not apply to the pin as they are |
 
 ## Limits
 None of this has been tried on a device. The committed 64-bit PE DLLs keep the pinned code; only the 64-bit extras listed above get

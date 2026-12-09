@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# Silverspot (2026-12-08): 176 more upstream Wine bug fixes for the DLLs games load (tools/patch-wine-upstream-game-fixes.py) and two
-# into BCD's iOS copies of win32u files, no switch. The workflow applies the script after tools/patch-wine-upstream-fixes.py and before
-# the unix sides are compiled, and puts every file it touches back: the arm64ec extras' files after the extra-DLL step, the rest after
-# the i386 farm. On the pinned tree every commit applies (alone and after the first batch), twice is a no-op, a commit whose anchor
-# moved is left out with a warning while the others still go in, and the workflow's other Wine patches on the same files still apply.
+# Silverspot (2026-12-08): 189 more upstream Wine bug fixes for the DLLs games load (tools/patch-wine-upstream-game-fixes.py) and four
+# into BCD's iOS copies of win32u and wineserver files, no switch. The workflow applies the script after tools/patch-wine-upstream-fixes.py
+# and before the unix sides are compiled, and puts every file it touches back: the arm64ec extras' files after the extra-DLL step, the
+# rest after the i386 farm. On the pinned tree after the first batch every commit applies (alone, all but the one that needs the first
+# batch), twice is a no-op, a commit whose anchor moved is left out with a warning while the others still go in, and the workflow's
+# other Wine patches on the same files still apply.
 import importlib.util
 import pathlib
 import re
@@ -30,14 +31,16 @@ check(text.startswith("#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-3.
 spec = importlib.util.spec_from_file_location("wgfixes", script)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
-commits = []
+units = []
 for c, *_ in mod.HUNKS:
-    if c not in commits:
-        commits.append(c)
-check(len(commits) == 176 and set(commits) == set(mod.TITLES), "176 upstream commits, each titled", len(commits))
-check(all(c in mod.__doc__ for c in commits), "the docstring lists every commit")
-check(all(c in mod.__doc__ for c in ("79e718d7bf", "45f00f925f", "178f11f1c5", "154443024b", "bfdb48f4e1", "d04adb1f32")),
-      "the docstring names the two iOS-copy fixes and the four left out")
+    if c not in units:
+        units.append(c)
+commits = [c for u in units for c in u.split("+")]
+check(len(units) == 185 and len(commits) == 189 and len(set(commits)) == 189 and set(units) == set(mod.TITLES),
+      "189 upstream commits in 185 units (four pairs), each titled", (len(units), len(commits)))
+check(all(c in mod.__doc__ for c in commits) and all(u in mod.__doc__ for u in units if "+" in u), "the docstring lists every commit and names the four pairs")
+check(all(c in mod.__doc__ for c in ("79e718d7bf", "45f00f925f", "abbb05d476", "d0ae314156", "178f11f1c5", "154443024b", "bfdb48f4e1", "d04adb1f32", "1d2603e020")),
+      "the docstring names the four iOS-copy fixes and the five left out")
 spec1 = importlib.util.spec_from_file_location("wfixes", first)
 mod1 = importlib.util.module_from_spec(spec1)
 spec1.loader.exec_module(mod1)
@@ -103,10 +106,12 @@ else:
 
         a = copy("alone")
         p = run(script, a)
-        check(p.returncode == 0 and "applied (300 hunks of 176 upstream fixes; 0 already in; 0 left out)" in p.stdout and "::warning::" not in p.stdout,
-              "applies to the pinned tree: 300 hunks, nothing left out", p.stdout + p.stderr)
+        check(p.returncode == 0 and "applied (324 hunks of 188 upstream fixes; 0 already in; 1 left out)" in p.stdout
+              and p.stdout.count("::warning::") == 1 and "::warning::patch-wine-upstream-game-fixes: 60551e1d7b" in p.stdout,
+              "alone on the pinned tree: all but 60551e1d7b, which needs the first batch's c5c79c0f6a (the workflow runs that first)", p.stdout + p.stderr)
         p2 = run(script, a)
-        check(p2.returncode == 0 and "already applied" in p2.stdout, "twice is a no-op", p2.stdout + p2.stderr)
+        check(p2.returncode == 0 and "applied (0 hunks of 188 upstream fixes; 324 already in; 1 left out)" in p2.stdout,
+              "alone, a second run changes nothing", p2.stdout + p2.stderr)
         check("FILE_SUPPORTS_OPEN_BY_FILE_ID" in (a / "wine/dlls/ntdll/unix/file.c").read_text()
               and "IPPROTO_IP, IPV6_MTU_DISCOVER" not in (a / "wine/dlls/ntdll/unix/socket.c").read_text()
               and "thread->inflight[i].server = thread->inflight[i].client = -1;\n                clear_error();\n" in (a / "wine/server/thread.c").read_text(),
@@ -116,8 +121,9 @@ else:
         base = copy("base")
         q1 = run(first, f)
         q2 = run(script, f)
-        check(q1.returncode == 0 and q2.returncode == 0 and "0 left out" in q2.stdout and "::warning::" not in q2.stdout,
-              "after the first batch, as in the workflow, every commit still applies", q1.stdout + q2.stdout + q2.stderr)
+        check(q1.returncode == 0 and q2.returncode == 0 and "applied (326 hunks of 189 upstream fixes; 0 already in; 0 left out)" in q2.stdout
+              and "::warning::" not in q2.stdout and "already applied" in run(script, f).stdout,
+              "after the first batch, as in the workflow, every commit applies, and twice is a no-op", q1.stdout + q2.stdout + q2.stderr)
         run(first, base)
         # every later Wine patch of the workflow, in order, on the tree with and without this script: what applies without it applies with it
         later = [(m.group(1), m.group(2).strip())
@@ -134,14 +140,15 @@ else:
         check(len(later) >= 12 and not bad, f"the workflow's later Wine patches ({both} of {len(later)} apply here without it) still apply with it", bad)
 
         m_ = copy("moved")
+        run(first, m_)
         sock = m_ / "wine/dlls/ntdll/unix/socket.c"
         s = sock.read_text()
         check(s.count("IPPROTO_IP, IPV6_MTU_DISCOVER") == 1, "the moved-anchor case has its anchor")
         sock.write_text(s.replace("IPPROTO_IP, IPV6_MTU_DISCOVER", "IPPROTO_IP,  IPV6_MTU_DISCOVER"))
         p3 = run(script, m_)
         check(p3.returncode == 0 and "::warning::patch-wine-upstream-game-fixes: fc5dd34cc3" in p3.stdout and "(anchor moved); left out" in p3.stdout
-              and "1 left out" in p3.stdout and "of 175 upstream fixes" in p3.stdout,
-              "a moved anchor leaves that commit out with a warning; the other 175 go in", p3.stdout + p3.stderr)
+              and "1 left out" in p3.stdout and "of 188 upstream fixes" in p3.stdout,
+              "a moved anchor leaves that unit out with a warning; the other 188 commits go in", p3.stdout + p3.stderr)
         check("IPPROTO_IP,  IPV6_MTU_DISCOVER" in sock.read_text()
               and "FILE_SUPPORTS_OPEN_BY_FILE_ID" in (m_ / "wine/dlls/ntdll/unix/file.c").read_text(),
               "the left-out commit's file is unchanged there, the others are applied")
@@ -151,6 +158,12 @@ dw = (R / "build/win32u-unix/defwnd_ios.c").read_text()
 check("clip_rgn = NtGdiCreateRectRgn( 0, 0, 0, 0 );" in dw and "old_clip = NtGdiGetRandomRgn( hdc, clip_rgn, NTGDI_RGN_MIRROR_RTL | 1 );" in dw
       and "NtGdiIntersectClipRect( hdc, rect.left, rect.top, rect.right, rect.bottom );" in dw and "NtGdiDeleteObjectApp( clip_rgn );" in dw,
       "defwnd_ios.c: 79e718d7bf (WM_PRINT with PRF_CHILDREN clips each child)")
+ws = (R / "build/win32u-unix/winstation_ios.c").read_text()
+check("NtUserCreateDesktopEx( &attr, NULL, NULL, 0, MAXIMUM_ALLOWED, 0 );" in ws and "STANDARD_RIGHTS_REQUIRED | DESKTOP_ALL_ACCESS, 0 );" not in ws,
+      "winstation_ios.c: abbb05d476 (the desktop handle asks for MAXIMUM_ALLOWED)")
+wn = (R / "build/wineserver/window_ios.c").read_text()
+check("if (!(desktop = get_thread_desktop( current, 0 ))) return NULL;" in wn and "get_thread_desktop( current, DESKTOP_CREATEWINDOW )" not in wn,
+      "window_ios.c: d0ae314156 (creating a window does not check the desktop's access rights)")
 sp = (R / "build/win32u-unix/sysparams_ios.c").read_text()
 rel = sp[sp.find("static void release_display_manager_ctx( struct device_manager_ctx *ctx )"):]
 rel = rel[:rel.find("\n}\n")]
@@ -159,7 +172,7 @@ check(0 < rel.find("if (ctx->gpu_count) cleanup_devices();") < rel.find("release
 
 # --- docs
 doc = (R / "docs/silverspot/wine-upstream.md").read_text()
-check("tools/patch-wine-upstream-game-fixes.py" in doc and "176" in doc and "left out" in doc, "docs/silverspot/wine-upstream.md describes the second batch")
+check("tools/patch-wine-upstream-game-fixes.py" in doc and "189" in doc and "left out" in doc, "docs/silverspot/wine-upstream.md describes the second batch")
 ch = (R / "CHANGES-Silverspot.md").read_text()
 check("tools/patch-wine-upstream-game-fixes.py" in ch, "CHANGES-Silverspot.md has the entry")
 
