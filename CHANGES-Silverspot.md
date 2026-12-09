@@ -369,6 +369,35 @@ lacks, and it is left out. 189 fixes in this script now. Not tried on a device.
 - **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the two put-back lists), `build/win32u-unix/winstation_ios.c`,
   `build/wineserver/window_ios.c`.
 
+### GnuTLS 3.8.13 and Nettle 3.10.2, built from the tracked sources
+Wine's TLS (schannel), certificates and bcrypt run on GnuTLS. The app linked GnuTLS 3.8.9 and Nettle 3.10.1 archives that Madeira built and
+committed; the workflow built the stack too, but only for headers. Now it builds GnuTLS 3.8.13 (2026-04-29) and Nettle 3.10.2 from
+`build/gnutls-ios/src/` and the app links that build. The archives are no longer tracked. GnuTLS's NEWS lists 20 security advisories since
+3.8.9, six rated high (DTLS reassembly overruns, name constraints), and overreads and double-frees in certificate parsing and an OCSP
+revocation bypass. The tarballs come from
+Ubuntu's archive: Nettle's upstream signature checks out, and GnuTLS's checksum is the one in Ubuntu's signed source index. Built here for
+Linux with the same configure flags; all 106 GnuTLS functions Wine looks up are there. Not built for iOS here, not tried on a device.
+- **New:** `tests/host/check-silverspot-gnutls-3813.py`, `docs/silverspot/gnutls.md`, `build/gnutls-ios/src/gnutls-3.8.13.tar.xz`,
+  `build/gnutls-ios/src/nettle-3.10.2.tar.gz` (in place of 3.8.9's and 3.10.1's).
+- **Modified (BCD's):** `build/gnutls-ios/build.sh`, `build/gnutls-ios/src/SHA256SUMS`, `.github/workflows/build-ipa.yml` (cache key, the copy
+  step), `.gitignore`, the three notices files.
+- **Removed (BCD's):** `app/Madeira/libgmp.a`, `libnettle.a`, `libhogweed.a`, `libgnutls.a` from git (now built).
+
+### FFmpeg 7.1.6
+The FFmpeg the app links for game media (WMA, WMV/VC-1, MP3, WAV, MP4/MOV, ASF) goes from 7.1.5 to 7.1.6, the release of 2026-11-30.
+131 of its commits touch the decoders, demuxers and libraries the app builds. Among them: VC-1 checks every bit reader it sets up and
+frees its slice buffer on failure, the VC-1 parser resets after a header with complete frames, ASF reads image attachments again, a
+failed decoder open no longer crashes the demuxer, and MP4/MOV fixes for fragment index sizes, timestamp overflow and leaks. ffmpeg.org
+cannot be reached from here, so the tarball was made from upstream's `n7.1.6` tag the way ffmpeg.org's tarballs are made (7.1.5's
+has exactly its tag's files); its checksum is not ffmpeg.org's. `tools/make-ffmpeg-tarball.sh --verify 7.1.6` checks it against the tag.
+The host builds of the WMA, WMV/ASF and media-parser tests pass with it. Not tried on a device.
+- **New:** `tools/make-ffmpeg-tarball.sh`, `tests/host/check-silverspot-ffmpeg-716.py`, `docs/silverspot/ffmpeg.md`,
+  `build/ffmpeg/src/ffmpeg-7.1.6.tar.xz` (in place of `ffmpeg-7.1.5.tar.xz`).
+- **Modified (BCD's):** `build/ffmpeg/build.sh`, `build/ffmpeg/src/SHA256SUMS`, `.github/workflows/build-ipa.yml`,
+  `THIRD-PARTY-NOTICES.md`, `app/Madeira/legal/THIRD-PARTY-NOTICES.md`, `app/Madeira/licenses/THIRD-PARTY-NOTICES.txt`,
+  `build/ntdll-unix/winegstreamer_unixlib_ios.c` (a comment), `tests/host/check-wg-parser.py`, `tests/host/check-wma-decoder.py`,
+  `tests/host/check-wmv-asf.py`, `tests/host/check-vproc.py`, `tools/gen-video-test-clips.sh`.
+
 ## 2026-12-08
 
 ### DXMT: an append/counter UAV's counter starts at zero, empty draws return early; the fixes in the 64-bit opt-in d3d11-src.dll

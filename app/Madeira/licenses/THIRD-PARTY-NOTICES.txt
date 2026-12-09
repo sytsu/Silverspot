@@ -122,8 +122,8 @@ Statically linked into the application binary:
   licence notice: Copyright (c) 2023-2026 Feifan He for CodeWeavers):
   LGPL-2.1-or-later (LGPL-2.1.txt), kept under LGPL-2.1-or-later as received.
   Source: the dxmt submodule; its LICENSE-MADEIRA.md lists the imported files.
-- GnuTLS 3.8.9: LGPL-2.1-or-later (LGPL-2.1.txt).
-- Nettle 3.10.1 and Hogweed 3.10.1: dual-licensed LGPL-3.0-or-later /
+- GnuTLS 3.8.13: LGPL-2.1-or-later (LGPL-2.1.txt).
+- Nettle 3.10.2 and Hogweed 3.10.2: dual-licensed LGPL-3.0-or-later /
   GPL-2.0-or-later; LGPL-3.0-or-later is elected (LGPL-3.0.txt).
 - GMP 6.3.0: dual-licensed LGPL-3.0-or-later / GPL-2.0-or-later;
   LGPL-3.0-or-later is elected (LGPL-3.0.txt).
@@ -134,10 +134,11 @@ Statically linked into the application binary:
   BSD-3-Clause selected from its BSD / GPL-2.0 dual licence (ZSTD-BSD.txt).
 - liblzma: public domain / 0BSD, the iOS SDK's system library, linked
   dynamically; nothing is bundled.
-- FFmpeg 7.1.5 (libavformat, libavcodec, libavutil, libswresample):
+- FFmpeg 7.1.6 (libavformat, libavcodec, libavutil, libswresample):
   LGPL-2.1-or-later (LGPL-2.1.txt), configured without any GPL, version3 or
-  non-free component. Source tarball (the unmodified upstream release from
-  ffmpeg.org) and its SHA-256: build/ffmpeg/src, built by build/ffmpeg/build.sh.
+  non-free component. Source tarball (the unmodified upstream release, made
+  from upstream's n7.1.6 tag as ffmpeg.org's tarballs are) and its SHA-256:
+  build/ffmpeg/src, built by build/ffmpeg/build.sh.
 
 Separate Windows DLLs built from unmodified third-party source (opt-in per game; Wine's own DLLs stay the default):
 - d3d8to9 v1.16.0 (https://github.com/crosire/d3d8to9), BSD-2-Clause, (C) 2015 Patrick Mours: i386-windows/d3d8to9.dll,

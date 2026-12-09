@@ -42,13 +42,18 @@
 # --disable-asm: the C paths are enough for these decoders, and it keeps the
 # archive identical in behaviour to the one the port was tested with.
 #
-# The source is the unmodified upstream release tarball, TRACKED in
+# The source is the unmodified upstream release, TRACKED in
 # build/ffmpeg/src/ (as build/gnutls-ios/src/ tracks GnuTLS, GMP and nettle):
 # it is the corresponding source of the archives the app links, and the build
 # needs no network. It is checked against build/ffmpeg/src/SHA256SUMS before
-# anything is extracted; a mismatch aborts. No patches are applied. The
-# checksum is the one pinned when the tarball was downloaded from
-# https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz.
+# anything is extracted; a mismatch aborts. No patches are applied.
+# Modified (Silverspot, 2026-12-09): FFmpeg 7.1.6 instead of 7.1.5. Its
+# tarball was made from upstream's n7.1.6 tag the way upstream's release
+# tarballs are made (git archive, without the .gitignore and .gitattributes
+# files, with a VERSION file): 7.1.5's tarball from ffmpeg.org has the same
+# files as its tag made this way. The bytes differ from ffmpeg.org's
+# ffmpeg-7.1.6.tar.xz, so the checksum is this tarball's, not ffmpeg.org's.
+# tools/make-ffmpeg-tarball.sh makes it again.
 #
 # Re-runnable: configure runs again only when the source checksum or configure arguments change
 # (they are stamped into the build tree) or when --reconfigure is passed.
@@ -61,7 +66,7 @@ OBJ_DIR="$BUILD_DIR/obj"
 PREFIX="$REPO_ROOT/toolchains/ffmpeg-ios"
 APP_DIR="$REPO_ROOT/app/Madeira"
 
-FFMPEG_VERSION=7.1.5
+FFMPEG_VERSION=7.1.6
 TARBALL="$SRC_DIR/ffmpeg-${FFMPEG_VERSION}.tar.xz"
 BUILD="$OBJ_DIR/build-$FFMPEG_VERSION"
 
