@@ -151,6 +151,57 @@ changes), 46b4efbb47, c71e441de3 and 684e847754 (their rebuilt hunks did not mat
 are not taken. `tests/host/check-silverspot-wine-system-fixes.py` checks the wiring and the put-back, and with a Wine tree applies the
 script after the earlier patches, twice, and with a moved anchor.
 
+## Done: forty-two Wine-Bug fixes for scripting, installers, WMI and 16-bit programs (sixth batch, 2026-12-09)
+`tools/patch-wine-upstream-app-fixes.py` carries 88 hunks from 42 upstream commits from 11.5 to 11.22 that have a `Wine-Bug:` line and
+touch DLLs `tools/patch-wine-upstream-game-fixes.py`'s list left out: VBScript and JScript, MSI, MSXML, MSHTML and ieframe, WMI
+(wbemprox), the firewall (hnetcfg), windowscodecs' format converter, kernelbase's console start, ncrypt and the 16-bit kernel, GDI,
+multimedia and COM. Installers (their custom actions and dialogs), launchers and their scripts, and old 16-bit games use them. The
+hunks were rebuilt against the tree after the fifth batch; only one candidate needed fuzz to apply (af38a86cfa, left out below). Two
+pairs go in as units because the later commit rewrites lines the earlier one adds: f23999d574+a400877e1e and e43cf3a6ef+0df8488bb3.
+The i386 farm gets everything. msi's, msxml3's, wbemprox's and hnetcfg's files are put back after the extra-DLL step, so its arm64ec
+msi (the EA app's 64-bit service needs it), msxml3, wbemprox and hnetcfg get them too; the rest are put back after the farm. Built here
+for i386 with llvm-mingw (vbscript, jscript, msi, msxml3, mshtml, ieframe, kernelbase, ncrypt, windowscodecs, wbemprox, hnetcfg and the
+four 16-bit DLLs) without a compiler warning, and the extras' files compiled for arm64ec with Wine's command lines, also without one.
+VBScript's grammar has 12 shift/reduce conflicts after it, as upstream's had after the same commits (8 before).
+
+| Area | Commits |
+|---|---|
+| VBScript and JScript | e031842647 and b54977d65b (`GetScriptDispatch("")`), 2bebd1ce8c (`Split("")`), f23999d574+a400877e1e (a colon-prefixed statement and an empty Else in an If block), 5b9aef78f7 (inline and multi-line ElseIf and Else), a5b34ee111 (`Me(Idx)`), 2873b4d077 (named items called with arguments), 0664e975b0 (a Const used before its declaration), 549eb9b2e5 (objects passed to Property Let), 826e839cbf (a dot after a line continuation), 8706a2f366 (indexing a call's result), e43cf3a6ef+0df8488bb3 (`GetRef`; comparing a string with a number), 5e64abec5b (parentheses around a Sub's first argument), a01fc7d63b (no implicit semicolon after a dot), 8e9a31365b (`RegExp.prototype`) |
+| Installers and HTML | d91a8a7cf6 (any exception in a custom action DLL is caught, so the install goes on), 65d26d9bd4 and c64f5444b0 (custom action results and arguments), d1c23af127 (the RPC connection closed at unload), fd1a09b870 (a saved database's string table), 3bc60211a3, 46e5cabca7 and d2432859b1 (combo boxes in installer dialogs), 0da47ca592 (MSXML SAX and UTF-16 big-endian), c8ee376048 (a double free in MSHTML), 5b9e1f26e3 (a reference count in MSHTML), ecfb065fd4 (ieframe post data sent twice) |
+| System | 8f15e13a19, d218a44f67 and b9a6fa8ec4 (WMI: processor and service properties, the SecurityCenter2 namespace), a16303e893 (the firewall's `IsPortAllowed`), 56605d46f9 (windowscodecs' BlackWhite conversion), b39663ddd8 (conhost.exe started in system32), c30414f652 (ncrypt padding flags) |
+| 16-bit programs | 514aa86410 and f88c7dbef0 (krnl386 resources), ce759db674 (volume labels for INT 21h FindFirst), 6ae4e3b2d1 (gdi.exe DIB pitch), f5a506d386 (mmsystem timer callbacks), c034fa3ea4 (compobj's allocator) |
+
+Left out: ff4ceb83af (`GetComboBoxInfo`) needs `get_control_state`, and af38a86cfa (a minimised window's Present in wined3d and dxgi)
+the swapchain's frame latency semaphore; the pin has neither, and af38a86cfa applied only with fuzz, in the wrong place, and did not
+compile. 55719ae5f1 is for Wine's d3d11, which DXMT replaces here. The others that apply are stubs or new features, drivers this build
+does not ship (winex11, winewayland, scanners) or the unix side. `tests/host/check-silverspot-wine-app-fixes.py` checks the wiring and
+both put-backs, and with a Wine tree applies the script after the earlier patches, twice, and with a moved anchor.
+
+## Done: eighty-one fixes for text, 2D graphics, windows and controls (seventh batch, 2026-12-09)
+`tools/patch-wine-upstream-graphics-fixes.py` carries 203 hunks from 81 upstream commits from 11.5 to 12.0-rc1 without a Wine-Bug
+line for DirectWrite, GDI+, Direct2D, GDI and Uniscribe, user32's and comctl32's controls, comdlg32, uxtheme, wined3d's OpenGL path,
+DirectDraw, dbghelp, DirectSound capture, rpcrt4, sechost, hidclass and windowscodecs' DDS decoder. Games' menus, launchers and
+their font rendering use these DLLs. Every commit applied without fuzz to the tree after the sixth batch. Two also change a
+Makefile.in, and those lines are hunks here too: a776725194 (dwrite imports kernelbase) and 5d013145a9 (hidclass.sys no longer
+imports user32; 496eed7a, in the pin since 9.4, made the window-station check it drops unnecessary). The i386 farm gets everything.
+GDI+'s, Direct2D's and DirectDraw's files are put back after the extra-DLL step, so its arm64ec gdiplus, d2d1 and ddraw (opt-in) get
+them too; the rest are put back after the farm. sechost's service.c goes back to the pin before the extra-DLL step, which applies BCD's
+own guard for the same function (`tools/patch-wine-sechost-notify.py`) to the pin's text. Built here for i386 with llvm-mingw (the
+sixteen DLLs and hidclass.sys) without a new warning (rpcrt4's two come from the pin's own diagnostics), and the extras' files compiled
+for arm64ec with Wine's command lines without one.
+
+| Area | Commits |
+|---|---|
+| Text | 0246a13dcf, 1b4280dde2 and cec6b8117e (DirectWrite file streams checked offsets wrongly), a6fc12e4a9 (TTC header size), 2b3e3d7666 (format 10 CMAP header), 691c9e3143 (contextual lookups), eb76babec3 (a use-after-free in layout), 48ab4f271b and 208d17c5b4 (leaks), 4d3f7928b6 and 0847b545cd (QueryInterface), 81537369ec (font fallback), 70577c3e3c (hidden variation axes), 941f8a14bf (format property changes), d6c6461733 (bidi classes), a776725194 (a font with no subfamily name), 20ee7c3cb2 (Uniscribe wrote past its glyph buffer), 874a751aa3 (Tamil), 8597bca23e, 4f9fccac48 and 524df1b830 (GDI and EMF recording) |
+| 2D graphics | 228557e936 (GDI+ NULL checks), 568aca4e2a (an integer overflow drawing images), 89ce36638f, 0441dbfc73, 4a771f32a8, 614887f33c and b02a929e6b (images without a metafile handle or graphics), 76be398f17 and deacf31e09 (empty streams, files that cannot be opened), 1535a94119 (palettes), a579004836, fe840ce474, 9af1cb53eb, 8bb2a57669 and 191766ac0a (string layout and measuring), f6a397054c (path points), d20b224e0b (EMF+ images), e6e9d7627c (font families after substitution); 4334512575 and 9b1eb46383 (Direct2D use-after-frees), 6f981b85d7, 535d68f02a, ee607cf42b, 7fccdf7e1c and 662ebcb03b (leaks), 9e375e9f93 (effect properties), 8818d2aca6 (layers in command lists), ccd9f75e68, 7de470a0b9, 4d0f243727 and 1f6d226351 (geometry), 38f1edde7a (brush unit modes); 258ee951ab (an integer overflow in the DDS decoder) |
+| Windows and controls | 48740ec274 (class name lengths), cd3e9ba0a7 (dialog results), e0551578d6 (the desktop window check), 2f66b17d51, 27ee4f5db2 and d173753872 (list boxes), 3d37b45b9e (tree views), 5c286288d9 (tab focus), 7ab107afe6 (file dialogs' default extension), 6737c00857 and be8fe5d69d (uxtheme) |
+| Direct3D and DirectDraw | 0ff2188fb1 (non-colour blits), b58c221630 (shaders reading buffers and multisample textures), a0eb3b8e53 (buffer views without buffer textures), 01e1aeaa3c (backbuffer clears), 1ec446b9ae (swapchain latency), b3f63962dd (the command stream queue on separate cache lines), 7586644cad (format parsing), 303b790376 (DirectDraw exclusive fullscreen) |
+| Other | e235a4500c, 53bac7c5f3, 53a0cdd776 and f4eea401e4 (dbghelp, which crash reporters use), 07eb3a56ca (DirectSound capture locks), 8023acff4a (RPC range unmarshalling), d8aa0abfb5 (device notifications), 5d013145a9 (hidclass.sys) |
+
+Left out: comments, traces, typos and header-only changes; wined3d's Vulkan renderer (wined3d draws with OpenGL here), Wine's dxgi and
+d3d11 (DXMT replaces them) and win32u (the unix side). `tests/host/check-silverspot-wine-graphics-fixes.py` checks the wiring and both
+put-backs, and with a Wine tree applies the script after the earlier patches, twice, and with a moved anchor.
+
 ## Not taken, and why
 | Upstream | What | Why not here |
 |---|---|---|

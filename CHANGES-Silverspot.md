@@ -355,6 +355,31 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-09
 
+### Wine: eighty-one upstream fixes for text, 2D graphics, windows and controls
+A seventh batch, `tools/patch-wine-upstream-graphics-fixes.py`: upstream commits from 11.5 to 12.0-rc1 without a Wine-Bug line for
+DirectWrite, GDI+, Direct2D, GDI and Uniscribe, user32's and comctl32's controls, comdlg32, uxtheme, wined3d's OpenGL path, DirectDraw,
+dbghelp, DirectSound capture, rpcrt4, sechost, hidclass and windowscodecs. Among them: Uniscribe no longer writes past its glyph
+buffer; DirectWrite checks font file offsets correctly and no longer uses freed memory when a layout fails; GDI+ and Direct2D gain
+missing NULL checks, an integer overflow check and fixes for leaks and use-after-frees on error paths; the DDS decoder checks for an
+integer overflow; wined3d keeps its command stream queue fields on separate cache lines. Code verbatim, no switch. 32-bit programs get
+all of it; the arm64ec gdiplus, d2d1 and ddraw that the extra-DLL step builds get their fixes too. Built here for i386 and, for the
+extras' files, compiled for arm64ec, without a new warning. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-graphics-fixes.py`, `tests/host/check-silverspot-wine-graphics-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, both put-backs, the check).
+
+### Wine: forty-two upstream fixes for scripting, installers, WMI and 16-bit programs
+A sixth batch, `tools/patch-wine-upstream-app-fixes.py`: upstream commits from 11.5 to 11.22 with a Wine-Bug line for the DLLs the
+game-fixes list left out. Among them: an exception of any kind in an MSI custom action DLL is caught and the install goes on; installer
+combo boxes show their values; VBScript gets `GetRef`, compares a string with a number as Windows does and parses several If/Else and
+call forms it rejected; WMI reports more processor and service properties and the SecurityCenter2 namespace; 16-bit programs keep their
+discardable resources. Code verbatim, no switch; two pairs go in as units. 32-bit programs get all of it; the arm64ec msi, msxml3,
+wbemprox and hnetcfg DLLs that the extra-DLL step builds get their fixes too. Built here for i386 and, for the extras' files, compiled
+for arm64ec, without a compiler warning. Not tried on a device.
+- **New:** `tools/patch-wine-upstream-app-fixes.py`, `tests/host/check-silverspot-wine-app-fixes.py`.
+- **Modified:** `docs/silverspot/wine-upstream.md`.
+- **Modified (BCD's):** `.github/workflows/build-ipa.yml` (the step, both put-backs, the check).
+
 ### Wine: forty-one upstream fixes for networking, TLS and crypto, OLE automation and kernelbase
 A fifth batch, `tools/patch-wine-upstream-system-fixes.py`: upstream commits since 11.4 for winhttp, wininet, urlmon, iphlpapi, dnsapi,
 crypt32, rsaenh, ncrypt, secur32 and msv1_0, sechost, ole32, oleaut32, shell32 and kernelbase without a Wine-Bug line. Among them:
