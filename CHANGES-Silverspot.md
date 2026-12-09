@@ -355,6 +355,19 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-09
 
+### Wine: nineteen upstream fixes for the C and C++ runtimes (ninth batch)
+`tools/patch-wine-upstream-crt-fixes.py` takes 19 upstream Wine commits from 11.5 to 12.0-rc1 without a Wine-Bug line for msvcrt's
+sources (msvcrt, msvcr80 to msvcr120, ucrtbase) and msvcp90's (msvcp60 to msvcp140), 103 hunks, verbatim, no switch. Seven exports
+that were stubs work now (`_vwprintf_l`, `_wprintf_l`, `_aligned_recalloc`, `_aligned_offset_recalloc`, the complex hyperbolic
+helpers, `_Ctraits<>::_Isinf`, `GetNextAsyncId`), so a program that calls one no longer crashes on it. `ctime_s` takes a zero time
+and returns `EINVAL` for a negative one instead of ending the program; the UCRT's `tmpnam()` names are full paths in the temporary
+folder; `strftime` takes `%O`; a child inherits a descriptor's EOF state; `_commit` sets `errno`. The i386 farm gets all of it, the
+arm64ec msvcp60 to msvcp120 the C++ part. Left out: the commit that makes every default `abort()` raise a fast-fail exception. Built
+here for i386 (thirteen DLLs) and msvcp90's files for arm64ec without a warning. Not tried on a device.
+- **Added:** `tools/patch-wine-upstream-crt-fixes.py`, `tests/host/check-silverspot-wine-crt-fixes.py`.
+- **Modified:** `.github/workflows/build-ipa.yml` (the step, both put-backs, the check; the eighth batch's comment says twenty-four),
+  `docs/silverspot/wine-upstream.md`.
+
 ### DXMT: two more upstream shader-converter fixes (a tessellation crash, firstbit_shi)
 `tools/patch-dxmt-upstream-081.py` takes three more upstream airconv commits, ported against the patched tree: ce001df lets a hull
 shader index the input patch with its output control point ID. The converter returned an uninitialised index there and crashed while
