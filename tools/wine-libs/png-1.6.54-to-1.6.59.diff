@@ -1,0 +1,1429 @@
+diff --git a/libs/png/AUTHORS b/libs/png/AUTHORS
+index b9c0fffcfd7d894e2005a2d94952c7057841531b..f892145db88232e6e5d3875c93e8f34b10c43460 100644
+--- a/libs/png/AUTHORS
++++ b/libs/png/AUTHORS
+@@ -7,6 +7,7 @@ Authors, for copyright and licensing purposes.
+  * Adam Richter
+  * Alexander Smorkalov
+  * Andreas Dilger
++ * Anthony Hurtado
+  * Chris Blume
+  * Cosmin Truta
+  * Dave Martindale
+@@ -15,8 +16,10 @@ Authors, for copyright and licensing purposes.
+  * Glenn Randers-Pehrson
+  * Greg Roelofs
+  * Guy Eric Schalnat
++ * Halil Oktay
+  * James Yu
+  * John Bowler
++ * Joshua Inscoe
+  * Kevin Bracey
+  * Lucas Chollet
+  * Magnus Holmgren
+@@ -25,6 +28,7 @@ Authors, for copyright and licensing purposes.
+  * Mans Rullgard
+  * Matt Sarett
+  * Mike Klein
++ * Mohammad Seet
+  * Pascal Massimino
+  * Paul Schmidt
+  * Petr Simecek
+@@ -33,12 +37,15 @@ Authors, for copyright and licensing purposes.
+  * Sam Bushell
+  * Samuel Williams
+  * Simon-Pierre Cadieux
++ * Taegu Ha (하태구)
+  * Tim Wegner
+  * Tobias Stoeckmann
+  * Tom Lane
+  * Tom Tanner
+  * Vadim Barkov
+  * Willem van Schaik
++ * Yuelin Wang (王跃林)
++ * Yuki Sekiguchi
+  * Zhijie Liang
+  * Apple Inc.
+     - Zixu Wang (王子旭)
+diff --git a/libs/png/png.c b/libs/png/png.c
+index d184a306d543f8300931b76b75bb0032cef609b6..68cfc42e8961ebe3334fc1a416d44758afba8c67 100644
+--- a/libs/png/png.c
++++ b/libs/png/png.c
+@@ -13,7 +13,7 @@
+ #include "pngpriv.h"
+ 
+ /* Generate a compiler error if there is an old png.h in the search path. */
+-typedef png_libpng_version_1_6_54 Your_png_h_is_not_version_1_6_54;
++typedef png_libpng_version_1_6_59 Your_png_h_is_not_version_1_6_59;
+ 
+ /* Sanity check the chunks definitions - PNG_KNOWN_CHUNKS from pngpriv.h and the
+  * corresponding macro definitions.  This causes a compile time failure if
+@@ -820,7 +820,7 @@ png_get_copyright(png_const_structrp png_ptr)
+    return PNG_STRING_COPYRIGHT
+ #else
+    return PNG_STRING_NEWLINE \
+-      "libpng version 1.6.54" PNG_STRING_NEWLINE \
++      "libpng version 1.6.59" PNG_STRING_NEWLINE \
+       "Copyright (c) 2018-2026 Cosmin Truta" PNG_STRING_NEWLINE \
+       "Copyright (c) 1998-2002,2004,2006-2018 Glenn Randers-Pehrson" \
+       PNG_STRING_NEWLINE \
+@@ -1170,7 +1170,7 @@ png_xy_from_XYZ(png_xy *xy, const png_XYZ *XYZ)
+       return 1;
+ 
+    /* The reference white is simply the sum of the end-point (X,Y,Z) vectors so
+-    * the fillowing calculates (X+Y+Z) of the reference white (media white,
++    * the following calculates (X+Y+Z) of the reference white (media white,
+     * encoding white) itself:
+     */
+    d = dblue;
+@@ -1215,9 +1215,9 @@ png_XYZ_from_xy(png_XYZ *XYZ, const png_xy *xy)
+     * (-0.0770) because the PNG spec itself requires the xy values to be
+     * unsigned.  whitey is also required to be 5 or more to avoid overflow.
+     *
+-    * Instead the upper limits have been relaxed to accomodate ACES AP1 where
++    * Instead the upper limits have been relaxed to accommodate ACES AP1 where
+     * redz ends up as -600 (-0.006).  ProPhotoRGB was already "in range."
+-    * The new limit accomodates the AP0 and AP1 ranges for z but not AP0 redy.
++    * The new limit accommodates the AP0 and AP1 ranges for z but not AP0 redy.
+     */
+    const png_fixed_point fpLimit = PNG_FP_1+(PNG_FP_1/10);
+    if (xy->redx   < 0 || xy->redx > fpLimit) return 1;
+@@ -1328,7 +1328,7 @@ png_XYZ_from_xy(png_XYZ *XYZ, const png_xy *xy)
+     *    red-scale + green-scale + blue-scale = 1/white-y = white-scale
+     *
+     * So now we have a Cramer's rule solution where the determinants are just
+-    * 3x3 - far more tractible.  Unfortunately 3x3 determinants still involve
++    * 3x3 - far more tractable.  Unfortunately 3x3 determinants still involve
+     * multiplication of three coefficients so we can't guarantee to avoid
+     * overflow in the libpng fixed point representation.  Using Cramer's rule in
+     * floating point is probably a good choice here, but it's not an option for
+@@ -1697,7 +1697,7 @@ png_icc_check_header(png_const_structrp png_ptr, png_const_charp name,
+     * into R, G and B channels.
+     *
+     * Previously it was suggested that an RGB profile on grayscale data could be
+-    * handled.  However it it is clear that using an RGB profile in this context
++    * handled.  However it is clear that using an RGB profile in this context
+     * must be an error - there is no specification of what it means.  Thus it is
+     * almost certainly more correct to ignore the profile.
+     */
+@@ -2915,7 +2915,7 @@ png_gamma_significant(png_fixed_point gamma_val)
+     *
+     *    2.2/(2+51/256) == 1.00035524
+     *
+-    * I.e. vanishly small (<4E-4) but still detectable in 16-bit linear (+/-
++    * I.e. vanishingly small (<4E-4) but still detectable in 16-bit linear (+/-
+     * 23).  Note that the Adobe choice seems to be something intended to give an
+     * exact number with 8 binary fractional digits - it is the closest to 2.2
+     * that is possible a base 2 .8p representation.
+diff --git a/libs/png/png.h b/libs/png/png.h
+index 84ddff1980b126f003acbbfeafc9e9759a4ac0e9..70e6eaebfd9db32c9e6b247a523454e09d95a35c 100644
+--- a/libs/png/png.h
++++ b/libs/png/png.h
+@@ -1,6 +1,6 @@
+ /* png.h - header file for PNG reference library
+  *
+- * libpng version 1.6.54
++ * libpng version 1.6.59
+  *
+  * Copyright (c) 2018-2026 Cosmin Truta
+  * Copyright (c) 1998-2002,2004,2006-2018 Glenn Randers-Pehrson
+@@ -14,7 +14,7 @@
+  *   libpng versions 0.89, June 1996, through 0.96, May 1997: Andreas Dilger
+  *   libpng versions 0.97, January 1998, through 1.6.35, July 2018:
+  *     Glenn Randers-Pehrson
+- *   libpng versions 1.6.36, December 2018, through 1.6.54, January 2026:
++ *   libpng versions 1.6.36, December 2018, through 1.6.59, September 2026:
+  *     Cosmin Truta
+  *   See also "Contributing Authors", below.
+  */
+@@ -238,7 +238,7 @@
+  *    ...
+  *    1.5.30                  15    10530  15.so.15.30[.0]
+  *    ...
+- *    1.6.54                  16    10654  16.so.16.54[.0]
++ *    1.6.59                  16    10659  16.so.16.59[.0]
+  *
+  *    Henceforth the source version will match the shared-library major and
+  *    minor numbers; the shared-library major version number will be used for
+@@ -274,7 +274,7 @@
+  */
+ 
+ /* Version information for png.h - this should match the version in png.c */
+-#define PNG_LIBPNG_VER_STRING "1.6.54"
++#define PNG_LIBPNG_VER_STRING "1.6.59"
+ #define PNG_HEADER_VERSION_STRING " libpng version " PNG_LIBPNG_VER_STRING "\n"
+ 
+ /* The versions of shared library builds should stay in sync, going forward */
+@@ -285,7 +285,7 @@
+ /* These should match the first 3 components of PNG_LIBPNG_VER_STRING: */
+ #define PNG_LIBPNG_VER_MAJOR   1
+ #define PNG_LIBPNG_VER_MINOR   6
+-#define PNG_LIBPNG_VER_RELEASE 54
++#define PNG_LIBPNG_VER_RELEASE 59
+ 
+ /* This should be zero for a public release, or non-zero for a
+  * development version.
+@@ -316,7 +316,7 @@
+  * From version 1.0.1 it is:
+  * XXYYZZ, where XX=major, YY=minor, ZZ=release
+  */
+-#define PNG_LIBPNG_VER 10654 /* 1.6.54 */
++#define PNG_LIBPNG_VER 10659 /* 1.6.59 */
+ 
+ /* Library configuration: these options cannot be changed after
+  * the library has been built.
+@@ -426,7 +426,7 @@ extern "C" {
+ /* This triggers a compiler error in png.c, if png.c and png.h
+  * do not agree upon the version number.
+  */
+-typedef char *png_libpng_version_1_6_54;
++typedef char *png_libpng_version_1_6_59;
+ 
+ /* Basic control structions.  Read libpng-manual.txt or libpng.3 for more info.
+  *
+@@ -2341,7 +2341,7 @@ PNG_EXPORT(162, int, png_get_text,
+ #endif
+ 
+ /* Note while png_set_text() will accept a structure whose text,
+- * language, and  translated keywords are NULL pointers, the structure
++ * language, and translated keywords are NULL pointers, the structure
+  * returned by png_get_text will always contain regular
+  * zero-terminated C strings.  They might be empty strings but
+  * they will never be NULL pointers.
+diff --git a/libs/png/pngconf.h b/libs/png/pngconf.h
+index 1f511f57c1f2fd14216c7734b8cd32d5f9a69f63..3f4aaa5094853365fd1332341d68c5c4838ec527 100644
+--- a/libs/png/pngconf.h
++++ b/libs/png/pngconf.h
+@@ -1,6 +1,6 @@
+ /* pngconf.h - machine-configurable file for libpng
+  *
+- * libpng version 1.6.54
++ * libpng version 1.6.59
+  *
+  * Copyright (c) 2018-2026 Cosmin Truta
+  * Copyright (c) 1998-2002,2004,2006-2016,2018 Glenn Randers-Pehrson
+diff --git a/libs/png/pnglibconf.h b/libs/png/pnglibconf.h
+index 0593f41b9896271d18555ca93288c00bf1068297..5c83a4766fd47c1b5ee21aff22a2bc176fdf4510 100644
+--- a/libs/png/pnglibconf.h
++++ b/libs/png/pnglibconf.h
+@@ -1,6 +1,6 @@
+ /* pnglibconf.h - library build configuration */
+ 
+-/* libpng version 1.6.54 */
++/* libpng version 1.6.59 */
+ 
+ /* Copyright (c) 2018-2026 Cosmin Truta */
+ /* Copyright (c) 1998-2002,2004,2006-2018 Glenn Randers-Pehrson */
+diff --git a/libs/png/pngpriv.h b/libs/png/pngpriv.h
+index f91666c700093f4d5db04eb4e4888671b39f28b8..a6c91ac2c7a8ca226cd03cf781c1d461ad255291 100644
+--- a/libs/png/pngpriv.h
++++ b/libs/png/pngpriv.h
+@@ -957,7 +957,7 @@
+  *
+  * At present these index values are not exported (not part of the public API)
+  * so can be changed at will.  For convenience the names are in lexical sort
+- * order but with the critical chunks at the start in the order of occurence in
++ * order but with the critical chunks at the start in the order of occurrence in
+  * a PNG.
+  *
+  * PNG_INFO_ values do not exist for every one of these chunk handles; for
+@@ -2086,7 +2086,7 @@ PNG_INTERNAL_FUNCTION(void, png_ascii_from_fixed,
+  * not valid it will be the index of a character in the supposed number.
+  *
+  * The format of a number is defined in the PNG extensions specification
+- * and this API is strictly conformant to that spec, not anyone elses!
++ * and this API is strictly conformant to that spec, not anyone else's!
+  *
+  * The format as a regular expression is:
+  *
+diff --git a/libs/png/pngread.c b/libs/png/pngread.c
+index af2f44c9ca8eaa40177b2ae5612c0eccc0f625a5..0033089ad839d7e8c692a9fc5cd500d805225149 100644
+--- a/libs/png/pngread.c
++++ b/libs/png/pngread.c
+@@ -682,8 +682,10 @@ png_read_end(png_structrp png_ptr, png_inforp info_ptr)
+    if (png_ptr == NULL)
+       return;
+ 
+-   /* If png_read_end is called in the middle of reading the rows there may
+-    * still be pending IDAT data and an owned zstream.  Deal with this here.
++   /* If png_read_end is called in the middle of reading the rows,
++    * there may still be pending IDAT data and an owned zstream.
++    * If it is called before row reading starts, there is pending
++    * IDAT data but no owned zstream.
+     */
+ #ifdef PNG_HANDLE_AS_UNKNOWN_SUPPORTED
+    if (png_chunk_unknown_handling(png_ptr, png_IDAT) == 0)
+@@ -691,7 +693,7 @@ png_read_end(png_structrp png_ptr, png_inforp info_ptr)
+       png_read_finish_IDAT(png_ptr);
+ 
+ #ifdef PNG_READ_CHECK_FOR_INVALID_INDEX_SUPPORTED
+-   /* Report invalid palette index; added at libng-1.5.10 */
++   /* Report invalid palette index; added at libpng-1.5.10 */
+    if (png_ptr->color_type == PNG_COLOR_TYPE_PALETTE &&
+        png_ptr->num_palette_max >= png_ptr->num_palette)
+       png_benign_error(png_ptr, "Read palette index exceeding num_palette");
+@@ -779,21 +781,19 @@ png_read_destroy(png_structrp png_ptr)
+    png_ptr->quantize_index = NULL;
+ #endif
+ 
+-   if ((png_ptr->free_me & PNG_FREE_PLTE) != 0)
+-   {
+-      png_zfree(png_ptr, png_ptr->palette);
+-      png_ptr->palette = NULL;
+-   }
+-   png_ptr->free_me &= ~PNG_FREE_PLTE;
++   /* png_ptr->palette is always independently allocated (not aliased
++    * with info_ptr->palette), so free it unconditionally.
++    */
++   png_free(png_ptr, png_ptr->palette);
++   png_ptr->palette = NULL;
+ 
+ #if defined(PNG_tRNS_SUPPORTED) || \
+     defined(PNG_READ_EXPAND_SUPPORTED) || defined(PNG_READ_BACKGROUND_SUPPORTED)
+-   if ((png_ptr->free_me & PNG_FREE_TRNS) != 0)
+-   {
+-      png_free(png_ptr, png_ptr->trans_alpha);
+-      png_ptr->trans_alpha = NULL;
+-   }
+-   png_ptr->free_me &= ~PNG_FREE_TRNS;
++   /* png_ptr->trans_alpha is always independently allocated (not aliased
++    * with info_ptr->trans_alpha), so free it unconditionally.
++    */
++   png_free(png_ptr, png_ptr->trans_alpha);
++   png_ptr->trans_alpha = NULL;
+ #endif
+ 
+    inflateEnd(&png_ptr->zstream);
+@@ -1256,7 +1256,7 @@ png_image_is_not_sRGB(png_const_structrp png_ptr)
+     * png_struct::chromaticities always exists since the simplified API
+     * requires rgb-to-gray.  The mDCV, cICP and cHRM chunks may all set it to
+     * a non-sRGB value, so it needs to be checked but **only** if one of
+-    * those chunks occured in the file.
++    * those chunks occurred in the file.
+     */
+    /* Highest priority: check to be safe. */
+    if (png_has_chunk(png_ptr, cICP) || png_has_chunk(png_ptr, mDCV))
+@@ -2596,7 +2596,7 @@ png_image_read_colormap(png_voidp argument)
+                   {
+                      r = back_r;
+                      g = back_g;
+-                     b = back_g;
++                     b = back_b;
+                   }
+ 
+                   /* Compare the newly-created color-map entry with the one the
+@@ -2874,9 +2874,9 @@ png_image_read_and_map(png_voidp argument)
+          {
+             png_bytep inrow = png_voidcast(png_bytep, display->local_row);
+             png_bytep outrow = first_row + y * row_step;
+-            png_const_bytep end_row = outrow + width;
++            png_const_bytep row_end = outrow + width;
+ 
+-            /* Read read the libpng data into the temporary buffer. */
++            /* Read the libpng data into the temporary buffer. */
+             png_read_row(png_ptr, inrow, NULL);
+ 
+             /* Now process the row according to the processing option, note
+@@ -2887,7 +2887,7 @@ png_image_read_and_map(png_voidp argument)
+             switch (proc)
+             {
+                case PNG_CMAP_GA:
+-                  for (; outrow < end_row; outrow += stepx)
++                  for (; outrow < row_end; outrow += stepx)
+                   {
+                      /* The data is always in the PNG order */
+                      unsigned int gray = *inrow++;
+@@ -2916,7 +2916,7 @@ png_image_read_and_map(png_voidp argument)
+                   break;
+ 
+                case PNG_CMAP_TRANS:
+-                  for (; outrow < end_row; outrow += stepx)
++                  for (; outrow < row_end; outrow += stepx)
+                   {
+                      png_byte gray = *inrow++;
+                      png_byte alpha = *inrow++;
+@@ -2933,7 +2933,7 @@ png_image_read_and_map(png_voidp argument)
+                   break;
+ 
+                case PNG_CMAP_RGB:
+-                  for (; outrow < end_row; outrow += stepx)
++                  for (; outrow < row_end; outrow += stepx)
+                   {
+                      *outrow = PNG_RGB_INDEX(inrow[0], inrow[1], inrow[2]);
+                      inrow += 3;
+@@ -2941,7 +2941,7 @@ png_image_read_and_map(png_voidp argument)
+                   break;
+ 
+                case PNG_CMAP_RGB_ALPHA:
+-                  for (; outrow < end_row; outrow += stepx)
++                  for (; outrow < row_end; outrow += stepx)
+                   {
+                      unsigned int alpha = inrow[3];
+ 
+@@ -2978,10 +2978,10 @@ png_image_read_and_map(png_voidp argument)
+                          */
+                         if (inrow[0] & 0x80) back_i += 9; /* red */
+                         if (inrow[0] & 0x40) back_i += 9;
+-                        if (inrow[0] & 0x80) back_i += 3; /* green */
+-                        if (inrow[0] & 0x40) back_i += 3;
+-                        if (inrow[0] & 0x80) back_i += 1; /* blue */
+-                        if (inrow[0] & 0x40) back_i += 1;
++                        if (inrow[1] & 0x80) back_i += 3; /* green */
++                        if (inrow[1] & 0x40) back_i += 3;
++                        if (inrow[2] & 0x80) back_i += 1; /* blue */
++                        if (inrow[2] & 0x40) back_i += 1;
+ 
+                         *outrow = (png_byte)back_i;
+                      }
+@@ -3248,18 +3248,18 @@ png_image_read_composite(png_voidp argument)
+          {
+             png_bytep inrow = png_voidcast(png_bytep, display->local_row);
+             png_bytep outrow;
+-            png_const_bytep end_row;
++            png_const_bytep row_end;
+ 
+             /* Read the row, which is packed: */
+             png_read_row(png_ptr, inrow, NULL);
+ 
+             outrow = png_voidcast(png_bytep, display->first_row);
+             outrow += y * row_step;
+-            end_row = outrow + width * channels;
++            row_end = outrow + width * channels;
+ 
+             /* Now do the composition on each pixel in this row. */
+             outrow += startx;
+-            for (; outrow < end_row; outrow += stepx)
++            for (; outrow < row_end; outrow += stepx)
+             {
+                png_byte alpha = inrow[channels];
+ 
+@@ -3432,14 +3432,14 @@ png_image_read_background(png_voidp argument)
+                      png_bytep inrow = png_voidcast(png_bytep,
+                          display->local_row);
+                      png_bytep outrow = first_row + y * row_step;
+-                     png_const_bytep end_row = outrow + width;
++                     png_const_bytep row_end = outrow + width;
+ 
+                      /* Read the row, which is packed: */
+                      png_read_row(png_ptr, inrow, NULL);
+ 
+                      /* Now do the composition on each pixel in this row. */
+                      outrow += startx;
+-                     for (; outrow < end_row; outrow += stepx)
++                     for (; outrow < row_end; outrow += stepx)
+                      {
+                         png_byte alpha = inrow[1];
+ 
+@@ -3477,14 +3477,14 @@ png_image_read_background(png_voidp argument)
+                      png_bytep inrow = png_voidcast(png_bytep,
+                          display->local_row);
+                      png_bytep outrow = first_row + y * row_step;
+-                     png_const_bytep end_row = outrow + width;
++                     png_const_bytep row_end = outrow + width;
+ 
+                      /* Read the row, which is packed: */
+                      png_read_row(png_ptr, inrow, NULL);
+ 
+                      /* Now do the composition on each pixel in this row. */
+                      outrow += startx;
+-                     for (; outrow < end_row; outrow += stepx)
++                     for (; outrow < row_end; outrow += stepx)
+                      {
+                         png_byte alpha = inrow[1];
+ 
+@@ -3567,7 +3567,7 @@ png_image_read_background(png_voidp argument)
+                {
+                   png_const_uint_16p inrow;
+                   png_uint_16p outrow = first_row + y * row_step;
+-                  png_uint_16p end_row = outrow + width * outchannels;
++                  png_uint_16p row_end = outrow + width * outchannels;
+ 
+                   /* Read the row, which is packed: */
+                   png_read_row(png_ptr, png_voidcast(png_bytep,
+@@ -3577,7 +3577,7 @@ png_image_read_background(png_voidp argument)
+                   /* Now do the pre-multiplication on each pixel in this row.
+                    */
+                   outrow += startx;
+-                  for (; outrow < end_row; outrow += stepx)
++                  for (; outrow < row_end; outrow += stepx)
+                   {
+                      png_uint_32 component = inrow[0];
+                      png_uint_16 alpha = inrow[1];
+@@ -4113,7 +4113,7 @@ png_image_finish_read(png_imagep image, png_const_colorp background,
+             row_stride = (png_int_32)/*SAFE*/png_row_stride;
+ 
+          if (row_stride < 0)
+-            check = (png_uint_32)(-row_stride);
++            check = -(png_uint_32)row_stride;
+ 
+          else
+             check = (png_uint_32)row_stride;
+diff --git a/libs/png/pngrtran.c b/libs/png/pngrtran.c
+index fe8f9d32c980597788cd32a6e4117fa43c3c2fb2..28e6127c37085435f9bf0a7e560b0e4efd558774 100644
+--- a/libs/png/pngrtran.c
++++ b/libs/png/pngrtran.c
+@@ -1,6 +1,6 @@
+ /* pngrtran.c - transforms the data in a row for PNG readers
+  *
+- * Copyright (c) 2018-2025 Cosmin Truta
++ * Copyright (c) 2018-2026 Cosmin Truta
+  * Copyright (c) 1998-2002,2004,2006-2018 Glenn Randers-Pehrson
+  * Copyright (c) 1996-1997 Andreas Dilger
+  * Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
+@@ -230,7 +230,7 @@ png_set_strip_alpha(png_structrp png_ptr)
+  *
+  * Terminology (assuming power law, "gamma", encodings):
+  *    "screen" gamma: a power law imposed by the output device when digital
+- *    samples are converted to visible light output.  The EOTF - volage to
++ *    samples are converted to visible light output.  The EOTF - voltage to
+  *    luminance on output.
+  *
+  *    "file" gamma: a power law used to encode luminance levels from the input
+@@ -495,6 +495,9 @@ png_set_quantize(png_structrp png_ptr, png_colorp palette,
+    if (png_rtran_ok(png_ptr, 0) == 0)
+       return;
+ 
++   if (palette == NULL)
++      return;
++
+    png_ptr->transformations |= PNG_QUANTIZE;
+ 
+    if (full_quantize == 0)
+@@ -511,6 +514,7 @@ png_set_quantize(png_structrp png_ptr, png_colorp palette,
+        * this function more than once per png_struct.
+        */
+       png_free(png_ptr, png_ptr->quantize_index);
++      png_ptr->quantize_index = NULL;
+       png_ptr->quantize_index = (png_bytep)png_malloc(png_ptr,
+           PNG_MAX_PALETTE_LENGTH);
+       for (i = 0; i < PNG_MAX_PALETTE_LENGTH; i++)
+@@ -708,8 +712,8 @@ png_set_quantize(png_structrp png_ptr, png_colorp palette,
+                          break;
+ 
+                      t->next = hash[d];
+-                     t->left = (png_byte)i;
+-                     t->right = (png_byte)j;
++                     t->left = png_ptr->palette_to_index[i];
++                     t->right = png_ptr->palette_to_index[j];
+                      hash[d] = t;
+                   }
+                }
+@@ -811,7 +815,13 @@ png_set_quantize(png_structrp png_ptr, png_colorp palette,
+    }
+    if (png_ptr->palette == NULL)
+    {
+-      png_ptr->palette = palette;
++      /* Allocate an owned copy rather than aliasing the caller's pointer,
++       * so that png_read_destroy can free png_ptr->palette unconditionally.
++       */
++      png_ptr->palette = png_voidcast(png_colorp, png_calloc(png_ptr,
++          PNG_MAX_PALETTE_LENGTH * (sizeof (png_color))));
++      memcpy(png_ptr->palette, palette, (unsigned int)num_palette *
++          (sizeof (png_color)));
+    }
+    png_ptr->num_palette = (png_uint_16)num_palette;
+ 
+@@ -1364,7 +1374,7 @@ png_resolve_file_gamma(png_const_structrp png_ptr)
+    if (file_gamma != 0)
+       return file_gamma;
+ 
+-   /* If png_reciprocal oveflows it returns 0 which indicates to the caller that
++   /* If png_reciprocal overflows, it returns 0, indicating to the caller that
+     * there is no usable file gamma.  (The checks added to png_set_gamma and
+     * png_set_alpha_mode should prevent a screen_gamma which would overflow.)
+     */
+@@ -2061,6 +2071,17 @@ png_read_transform_info(png_structrp png_ptr, png_inforp info_ptr)
+ {
+    png_debug(1, "in png_read_transform_info");
+ 
++   if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE &&
++       info_ptr->palette != NULL && png_ptr->palette != NULL)
++   {
++      /* Sync info_ptr->palette with png_ptr->palette, which may
++       * have been modified by png_init_read_transformations
++       * (e.g. for gamma correction or background compositing).
++       */
++      memcpy(info_ptr->palette, png_ptr->palette,
++          PNG_MAX_PALETTE_LENGTH * (sizeof (png_color)));
++   }
++
+ #ifdef PNG_READ_EXPAND_SUPPORTED
+    if ((png_ptr->transformations & PNG_EXPAND) != 0)
+    {
+@@ -2355,7 +2376,7 @@ png_do_unpack(png_row_infop row_info, png_bytep row)
+       }
+       row_info->bit_depth = 8;
+       row_info->pixel_depth = (png_byte)(8 * row_info->channels);
+-      row_info->rowbytes = row_width * row_info->channels;
++      row_info->rowbytes = (size_t)row_width * row_info->channels;
+    }
+ }
+ #endif
+@@ -2557,7 +2578,7 @@ png_do_scale_16_to_8(png_row_infop row_info, png_bytep row)
+ 
+       row_info->bit_depth = 8;
+       row_info->pixel_depth = (png_byte)(8 * row_info->channels);
+-      row_info->rowbytes = row_info->width * row_info->channels;
++      row_info->rowbytes = (size_t)row_info->width * row_info->channels;
+    }
+ }
+ #endif
+@@ -2585,7 +2606,7 @@ png_do_chop(png_row_infop row_info, png_bytep row)
+ 
+       row_info->bit_depth = 8;
+       row_info->pixel_depth = (png_byte)(8 * row_info->channels);
+-      row_info->rowbytes = row_info->width * row_info->channels;
++      row_info->rowbytes = (size_t)row_info->width * row_info->channels;
+    }
+ }
+ #endif
+@@ -2821,7 +2842,7 @@ png_do_read_filler(png_row_infop row_info, png_bytep row,
+             *(--dp) = lo_filler;
+             row_info->channels = 2;
+             row_info->pixel_depth = 16;
+-            row_info->rowbytes = row_width * 2;
++            row_info->rowbytes = (size_t)row_width * 2;
+          }
+ 
+          else
+@@ -2836,7 +2857,7 @@ png_do_read_filler(png_row_infop row_info, png_bytep row,
+             }
+             row_info->channels = 2;
+             row_info->pixel_depth = 16;
+-            row_info->rowbytes = row_width * 2;
++            row_info->rowbytes = (size_t)row_width * 2;
+          }
+       }
+ 
+@@ -2859,7 +2880,7 @@ png_do_read_filler(png_row_infop row_info, png_bytep row,
+             *(--dp) = hi_filler;
+             row_info->channels = 2;
+             row_info->pixel_depth = 32;
+-            row_info->rowbytes = row_width * 4;
++            row_info->rowbytes = (size_t)row_width * 4;
+          }
+ 
+          else
+@@ -2876,7 +2897,7 @@ png_do_read_filler(png_row_infop row_info, png_bytep row,
+             }
+             row_info->channels = 2;
+             row_info->pixel_depth = 32;
+-            row_info->rowbytes = row_width * 4;
++            row_info->rowbytes = (size_t)row_width * 4;
+          }
+       }
+ #endif
+@@ -2900,7 +2921,7 @@ png_do_read_filler(png_row_infop row_info, png_bytep row,
+             *(--dp) = lo_filler;
+             row_info->channels = 4;
+             row_info->pixel_depth = 32;
+-            row_info->rowbytes = row_width * 4;
++            row_info->rowbytes = (size_t)row_width * 4;
+          }
+ 
+          else
+@@ -2917,7 +2938,7 @@ png_do_read_filler(png_row_infop row_info, png_bytep row,
+             }
+             row_info->channels = 4;
+             row_info->pixel_depth = 32;
+-            row_info->rowbytes = row_width * 4;
++            row_info->rowbytes = (size_t)row_width * 4;
+          }
+       }
+ 
+@@ -2944,7 +2965,7 @@ png_do_read_filler(png_row_infop row_info, png_bytep row,
+             *(--dp) = hi_filler;
+             row_info->channels = 4;
+             row_info->pixel_depth = 64;
+-            row_info->rowbytes = row_width * 8;
++            row_info->rowbytes = (size_t)row_width * 8;
+          }
+ 
+          else
+@@ -2966,7 +2987,7 @@ png_do_read_filler(png_row_infop row_info, png_bytep row,
+ 
+             row_info->channels = 4;
+             row_info->pixel_depth = 64;
+-            row_info->rowbytes = row_width * 8;
++            row_info->rowbytes = (size_t)row_width * 8;
+          }
+       }
+ #endif
+@@ -4460,7 +4481,7 @@ png_do_expand_palette(png_structrp png_ptr, png_row_infop row_info,
+                }
+                row_info->bit_depth = 8;
+                row_info->pixel_depth = 32;
+-               row_info->rowbytes = row_width * 4;
++               row_info->rowbytes = (size_t)row_width * 4;
+                row_info->color_type = 6;
+                row_info->channels = 4;
+             }
+@@ -4468,7 +4489,7 @@ png_do_expand_palette(png_structrp png_ptr, png_row_infop row_info,
+             else
+             {
+                sp = row + (size_t)row_width - 1;
+-               dp = row + (size_t)(row_width * 3) - 1;
++               dp = row + (size_t)row_width * 3 - 1;
+                i = 0;
+ #ifdef PNG_ARM_NEON_INTRINSICS_AVAILABLE
+                i = png_do_expand_palette_rgb8_neon(png_ptr, row_info, row,
+@@ -4487,7 +4508,7 @@ png_do_expand_palette(png_structrp png_ptr, png_row_infop row_info,
+ 
+                row_info->bit_depth = 8;
+                row_info->pixel_depth = 24;
+-               row_info->rowbytes = row_width * 3;
++               row_info->rowbytes = (size_t)row_width * 3;
+                row_info->color_type = 2;
+                row_info->channels = 3;
+             }
+diff --git a/libs/png/pngrutil.c b/libs/png/pngrutil.c
+index a4eda54c8cb3d36cf1651dba159067b65030e3aa..482f0ae8dfd4793e7a4f266b609bc5c8b9e9334a 100644
+--- a/libs/png/pngrutil.c
++++ b/libs/png/pngrutil.c
+@@ -405,6 +405,18 @@ png_read_buffer(png_structrp png_ptr, png_alloc_size_t new_size)
+ }
+ #endif /* READ_iCCP|iTXt|pCAL|sCAL|sPLT|tEXt|zTXt|eXIf|SEQUENTIAL_READ */
+ 
++/* Detach the zstream from the input and output buffers left by
++ * the current or a previous owner, and possibly deallocated since.
++ */
++static void
++png_inflate_detach_buffers(png_structrp png_ptr)
++{
++   png_ptr->zstream.next_in = NULL;
++   png_ptr->zstream.avail_in = 0;
++   png_ptr->zstream.next_out = NULL;
++   png_ptr->zstream.avail_out = 0;
++}
++
+ /* png_inflate_claim: claim the zstream for some nefarious purpose that involves
+  * decompression.  Returns Z_OK on success, else a zlib error code.  It checks
+  * the owner but, in final release builds, just issues a warning if some other
+@@ -436,7 +448,7 @@ png_inflate_claim(png_structrp png_ptr, png_uint_32 owner)
+     * be gained by using this when it is known *if* the zlib stream itself does
+     * not record the number; however, this is an illusion: the original writer
+     * of the PNG may have selected a lower window size, and we really must
+-    * follow that because, for systems with with limited capabilities, we
++    * follow that because, for systems with limited capabilities, we
+     * would otherwise reject the application's attempts to use a smaller window
+     * size (zlib doesn't have an interface to say "this or lower"!).
+     *
+@@ -465,13 +477,7 @@ png_inflate_claim(png_structrp png_ptr, png_uint_32 owner)
+ 
+ #endif /* ZLIB_VERNUM >= 0x1240 */
+ 
+-      /* Set this for safety, just in case the previous owner left pointers to
+-       * memory allocations.
+-       */
+-      png_ptr->zstream.next_in = NULL;
+-      png_ptr->zstream.avail_in = 0;
+-      png_ptr->zstream.next_out = NULL;
+-      png_ptr->zstream.avail_out = 0;
++      png_inflate_detach_buffers(png_ptr);
+ 
+       if ((png_ptr->flags & PNG_FLAG_ZSTREAM_INITIALIZED) != 0)
+       {
+@@ -808,7 +814,8 @@ png_decompress_chunk(png_structrp png_ptr,
+          else if (ret == Z_OK)
+             ret = PNG_UNEXPECTED_ZLIB_RETURN;
+ 
+-         /* Release the claimed stream */
++         /* Release the claimed stream. */
++         png_inflate_detach_buffers(png_ptr);
+          png_ptr->zowner = 0;
+       }
+ 
+@@ -1006,7 +1013,7 @@ png_handle_PLTE(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+     * in the case of an 8-bit display with a decoder which controls the palette.
+     *
+     * The alternative here is to ignore the error and store the palette anyway;
+-    * destroying the tRNS will definately cause problems.
++    * destroying the tRNS will definitely cause problems.
+     *
+     * NOTE: the case of PNG_COLOR_TYPE_PALETTE need not be considered because
+     * the png_handle_ routines for the three 'after PLTE' chunks tRNS, bKGD and
+@@ -1053,19 +1060,6 @@ png_handle_PLTE(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+       /* A valid PLTE chunk has been read */
+       png_ptr->mode |= PNG_HAVE_PLTE;
+ 
+-      /* TODO: png_set_PLTE has the side effect of setting png_ptr->palette to
+-       * its own copy of the palette.  This has the side effect that when
+-       * png_start_row is called (this happens after any call to
+-       * png_read_update_info) the info_ptr palette gets changed.  This is
+-       * extremely unexpected and confusing.
+-       *
+-       * REVIEW: there have been consistent bugs in the past about gamma and
+-       * similar transforms to colour mapped images being useless because the
+-       * modified palette cannot be accessed because of the above.
+-       *
+-       * CONSIDER: Fix this by not sharing the palette in this way.  But does
+-       * this completely fix the problem?
+-       */
+       png_set_PLTE(png_ptr, info_ptr, palette, num);
+       return handled_ok;
+    }
+@@ -1267,7 +1261,7 @@ png_handle_cHRM(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+ 
+    /* png_set_cHRM may complain about some of the values but this doesn't matter
+     * because it was a cHRM and it did have vaguely (if, perhaps, ridiculous)
+-    * values.  Ridiculousity will be checked if the values are used later.
++    * values.  Ridiculosity will be checked if the values are used later.
+     */
+    png_set_cHRM_fixed(png_ptr, info_ptr, xy.whitex, xy.whitey, xy.redx, xy.redy,
+          xy.greenx, xy.greeny, xy.bluex, xy.bluey);
+@@ -1504,6 +1498,7 @@ png_handle_iCCP(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+ 
+                                     if (errmsg == NULL)
+                                     {
++                                       png_inflate_detach_buffers(png_ptr);
+                                        png_ptr->zowner = 0;
+                                        return handled_ok;
+                                     }
+@@ -1530,7 +1525,8 @@ png_handle_iCCP(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+                else /* profile truncated */
+                   errmsg = png_ptr->zstream.msg;
+ 
+-               /* Release the stream */
++               /* Release the claimed stream. */
++               png_inflate_detach_buffers(png_ptr);
+                png_ptr->zowner = 0;
+             }
+ 
+@@ -1564,7 +1560,8 @@ static png_handle_result_code /* PRIVATE */
+ png_handle_sPLT(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+ /* Note: this does not properly handle chunks that are > 64K under DOS */
+ {
+-   png_bytep entry_start, buffer;
++   png_bytep buffer;
++   png_bytep entry_start;
+    png_sPLT_t new_palette;
+    png_sPLT_entryp pp;
+    png_uint_32 data_length;
+@@ -1771,10 +1768,6 @@ png_handle_tRNS(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+       return handled_error;
+    }
+ 
+-   /* TODO: this is a horrible side effect in the palette case because the
+-    * png_struct ends up with a pointer to the tRNS buffer owned by the
+-    * png_info.  Fix this.
+-    */
+    png_set_tRNS(png_ptr, info_ptr, readbuf, png_ptr->num_trans,
+        &(png_ptr->trans_color));
+    return handled_ok;
+@@ -2033,7 +2026,7 @@ png_handle_eXIf(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+       return handled_error;
+ 
+    /* PNGv3: the code used to check the byte order mark at the start for MM or
+-    * II, however PNGv3 states that the the first 4 bytes should be checked.
++    * II, however PNGv3 states that the first 4 bytes should be checked.
+     * The caller ensures that there are four bytes available.
+     */
+    {
+@@ -2155,9 +2148,13 @@ png_handle_oFFs(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+ static png_handle_result_code /* PRIVATE */
+ png_handle_pCAL(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
+ {
++   png_bytep buffer;
++   png_bytep buf;
++   png_bytep endptr;
+    png_int_32 X0, X1;
+-   png_byte type, nparams;
+-   png_bytep buffer, buf, units, endptr;
++   png_byte type;
++   png_byte nparams;
++   png_byte *units;
+    png_charpp params;
+    int i;
+ 
+@@ -3011,7 +3008,7 @@ static const struct
+    png_uint_32 max_length :12; /* Length min, max in bytes */
+    png_uint_32 min_length :8;
+       /* Length errors on critical chunks have special handling to preserve the
+-       * existing behaviour in libpng 1.6.  Anciallary chunks are checked below
++       * existing behaviour in libpng 1.6.  Ancillary chunks are checked below
+        * and produce a 'benign' error.
+        */
+    png_uint_32 pos_before :4; /* PNG_HAVE_ values chunk must precede */
+@@ -3019,7 +3016,7 @@ static const struct
+       /* NOTE: PLTE, tRNS and bKGD require special handling which depends on
+        * the colour type of the base image.
+        */
+-   png_uint_32 multiple   :1; /* Multiple occurences permitted */
++   png_uint_32 multiple   :1; /* Multiple occurrences permitted */
+       /* This is enabled for PLTE because PLTE may, in practice, be optional */
+ }
+ read_chunks[PNG_INDEX_unknown] =
+@@ -3053,7 +3050,7 @@ read_chunks[PNG_INDEX_unknown] =
+ #  define CDIHDR      13U,   13U,  hIHDR,     0,        0
+ #  define CDPLTE  NoCheck,    0U,      0, hIHDR,        1
+       /* PLTE errors are only critical for colour-map images, consequently the
+-       * hander does all the checks.
++       * handler does all the checks.
+        */
+ #  define CDIDAT  NoCheck,    0U,  aIDAT, hIHDR,        1
+ #  define CDIEND  NoCheck,    0U,      0, aIDAT,        0
+@@ -3074,7 +3071,7 @@ read_chunks[PNG_INDEX_unknown] =
+ #  define CDiTXt  NoCheck,    6U,      0, hIHDR,        1
+       /* Allocates 'length+1'; checked in the handler */
+ #  define CDbKGD       6U,    1U,  hIDAT, hIHDR,        0
+-#  define CDhIST    1024U,    0U,  hPLTE, hIHDR,        0
++#  define CDhIST    1024U,    0U,  hIDAT, hPLTE,        0
+ #  define CDpHYs       9U,    9U,  hIDAT, hIHDR,        0
+ #  define CDsPLT  NoCheck,    3U,  hIDAT, hIHDR,        1
+       /* Allocates 'length+1'; checked in the handler */
+@@ -4349,11 +4346,7 @@ png_read_finish_IDAT(png_structrp png_ptr)
+     */
+    if (png_ptr->zowner == png_IDAT)
+    {
+-      /* Always do this; the pointers otherwise point into the read buffer. */
+-      png_ptr->zstream.next_in = NULL;
+-      png_ptr->zstream.avail_in = 0;
+-
+-      /* Now we no longer own the zstream. */
++      png_inflate_detach_buffers(png_ptr);
+       png_ptr->zowner = 0;
+ 
+       /* The slightly weird semantics of the sequential IDAT reading is that we
+@@ -4616,6 +4609,7 @@ defined(PNG_USER_TRANSFORM_PTR_SUPPORTED)
+    {
+       png_free(png_ptr, png_ptr->big_row_buf);
+       png_free(png_ptr, png_ptr->big_prev_row);
++      png_ptr->big_row_buf = png_ptr->big_prev_row = NULL;
+ 
+       if (png_ptr->interlaced != 0)
+          png_ptr->big_row_buf = (png_bytep)png_calloc(png_ptr,
+diff --git a/libs/png/pngset.c b/libs/png/pngset.c
+index 3e63c2724ec8737482d1746a790cfe0840c3a83e..f86af0f0177c2d7de441dec89068f8daeecccf85 100644
+--- a/libs/png/pngset.c
++++ b/libs/png/pngset.c
+@@ -1,6 +1,6 @@
+ /* pngset.c - storage of image information into info struct
+  *
+- * Copyright (c) 2018-2025 Cosmin Truta
++ * Copyright (c) 2018-2026 Cosmin Truta
+  * Copyright (c) 1998-2018 Glenn Randers-Pehrson
+  * Copyright (c) 1996-1997 Andreas Dilger
+  * Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
+@@ -333,7 +333,8 @@ png_set_eXIf_1(png_const_structrp png_ptr, png_inforp info_ptr,
+    png_debug1(1, "in %s storage function", "eXIf");
+ 
+    if (png_ptr == NULL || info_ptr == NULL ||
+-       (png_ptr->mode & PNG_WROTE_eXIf) != 0)
++       (png_ptr->mode & PNG_WROTE_eXIf) != 0 ||
++       exif == NULL)
+       return;
+ 
+    new_exif = png_voidcast(png_bytep, png_malloc_warn(png_ptr, num_exif));
+@@ -384,11 +385,12 @@ void PNGAPI
+ png_set_hIST(png_const_structrp png_ptr, png_inforp info_ptr,
+     png_const_uint_16p hist)
+ {
++   png_uint_16 safe_hist[PNG_MAX_PALETTE_LENGTH];
+    int i;
+ 
+    png_debug1(1, "in %s storage function", "hIST");
+ 
+-   if (png_ptr == NULL || info_ptr == NULL)
++   if (png_ptr == NULL || info_ptr == NULL || hist == NULL)
+       return;
+ 
+    if (info_ptr->num_palette == 0 || info_ptr->num_palette
+@@ -400,6 +402,13 @@ png_set_hIST(png_const_structrp png_ptr, png_inforp info_ptr,
+       return;
+    }
+ 
++   /* Snapshot the caller's hist before freeing, in case it points to
++    * info_ptr->hist (getter-to-setter aliasing).
++    */
++   memcpy(safe_hist, hist, (unsigned int)info_ptr->num_palette *
++       (sizeof (png_uint_16)));
++   hist = safe_hist;
++
+    png_free_data(png_ptr, info_ptr, PNG_FREE_HIST, 0);
+ 
+    /* Changed from info->num_palette to PNG_MAX_PALETTE_LENGTH in
+@@ -741,7 +750,7 @@ void PNGAPI
+ png_set_PLTE(png_structrp png_ptr, png_inforp info_ptr,
+     png_const_colorp palette, int num_palette)
+ {
+-
++   png_color safe_palette[PNG_MAX_PALETTE_LENGTH];
+    png_uint_32 max_palette_length;
+ 
+    png_debug1(1, "in %s storage function", "PLTE");
+@@ -775,28 +784,48 @@ png_set_PLTE(png_structrp png_ptr, png_inforp info_ptr,
+       png_error(png_ptr, "Invalid palette");
+    }
+ 
+-   /* It may not actually be necessary to set png_ptr->palette here;
+-    * we do it for backward compatibility with the way the png_handle_tRNS
+-    * function used to do the allocation.
+-    *
+-    * 1.6.0: the above statement appears to be incorrect; something has to set
+-    * the palette inside png_struct on read.
++   /* Snapshot the caller's palette before freeing, in case it points to
++    * info_ptr->palette (getter-to-setter aliasing).
+     */
++   if (num_palette > 0)
++      memcpy(safe_palette, palette, (unsigned int)num_palette *
++          (sizeof (png_color)));
++
++   palette = safe_palette;
++
+    png_free_data(png_ptr, info_ptr, PNG_FREE_PLTE, 0);
+ 
+    /* Changed in libpng-1.2.1 to allocate PNG_MAX_PALETTE_LENGTH instead
+     * of num_palette entries, in case of an invalid PNG file or incorrect
+     * call to png_set_PLTE() with too-large sample values.
++    *
++    * Allocate independent buffers for info_ptr and png_ptr so that the
++    * lifetime of png_ptr->palette is decoupled from the lifetime of
++    * info_ptr->palette.  Previously, these two pointers were aliased,
++    * which caused a use-after-free vulnerability if png_free_data freed
++    * info_ptr->palette while png_ptr->palette was still in use by the
++    * row transform functions (e.g. png_do_expand_palette).
++    *
++    * Both buffers are allocated with png_calloc to zero-fill, because
++    * the ARM NEON palette riffle reads all 256 entries unconditionally,
++    * regardless of num_palette.
+     */
++   png_free(png_ptr, png_ptr->palette);
++   png_ptr->palette = NULL;
+    png_ptr->palette = png_voidcast(png_colorp, png_calloc(png_ptr,
+        PNG_MAX_PALETTE_LENGTH * (sizeof (png_color))));
++   info_ptr->palette = png_voidcast(png_colorp, png_calloc(png_ptr,
++       PNG_MAX_PALETTE_LENGTH * (sizeof (png_color))));
++   png_ptr->num_palette = info_ptr->num_palette = (png_uint_16)num_palette;
+ 
+    if (num_palette > 0)
++   {
++      memcpy(info_ptr->palette, palette, (unsigned int)num_palette *
++          (sizeof (png_color)));
+       memcpy(png_ptr->palette, palette, (unsigned int)num_palette *
+           (sizeof (png_color)));
++   }
+ 
+-   info_ptr->palette = png_ptr->palette;
+-   info_ptr->num_palette = png_ptr->num_palette = (png_uint_16)num_palette;
+    info_ptr->free_me |= PNG_FREE_PLTE;
+    info_ptr->valid |= PNG_INFO_PLTE;
+ }
+@@ -926,6 +955,7 @@ png_set_text_2(png_const_structrp png_ptr, png_inforp info_ptr,
+     png_const_textp text_ptr, int num_text)
+ {
+    int i;
++   png_textp old_text = NULL;
+ 
+    png_debug1(1, "in text storage function, chunk typeid = 0x%lx",
+       png_ptr == NULL ? 0xabadca11UL : (unsigned long)png_ptr->chunk_name);
+@@ -973,7 +1003,10 @@ png_set_text_2(png_const_structrp png_ptr, png_inforp info_ptr,
+          return 1;
+       }
+ 
+-      png_free(png_ptr, info_ptr->text);
++      /* Defer freeing the old array until after the copy loop below,
++       * in case text_ptr aliases info_ptr->text (getter-to-setter).
++       */
++      old_text = info_ptr->text;
+ 
+       info_ptr->text = new_text;
+       info_ptr->free_me |= PNG_FREE_TEXT;
+@@ -1058,6 +1091,7 @@ png_set_text_2(png_const_structrp png_ptr, png_inforp info_ptr,
+       {
+          png_chunk_report(png_ptr, "text chunk: out of memory",
+              PNG_CHUNK_WRITE_ERROR);
++         png_free(png_ptr, old_text);
+ 
+          return 1;
+       }
+@@ -1111,6 +1145,8 @@ png_set_text_2(png_const_structrp png_ptr, png_inforp info_ptr,
+       png_debug1(3, "transferred text chunk %d", info_ptr->num_text);
+    }
+ 
++   png_free(png_ptr, old_text);
++
+    return 0;
+ }
+ #endif
+@@ -1154,28 +1190,51 @@ png_set_tRNS(png_structrp png_ptr, png_inforp info_ptr,
+ 
+    if (trans_alpha != NULL)
+    {
+-       /* It may not actually be necessary to set png_ptr->trans_alpha here;
+-        * we do it for backward compatibility with the way the png_handle_tRNS
+-        * function used to do the allocation.
+-        *
+-        * 1.6.0: The above statement is incorrect; png_handle_tRNS effectively
+-        * relies on png_set_tRNS storing the information in png_struct
+-        * (otherwise it won't be there for the code in pngrtran.c).
++       /* Snapshot the caller's trans_alpha before freeing, in case it
++        * points to info_ptr->trans_alpha (getter-to-setter aliasing).
+         */
++       png_byte safe_trans[PNG_MAX_PALETTE_LENGTH];
++
++       if (num_trans > 0 && num_trans <= PNG_MAX_PALETTE_LENGTH)
++          memcpy(safe_trans, trans_alpha, (size_t)num_trans);
++
++       trans_alpha = safe_trans;
+ 
+        png_free_data(png_ptr, info_ptr, PNG_FREE_TRNS, 0);
+ 
+        if (num_trans > 0 && num_trans <= PNG_MAX_PALETTE_LENGTH)
+        {
+-         /* Changed from num_trans to PNG_MAX_PALETTE_LENGTH in version 1.2.1 */
++          /* Allocate info_ptr's copy of the transparency data.
++           * Initialize all entries to fully opaque (0xff), then overwrite
++           * the first num_trans entries with the actual values.
++           */
+           info_ptr->trans_alpha = png_voidcast(png_bytep,
+               png_malloc(png_ptr, PNG_MAX_PALETTE_LENGTH));
++          memset(info_ptr->trans_alpha, 0xff, PNG_MAX_PALETTE_LENGTH);
+           memcpy(info_ptr->trans_alpha, trans_alpha, (size_t)num_trans);
+-
+           info_ptr->free_me |= PNG_FREE_TRNS;
+           info_ptr->valid |= PNG_INFO_tRNS;
++
++          /* Allocate an independent copy for png_struct, so that the
++           * lifetime of png_ptr->trans_alpha is decoupled from the
++           * lifetime of info_ptr->trans_alpha.  Previously these two
++           * pointers were aliased, which caused a use-after-free if
++           * png_free_data freed info_ptr->trans_alpha while
++           * png_ptr->trans_alpha was still in use by the row transform
++           * functions (e.g. png_do_expand_palette).
++           */
++          png_free(png_ptr, png_ptr->trans_alpha);
++          png_ptr->trans_alpha = NULL;
++          png_ptr->trans_alpha = png_voidcast(png_bytep,
++              png_malloc(png_ptr, PNG_MAX_PALETTE_LENGTH));
++          memset(png_ptr->trans_alpha, 0xff, PNG_MAX_PALETTE_LENGTH);
++          memcpy(png_ptr->trans_alpha, trans_alpha, (size_t)num_trans);
++       }
++       else
++       {
++          png_free(png_ptr, png_ptr->trans_alpha);
++          png_ptr->trans_alpha = NULL;
+        }
+-       png_ptr->trans_alpha = info_ptr->trans_alpha;
+    }
+ 
+    if (trans_color != NULL)
+@@ -1226,6 +1285,7 @@ png_set_sPLT(png_const_structrp png_ptr,
+  */
+ {
+    png_sPLT_tp np;
++   png_sPLT_tp old_spalettes;
+ 
+    png_debug1(1, "in %s storage function", "sPLT");
+ 
+@@ -1246,7 +1306,10 @@ png_set_sPLT(png_const_structrp png_ptr,
+       return;
+    }
+ 
+-   png_free(png_ptr, info_ptr->splt_palettes);
++   /* Defer freeing the old array until after the copy loop below,
++    * in case entries aliases info_ptr->splt_palettes (getter-to-setter).
++    */
++   old_spalettes = info_ptr->splt_palettes;
+ 
+    info_ptr->splt_palettes = np;
+    info_ptr->free_me |= PNG_FREE_SPLT;
+@@ -1310,6 +1373,8 @@ png_set_sPLT(png_const_structrp png_ptr,
+    }
+    while (--nentries);
+ 
++   png_free(png_ptr, old_spalettes);
++
+    if (nentries > 0)
+       png_chunk_report(png_ptr, "sPLT out of memory", PNG_CHUNK_WRITE_ERROR);
+ }
+@@ -1358,6 +1423,7 @@ png_set_unknown_chunks(png_const_structrp png_ptr,
+     png_inforp info_ptr, png_const_unknown_chunkp unknowns, int num_unknowns)
+ {
+    png_unknown_chunkp np;
++   png_unknown_chunkp old_unknowns;
+ 
+    if (png_ptr == NULL || info_ptr == NULL || num_unknowns <= 0 ||
+        unknowns == NULL)
+@@ -1404,7 +1470,10 @@ png_set_unknown_chunks(png_const_structrp png_ptr,
+       return;
+    }
+ 
+-   png_free(png_ptr, info_ptr->unknown_chunks);
++   /* Defer freeing the old array until after the copy loop below,
++    * in case unknowns aliases info_ptr->unknown_chunks (getter-to-setter).
++    */
++   old_unknowns = info_ptr->unknown_chunks;
+ 
+    info_ptr->unknown_chunks = np; /* safe because it is initialized */
+    info_ptr->free_me |= PNG_FREE_UNKN;
+@@ -1450,6 +1519,8 @@ png_set_unknown_chunks(png_const_structrp png_ptr,
+       ++np;
+       ++(info_ptr->unknown_chunks_num);
+    }
++
++   png_free(png_ptr, old_unknowns);
+ }
+ 
+ void PNGAPI
+@@ -1873,7 +1944,7 @@ png_set_benign_errors(png_structrp png_ptr, int allowed)
+ #endif /* BENIGN_ERRORS */
+ 
+ #ifdef PNG_CHECK_FOR_INVALID_INDEX_SUPPORTED
+-   /* Whether to report invalid palette index; added at libng-1.5.10.
++   /* Whether to report invalid palette index; added at libpng-1.5.10.
+     * It is possible for an indexed (color-type==3) PNG file to contain
+     * pixels with invalid (out-of-range) indexes if the PLTE chunk has
+     * fewer entries than the image's bit-depth would allow. We recover
+diff --git a/libs/png/pngstruct.h b/libs/png/pngstruct.h
+index fe5fa0415548d8dea33c7417b66a6dd07e3f6857..5cd7ddb45a433c2b2a070340cc1c1f8c74a09465 100644
+--- a/libs/png/pngstruct.h
++++ b/libs/png/pngstruct.h
+@@ -1,6 +1,6 @@
+ /* pngstruct.h - internal structures for libpng
+  *
+- * Copyright (c) 2018-2025 Cosmin Truta
++ * Copyright (c) 2018-2026 Cosmin Truta
+  * Copyright (c) 1998-2002,2004,2006-2018 Glenn Randers-Pehrson
+  * Copyright (c) 1996-1997 Andreas Dilger
+  * Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
+@@ -106,7 +106,7 @@ typedef enum
+  * TODO: C23: convert these macros to C23 inlines (which are static).
+  */
+ #define png_chunk_flag_from_index(i) (0x80000000U >> (31 - (i)))
+-   /* The flag coresponding to the given png_index enum value.  This is defined
++   /* The flag corresponding to the given png_index enum value.  This is defined
+     * for png_unknown as well (until it reaches the value 32) but this should
+     * not be relied on.
+     */
+@@ -115,7 +115,7 @@ typedef enum
+    (((png_ptr)->chunks & png_chunk_flag_from_index(i)) != 0)
+    /* The chunk has been recorded in png_struct */
+ 
+-#define png_file_add_chunk(pnt_ptr, i)\
++#define png_file_add_chunk(png_ptr, i)\
+    ((void)((png_ptr)->chunks |= png_chunk_flag_from_index(i)))
+    /* Record the chunk in the png_struct */
+ 
+diff --git a/libs/png/pngtrans.c b/libs/png/pngtrans.c
+index 19f5c641b2e8ec4f0bb568bc03b390d712e761d3..32a5fd3c0f4b094389c8d6e374430da39165de47 100644
+--- a/libs/png/pngtrans.c
++++ b/libs/png/pngtrans.c
+@@ -1,6 +1,6 @@
+ /* pngtrans.c - transforms the data in a row (used by both readers and writers)
+  *
+- * Copyright (c) 2018-2024 Cosmin Truta
++ * Copyright (c) 2018-2026 Cosmin Truta
+  * Copyright (c) 1998-2002,2004,2006-2018 Glenn Randers-Pehrson
+  * Copyright (c) 1996-1997 Andreas Dilger
+  * Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
+@@ -84,9 +84,38 @@ png_set_shift(png_structrp png_ptr, png_const_color_8p true_bits)
+ {
+    png_debug(1, "in png_set_shift");
+ 
+-   if (png_ptr == NULL)
++   if (png_ptr == NULL || true_bits == NULL)
+       return;
+ 
++   /* Check the shift values before passing them on to png_do_shift. */
++   {
++      png_byte bit_depth = png_ptr->bit_depth;
++      int invalid = 0;
++
++      if ((png_ptr->color_type & PNG_COLOR_MASK_COLOR) != 0)
++      {
++         if (true_bits->red == 0 || true_bits->red > bit_depth ||
++             true_bits->green == 0 || true_bits->green > bit_depth ||
++             true_bits->blue == 0 || true_bits->blue > bit_depth)
++            invalid = 1;
++      }
++      else
++      {
++         if (true_bits->gray == 0 || true_bits->gray > bit_depth)
++            invalid = 1;
++      }
++
++      if ((png_ptr->color_type & PNG_COLOR_MASK_ALPHA) != 0 &&
++          (true_bits->alpha == 0 || true_bits->alpha > bit_depth))
++         invalid = 1;
++
++      if (invalid)
++      {
++         png_app_error(png_ptr, "png_set_shift: invalid shift values");
++         return;
++      }
++   }
++
+    png_ptr->transformations |= PNG_SHIFT;
+    png_ptr->shift = *true_bits;
+ }
+@@ -457,10 +486,9 @@ png_do_packswap(png_row_infop row_info, png_bytep row)
+ 
+    if (row_info->bit_depth < 8)
+    {
++      png_const_bytep table;
+       png_bytep rp;
+-      png_const_bytep end, table;
+-
+-      end = row + row_info->rowbytes;
++      png_bytep row_end = row + row_info->rowbytes;
+ 
+       if (row_info->bit_depth == 1)
+          table = onebppswaptable;
+@@ -474,7 +502,7 @@ png_do_packswap(png_row_infop row_info, png_bytep row)
+       else
+          return;
+ 
+-      for (rp = row; rp < end; rp++)
++      for (rp = row; rp < row_end; rp++)
+          *rp = table[*rp];
+    }
+ }
+diff --git a/libs/png/pngwrite.c b/libs/png/pngwrite.c
+index 362a8c3e16e698f5e7cbb0bea7113c3b360aa33a..2c95eb66ca74963dc84b377f0728f2e28605079d 100644
+--- a/libs/png/pngwrite.c
++++ b/libs/png/pngwrite.c
+@@ -159,7 +159,7 @@ png_write_info_before_PLTE(png_structrp png_ptr, png_const_inforp info_ptr)
+     * them.
+     *
+     * PNG v3: Chunks mDCV and cLLI provide ancillary information for the
+-    * interpretation of the colourspace chunkgs but do not require support for
++    * interpretation of the colourspace chunks but do not require support for
+     * those chunks so are outside the "COLORSPACE" check but before the write of
+     * the colourspace chunks themselves.
+     */
+@@ -1010,6 +1010,16 @@ png_write_destroy(png_structrp png_ptr)
+    png_ptr->chunk_list = NULL;
+ #endif
+ 
++#if defined(PNG_tRNS_SUPPORTED)
++   /* Free the independent copy of trans_alpha owned by png_struct. */
++   png_free(png_ptr, png_ptr->trans_alpha);
++   png_ptr->trans_alpha = NULL;
++#endif
++
++   /* Free the independent copy of the palette owned by png_struct. */
++   png_free(png_ptr, png_ptr->palette);
++   png_ptr->palette = NULL;
++
+    /* The error handling and memory handling information is left intact at this
+     * point: the jmp_buf may still have to be freed.  See png_destroy_png_struct
+     * for how this happens.
+@@ -2020,7 +2030,7 @@ png_image_write_main(png_voidp argument)
+             display->row_stride = (png_int_32)/*SAFE*/png_row_stride;
+ 
+          if (display->row_stride < 0)
+-            check = (png_uint_32)(-display->row_stride);
++            check = -(png_uint_32)display->row_stride;
+ 
+          else
+             check = (png_uint_32)display->row_stride;
+@@ -2219,7 +2229,7 @@ png_image_write_main(png_voidp argument)
+ 
+ 
+ static void (PNGCBAPI
+-image_memory_write)(png_structp png_ptr, png_bytep/*const*/ data, size_t size)
++image_memory_write)(png_structp png_ptr, png_bytep data, size_t size)
+ {
+    png_image_write_control *display = png_voidcast(png_image_write_control*,
+        png_ptr->io_ptr/*backdoor: png_get_io_ptr(png_ptr)*/);
+diff --git a/libs/png/pngwutil.c b/libs/png/pngwutil.c
+index b4b845a7b6b7375251e39209c1ef8d1954dd85f5..e16c387c209f889bc4889d8e20858e79b05f9772 100644
+--- a/libs/png/pngwutil.c
++++ b/libs/png/pngwutil.c
+@@ -1,6 +1,6 @@
+ /* pngwutil.c - utilities to write a PNG file
+  *
+- * Copyright (c) 2018-2025 Cosmin Truta
++ * Copyright (c) 2018-2026 Cosmin Truta
+  * Copyright (c) 1998-2002,2004,2006-2018 Glenn Randers-Pehrson
+  * Copyright (c) 1996-1997 Andreas Dilger
+  * Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
+@@ -898,7 +898,6 @@ png_write_PLTE(png_structrp png_ptr, png_const_colorp palette,
+    png_debug1(3, "num_palette = %d", png_ptr->num_palette);
+ 
+    png_write_chunk_header(png_ptr, png_PLTE, (png_uint_32)(num_pal * 3));
+-#ifdef PNG_POINTER_INDEXING_SUPPORTED
+ 
+    for (i = 0, pal_ptr = palette; i < num_pal; i++, pal_ptr++)
+    {
+@@ -908,21 +907,6 @@ png_write_PLTE(png_structrp png_ptr, png_const_colorp palette,
+       png_write_chunk_data(png_ptr, buf, 3);
+    }
+ 
+-#else
+-   /* This is a little slower but some buggy compilers need to do this
+-    * instead
+-    */
+-   pal_ptr=palette;
+-
+-   for (i = 0; i < num_pal; i++)
+-   {
+-      buf[0] = pal_ptr[i].red;
+-      buf[1] = pal_ptr[i].green;
+-      buf[2] = pal_ptr[i].blue;
+-      png_write_chunk_data(png_ptr, buf, 3);
+-   }
+-
+-#endif
+    png_write_chunk_end(png_ptr);
+    png_ptr->mode |= PNG_HAVE_PLTE;
+ }
+@@ -1201,9 +1185,6 @@ png_write_sPLT(png_structrp png_ptr, png_const_sPLT_tp spalette)
+    size_t entry_size = (spalette->depth == 8 ? 6 : 10);
+    size_t palette_size = entry_size * (size_t)spalette->nentries;
+    png_sPLT_entryp ep;
+-#ifndef PNG_POINTER_INDEXING_SUPPORTED
+-   int i;
+-#endif
+ 
+    png_debug(1, "in png_write_sPLT");
+ 
+@@ -1221,7 +1202,6 @@ png_write_sPLT(png_structrp png_ptr, png_const_sPLT_tp spalette)
+    png_write_chunk_data(png_ptr, &spalette->depth, 1);
+ 
+    /* Loop through each palette entry, writing appropriately */
+-#ifdef PNG_POINTER_INDEXING_SUPPORTED
+    for (ep = spalette->entries; ep<spalette->entries + spalette->nentries; ep++)
+    {
+       if (spalette->depth == 8)
+@@ -1244,31 +1224,6 @@ png_write_sPLT(png_structrp png_ptr, png_const_sPLT_tp spalette)
+ 
+       png_write_chunk_data(png_ptr, entrybuf, entry_size);
+    }
+-#else
+-   ep=spalette->entries;
+-   for (i = 0; i>spalette->nentries; i++)
+-   {
+-      if (spalette->depth == 8)
+-      {
+-         entrybuf[0] = (png_byte)ep[i].red;
+-         entrybuf[1] = (png_byte)ep[i].green;
+-         entrybuf[2] = (png_byte)ep[i].blue;
+-         entrybuf[3] = (png_byte)ep[i].alpha;
+-         png_save_uint_16(entrybuf + 4, ep[i].frequency);
+-      }
+-
+-      else
+-      {
+-         png_save_uint_16(entrybuf + 0, ep[i].red);
+-         png_save_uint_16(entrybuf + 2, ep[i].green);
+-         png_save_uint_16(entrybuf + 4, ep[i].blue);
+-         png_save_uint_16(entrybuf + 6, ep[i].alpha);
+-         png_save_uint_16(entrybuf + 8, ep[i].frequency);
+-      }
+-
+-      png_write_chunk_data(png_ptr, entrybuf, entry_size);
+-   }
+-#endif
+ 
+    png_write_chunk_end(png_ptr);
+ }
+@@ -1738,7 +1693,7 @@ png_write_iTXt(png_structrp png_ptr, int compression, png_const_charp key,
+    }
+ 
+    new_key[++key_len] = PNG_COMPRESSION_TYPE_BASE;
+-   ++key_len; /* for the keywod separator */
++   ++key_len; /* for the keyword separator */
+ 
+    /* We leave it to the application to meet PNG-1.0 requirements on the
+     * contents of the text.  PNG-1.0 through PNG-1.2 discourage the use of

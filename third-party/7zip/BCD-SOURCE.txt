@@ -5,12 +5,15 @@
              C/ZstdDec.c); BSD 2-clause for C/Xxh64.c; parts public domain (the LZMA SDK files). The files of CPP/7zip/Compress/Rar* are
              "LGPL with the unRAR licence restriction": BCD does not build them (below). The project's License.txt is kept exactly as
              received in LICENSES/7-Zip-License.txt. Copyright (C) 1999-2026 Igor Pavlov.
-  Version:   7-Zip 26.05 (released 2026-10-21), tag 26.05, commit b88c6bc09339de32f7d18bbab900686b244f42ba.
-  Taken from the project's own release page https://github.com/ip7z/7zip/releases/tag/26.05 (linked from https://www.7-zip.org/download.html):
-  the source package 7z2605-src.tar.xz, 1565688 bytes, SHA-256
-      0b6080b8c3e7a579161d2d495224c0e51c467576cb4c7048b0ab485ef44cc22e
+  Version:   7-Zip 26.06 (released 2026-11-06), tag 26.06, commit d3296e39e1f1f92c7b41c0c3848e65640428d42d.
+             Modified (Silverspot, 2026-12-09): 26.06 instead of 26.05 ("some bugs and vulnerabilities were fixed", and split
+             files made by Linux's split utility). 26.05's asset from the same release page is byte for byte the tarball BCD
+             tracked, so 26.06's was taken the same way.
+  Taken from the project's own release page https://github.com/ip7z/7zip/releases/tag/26.06 (linked from https://www.7-zip.org/download.html):
+  the source package 7z2606-src.tar.xz, 1567328 bytes, SHA-256
+      a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4
   which is the checksum GitHub lists for that release asset. The file is here byte for byte (SHA256SUMS; tools/build-7zip.py checks it before
-  it unpacks anything). 26.05 is the newest release at the time of writing; earlier ones (up to 26.01) fix several memory-safety bugs in
+  it unpacks anything). 26.06 is the newest release at the time of writing; earlier ones (up to 26.01) fix several memory-safety bugs in
   the archive handlers, so no older version is used.
   Changes by BCD to the source: none. tools/build-7zip.py unpacks the archive into build/7zip, reads the object lists out of the
   project's own nmake makefiles (Bundles/Fm/makefile for the File Manager, Bundles/Alone2/makefile for the console program), compiles

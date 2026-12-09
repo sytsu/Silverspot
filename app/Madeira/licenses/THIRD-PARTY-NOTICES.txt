@@ -194,7 +194,7 @@ Separate libraries for BCD's OpenGL (opt-in per game: a game whose gl-backend se
   with build/luajit-x64/c-style-comments.patch. Both patches are by Paulo Eduardo Correa (pauloec, pull request #51), MIT.
 
 Separate Windows programs built from unmodified third-party source (started from the Start menu; nothing of them is linked into BCD):
-- 7-Zip 26.05 (https://www.7-zip.org/, https://github.com/ip7z/7zip), (C) 1999-2026 Igor Pavlov: arm64ec-windows/7zFM.exe (the File
+- 7-Zip 26.06 (https://www.7-zip.org/, https://github.com/ip7z/7zip), (C) 1999-2026 Igor Pavlov: arm64ec-windows/7zFM.exe (the File
   Manager) and 7z.exe (the command-line program). GNU LGPL-2.1-or-later (LGPL-2.1.txt); the LZFSE and Zstandard decoders are BSD
   3-clause and Xxh64 is BSD 2-clause; the project's licence text is legal/LICENSES/7-Zip-License.txt. BCD builds 7-Zip WITHOUT its
   RAR code (the part under the unRAR licence restriction), as the project's own DISABLE_RAR option does, so RAR archives are not

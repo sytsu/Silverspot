@@ -61,12 +61,29 @@ have = {f.name.split("-")[0] if not f.name.startswith("compiler-rt") else "compi
 check(expected <= have, f"a licence file for each library inside Wine's modules ({len(have)} of {len(expected)})")
 wine_libs = root / "wine" / "libs"
 if wine_libs.is_dir():
+    # Silverspot (2026-12-09): tools/patch-wine-bundled-libs.py moves five of these libraries to upstream Wine's newer imports
+    # (zlib 1.4's LICENSE carries a new year), and this check runs before that step, so a copy may match Wine's file as it is
+    # or as the step's diff leaves it.
+    import subprocess, tempfile
+
+    def patched(lib, f):
+        for d in sorted((root / "tools" / "wine-libs").glob(f"{lib}-*.diff")):
+            with tempfile.TemporaryDirectory() as t:
+                dst = Path(t) / "libs" / lib / f.name
+                dst.parent.mkdir(parents=True)
+                dst.write_bytes(f.read_bytes())
+                r = subprocess.run(["git", "apply", "-p1", f"--include=libs/{lib}/{f.name}", str(d)], cwd=t,
+                                   capture_output=True)
+                if r.returncode == 0 and dst.read_bytes() != f.read_bytes():
+                    return dst.read_bytes()
+        return None
+
     drift = []
     for lib in sorted(expected):
         for f in (wine_libs / lib).iterdir():
             if f.name.lower().startswith(("copying", "license", "licence", "copyright")):
                 copy = libs / f"{lib}-{f.name}.txt"
-                if not copy.exists() or copy.read_bytes() != f.read_bytes():
+                if not copy.exists() or copy.read_bytes() not in (f.read_bytes(), patched(lib, f)):
                     drift.append(copy.name)
     check(not drift, "the bundled copies match Wine's own licence files" + (f": stale {drift}" if drift else ""))
 else:

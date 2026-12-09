@@ -8,7 +8,7 @@
   7z.exe     the command-line program (7-Zip's "7zz" bundle, Bundles/Alone2)
 
 Both are x86-64 Windows programs (the emulated kind, like BCD's other test programs), built with the tracked llvm-mingw from
-third-party/7zip/7z2605-src.tar.xz, the unmodified release of the project (ip7z/7zip, tag 26.05), checked against its SHA-256
+third-party/7zip/7z2606-src.tar.xz, the unmodified release of the project (ip7z/7zip, tag 26.06), checked against its SHA-256
 before anything is unpacked. They are separate programs that BCD starts from the Start menu; nothing of 7-Zip is linked into BCD.
 
 The RAR code is left out, exactly as 7-Zip's own makefile.gcc does with DISABLE_RAR=1 (and DISABLE_RAR_COMPRESS=1): no
@@ -44,8 +44,8 @@ import sys
 import tarfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TARBALL = os.path.join(ROOT, "third-party", "7zip", "7z2605-src.tar.xz")
-PINNED_SHA256 = "0b6080b8c3e7a579161d2d495224c0e51c467576cb4c7048b0ab485ef44cc22e"
+TARBALL = os.path.join(ROOT, "third-party", "7zip", "7z2606-src.tar.xz")
+PINNED_SHA256 = "a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4"
 SHIM = os.path.join(ROOT, "tools", "7zip-shim.c")
 
 # 7-Zip's makefile.gcc, non-assembler branch: the optimised code that nmake gets from .asm files on x64 comes from C files.

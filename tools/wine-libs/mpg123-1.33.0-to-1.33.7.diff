@@ -1,0 +1,832 @@
+diff --git a/libs/mpg123/AUTHORS b/libs/mpg123/AUTHORS
+index d322289d4d26ff0829950e53778e0d870b3f5851..a01dfb068fa356f8e45acfcf44a3366ae066e670 100644
+--- a/libs/mpg123/AUTHORS
++++ b/libs/mpg123/AUTHORS
+@@ -14,9 +14,11 @@ out ovbious syntax errors that make compilers cry do not land here.
+ 
+ Current maintainers with various sorts of contributions:
+ 	Thomas Orgis <thomas@orgis.org>
++	Taihei Momma <tmkk@mac.com>
++
++Past maintainers mainly for MS Windows platform:
+ 	Patrick Dehne <patrick@steidle.net>
+ 	Jonathan Yong <10walls@gmail.com>
+-	Taihei Momma <tmkk@mac.com>
+ 
+ Co-initiator of the revived mpg123 project, but not that involved anymore:
+ 	Nicholas J Humfrey <njh@ecs.soton.ac.uk>
+diff --git a/libs/mpg123/config.h b/libs/mpg123/config.h
+index b7a117c83fc7f19f9cd6a4ed1d2b696efdf9324f..43a8ca50c5e71bcb4bb76560171470e597822b9a 100644
+--- a/libs/mpg123/config.h
++++ b/libs/mpg123/config.h
+@@ -445,7 +445,7 @@
+ #define PACKAGE_NAME "mpg123"
+ 
+ /* Define to the full name and version of this package. */
+-#define PACKAGE_STRING "mpg123 1.33.0"
++#define PACKAGE_STRING "mpg123 1.33.7"
+ 
+ /* Define to the one symbol short name of this package. */
+ #define PACKAGE_TARNAME "mpg123"
+@@ -454,7 +454,7 @@
+ #define PACKAGE_URL ""
+ 
+ /* Define to the version of this package. */
+-#define PACKAGE_VERSION "1.33.0"
++#define PACKAGE_VERSION "1.33.7"
+ 
+ /* Define to only include portable library API (no off_t, no internal I/O). */
+ /* #undef PORTABLE_API */
+@@ -486,7 +486,7 @@
+ /* #undef USE_YASM_FOR_AVX */
+ 
+ /* Version number of package */
+-#define VERSION "1.33.0"
++#define VERSION "1.33.7"
+ 
+ /* Define to use Win32 named pipes */
+ #define WANT_WIN32_FIFO 1
+diff --git a/libs/mpg123/src/compat/compat.h b/libs/mpg123/src/compat/compat.h
+index 0a16fd3281075c9cc106663ef586c2f6ad272fd9..ee53292704e1af31bd3cfbac8083fdbbf31587b9 100644
+--- a/libs/mpg123/src/compat/compat.h
++++ b/libs/mpg123/src/compat/compat.h
+@@ -166,6 +166,8 @@ typedef unsigned char byte;
+ 
+ /* A safe realloc also for very old systems where realloc(NULL, size) returns NULL. */
+ void *INT123_safe_realloc(void *ptr, size_t size);
++// Use this instead of realloc(ptr, size*sizeof(member)) to check for size_t overflow.
++void *INT123_safe_reallocn(void *ptr, size_t size_factor1, size_t size_factor2);
+ // Also freeing ptr if result is NULL. You can do
+ // ptr = INT123_safer_realloc(ptr, size)
+ // Also, ptr = INT123_safer_realloc(ptr, 0) will do free(ptr); ptr=NULL;.
+@@ -339,4 +341,9 @@ void (*INT123_catchsignal(int signum, void(*handler)(int)))(int);
+ #define EOVERFLOW 132
+ #endif
+ 
++#ifdef _WIN32
++#define strcasecmp _stricmp
++#define strncasecmp _strnicmp
++#endif
++
+ #endif
+diff --git a/libs/mpg123/src/compat/compat_str.c b/libs/mpg123/src/compat/compat_str.c
+index 7e9797a1c8d893a9fccb73ba29fdd06d0e697e5a..eab2cd353030742cfe0b8ae89477d94397ed46b4 100644
+--- a/libs/mpg123/src/compat/compat_str.c
++++ b/libs/mpg123/src/compat/compat_str.c
+@@ -35,6 +35,16 @@ void *INT123_safe_realloc(void *ptr, size_t size)
+ 	else return realloc(ptr, size);
+ }
+ 
++/* A variant that checks for multiplication overflow. */
++void *INT123_safe_reallocn(void *ptr, size_t size_factor1, size_t size_factor2)
++{
++	if(size_factor2 && size_factor1 > SIZE_MAX/size_factor2)
++		return NULL;
++	size_t size = size_factor1 * size_factor2;
++	if(ptr == NULL) return malloc(size);
++	else return realloc(ptr, size);
++}
++
+ // A more sensible variant of realloc: It deallocates the original memory if
+ // realloc fails or if size zero was requested.
+ void *INT123_safer_realloc(void *ptr, size_t size)
+@@ -92,7 +102,7 @@ int win32_wide_common(const wchar_t * const wptr, char **mbptr, size_t * buflen,
+   if(!buf) len = 0;
+   else {
+     if (len != 0) ret = WideCharToMultiByte(cp, 0, wptr, -1, buf, len, NULL, NULL); /*Do actual conversion*/
+-    buf[len] = '0'; /* Must terminate */
++    buf[len] = 0; /* Must terminate */
+   }
+   *mbptr = buf; /* Set string pointer to allocated buffer */
+   if(buflen != NULL) *buflen = (len) * sizeof (char); /* Give length of allocated memory if needed. */
+@@ -121,7 +131,7 @@ int INT123_win32_utf8_wide(const char *const mbptr, wchar_t **wptr, size_t *bufl
+   if(!buf) len = 0;
+   else {
+     if (len != 0) ret = MultiByteToWideChar (CP_UTF8, MB_ERR_INVALID_CHARS, mbptr, -1, buf, len); /* Do conversion */
+-    buf[len] = L'0'; /* Must terminate */
++    buf[len] = 0; /* Must terminate */
+   }
+   *wptr = buf; /* Set string pointer to allocated buffer */
+   if (buflen != NULL) *buflen = len * sizeof (wchar_t); /* Give length of allocated memory if needed. */
+diff --git a/libs/mpg123/src/compat/wpathconv.h b/libs/mpg123/src/compat/wpathconv.h
+index 167440bc33431cdd42c326e11f02b0c36a356b48..c22ddc3fc12ec08e18e7e8b3df9daa84e421fe1b 100644
+--- a/libs/mpg123/src/compat/wpathconv.h
++++ b/libs/mpg123/src/compat/wpathconv.h
+@@ -77,7 +77,7 @@ static wchar_t* wlongpath(wchar_t *wpath)
+ 	}
+ 	plen = wcslen(prefix);
+ 	len = plen + wcslen(wpath);
+-	wlpath = malloc(len+1*sizeof(wchar_t));
++	wlpath = malloc((len+1)*sizeof(wchar_t));
+ 	if(wlpath)
+ 	{
+ 		/* Brute force memory copying, swprintf is too dandy. */
+diff --git a/libs/mpg123/src/include/mpg123.h b/libs/mpg123/src/include/mpg123.h
+index a335b5e65ae4c5f0d33beb56faf32dc79f5991b6..58da152f10b3464d4cf8d87683130d4b37861ad5 100644
+--- a/libs/mpg123/src/include/mpg123.h
++++ b/libs/mpg123/src/include/mpg123.h
+@@ -23,7 +23,7 @@
+  */
+ #define MPG123_API_VERSION 49
+ /** library patch level at client build time */
+-#define MPG123_PATCHLEVEL  3
++#define MPG123_PATCHLEVEL  4
+ 
+ #ifndef MPG123_EXPORT
+ /** Defines needed for MS Visual Studio(tm) DLL builds.
+@@ -98,7 +98,7 @@
+ #ifndef MPG123_PORTABLE_API
+ #include <sys/types.h>
+ /** A little hack to help MSVC not having ssize_t. */
+-#ifdef _MSC_VER
++#ifdef _WIN32
+ typedef ptrdiff_t mpg123_ssize_t;
+ #else
+ typedef ssize_t mpg123_ssize_t;
+@@ -325,7 +325,14 @@ enum mpg123_param_flags
+ 	,MPG123_SEEKBUFFER   = 0x100 /**< 000100000000 Enable small buffer on non-seekable streams to allow some peek-ahead (for better MPEG sync). */
+ 	,MPG123_FUZZY        = 0x200 /**< 001000000000 Enable fuzzy seeks (guessing byte offsets or using approximate seek points from Xing TOC) */
+ 	,MPG123_FORCE_FLOAT  = 0x400 /**< 010000000000 Force floating point output (32 or 64 bits depends on mpg123 internal precision). */
+-	,MPG123_PLAIN_ID3TEXT = 0x800 /**< 100000000000 Do not translate ID3 text data to UTF-8. ID3 strings will contain the raw text data, with the first byte containing the ID3 encoding code. */
++	,MPG123_PLAIN_ID3TEXT = 0x800 /**< 100000000000 Do not convert ID3 text data.
++	 *  ID3 strings will contain the raw text data, with the first byte
++         *  containing the ID3 encoding code. The bytes appear as in the ID3 tag.
++         *  This means that there is no zero termination, no sanitation.
++         *  You need to explicitly process the data with the given buffer fill
++         *  and encoding value before handing it over to library routins expecting
++         *  zero-terminated byte strings, for example.
++         */
+ 	,MPG123_IGNORE_STREAMLENGTH = 0x1000 /**< 1000000000000 Ignore any stream length information contained in the stream, which can be contained in a 'TLEN' frame of an ID3v2 tag or a Xing tag */
+ 	,MPG123_SKIP_ID3V2 = 0x2000 /**< 10 0000 0000 0000 Do not parse ID3v2 tags, just skip them. */
+ 	,MPG123_IGNORE_INFOFRAME = 0x4000 /**< 100 0000 0000 0000 Do not parse the LAME/Xing info frame, treat it as normal MPEG data. */
+@@ -338,7 +345,11 @@ enum mpg123_param_flags
+ 	 *  the stream is assumed as non-seekable unless overridden.
+ 	 */
+ 	,MPG123_FORCE_SEEKABLE = 0x40000 /**< 19th bit: Force the stream to be seekable. */
+-	,MPG123_STORE_RAW_ID3  = 0x80000 /**< store raw ID3 data (even if skipping) */
++	,MPG123_STORE_RAW_ID3  = 0x80000 /**< Store raw ID3 data (even if skipping).
++	 *  Before mpg123 1.33.2 (libmpg123 API 49, patchlevel 4), this has to be combined with
++	 *  MPG123_SKIP_ID3 to avoid getting corrupted data due to the ID3 parser inserting
++	 *  encoding bytes for its own convenience.
++	 */
+ 	,MPG123_FORCE_ENDIAN   = 0x100000 /**< Enforce endianess of output samples.
+ 	 *  This is not reflected in the format codes. If this flag is set along with
+ 	 *  MPG123_BIG_ENDIAN, MPG123_ENC_SIGNED16 means s16be, without
+@@ -2063,6 +2074,8 @@ MPG123_EXPORT void mpg123_meta_free(mpg123_handle *mh);
+ 
+ /** Point v1 and v2 to existing data structures wich may change on any next read/decode function call.
+  *  v1 and/or v2 can be set to NULL when there is no corresponding data.
++ *  I repeat: Access of these pointed-to structures is only valid between mpg123_id3() and
++ *  any other API  call. Make copies if you want to keep things.
+  *  \return MPG123_OK on success
+  */
+ MPG123_EXPORT int mpg123_id3( mpg123_handle *mh
+diff --git a/libs/mpg123/src/libmpg123/frame.c b/libs/mpg123/src/libmpg123/frame.c
+index 9e0d11df1cfe86f4bd07ab57610b2731e8ede0ca..d056d318dc059c60b3121ebebf150db1af4a4f51 100644
+--- a/libs/mpg123/src/libmpg123/frame.c
++++ b/libs/mpg123/src/libmpg123/frame.c
+@@ -588,6 +588,7 @@ static void frame_free_buffers(mpg123_handle *fr)
+ 	fr->conv16to8_buf = NULL;
+ #endif
+ 	if(fr->layerscratch != NULL) free(fr->layerscratch);
++	fr->layerscratch = NULL;
+ }
+ 
+ void INT123_frame_exit(mpg123_handle *fr)
+diff --git a/libs/mpg123/src/libmpg123/id3.c b/libs/mpg123/src/libmpg123/id3.c
+index 0bd5cda70b6e5c42e6bf64fec08bf81589866507..6b1421e8776c1a729ca79c478055107fb87c0ebb 100644
+--- a/libs/mpg123/src/libmpg123/id3.c
++++ b/libs/mpg123/src/libmpg123/id3.c
+@@ -241,7 +241,9 @@ static mpg123_text *add_id3_text( mpg123_text **list, size_t *size
+ 	}
+ 	mdebug("add_id3_text: append to list of %zu", *size);
+ 	// Nothing found, add new one.
+-	mpg123_text *x = INT123_safe_realloc(*list, sizeof(mpg123_text)*(*size+1));
++	mpg123_text *x = (*size < SIZE_MAX)
++	?	INT123_safe_reallocn(*list, sizeof(mpg123_text), (*size+1))
++	:	NULL;
+ 	if(x == NULL) return NULL; /* bad */
+ 
+ 	*list  = x;
+@@ -269,7 +271,9 @@ static mpg123_picture *add_id3_picture(mpg123_picture **list, size_t *size, char
+ 			return entry;
+ 	}
+ 	// Append a new one.
+-	mpg123_picture *x = INT123_safe_realloc(*list, sizeof(mpg123_picture)*(*size+1));
++	mpg123_picture *x = (*size < SIZE_MAX)
++	?	INT123_safe_reallocn(*list, sizeof(mpg123_picture), (*size+1))
++	:	NULL;
+ 	if(x == NULL) return NULL; /* bad */
+ 
+ 	*list  = x;
+@@ -330,9 +334,9 @@ void INT123_id3_link(mpg123_handle *fr)
+ 	Since we can overwrite strings with ID3 update frames, don't free
+ 	memory, just grow strings.
+ */
+-static void store_id3_text(mpg123_string *sb, unsigned char *source, size_t source_size, const int noquiet, const int notranslate)
++static void store_id3_text(mpg123_string *sb, unsigned char encoding, unsigned char *source
++,	size_t source_size, const int noquiet, const int notranslate)
+ {
+-	unsigned char encoding;
+ 	if(sb) // Always overwrite, even with nothing.
+ 		sb->fill = 0;
+ 	if(!source_size)
+@@ -345,25 +349,25 @@ static void store_id3_text(mpg123_string *sb, unsigned char *source, size_t sour
+ 	if(notranslate)
+ 	{
+ 		/* Future: Add a path for ID3 errors. */
+-		if(!mpg123_grow_string(sb, source_size))
++		if(!mpg123_grow_string(sb, source_size+1))
+ 		{
+ 			if(noquiet) error("Cannot resize target string, out of memory?");
+ 			return;
+ 		}
+-		memcpy(sb->p, source, source_size);
+-		sb->fill = source_size;
+-		debug1("stored undecoded ID3 text of size %zu", source_size);
++		sb->p[0] = (char)encoding;
++		memcpy(sb->p+1, source, source_size);
++		sb->fill = source_size+1;
++		debug1("stored undecoded ID3 text of size %zu", source_size+1);
+ 		return;
+ 	}
+ 
+-	encoding = source[0];
+ 	if(encoding > mpg123_id3_enc_max)
+ 	{
+ 		if(noquiet)
+ 			error1("Unknown text encoding %u, I take no chances, sorry!", encoding);
+ 		return;
+ 	}
+-	INT123_id3_to_utf8(sb, encoding, source+1, source_size-1, noquiet);
++	INT123_id3_to_utf8(sb, encoding, source, source_size, noquiet);
+ 
+ 	if(sb->fill) debug1("UTF-8 string (the first one): %s", sb->p);
+ 	else if(noquiet) error("unable to convert string to UTF-8 (out of memory, junk input?)!");
+@@ -449,6 +453,11 @@ static void process_text(mpg123_handle *fr, unsigned char *realdata, size_t real
+ {
+ 	/* Text encoding          $xx */
+ 	/* The text (encoded) ... */
++	if(realsize < 1)
++	{
++		if(NOQUIET) error("Not even an encoding byte?");
++		return;
++	}
+ 	mpg123_text *t = add_text(fr, id);
+ 	if(VERBOSE4) fprintf(stderr, "Note: Storing text from %s encoding\n", enc_name(realdata[0]));
+ 	if(t == NULL)
+@@ -460,7 +469,8 @@ static void process_text(mpg123_handle *fr, unsigned char *realdata, size_t real
+ 	?	(char[5]) { t->id[0], t->id[1], t->id[2], t->id[3], 0 }
+ 	:	"(nil)" );
+ 	memcpy(t->id, id, 4);
+-	store_id3_text(&t->text, realdata, realsize, NOQUIET, fr->p.flags & MPG123_PLAIN_ID3TEXT);
++	store_id3_text( &t->text, realdata[0], realdata+1, realsize-1
++	,	NOQUIET, fr->p.flags & MPG123_PLAIN_ID3TEXT );
+ 	if(VERBOSE4) // Do not print unsanitized text to terminals!
+ 		fprintf(stderr, "Note: ID3v2 %c%c%c%c text frame stored\n", id[0], id[1], id[2], id[3]);
+ }
+@@ -577,8 +587,6 @@ static void process_comment(mpg123_handle *fr, enum frame_types tt, unsigned cha
+ 		return;
+ 	}
+ 	memcpy(lang, realdata+1, 3);
+-	/* Now I can abuse a byte from lang for the encoding. */
+-	descr[-1] = encoding;
+ 	/* Be careful with finding the end of description, I have to honor encoding here. */
+ 	text = next_text(descr, encoding, realsize-(descr-realdata));
+ 	if(text == NULL)
+@@ -591,14 +599,14 @@ static void process_comment(mpg123_handle *fr, enum frame_types tt, unsigned cha
+ 		mpg123_string description;
+ 		mpg123_init_string(&description);
+ 		// Store the text, with desired encoding, but for comments always a local copy in UTF-8.
+-		store_id3_text( &description, descr-1, text-descr+1
++		store_id3_text( &description, encoding, descr, text-descr
+ 		,	NOQUIET, fr->p.flags & MPG123_PLAIN_ID3TEXT );
+ 		if(tt == comment)
+-			store_id3_text( &localcom.description, descr-1, text-descr+1
++			store_id3_text( &localcom.description, encoding, descr, text-descr
+ 			,	NOQUIET, 0 );
+ 		if(VERBOSE4)
+ 			fprintf( stderr, "Note: Storing comment from %s encoding\n"
+-			,	enc_name(realdata[0]) );
++			,	enc_name(encoding) );
+ 		xcom = tt == uslt
+ 		?	add_uslt(fr, lang, &description)
+ 		:	add_comment(fr, lang, &description);
+@@ -616,8 +624,8 @@ static void process_comment(mpg123_handle *fr, enum frame_types tt, unsigned cha
+ 		mpg123_move_string(&description, &xcom->description);
+ 	}
+ 
+-	text[-1] = encoding; /* Byte abusal for encoding... */
+-	store_id3_text(&xcom->text, text-1, realsize+1-(text-realdata), NOQUIET, fr->p.flags & MPG123_PLAIN_ID3TEXT);
++	store_id3_text( &xcom->text, encoding, text, realsize-(text-realdata)
++	,	NOQUIET, fr->p.flags & MPG123_PLAIN_ID3TEXT );
+ 	/* Remember: I will probably decode the above (again) for rva comment checking. So no messing around, please. */
+ 
+ 	if(VERBOSE4) /* Do _not_ print the verbatim text: The encoding might be funny! */
+@@ -641,7 +649,8 @@ static void process_comment(mpg123_handle *fr, enum frame_types tt, unsigned cha
+ 		if((rva_mode > -1) && (fr->rva.level[rva_mode] <= rva_level))
+ 		{
+ 			/* Only translate the contents in here where we really need them. */
+-			store_id3_text(&localcom.text, text-1, realsize+1-(text-realdata), NOQUIET, 0);
++			store_id3_text( &localcom.text, encoding, text, realsize-(text-realdata)
++			,	NOQUIET, 0 );
+ 			if(localcom.text.fill > 0)
+ 			{
+ 				fr->rva.gain[rva_mode] = (float) atof(localcom.text.p);
+@@ -689,7 +698,7 @@ static void process_extra(mpg123_handle *fr, unsigned char* realdata, size_t rea
+ 		mpg123_init_string(&description);
+ 		/* The outside storage gets reencoded to UTF-8 only if not requested otherwise.
+ 		   Remember that we really need the -1 here to hand in the encoding byte!*/
+-		store_id3_text( &description, descr-1, text-descr+1
++		store_id3_text( &description, encoding, descr, text-descr
+ 		,	NOQUIET, fr->p.flags & MPG123_PLAIN_ID3TEXT );
+ 		xex = add_extra(fr, &description);
+ 		if(xex)
+@@ -706,10 +715,10 @@ static void process_extra(mpg123_handle *fr, unsigned char* realdata, size_t rea
+ 	init_mpg123_text(&localex); /* For our local copy. */
+ 
+ 	/* Our local copy is always stored in UTF-8! */
+-	store_id3_text(&localex.description, descr-1, text-descr+1, NOQUIET, 0);
++	store_id3_text(&localex.description, encoding, descr, text-descr, NOQUIET, 0);
+ 	/* At first, only store the outside copy of the payload. We may not need the local copy. */
+-	text[-1] = encoding;
+-	store_id3_text(&xex->text, text-1, realsize-(text-realdata)+1, NOQUIET, fr->p.flags & MPG123_PLAIN_ID3TEXT);
++	store_id3_text( &xex->text, encoding, text, realsize-(text-realdata)
++	,	NOQUIET, fr->p.flags & MPG123_PLAIN_ID3TEXT );
+ 
+ 	/* Now check if we would like to interpret this extra info for RVA. */
+ 	if(localex.description.fill > 0)
+@@ -737,7 +746,8 @@ static void process_extra(mpg123_handle *fr, unsigned char* realdata, size_t rea
+ 		if((rva_mode > -1) && (fr->rva.level[rva_mode] <= rva_level))
+ 		{
+ 			/* Now we need the translated copy of the data. */
+-			store_id3_text(&localex.text, text-1, realsize-(text-realdata)+1, NOQUIET, 0);
++			store_id3_text( &localex.text, encoding, text, realsize-(text-realdata)
++			,	NOQUIET, 0 );
+ 			if(localex.text.fill > 0)
+ 			{
+ 				if(is_peak)
+@@ -972,6 +982,7 @@ int INT123_parse_new_id3(mpg123_handle *fr, unsigned long first4bytes)
+ 	}
+ 	else
+ 	{
++		null_id3_links(fr); // Could be invalidated on frame update, null for hygiene.
+ 		unsigned char* tagdata = fr->id3v2_raw+10;
+ 		/* try to interpret that beast */
+ 		debug("ID3v2: analysing frames...");
+@@ -1451,8 +1462,8 @@ static void convert_utf16bom(mpg123_string *sb, const unsigned char* s, size_t l
+ 			*p++ = (unsigned char) (0x80 | (codepoint & 0x3f));
+ 		} /* ignore bigger ones (that are not possible here anyway) */
+ 	}
+-	sb->p[sb->size-1] = 0; /* paranoia... */
+-	sb->fill = sb->size;
++	sb->p[length] = 0;
++	sb->fill = length+1;
+ }
+ #undef UTF8LEN
+ #undef FULLPOINT
+diff --git a/libs/mpg123/src/libmpg123/index.c b/libs/mpg123/src/libmpg123/index.c
+index e13cbd14b2502a85099b03fe0073dd5447d7ab9a..6a2b7506be2fc96ecea8270901c7e4732f88ca3e 100644
+--- a/libs/mpg123/src/libmpg123/index.c
++++ b/libs/mpg123/src/libmpg123/index.c
+@@ -63,7 +63,7 @@ int INT123_fi_resize(struct frame_index *fi, size_t newsize)
+ 		while(fi->fill > newsize){ fi_shrink(fi); }
+ 	}
+ 
+-	newdata = INT123_safe_realloc(fi->data, newsize*sizeof(int64_t));
++	newdata = INT123_safe_reallocn(fi->data, newsize, sizeof(int64_t));
+ 	if(newsize == 0 || newdata != NULL)
+ 	{
+ 		fi->data = newdata;
+diff --git a/libs/mpg123/src/libmpg123/layer2.c b/libs/mpg123/src/libmpg123/layer2.c
+index a8da3cc42c1fd6752f2b5dbb288c4764ca37e433..f7a7760fd962e80ba5b8c367c1d2819dcc3b8cd9 100644
+--- a/libs/mpg123/src/libmpg123/layer2.c
++++ b/libs/mpg123/src/libmpg123/layer2.c
+@@ -51,15 +51,15 @@ real* INT123_init_layer12_table(mpg123_handle *fr, real *table, int m)
+ #ifdef OPT_MMXORSSE
+ real* INT123_init_layer12_table_mmx(mpg123_handle *fr, real *table, int m)
+ {
+-	int i,j;
++	int i;
+ 	if(!fr->p.down_sample) 
+ 	{
+-		for(j=3,i=0;i<63;i++,j--)
++		for(i=0;i<63;i++)
+ 			*table++ = 16384 * layer12_table[m][i];
+ 	}
+ 	else
+ 	{
+-		for(j=3,i=0;i<63;i++,j--)
++		for(i=0;i<63;i++)
+ 			*table++ = layer12_table[m][i];
+ 	}
+ 	return table;
+diff --git a/libs/mpg123/src/libmpg123/layer3.c b/libs/mpg123/src/libmpg123/layer3.c
+index 9dcf7a7f5168382ff7e2e89bfe0cd4009edb5c0d..516539a89e0574099fc44f45fae240ada0627385 100644
+--- a/libs/mpg123/src/libmpg123/layer3.c
++++ b/libs/mpg123/src/libmpg123/layer3.c
+@@ -518,6 +518,18 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 	int gainpow2_scale_idx = 378;
+ #endif
+ 
++	// Writes to xr jump around wildly with corrupted files. It is not guaranteed
++	// that all values are correctly written to. Zero all values beforehand
++	// to have a clean slate, instead of trying to do that afterwards.
++	// All branches that zero a value can also be dropped, then.
++	// After some micro optimization here and there, the resulting code seems
++	// to be up to 3 % faster than before with AVX decoder, but this depends a
++	// lot on the target CPU, could give a small hit on some.
++	// This loop here also seems to be a bit faster than calling memset(0).
++	for(int i=0; i<SBLIMIT; ++i)
++		for(int j=0; j<SSLIMIT; ++j)
++			xr[i][j] = DOUBLE_TO_REAL(0.0);
++
+ 	/* Assumption: If there is some part2_3_length at all, there should be
+ 	   enough of it to work with properly. In case of zero length we silently
+ 	   zero things. */
+@@ -563,12 +575,26 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 		}
+ 	}
+ 
+-#define CHECK_XRPNT if(xrpnt >= xrpntlimit) \
++// About 2/3 of checks when checking on use.
++//#define CHECK_XRPNT_ON_SET 1
++
++#ifdef CHECK_XRPNT_ON_SET
++#define CHECK_XRPNT_SET do { if(xrpnt >= xrpntlimit) \
+ { \
+ 	if(NOQUIET) \
+ 		error2("attempted xrpnt overflow (%p !< %p)", (void*) xrpnt, (void*) xrpntlimit); \
+ 	return 1; \
+-}
++} } while(0)
++#define CHECK_XRPNT_USE
++#else
++#define CHECK_XRPNT_SET
++#define CHECK_XRPNT_USE do { if(xrpnt >= xrpntlimit) \
++{ \
++	if(NOQUIET) \
++		error2("attempted xrpnt overflow (%p !< %p)", (void*) xrpnt, (void*) xrpntlimit); \
++	return 1; \
++} } while(0)
++#endif
+ 
+ 	if(gr_info->block_type == 2)
+ 	{
+@@ -605,8 +631,8 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 				if( (!mc) )
+ 				{
+ 					mc    = *m++;
+-//fprintf(stderr, "%i setting xrpnt = xr + %i (%ld)\n", __LINE__, *m, xrpnt-(real*)xr);
+ 					xrpnt = ((real *) xr) + (*m++);
++					CHECK_XRPNT_SET;
+ 					lwin  = *m++;
+ 					cb    = *m++;
+ 					if(lwin == 3)
+@@ -652,7 +678,6 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 					y &= 0xf;
+ #endif
+ 				}
+-				CHECK_XRPNT;
+ 				if(x == 15 && h->linbits)
+ 				{
+ 					max[lwin] = cb;
+@@ -660,6 +685,7 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 					x += ((MASK_UTYPE) mask) >> (BITSHIFT+8-h->linbits);
+ 					num -= h->linbits+1;
+ 					mask <<= h->linbits;
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt = REAL_MUL_SCALE_LAYER3(-ispow[x], v, gainpow2_scale_idx);
+ 					else         *xrpnt = REAL_MUL_SCALE_LAYER3( ispow[x], v, gainpow2_scale_idx);
+ 
+@@ -668,16 +694,16 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 				else if(x)
+ 				{
+ 					max[lwin] = cb;
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt = REAL_MUL_SCALE_LAYER3(-ispow[x], v, gainpow2_scale_idx);
+ 					else         *xrpnt = REAL_MUL_SCALE_LAYER3( ispow[x], v, gainpow2_scale_idx);
+ 
+ 					num--;
+ 					mask <<= 1;
+ 				}
+-				else *xrpnt = DOUBLE_TO_REAL(0.0);
+ 
+ 				xrpnt += step;
+-				CHECK_XRPNT;
++				CHECK_XRPNT_SET;
+ 				if(y == 15 && h->linbits)
+ 				{
+ 					max[lwin] = cb;
+@@ -685,6 +711,7 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 					y += ((MASK_UTYPE) mask) >> (BITSHIFT+8-h->linbits);
+ 					num -= h->linbits+1;
+ 					mask <<= h->linbits;
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt = REAL_MUL_SCALE_LAYER3(-ispow[y], v, gainpow2_scale_idx);
+ 					else         *xrpnt = REAL_MUL_SCALE_LAYER3( ispow[y], v, gainpow2_scale_idx);
+ 
+@@ -693,15 +720,16 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 				else if(y)
+ 				{
+ 					max[lwin] = cb;
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt = REAL_MUL_SCALE_LAYER3(-ispow[y], v, gainpow2_scale_idx);
+ 					else         *xrpnt = REAL_MUL_SCALE_LAYER3( ispow[y], v, gainpow2_scale_idx);
+ 
+ 					num--;
+ 					mask <<= 1;
+ 				}
+-				else *xrpnt = DOUBLE_TO_REAL(0.0);
+ 
+ 				xrpnt += step;
++				CHECK_XRPNT_SET;
+ 			}
+ 		}
+ 
+@@ -735,8 +763,8 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 					if(!mc)
+ 					{
+ 						mc = *m++;
+-//fprintf(stderr, "%i setting xrpnt = xr + %i (%ld)\n", __LINE__, *m, xrpnt-(real*)xr);
+ 						xrpnt = ((real *) xr) + (*m++);
++						CHECK_XRPNT_SET;
+ 						lwin = *m++;
+ 						cb = *m++;
+ 						if(lwin == 3)
+@@ -758,22 +786,22 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 					}
+ 					mc--;
+ 				}
+-				CHECK_XRPNT;
+ 				if( (a & (0x8>>i)) )
+ 				{
+ 					max[lwin] = cb;
+ 					if(part2remain+num <= 0)
+ 					break;
+ 
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt = -REAL_SCALE_LAYER3(v, gainpow2_scale_idx);
+ 					else         *xrpnt =  REAL_SCALE_LAYER3(v, gainpow2_scale_idx);
+ 
+ 					num--;
+ 					mask <<= 1;
+ 				}
+-				else *xrpnt = DOUBLE_TO_REAL(0.0);
+ 
+ 				xrpnt += step;
++				CHECK_XRPNT_SET;
+ 			}
+ 		}
+ 
+@@ -781,19 +809,24 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 		{ /* short band? */
+ 			while(1)
+ 			{
+-				for(;mc > 0;mc--)
++				if(m >= me)
+ 				{
+-					CHECK_XRPNT;
+-					*xrpnt = DOUBLE_TO_REAL(0.0); xrpnt += 3; /* short band -> step=3 */
+-					*xrpnt = DOUBLE_TO_REAL(0.0); xrpnt += 3;
++					if(mc > 0)
++					{
++						// No actual writes here because xr has been zeroed before.
++						// short band -> step=3, two steps per mc round
++						xrpnt += 6*mc;
++						mc = 0;
++						CHECK_XRPNT_SET;
++					}
++					break;
+ 				}
+-				if(m >= me)
+-				break;
+ 
+ 				mc    = *m++;
+ 				xrpnt = ((real *) xr) + *m++;
++				CHECK_XRPNT_SET;
+ 				if(*m++ == 0)
+-				break; /* optimize: field will be set to zero at the end of the function */
++				break; /* optimized: zero fields zero-initialized */
+ 
+ 				m++; /* cb */
+ 			}
+@@ -873,7 +906,6 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ #endif
+ 				}
+ 
+-				CHECK_XRPNT;
+ 				if(x == 15 && h->linbits)
+ 				{
+ 					max = cb;
+@@ -881,6 +913,7 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 					x += ((MASK_UTYPE) mask) >> (BITSHIFT+8-h->linbits);
+ 					num -= h->linbits+1;
+ 					mask <<= h->linbits;
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt++ = REAL_MUL_SCALE_LAYER3(-ispow[x], v, gainpow2_scale_idx);
+ 					else         *xrpnt++ = REAL_MUL_SCALE_LAYER3( ispow[x], v, gainpow2_scale_idx);
+ 
+@@ -889,15 +922,16 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 				else if(x)
+ 				{
+ 					max = cb;
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt++ = REAL_MUL_SCALE_LAYER3(-ispow[x], v, gainpow2_scale_idx);
+ 					else         *xrpnt++ = REAL_MUL_SCALE_LAYER3( ispow[x], v, gainpow2_scale_idx);
+ 					num--;
+ 
+ 					mask <<= 1;
+ 				}
+-				else *xrpnt++ = DOUBLE_TO_REAL(0.0);
++				else xrpnt++;
++				CHECK_XRPNT_SET;
+ 
+-				CHECK_XRPNT;
+ 				if(y == 15 && h->linbits)
+ 				{
+ 					max = cb;
+@@ -905,6 +939,7 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 					y += ((MASK_UTYPE) mask) >> (BITSHIFT+8-h->linbits);
+ 					num -= h->linbits+1;
+ 					mask <<= h->linbits;
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt++ = REAL_MUL_SCALE_LAYER3(-ispow[y], v, gainpow2_scale_idx);
+ 					else         *xrpnt++ = REAL_MUL_SCALE_LAYER3( ispow[y], v, gainpow2_scale_idx);
+ 
+@@ -913,13 +948,15 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 				else if(y)
+ 				{
+ 					max = cb;
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt++ = REAL_MUL_SCALE_LAYER3(-ispow[y], v, gainpow2_scale_idx);
+ 					else         *xrpnt++ = REAL_MUL_SCALE_LAYER3( ispow[y], v, gainpow2_scale_idx);
+ 
+ 					num--;
+ 					mask <<= 1;
+ 				}
+-				else *xrpnt++ = DOUBLE_TO_REAL(0.0);
++				else xrpnt++;
++				CHECK_XRPNT_SET;
+ 			}
+ 		}
+ 
+@@ -966,20 +1003,21 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 					}
+ 					mc--;
+ 				}
+-				CHECK_XRPNT;
+ 				if( (a & (0x8>>i)) )
+ 				{
+ 					max = cb;
+ 					if(part2remain+num <= 0)
+ 					break;
+ 
++					CHECK_XRPNT_USE;
+ 					if(MSB_MASK) *xrpnt++ = -REAL_SCALE_LAYER3(v, gainpow2_scale_idx);
+ 					else         *xrpnt++ =  REAL_SCALE_LAYER3(v, gainpow2_scale_idx);
+ 
+ 					num--;
+ 					mask <<= 1;
+ 				}
+-				else *xrpnt++ = DOUBLE_TO_REAL(0.0);
++				else xrpnt++;
++				CHECK_XRPNT_SET;
+ 			}
+ 		}
+ 
+@@ -1003,8 +1041,7 @@ static int III_dequantize_sample(mpg123_handle *fr, real xr[SBLIMIT][SSLIMIT],in
+ 		gr_info->maxb       = 1;
+ 	}
+ 
+-	while(xrpnt < xrpntlimit)
+-	*xrpnt++ = DOUBLE_TO_REAL(0.0);
++	// Relying on initial zeroing if xr has not been written to fully.
+ 
+ 	while( part2remain > 16 )
+ 	{
+diff --git a/libs/mpg123/src/libmpg123/lfs_wrap.c b/libs/mpg123/src/libmpg123/lfs_wrap.c
+index 62cd6747374749dfd2adffcb3d7f302acef344e7..0b5a39ed2b705fdff67f2ecda9a2dc7685f20f67 100644
+--- a/libs/mpg123/src/libmpg123/lfs_wrap.c
++++ b/libs/mpg123/src/libmpg123/lfs_wrap.c
+@@ -340,7 +340,7 @@ int attribute_align_arg mpg123_index(mpg123_handle *mh, off_t **offsets, off_t *
+ 	if(*fill == 0) return MPG123_OK;
+ 
+ 	/* Construct a copy of the index to hand over to the small-minded client. */
+-	*offsets = INT123_safe_realloc(whd->indextable, (*fill)*sizeof(int32_t));
++	*offsets = INT123_safe_reallocn(whd->indextable, (*fill), sizeof(int32_t));
+ 	if(*offsets == NULL)
+ 		return INT123_set_err(mh, MPG123_OUT_OF_MEM);
+ 	whd->indextable = *offsets;
+@@ -370,8 +370,8 @@ int attribute_align_arg mpg123_set_index(mpg123_handle *mh, off_t *offsets, off_
+ 	else
+ 	{
+ 		/* Expensive temporary storage... for staying outside at the API layer. */
+-		indextmp = INT123_safe_realloc(whd->set_indextable, fill*sizeof(int64_t));
+-		if(indextmp == NULL)
++		indextmp = INT123_safe_reallocn(whd->set_indextable, fill, sizeof(int64_t));
++		if(fill && indextmp == NULL)
+ 			return INT123_set_err(mh, MPG123_OUT_OF_MEM);
+ 		whd->set_indextable = indextmp;
+ 		/* Fill the large-file copy of the provided index, then feed it to mpg123. */
+diff --git a/libs/mpg123/src/libmpg123/libmpg123.c b/libs/mpg123/src/libmpg123/libmpg123.c
+index 22b3d09dcdadf4e0569fd8fc79d19863904f91e9..c17859ae2ace97d8d3d105cf9dc0e5a95d7ef611 100644
+--- a/libs/mpg123/src/libmpg123/libmpg123.c
++++ b/libs/mpg123/src/libmpg123/libmpg123.c
+@@ -848,6 +848,7 @@ static int get_next_frame(mpg123_handle *mh)
+ 		if(mh->to_ignore && mh->num < mh->firstframe && mh->num >= mh->ignoreframe)
+ 		{
+ 			debug1("ignoring frame %li", (long)mh->num);
++			if(mh->buffer.size < mh->outblock) return MPG123_NO_SPACE;
+ 			/* Decoder structure must be current! INT123_decode_update has been called before... */
+ 			(mh->do_layer)(mh); mh->buffer.fill = 0;
+ #ifndef NO_NTOM
+@@ -1741,9 +1742,9 @@ int attribute_align_arg mpg123_id3_raw( mpg123_handle *mh
+ 	if(!mh)
+ 		return MPG123_ERR;
+ 	if(v1 != NULL)
+-		*v1 = mh->id3buf[0] ? mh->id3buf : NULL;
++		*v1 = (mh->rdat.flags & READER_ID3TAG) ? mh->id3buf : NULL;
+ 	if(v1_size != NULL)
+-		*v1_size = mh->id3buf[0] ? 128 : 0;
++		*v1_size =(mh->rdat.flags & READER_ID3TAG) ? 128 : 0;
+ 	if(v2 != NULL)
+ 		*v2 = mh->id3v2_raw;
+ 	if(v2_size != NULL)
+@@ -1805,7 +1806,10 @@ int attribute_align_arg mpg123_enc_from_id3_2(unsigned char id3_enc_byte)
+ #ifndef NO_STRING
+ int attribute_align_arg mpg123_store_utf8(mpg123_string *sb, enum mpg123_text_encoding enc, const unsigned char *source, size_t source_size)
+ {
+-	switch(enc)
++	if(!sb)
++		return 0;
++	sb->fill = 0;
++	if(source) switch(enc)
+ 	{
+ #ifndef NO_ID3V2
+ 		/* The encodings we get from ID3v2 tags. */
+@@ -1831,7 +1835,7 @@ int attribute_align_arg mpg123_store_utf8(mpg123_string *sb, enum mpg123_text_en
+ 		{
+ 			mpg123_free_string(sb);
+ 			/* Paranoia: Make sure that the string ends inside the buffer... */
+-			if(source[source_size-1] == 0)
++			if(source_size && source[source_size-1] == 0)
+ 			{
+ 				/* Convert from ICY encoding... with force applied or not. */
+ 				char *tmpstring = INT123_icy2utf8((const char*)source, enc == mpg123_text_cp1252 ? 1 : 0);
+diff --git a/libs/mpg123/src/libmpg123/ntom.c b/libs/mpg123/src/libmpg123/ntom.c
+index 4d24ec27fb5249e7c313dc5178708b398ce2df03..f333a5ca194f8ede6302a9b111b4402c7f0e3211 100644
+--- a/libs/mpg123/src/libmpg123/ntom.c
++++ b/libs/mpg123/src/libmpg123/ntom.c
+@@ -32,6 +32,13 @@ int INT123_synth_ntom_set_step(mpg123_handle *fr)
+ 		fr->err = MPG123_BAD_RATE;
+ 		return -1;
+ 	}
++	if(fr->ntom_step < 1)
++	{
++		if(NOQUIET)
++			merror("too small target rate for NtoM resampling, limit would be around %ld", m/NTOM_MUL+(m%NTOM_MUL ? 1 : 0));
++		fr->err = MPG123_BAD_RATE;
++		return -1;
++	}
+ 
+ 	fr->INT123_ntom_val[0] = fr->INT123_ntom_val[1] = INT123_ntom_val(fr, fr->num);
+ 	return 0;
+diff --git a/libs/mpg123/src/libmpg123/readers.c b/libs/mpg123/src/libmpg123/readers.c
+index a2481667b7f159680d8efae7a7dc8c32316cdcb2..aef2363f1ba1ae97566d53d3109e885a18ee025e 100644
+--- a/libs/mpg123/src/libmpg123/readers.c
++++ b/libs/mpg123/src/libmpg123/readers.c
+@@ -428,6 +428,7 @@ static int64_t get_fileinfo(mpg123_handle *fr)
+ 			return -1;
+ 		}
+ 		if(!strncmp((char*)fr->id3buf,"TAG",3)) len -= 128;
++		else{ memset(fr->id3buf, 0, 128); }
+ 	} else
+ 	{
+ 		debug("stream too short for ID3");
+diff --git a/libs/mpg123/src/libmpg123/stringbuf.c b/libs/mpg123/src/libmpg123/stringbuf.c
+index f048c7fe7a412bb9f329607f07c56118ebad5dc6..21fc5069ce3cb3396d9361fab67acbaa8ea4c519 100644
+--- a/libs/mpg123/src/libmpg123/stringbuf.c
++++ b/libs/mpg123/src/libmpg123/stringbuf.c
+@@ -71,7 +71,7 @@ int attribute_align_arg mpg123_resize_string(mpg123_string* sb, size_t new)
+ 	{
+ 		char* t;
+ 		debug("really!");
+-		t = (char*) INT123_safe_realloc(sb->p, new*sizeof(char));
++		t = (char*) INT123_safe_reallocn(sb->p, new, sizeof(char));
+ 		debug1("INT123_safe_realloc returned %p", (void*) t);
+ 		if(t != NULL)
+ 		{
+diff --git a/libs/mpg123/src/version.h b/libs/mpg123/src/version.h
+index b0fe3a50fbaccc5a44e59def64e8da2562484f78..6304c280033668b133bef0d3daeb82801f76595b 100644
+--- a/libs/mpg123/src/version.h
++++ b/libs/mpg123/src/version.h
+@@ -16,7 +16,7 @@
+ // only single spaces as separator to ease parsing by build scripts
+ #define MPG123_MAJOR 1
+ #define MPG123_MINOR 33
+-#define MPG123_PATCH 0
++#define MPG123_PATCH 7
+ // Don't get too wild with that to avoid confusing m4. No brackets.
+ // Also, it should fit well into a sane file name for the tarball.
+ #define MPG123_SUFFIX ""
