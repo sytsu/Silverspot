@@ -355,6 +355,19 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-09
 
+### Wine: thirteen upstream fixes for win32u (tenth batch)
+win32u, the unix side of user32 and gdi32, is built for iOS, so every game gets these. `tools/patch-wine-upstream-win32u-fixes.py`
+applies seven upstream commits (11.5 to 12.0-rc1, no Wine-Bug line) to the tree before win32u-unix is compiled: an
+`UpdateLayeredWindow` deadlock, window-icon bitmaps that iOS's driver never deleted (each `WM_SETICON` leaked GDI handles), halftone
+stretching in fixed point instead of floats (upstream: 18% faster; floats cost more under the emulator), menu checkmark handles, the US
+keyboard table, locale lookup and the WGL renderer version. Six more go into BCD's iOS copies: a deadlock between registering and
+unregistering a window class on two threads, a user lock left held by `NtUserGetClassInfoEx` (later window calls hang), an atom-name
+buffer, `WM_PRINT` of child windows, the icon fix's other half and the GPU's `VendorId`/`DeviceId` as DWORDs. Verbatim, no switch.
+Compiled here as win32u's unix side for x86-64 without a warning; the iOS build in CI is the real compile. Not tried on a device.
+- **Added:** `tools/patch-wine-upstream-win32u-fixes.py`, `tests/host/check-silverspot-wine-win32u-fixes.py`.
+- **Modified (BCD's):** `build/win32u-unix/class_ios.c`, `build/win32u-unix/defwnd_ios.c`, `build/win32u-unix/sysparams_ios.c`.
+- **Modified:** `.github/workflows/build-ipa.yml` (the step, the put-back, the check), `docs/silverspot/wine-upstream.md`.
+
 ### Wine: nineteen upstream fixes for the C and C++ runtimes (ninth batch)
 `tools/patch-wine-upstream-crt-fixes.py` takes 19 upstream Wine commits from 11.5 to 12.0-rc1 without a Wine-Bug line for msvcrt's
 sources (msvcrt, msvcr80 to msvcr120, ucrtbase) and msvcp90's (msvcp60 to msvcp140), 103 hunks, verbatim, no switch. Seven exports
