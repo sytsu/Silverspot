@@ -44,6 +44,7 @@ check("roadmap C3" in read("CHANGES-Silverspot.md"), "CHANGES-Silverspot.md has 
 src = read("build/fex-ircache/SilverspotIRCache.cpp")
 check(src.count("SILVERSPOT_NATIVE_CORRUPT(") >= 5 and "SILVERSPOT_NATIVE_HIT()" in src, "native refusals and hits reach the counters")
 check('strcmp(V, "0") != 0' in src and 'strcmp(Mode, "verify") == 0' in src, "SILVERSPOT_FEX_NATIVECACHE: unset or 0 off, verify compares")
+check('strcmp(Mode, "auto") == 0' in src and "NativeTrustNeed = 256" in src, "SILVERSPOT_FEX_NATIVECACHE=auto: 256 blocks the same before kept code is used")
 
 # ---- the FEX patch on the pinned FEX
 fex = R / "FEX/FEXCore/Source/Interface/Core"
@@ -125,9 +126,18 @@ else:
             check(r.returncode == 0, f"SilverspotIRCache.cpp compiles on the host ({'with' if with_stats else 'without'} the counters)", r.stderr[-1200:] if "error" not in r.stderr else r.stderr[r.stderr.find("error") - 300:][:1500])
             builds[with_stats] = out if r.returncode == 0 else None
 
-        def run(binary, folder, mode, *args, native="1", rebase=False):
+        def run(binary, folder, mode, *args, native="1", rebase=False, trust=None, slot=None, game=None):
             env = dict(os.environ, SILVERSPOT_FEX_IRCACHE=str(folder) + "/")
+            env.pop("SILVERSPOT_FEX_NATIVECACHE_GAME", None)
+            if game is not None:
+                env["SILVERSPOT_FEX_NATIVECACHE_GAME"] = game
             env.pop("SILVERSPOT_FEX_NATIVECACHE", None)
+            env.pop("SILVERSPOT_FEX_NATIVECACHE_TRUST", None)
+            env.pop("SS_TEST_SLOT", None)
+            if trust is not None:
+                env["SILVERSPOT_FEX_NATIVECACHE_TRUST"] = str(trust)
+            if slot is not None:
+                env["SS_TEST_SLOT"] = str(slot)
             env.pop("SILVERSPOT_STATS", None)
             env.pop("SS_TEST_REBASE", None)
             if rebase:
@@ -207,6 +217,71 @@ else:
             before = cachefile(a).read_bytes()
             run(b, a, "store")
             check(cachefile(a).read_bytes() == before, "a block kept once is not appended again")
+
+            # Silverspot (2026-12-10): a key held by other guest code (an image unpacked in memory after it was translated from its file).
+            u = t / "unpacked"
+            shutil.copytree(a, u)
+            code, out = run(b, u, "store", "change")
+            code2, out2 = run(b, u, "lookup", "change")
+            check(code == 0 and code2 == 0 and "hit " in out2, "a key held by other guest code is taken over by the code that runs", out + out2)
+            code, out = run(b, u, "lookup")
+            check(code == 0 and "miss" in out, "and the old code is no longer found under it", out)
+            size = cachefile(u).stat().st_size
+            run(b, u, "store", "change")
+            check(cachefile(u).stat().st_size == size, "the block that took the key is not appended again")
+
+            # The game's other processes append to the same file.
+            m = t / "two"
+            other = f"SS_TEST_SLOT=1 '{b}' store >/dev/null"
+            code, out = run(b, m, "storeafter", other)
+            check(code == 0 and "stored" in out, "a second process appends while the first has the file open", out)
+            code, out = run(b, m, "lookup")
+            code2, out2 = run(b, m, "lookup", slot=1)
+            check(code == 0 and code2 == 0 and "hit " in out and "hit " in out2, "both processes' blocks are found again (neither wrote over the other)", out + out2)
+            raw = cachefile(m).read_bytes()
+            check(raw.count(b"SSNC") == 2 and raw.count(b"SSIR") == 2, "the file holds both processes' records", f"{raw.count(b'SSNC')} native, {raw.count(b'SSIR')} IR")
+
+            # SILVERSPOT_FEX_NATIVECACHE=auto: the tier checks itself on this device.
+            au = t / "auto"
+            code, out = run(b, au, "store", native="auto", trust=2)
+            check(code == 0 and "padding=1 native=0" in out and "stored" in out and "auto, checking" in out, "auto, start 1: the block is kept, nothing is placed yet", out)
+            code, out = run(b, au, "lookup", native="auto", trust=2)
+            check(code == 0 and "miss" in out, "auto: kept code is not placed before it has been checked", out)
+            code, out = run(b, au, "verify", native="auto", trust=2)
+            ssnt = [p for p in au.iterdir() if p.suffix == ".ssnt"]
+            check(code == 0 and "placed-in-verify" not in out and len(ssnt) == 1 and ssnt[0].read_text().split()[-1] == "1",
+                  "auto, start 2: the block translated again is the same: counted beside the cache file", out)
+            code, out = run(b, au, "verify", native="auto", trust=2)
+            check(code == 0 and "kept ARM64 code is used from here on" in out and ssnt[0].read_text().split()[-1] == "2",
+                  "auto, start 3: enough blocks the same: kept code is used from here on, in the same run", out)
+            code, out = run(b, au, "lookup", native="auto", trust=2)
+            check(code == 0 and "padding=1 native=1" in out and "hit " in out and "auto, on" in out, "auto, start 4: kept code is placed", out)
+            code, out = run(b, au, "lookup", native="auto")
+            check(code == 0 and "native=0" in out and "miss" in out, "auto: 2 of the usual 256 is not enough", out)
+            code, out = run(b, au, "verify", "other", native="auto", trust=2)
+            check(code == 0 and "placed-in-verify" in out and "kept ARM64 code is not used for this file again" in out and
+                  len([p for p in au.iterdir() if p.suffix == ".ssnd"]) == 1,
+                  "auto: a block that comes out different after that turns the tier off for the file", out)
+            code, out = run(b, au, "lookup", native="auto", trust=2)
+            check(code == 0 and "native=0" in out and "miss" in out and "auto, off" in out, "auto: and it stays off at the next start", out)
+            code, out = run(b, au, "lookup")
+            check(code == 0 and "hit " in out, "auto's verdict does not bind SILVERSPOT_FEX_NATIVECACHE=1", out)
+            # Each game's check is its own: games of one configuration share the cache file.
+            code, out = run(b, au, "lookup", native="auto", trust=2, game="00aa11bb22cc33dd")
+            check(code == 0 and "auto, checking" in out and "miss" in out, "auto: another game of the same file starts its own check", out)
+            run(b, au, "verify", native="auto", trust=1, game="00aa11bb22cc33dd")
+            code, out = run(b, au, "lookup", native="auto", trust=1, game="00aa11bb22cc33dd")
+            names = sorted(p.name for p in au.iterdir() if p.suffix in (".ssnt", ".ssnd"))
+            check(code == 0 and "hit " in out and len(names) == 3 and any(n.endswith("-00aa11bb22cc33dd.ssnt") for n in names),
+                  "auto: and is not held back by the first game's refusal", out + " ".join(names))
+            code, out = run(b, au, "store", native="auto", game="../../x")
+            check(code == 0 and (au / (cachefile(au).stem + "-______x.ssnt")).is_file() and not (t / "x.ssnt").exists(),
+                  "auto: a game name is only letters and digits in the file names", out)
+            sp = t / "spot"
+            run(b, sp, "store", native="auto", trust=1)
+            run(b, sp, "verify", native="auto", trust=1)
+            hits = sum("hit " in run(b, sp, "lookup", native="auto", trust=1)[1] for _ in range(3))
+            check(hits == 3, "auto: a trusted file places its blocks", str(hits))
 
             s = builds.get(True)
             if s:

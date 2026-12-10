@@ -17,12 +17,13 @@ import Foundation
 enum SilverspotPipelineRebuild {
     static let key = "pso-manifest"
 
-    /// pso-manifest: "1" on, "0" off, otherwise on with experimental-speed = 1 (the roadmap's master switch).
+    /// pso-manifest: "1" on, "0" off, otherwise on with fast-starts (the default; SilverspotFastStart.swift) or experimental-speed = 1,
+    /// and off for a game whose start with the caches went wrong.
     static var enabled: Bool {
         switch MadeiraConfig.get(key) {
         case "1"?: return true
         case "0"?: return false
-        default: return MadeiraConfig.get("experimental-speed") == "1"
+        default: return SilverspotTranslationCache.cachesByDefault
         }
     }
 

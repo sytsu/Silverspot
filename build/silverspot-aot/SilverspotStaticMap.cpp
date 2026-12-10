@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -412,6 +413,36 @@ Module Read(const std::string& Path, const std::vector<uint8_t>& File, size_t Ma
   for (uint16_t i = 0; i < NSec; ++i) {
     const uint64_t S = SecAt + i * 40ull;
     I.Sections.push_back({I.U32(S + 12), I.U32(S + 8), I.U32(S + 20), I.U32(S + 16), I.U32(S + 36)});
+  }
+
+  // Silverspot (2026-12-10): code that is packed or encrypted on disk (Steam's DRM wrapper, UPX, most protectors) unpacks itself
+  // in memory when the game runs, so what the file holds at a block start is not what runs there: translating it ahead of time is
+  // wasted work whose records are never used. The bytes tell: packed data has close to 8 bits of entropy a byte, x86 code about 6.
+  // Such a module has no starts here; the game's own run translates it, and the translation cache keeps that.
+  {
+    uint64_t Count[256] {}, Total = 0;
+    for (auto& S : I.Sections) {
+      if (!((S.Flags & 0x20000000u) || (S.Flags & 0x20u)) || !I.Has(S.RawPtr, S.RawSize)) {
+        continue;
+      }
+      for (uint32_t i = 0; i < S.RawSize; ++i) {
+        ++Count[File[S.RawPtr + i]];
+      }
+      Total += S.RawSize;
+    }
+    if (Total >= 4096) {
+      double Bits = 0;
+      for (auto C : Count) {
+        if (C) {
+          const double P = double(C) / double(Total);
+          Bits -= P * std::log2(P);
+        }
+      }
+      if (Bits > 7.2) {
+        M.Packed = true;
+        return M;
+      }
+    }
   }
 
   // An ARM64EC or ARM64X image (machine AMD64 with CHPE metadata in its load config) holds native code: nothing to translate.

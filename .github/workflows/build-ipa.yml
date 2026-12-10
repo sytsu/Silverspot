@@ -122,6 +122,7 @@ jobs:
           python3 tests/host/check-silverspot-speculative-translation.py
           python3 tests/host/check-silverspot-steam-arm64.py
           python3 tests/host/check-silverspot-dll-compat-fallback.py
+          python3 tests/host/check-silverspot-fast-starts.py
           python3 tests/host/check-silverspot-unity-mono.py
           python3 tests/host/check-silverspot-async-pipelines.py
           python3 tests/host/check-silverspot-shader-delivery-spikes.py

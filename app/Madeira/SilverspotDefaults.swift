@@ -33,9 +33,9 @@ enum SilverspotDefaults {
 
     /// Roadmap N2: MADEIRA_DLL_COMPAT as set by experimental-speed (not by an env line), so the next start can take it back.
     private static var dllCompatByUs = false
-    /// SILVERSPOT_FEX_IRCACHE_SOURCE as set by experimental-speed, likewise (docs/silverspot/cache-identity.md).
+    /// SILVERSPOT_FEX_IRCACHE_SOURCE as set by fast-starts or experimental-speed, likewise (docs/silverspot/cache-identity.md).
     private static var irSourceByUs = false
-    /// SILVERSPOT_FEX_CODEMAP as set by experimental-speed, likewise (roadmap C4c part 1).
+    /// SILVERSPOT_FEX_CODEMAP as set by fast-starts or experimental-speed, likewise (roadmap C4c part 1).
     private static var codeMapByUs = false
 
     /// Writes the file and points the engine at it. Before Wine starts.
@@ -54,11 +54,12 @@ enum SilverspotDefaults {
         if irSourceByUs { unsetenv("SILVERSPOT_FEX_IRCACHE_SOURCE"); irSourceByUs = false }
         // Roadmap C4c part 1: recorded code maps for Prepare's ahead-of-time stage (build/silverspot-aot/SilverspotCodeMap.h).
         if codeMapByUs { unsetenv("SILVERSPOT_FEX_CODEMAP"); codeMapByUs = false }
-        if MadeiraConfig.get("experimental-speed") == "1", getenv("SILVERSPOT_FEX_CODEMAP") == nil {
+        // Both on with fast-starts (the default; SilverspotFastStart.swift) or experimental-speed = 1.
+        if SilverspotTranslationCache.cachesByDefault, getenv("SILVERSPOT_FEX_CODEMAP") == nil {
             setenv("SILVERSPOT_FEX_CODEMAP", "1", 1)
             codeMapByUs = true
         }
-        if MadeiraConfig.get("experimental-speed") == "1", getenv("SILVERSPOT_FEX_IRCACHE_SOURCE") == nil {
+        if SilverspotTranslationCache.fastStarts || SilverspotTranslationCache.experimentalSpeed, getenv("SILVERSPOT_FEX_IRCACHE_SOURCE") == nil {
             setenv("SILVERSPOT_FEX_IRCACHE_SOURCE", "1", 1)
             irSourceByUs = true
         }

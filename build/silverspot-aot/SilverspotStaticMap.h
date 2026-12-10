@@ -24,6 +24,7 @@ struct Module {
   std::vector<std::string> Imports;    // DLL names it imports, lower case
   uint32_t Refs = 0;                   // modules in the scan that import this one (folder scans)
   std::string Error;                   // non-empty: not a PE this reads (no starts)
+  bool Packed = false;                 // its code is packed or encrypted on disk (Silverspot 2026-12-10): no starts
 };
 
 // Reads one PE image as laid out on disk. Never throws; a damaged file gives Error and whatever was read before the damage.

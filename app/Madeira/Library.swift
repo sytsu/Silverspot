@@ -2125,6 +2125,7 @@ final class LibraryModel: ObservableObject {
         SilverspotDotnetLane.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N4
         SilverspotArm64Build.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N3
         SilverspotDLLCompat.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // roadmap N2
+        SilverspotFastStart.sessionEnded(crashStatus: crashed ? status : nil, presents: presents, quitRequested: quitRequested)   // faster starts by default (SilverspotFastStart.swift)
         SilverspotAdvice.sessionEnded(path: activeEntry?.windowsPath, title: activeEntry?.title ?? "", crashStatus: crashed ? status : nil,
                                       presents: presents, quitRequested: quitRequested)   // roadmap R1: a loosened speed goes back after a crash
     }

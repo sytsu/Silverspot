@@ -130,7 +130,16 @@ namespace {
   // A hit's IR stays in its thread's buffer until that thread's next hit (the backend compiles from it after GenerateIR returns).
   fextl::unordered_map<const void*, fextl::vector<uint64_t>>* Buffers = nullptr;
   std::atomic<uint64_t> Hits {0}, Misses {0}, Stores {0}, Refused {0};
-  int NativeMode = 0; // 0 off, 1 on, 2 verify
+  std::atomic<int> NativeMode {0}; // 0 off, 1 on, 2 verify
+  // Silverspot (2026-12-10): SILVERSPOT_FEX_NATIVECACHE=auto, the tier checking itself on this device. Kept code is compared (as
+  // verify does) until NativeTrustNeed blocks have come out the same for this file, then it is placed; one kept block in 32 is still
+  // translated again and compared. One block that comes out different turns the tier off for this file for good (a marker file
+  // beside it, so no later writer undoes it).
+  bool NativeAuto = false;
+  uint64_t NativeTrustNeed = 256, NativeTrustBase = 0;
+  fextl::string TrustPath, DistrustPath;
+  std::atomic<uint64_t> NativeSpot {0};
+  uint64_t TornEnd = 0; // where the file ended when its tail did not read as records
   fextl::unordered_map<uint64_t, Entry>* NativeIndex = nullptr;
   fextl::unordered_map<const void*, Pending>* PendingNative = nullptr;
   std::atomic<uint64_t> NativeHits {0}, NativeStores {0}, NativeSame {0}, NativeDifferent {0}, NativeRefused {0};
@@ -295,31 +304,58 @@ namespace {
     return false;
   }
 
-  void Scan() {
-    fseek(File, 0, SEEK_END);
-    const long End = ftell(File);
-    fseek(File, 0, SEEK_SET);
-    uint64_t Offset = 0;
+  // Indexes the records from Offset up to End; returns where the good ones stop.
+  uint64_t ScanFrom(uint64_t Offset, uint64_t End, bool Count) {
+    fseek(File, static_cast<long>(Offset), SEEK_SET);
     fextl::vector<uint8_t> Payload;
-    while (End > 0 && Offset + sizeof(RecordHeader) <= static_cast<uint64_t>(End)) {
+    while (Offset + sizeof(RecordHeader) <= End) {
       RecordHeader H;
       if (fread(&H, sizeof(H), 1, File) != 1 || (H.Magic != Magic && H.Magic != NativeMagic) || H.PayloadSize == 0 ||
-          H.PayloadSize > MaxRecordBytes || Offset + sizeof(H) + H.PayloadSize > static_cast<uint64_t>(End)) {
-        SILVERSPOT_IR_CORRUPT(H.Magic != Magic && H.Magic != NativeMagic ? SILVERSPOT_BAD_VERSION : SILVERSPOT_BAD_TRUNCATED);
+          H.PayloadSize > MaxRecordBytes || Offset + sizeof(H) + H.PayloadSize > End) {
+        if (Count) {
+          SILVERSPOT_IR_CORRUPT(H.Magic != Magic && H.Magic != NativeMagic ? SILVERSPOT_BAD_VERSION : SILVERSPOT_BAD_TRUNCATED);
+        }
         break;
       }
       Payload.resize(H.PayloadSize);
       if (fread(Payload.data(), H.PayloadSize, 1, File) != 1 || Hash(Payload.data(), Payload.size()) != H.Checksum) {
-        SILVERSPOT_IR_CORRUPT(SILVERSPOT_BAD_CHECKSUM);
+        if (Count) {
+          SILVERSPOT_IR_CORRUPT(SILVERSPOT_BAD_CHECKSUM);
+        }
         break;
       }
       (*(H.Magic == NativeMagic ? NativeIndex : Index))[H.Key] = Entry {Offset + sizeof(H), H.PayloadSize};
       Offset += sizeof(H) + H.PayloadSize;
     }
+    return Offset;
+  }
+
+  void Scan() {
+    fseek(File, 0, SEEK_END);
+    const long End = ftell(File);
     // Anything after the last good record (a torn write) is left behind: new records go after it and are found by the next scan
     // only if that scan reaches them, so cut it off.
-    FileBytes = Offset;
-    fseek(File, static_cast<long>(Offset), SEEK_SET);
+    FileBytes = ScanFrom(0, End > 0 ? static_cast<uint64_t>(End) : 0, true);
+    TornEnd = End > 0 ? static_cast<uint64_t>(End) : 0;
+    fseek(File, static_cast<long>(FileBytes), SEEK_SET);
+  }
+
+  // Silverspot (2026-12-10): the game's other processes append to the same file. Before this one appends, it indexes what they
+  // wrote since (and so can use it), and writes after it rather than over it. False while another process is in the middle of a
+  // record: this block is not kept this time. A tail nobody finishes (the file's end has not moved since) is written over. Under Lock.
+  bool CatchUp() {
+    fseek(File, 0, SEEK_END);
+    const long EndL = ftell(File);
+    const uint64_t End = EndL > 0 ? static_cast<uint64_t>(EndL) : 0;
+    if (End <= FileBytes) {
+      return true;
+    }
+    FileBytes = ScanFrom(FileBytes, End, false);
+    if (FileBytes == End || End == TornEnd) {
+      return true;
+    }
+    TornEnd = End;
+    return false;
   }
 
   // Roadmap C3: what the native tier needs of a block whose IR is cacheable, for when the backend has compiled it. Under Lock.
@@ -383,6 +419,58 @@ namespace {
     case 2: return 8;
     case 3: return 16;
     default: return 0;
+    }
+  }
+
+  // ---- SILVERSPOT_FEX_NATIVECACHE=auto: the count of blocks that came out the same, kept beside the cache file.
+  constexpr char TrustTag[] = "silverspot-nativetrust-v1";
+
+  uint64_t ReadTrust() {
+    uint64_t N = 0;
+    if (FILE* F = fopen(TrustPath.c_str(), "rb")) {
+      char Line[96] {};
+      if (fgets(Line, sizeof(Line), F) && strncmp(Line, TrustTag, sizeof(TrustTag) - 1) == 0) {
+        N = strtoull(Line + sizeof(TrustTag) - 1, nullptr, 10);
+      }
+      fclose(F);
+    }
+    return N;
+  }
+
+  bool Distrusted() {
+    if (FILE* F = fopen(DistrustPath.c_str(), "rb")) {
+      fclose(F);
+      return true;
+    }
+    return false;
+  }
+
+  // A compare's result, under Lock. SameNow: this process's compares that came out the same so far.
+  void AutoNote(bool Same, uint64_t SameNow) {
+    if (!NativeAuto) {
+      return;
+    }
+    if (!Same) {
+      if (FILE* F = fopen(DistrustPath.c_str(), "wb")) {
+        fputs("silverspot-nativetrust-v1 different\n", F);
+        fclose(F);
+      }
+      NativeMode = 0;
+      LogMan::Msg::EFmt("[nativecache] auto: a block came out different from the copy kept earlier: kept ARM64 code is not used for this "
+                        "file again");
+      return;
+    }
+    const uint64_t Total = NativeTrustBase + SameNow;
+    if (Total == NativeTrustNeed || SameNow < 16 || (SameNow & 15) == 0) { // a short-lived process counts too
+      const uint64_t Now = std::max(Total, ReadTrust()); // another process of the game may be ahead
+      if (FILE* F = fopen(TrustPath.c_str(), "wb")) {
+        fprintf(F, "%s %llu\n", TrustTag, static_cast<unsigned long long>(Now));
+        fclose(F);
+      }
+    }
+    if (NativeMode == 2 && Total >= NativeTrustNeed) {
+      NativeMode = 1;
+      LogMan::Msg::IFmt("[nativecache] auto: {} blocks came out the same as the copies kept earlier: kept ARM64 code is used from here on", Total);
     }
   }
 } // namespace
@@ -493,8 +581,30 @@ void Init(FEXCore::Context::ContextImpl* CTX) {
   if (NativePadding()) {
     const char* Mode = getenv("SILVERSPOT_FEX_NATIVECACHE");
     NativeMode = strcmp(Mode, "verify") == 0 ? 2 : 1;
-    LogMan::Msg::IFmt("[nativecache] silverspot-nativecache-v1 {}: {} blocks of ARM64 code kept from earlier runs", NativeMode == 2 ? "verify" : "on",
-                      NativeIndex->size());
+    const char* State = NativeMode == 2 ? "verify" : "on";
+    if (strcmp(Mode, "auto") == 0) {
+      NativeAuto = true;
+      // The check is each game's own (the app names it in SILVERSPOT_FEX_NATIVECACHE_GAME; games of one configuration share the
+      // cache file): one game's blocks that differ do not turn kept code off for the others.
+      fextl::string Stem = Path.substr(0, Path.size() - 5);
+      if (const char* Game = getenv("SILVERSPOT_FEX_NATIVECACHE_GAME"); Game && *Game) {
+        Stem += '-';
+        for (size_t i = 0; Game[i] && i < 32; ++i) {
+          const char C = Game[i];
+          Stem += (C >= '0' && C <= '9') || (C >= 'a' && C <= 'z') || (C >= 'A' && C <= 'Z') ? C : '_';
+        }
+      }
+      TrustPath = Stem + ".ssnt";
+      DistrustPath = Stem + ".ssnd";
+      if (const char* Need = getenv("SILVERSPOT_FEX_NATIVECACHE_TRUST"); Need && *Need >= '1' && *Need <= '9') {
+        NativeTrustNeed = strtoull(Need, nullptr, 10);
+      }
+      NativeTrustBase = ReadTrust();
+      const bool Off = Distrusted();
+      NativeMode = Off ? 0 : NativeTrustBase >= NativeTrustNeed ? 1 : 2;
+      State = Off ? "auto, off (a block came out different on this device)" : NativeMode == 1 ? "auto, on (checked on this device)" : "auto, checking";
+    }
+    LogMan::Msg::IFmt("[nativecache] silverspot-nativecache-v1 {}: {} blocks of ARM64 code kept from earlier runs", State, NativeIndex->size());
   }
   LogMan::Msg::IFmt("[ircache] silverspot-ircache-v1 on: {} blocks kept from earlier runs, {} KB, bucket {:016x} ({})", Index->size(),
                     FileBytes / 1024, Bucket, KeyedBySource ? "by source: kept across app updates" : "by build");
@@ -650,7 +760,20 @@ void Store(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThreadStat
   std::lock_guard Guard(Lock);
   SetPending(Thread, GuestRIP, MaxInst, NKey, GuestBase, TotalInstructions, TotalInstructionsLength, StartAddr, Length, CTX->GetGuestBase(),
              Blocks, EntryPoints, CodePages);
-  if (Index->count(Key) || FileBytes + sizeof(RecordHeader) + Total > MaxFileBytes) {
+  const bool CanAppend = CatchUp();
+  if (auto Old = Index->find(Key); Old != Index->end()) {
+    // Kept under this key already. The same guest code: nothing to do. Other guest code (an image unpacked in memory after it was
+    // translated ahead of time from its file): the new block takes the key, since the old record would be refused at every start.
+    const uint8_t* Kept = ReadRecord(Thread, Magic, Key, Old->second);
+    PayloadHeader KP {};
+    if (Kept && Old->second.Size >= sizeof(KP)) {
+      memcpy(&KP, Kept, sizeof(KP));
+    }
+    if (Kept && KP.GuestHash == P.GuestHash) {
+      return;
+    }
+  }
+  if (!CanAppend || FileBytes + sizeof(RecordHeader) + Total > MaxFileBytes) {
     return;
   }
   // The payload starts right after the record header, which is 8-byte aligned in the file and read into a 16-byte aligned buffer:
@@ -705,6 +828,9 @@ bool NativeLookup(FEXCore::Context::ContextImpl* CTX, FEXCore::Core::InternalThr
   auto It = NativeIndex->find(Key);
   if (It == NativeIndex->end()) {
     return false;
+  }
+  if (NativeAuto && (NativeSpot.fetch_add(1, std::memory_order_relaxed) & 31) == 31) {
+    return false; // auto: one kept block in 32 is translated again and compared (NativeStore)
   }
   const uint64_t Size = It->second.Size;
   const uint8_t* Bytes = ReadRecord(Thread, NativeMagic, Key, It->second);
@@ -853,30 +979,44 @@ void NativeStore(FEXCore::Core::InternalThreadState* Thread, const NativeBlock& 
   Put(Block.Relocations.data(), Block.Relocations.size());
   Put(Block.Code.data(), Block.Code.size());
 
+  const bool CanAppend = CatchUp();
   auto Existing = NativeIndex->find(Pd.Key);
-  if (NativeMode == 2 && Existing != NativeIndex->end()) {
-    // Verify: the block translated again against the copy an earlier run kept, byte for byte (both relocated for storage).
+  if (Existing != NativeIndex->end()) {
     const uint8_t* Kept = ReadRecord(Thread, NativeMagic, Pd.Key, Existing->second);
-    const bool Same = Kept && Existing->second.Size == Payload.size() && memcmp(Kept, Payload.data(), Payload.size()) == 0;
-    const uint64_t Same_ = Same ? NativeSame.fetch_add(1, std::memory_order_relaxed) + 1 : NativeSame.load(std::memory_order_relaxed);
-    const uint64_t Different = Same ? NativeDifferent.load(std::memory_order_relaxed) : NativeDifferent.fetch_add(1, std::memory_order_relaxed) + 1;
-    if (!Same && Different <= 20) {
-      uint64_t At = 0;
-      const uint64_t Shorter = Kept ? std::min<uint64_t>(Existing->second.Size, Payload.size()) : 0;
-      while (At < Shorter && Kept[At] == Payload[At]) {
-        ++At;
+    NativePayload KP {};
+    if (Kept && Existing->second.Size >= sizeof(KP)) {
+      memcpy(&KP, Kept, sizeof(KP));
+    }
+    const bool SameGuest = Kept && KP.GuestHash == P.GuestHash;
+    if (SameGuest && NativeMode != 2 && !NativeAuto) {
+      return;
+    }
+    if (SameGuest) {
+      // Verify (and auto): the block translated again against the copy an earlier run kept, byte for byte (both relocated for storage).
+      const bool Same = Existing->second.Size == Payload.size() && memcmp(Kept, Payload.data(), Payload.size()) == 0;
+      const uint64_t Same_ = Same ? NativeSame.fetch_add(1, std::memory_order_relaxed) + 1 : NativeSame.load(std::memory_order_relaxed);
+      const uint64_t Different = Same ? NativeDifferent.load(std::memory_order_relaxed) : NativeDifferent.fetch_add(1, std::memory_order_relaxed) + 1;
+      if (!Same && Different <= 20) {
+        uint64_t At = 0;
+        const uint64_t Shorter = std::min<uint64_t>(Existing->second.Size, Payload.size());
+        while (At < Shorter && Kept[At] == Payload[At]) {
+          ++At;
+        }
+        const uint64_t CodeAt = Total - P.CodeSize;
+        LogMan::Msg::EFmt("[nativecache] verify: block {:#x} differs from the copy kept earlier ({}{:#x}; sizes {} and {})", Pd.GuestRIP,
+                          At >= CodeAt ? "code+" : "header+", At >= CodeAt ? At - CodeAt : At, Existing->second.Size, Payload.size());
       }
-      const uint64_t CodeAt = Total - P.CodeSize;
-      LogMan::Msg::EFmt("[nativecache] verify: block {:#x} differs from the copy kept earlier ({}{:#x}; sizes {} and {})", Pd.GuestRIP,
-                        At >= CodeAt ? "code+" : "header+", At >= CodeAt ? At - CodeAt : At, Kept ? Existing->second.Size : 0, Payload.size());
+      const uint64_t Seen = Same_ + Different;
+      if (Seen == 1 || Seen == 1000 || Seen == 10000 || Seen == 100000) {
+        LogMan::Msg::IFmt("[nativecache] verify: {} blocks the same as the copy kept earlier, {} different", Same_, Different);
+      }
+      AutoNote(Same, Same_);
+      return;
     }
-    const uint64_t Seen = Same_ + Different;
-    if (Seen == 1 || Seen == 1000 || Seen == 10000 || Seen == 100000) {
-      LogMan::Msg::IFmt("[nativecache] verify: {} blocks the same as the copy kept earlier, {} different", Same_, Different);
-    }
-    return;
+    // A record that no longer reads, or one of other guest code (an image unpacked in memory after it was translated ahead of time
+    // from its file): the new block takes the key, since the old record would be refused at every start.
   }
-  if (Existing != NativeIndex->end() || FileBytes + sizeof(RecordHeader) + Payload.size() > MaxFileBytes) {
+  if (!CanAppend || FileBytes + sizeof(RecordHeader) + Payload.size() > MaxFileBytes) {
     return;
   }
   RecordHeader H {NativeMagic, static_cast<uint32_t>(Payload.size()), Pd.Key, Hash(Payload.data(), Payload.size())};

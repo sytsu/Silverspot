@@ -509,8 +509,8 @@ def part4():
     generated = (R / "app/Madeira/ConfigCatalog.generated.swift").read_text()
     fast = (R / "app/Madeira/SilverspotFastLoad.swift").read_text()
     wf = (R / ".github/workflows/build-ipa.yml").read_text()
-    check("the switch: shader-scavenge 1 / 0, otherwise experimental-speed",
-          'static let key = "shader-scavenge"' in swift and 'MadeiraConfig.get("experimental-speed") == "1"' in swift)
+    check("the switch: shader-scavenge 1 / 0, otherwise fast-starts (the default) or experimental-speed",
+          'static let key = "shader-scavenge"' in swift and "default: return SilverspotTranslationCache.cachesByDefault" in swift)
     check("the stage calls silverspot_shader_scavenge with the codecs, the databases and the Metal version",
           "silverspot_shader_scavenge(" in swift and "lzma_shim_decode" in swift and "COMPRESSION_ZLIB" in swift and
           "shaders_\\(" in swift and "supportsFamily(.apple7)" in swift)

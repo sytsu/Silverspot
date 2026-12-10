@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Silverspot (2026-12-06): drives the native tier of build/fex-ircache/SilverspotIRCache.cpp the way Core.cpp does (roadmap C3).
-//   main <store|lookup|verify|thunk|keepbase> [change]   with SILVERSPOT_FEX_IRCACHE (and SILVERSPOT_FEX_NATIVECACHE) set.
+//   main <store|lookup|verify|thunk|keepbase|storeafter> [change|other|<command>]   with SILVERSPOT_FEX_IRCACHE (and
+//   SILVERSPOT_FEX_NATIVECACHE) set. storeafter runs <command> (another process of the game) after the cache is open, then stores.
+//   SS_TEST_SLOT=n picks another block of the image.
 // The guest "image" sits at a fixed address so keys and guest hashes match from one run to the next.
 #include "Interface/Core/SilverspotIRCache.h"
 #include "Interface/Context/Context.h"
@@ -17,7 +19,7 @@ namespace SIC = FEXCore::SilverspotIRCache;
 // SS_TEST_REBASE=1 loads the same image 0x100000000 higher (roadmap C4a: a record kept at one address is placed at another).
 static const uint64_t Image = getenv("SS_TEST_REBASE") ? 0x2100000000ull : 0x2000000000ull;
 static constexpr uint64_t ImageSize = 0x10000;
-static const uint64_t Base = Image - 0x1000, RIP = Image + 0x40;
+static const uint64_t Base = Image - 0x1000, RIP = Image + 0x40 + (getenv("SS_TEST_SLOT") ? 0x100 * strtoull(getenv("SS_TEST_SLOT"), nullptr, 10) : 0);
 
 static SIC::NativeBlock Block(uint8_t Seed, uint32_t RelocType) {
   SIC::NativeBlock B;
@@ -68,7 +70,8 @@ int main(int argc, char** argv) {
     uint64_t Data[4] {1, 2, 3, 4}, List[2] {5, 6};
     SIC::Store(&CTX, &Thread, RIP, 0, false, Data, sizeof(Data), List, sizeof(List), 5, 32, RIP, 32, Ranges, {RIP}, {RIP >> 12});
   };
-  if (Mode == "store" || Mode == "verify" || Mode == "thunk" || Mode == "keepbase") {
+  if (Mode == "storeafter" && argc > 2 && system(argv[2]) != 0) return 91;
+  if (Mode == "store" || Mode == "verify" || Mode == "thunk" || Mode == "keepbase" || Mode == "storeafter") {
     SIC::NativeHit Hit;
     if (Mode == "verify" && SIC::NativeLookup(&CTX, &Thread, RIP, 0, false, Hit)) printf("placed-in-verify\n");
     StoreIR();

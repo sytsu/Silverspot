@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
     }
     printf("%s: %s base=%#llx starts=%zu entry=%u export=%u tls=%u pdata=%u guardcf=%u reloc=%u descent=%u imports=%zu%s%s\n", argv[2],
            M.Is64 ? "x64" : "x86", (unsigned long long)M.ImageBase, M.Starts.size(), Counts[0], Counts[1], Counts[2], Counts[3], Counts[4],
-           Counts[5], Counts[6], M.Imports.size(), M.Error.empty() ? "" : " error=", M.Error.c_str());
+           Counts[5], Counts[6], M.Imports.size(), M.Packed ? " packed" : M.Error.empty() ? "" : " error=", M.Error.c_str());
     for (size_t i = 0; argc > 3 && !strcmp(argv[3], "--list") && i < M.Starts.size(); ++i) {
       printf("%x %u\n", M.Starts[i], M.StartSources[i]);
     }

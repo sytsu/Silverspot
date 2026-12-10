@@ -185,8 +185,8 @@ check("Stop during the stage reaches the rebuild",
 check("after an update a prepared game whose pipelines all came back needs no warm run",
       "SilverspotRewarm.isMarked(game.id), outcome.complete, Self.preparedAt(game.id) != nil" in prep and "SilverspotRewarm.warmed(game.id)" in prep)
 reb = (R / "app/Madeira/SilverspotPipelineRebuild.swift").read_text()
-check("the switch: 1 on, 0 off, otherwise experimental-speed",
-      'case "1"?: return true' in reb and 'case "0"?: return false' in reb and 'MadeiraConfig.get("experimental-speed") == "1"' in reb)
+check("the switch: 1 on, 0 off, otherwise fast-starts (the default) or experimental-speed",
+      'case "1"?: return true' in reb and 'case "0"?: return false' in reb and "default: return SilverspotTranslationCache.cachesByDefault" in reb)
 check("the rebuild runs off the main thread and hands back on it",
       "DispatchQueue.global(qos: .utility).async" in reb and "silverspot_pso_rebuild($0, st)" in reb and "DispatchQueue.main.async" in reb)
 check("the index is read for the game's own folder", "folders(in: text, gameFolder: installed.windowsInstallPath)" in reb)

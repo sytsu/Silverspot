@@ -28,9 +28,11 @@ check(m is not None and m.group(1) == "0", "experimental-speed is in the catalog
 check('"experimental-speed": {' in gen, "it comes from gen-config-catalog.py's overlay (the catalog is regenerated, not edited)")
 check('static var experimentalSpeed: Bool { MadeiraConfig.get("experimental-speed") == "1" }' in rows, "the app reads it from bcd.cfg")
 for key in ("dxmt64Key", "psoArchiveKey"):
-    check(f"UserDefaults.standard.object(forKey: {key}) as? Bool ?? experimentalSpeed" in rows,
-          f"{key}: a switch never touched follows experimental-speed; one set by hand keeps its value")
-check(rows.count("On by default with experimental-speed = 1 in bcd.cfg.") == 2, "both Settings rows say so")
+    check(f"UserDefaults.standard.object(forKey: {key}) as? Bool ?? cachesByDefault" in rows,
+          f"{key}: a switch never touched follows fast-starts (the default) or experimental-speed; one set by hand keeps its value")
+check("static var cachesByDefault: Bool { (fastStarts || experimentalSpeed) && !plainThisStart }" in rows,
+      "the default: fast-starts or experimental-speed, never for a game that fell back")
+check(rows.count("On by default with Faster starts for every game.") == 2, "both Settings rows say so")
 check('if SilverspotTranslationCache.dxmt64 || SilverspotShaderScavenge.enabled, getenv("SILVERSPOT_DXMT_CACHE_64") == nil {\n            setenv("SILVERSPOT_DXMT_CACHE_64", "1", 0)' in fast,
       "the DXMT switch still reaches the engine (S7's scavenger turns it on too)")
 check('if SilverspotTranslationCache.psoArchive { out.append(("pso-archive", "1")) }' in defaults, "pso-archive still goes through Silverspot's defaults")

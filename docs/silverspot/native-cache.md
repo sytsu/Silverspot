@@ -3,7 +3,9 @@
 # Keeping translated ARM64 code between starts (roadmap C3)
 
 Not tried on a device. Built for ARM64EC and WOW64 in CI and checked on the host (`tests/host/check-silverspot-native-cache.py`).
-Off by default. The roadmap keeps anything that changes what code runs off until one device pass.
+Since 2026-12-10 it is on by default in the mode that checks itself, `SILVERSPOT_FEX_NATIVECACHE=auto`: kept blocks are compared on
+the device before any is placed ([fast-starts.md](fast-starts.md)). `= 1` places without comparing, `= verify` only compares,
+`= 0` is off.
 
 ## What it does
 

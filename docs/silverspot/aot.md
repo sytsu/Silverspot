@@ -7,8 +7,8 @@ Prepare can translate a 64-bit game's code before the game ever runs. With the s
 has FEX compile every start with the translation cache on, and ends by itself. Then Prepare starts the game as before, and that
 stage keeps whatever the game runs beyond the map.
 
-Off by default until a device pass. `silverspot-aot = 1` turns it on; `experimental-speed = 1` turns it on unless
-`silverspot-aot = 0`.
+On by default since 2026-12-10, with `fast-starts` ([fast-starts.md](fast-starts.md)); `silverspot-aot = 0` turns it off. Not tried
+on a device. A module whose code is packed or encrypted on disk is left for the game's own run.
 
 ## How it works
 

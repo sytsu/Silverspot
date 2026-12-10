@@ -566,6 +566,7 @@ extension BCDGamePageLive {
         if let dotnet = silverspotDotnetRow(game) { rows.append(dotnet) }   // the .NET lane (SilverspotDotnetLane.swift, roadmap N4)
         if let arm = silverspotArm64Row(game) { rows.append(arm) }   // the game's own ARM64 build (SilverspotArm64Build.swift, roadmap N3)
         if let dll = silverspotDLLCompatRow(game) { rows.append(dll) }   // the ARM64EC middleware after a fall back (SilverspotDLLCompat.swift, roadmap N2)
+        rows += silverspotFastStartRows(game)   // after a fall back or a refused check: the way back (SilverspotFastStart.swift)
         rows += silverspotABRows(game)   // one start-up switch off against on, by itself (SilverspotABTest.swift)
         if let advice = silverspotAdviceRow(game) { rows.insert(advice, at: 1) }   // one line from the last sessions (SilverspotAdvice.swift, roadmap R1)
         // After an iOS update or a new GPU (SilverspotRewarm.swift): saved pipelines no longer match until the game runs again.
@@ -595,6 +596,7 @@ extension BCDGamePageLive {
         if silverspotDotnetSet(setting, for: game) { return true }   // roadmap N4
         if silverspotArm64Set(setting, for: game) { return true }   // roadmap N3
         if silverspotDLLCompatSet(setting, for: game) { return true }   // roadmap N2
+        if silverspotFastStartSet(setting, for: game) { return true }   // SilverspotFastStart.swift
         if silverspotAdviceSet(setting, for: game) { return true }   // roadmap R1
         if silverspotABSet(setting, for: game) { return true }   // the A/B measurement (SilverspotABTest.swift)
         guard setting == SilverspotPrepare.rowID else { return false }

@@ -164,7 +164,7 @@ int main() {
   if (const char* Cache = getenv("SILVERSPOT_FEX_IRCACHE"); Cache && *Cache) {
     const std::wstring Maps = Wide(Cache) + L"\\maps\\";
     for (auto& M : Modules) {
-      if (!M.Is64 || M.ImageSize == 0) {
+      if (!M.Is64 || M.ImageSize == 0 || M.Packed) {
         continue;
       }
       const std::string Bytes = ReadAll(Maps + Wide(SilverspotCodeMap::Name(M.Path, M.TimeDateStamp, M.ImageSize)));
@@ -200,6 +200,11 @@ int main() {
   const uint64_t MinFreeBytes = uint64_t(MinFree && atoi(MinFree) > 0 ? atoi(MinFree) : 600) << 20;
   for (size_t m = 0; m < Modules.size(); ++m) {
     const auto& M = Modules[m];
+    if (M.Packed) {
+      // Silverspot (2026-12-10): its code unpacks itself when the game runs; the game's own run translates it and the cache keeps that.
+      Log("%s: its code is packed or encrypted on disk; left for the game's own run", M.Path.c_str());
+      continue;
+    }
     if (!M.Is64 || M.Starts.empty()) {
       continue; // 32-bit code is translated by the WOW64 module, which this process does not have; non-PE files have no starts
     }

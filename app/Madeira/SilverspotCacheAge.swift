@@ -7,7 +7,7 @@ import Foundation
 /// C:\ProgramData\Silverspot\TranslationCache (x64-<bucket>.ssir, x86-<bucket>.ssir), and nothing ever removed one. Each start's
 /// "[ircache] ... on:" line names the bucket it opened. A file whose bucket no start has used for 30 days is removed. Beyond 2 GB in
 /// all, the least recently used files go too, but never one used in the last day. This runs before a game starts, while no FEX has
-/// a file open. It is on with translation-cache-age = 1, or with experimental-speed = 1. Removing a file costs speed only: the next
+/// a file open. It is on unless translation-cache-age = 0 or fast-starts = 0 (then only with experimental-speed = 1). Removing a file costs speed only: the next
 /// start that needs its bucket translates again.
 enum SilverspotCacheAge {
     static let key = "silverspot.ircache.lastUsed"
@@ -68,7 +68,7 @@ enum SilverspotCacheAge {
         return Plan(remove: remove.sorted(), lastUsed: used.filter { left.contains($0.key) }, freed: freed)
     }
 
-    /// translation-cache-age: "1" on, "0" off, anything else follows experimental-speed.
+    /// translation-cache-age: "1" on, "0" off, anything else follows fast-starts (the default) or experimental-speed.
     static func enabled(setting: String?, experimentalSpeed: Bool) -> Bool {
         switch setting {
         case "1": return true
@@ -90,7 +90,9 @@ enum SilverspotCacheAge {
 
     /// SilverspotFastLoad.apply, before Wine starts.
     static func pruneAtStart() {
-        guard enabled(setting: MadeiraConfig.get("translation-cache-age"), experimentalSpeed: SilverspotTranslationCache.experimentalSpeed),
+        // Silverspot (2026-12-10): on with fast-starts too (the default; SilverspotFastStart.swift), since more is kept now.
+        guard enabled(setting: MadeiraConfig.get("translation-cache-age"),
+                      experimentalSpeed: SilverspotTranslationCache.fastStarts || SilverspotTranslationCache.experimentalSpeed),
               let folder = SilverspotFastLoad.translationCacheFolder,
               let urls = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey]) else { return }
         let files = urls.map { (name: $0.lastPathComponent, bytes: Int64((try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)) }
@@ -98,6 +100,12 @@ enum SilverspotCacheAge {
                      now: Date().timeIntervalSince1970)
         var removed = 0
         for name in p.remove where (try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))) != nil { removed += 1 }
+        // A removed file's check files (SILVERSPOT_FEX_NATIVECACHE=auto: "<file's name>-<game>.ssnt" and ".ssnd") go with it.
+        for stem in p.remove.map({ String($0.dropLast(5)) }) {
+            for f in files where f.name.hasPrefix(stem) && (f.name.hasSuffix(".ssnt") || f.name.hasSuffix(".ssnd")) {
+                try? FileManager.default.removeItem(at: folder.appendingPathComponent(f.name))
+            }
+        }
         UserDefaults.standard.set(p.lastUsed, forKey: key)
         if removed > 0 {
             LogStore.shared.log("[ircache-age] removed \(removed) translation cache file(s), \(p.freed / 1_048_576) MB, "

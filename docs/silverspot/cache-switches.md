@@ -2,6 +2,10 @@
 <!-- Silverspot (2026-12-06) -->
 # Validating the two cache switches (roadmap S5)
 
+**2026-12-10:** both switches, and the other caches, are now on by default through `fast-starts`, with a fall back per game instead
+of the device pass below ([fast-starts.md](fast-starts.md)). `experimental-speed` now gates the lanes and frame pacing; it still
+turns the caches on when `fast-starts = 0`. The steps below still measure each switch.
+
 Both switches exist since brief S1/S2 (`shader-caches.md`) and are off by default: neither has been tried on a device. This brief
 adds the roadmap's master switch and the steps that decide whether each becomes the default.
 
@@ -55,7 +59,7 @@ Send: the four `[launch-timeline]` lines of A and of B, the `[pso-archive]` line
 
 ## After a pass
 
-Flip the passing switch's default (one line each in `SilverspotSettingsRows.swift`: `?? experimentalSpeed` becomes `?? true`),
+Flip the passing switch's default (one line each in `SilverspotSettingsRows.swift`: `?? cachesByDefault` becomes `?? true`),
 change its catalog note in `build/tools/gen-config-catalog.py` and its Settings note, and log the change in `CHANGES-Silverspot.md`.
 A switch that fails stays off and its row says why.
 

@@ -27,6 +27,7 @@ enum SilverspotFastLoad {
     /// Before the Wine server starts (ContentView's launch worker). Never replaces a value already set.
     static func apply() {
         SilverspotLaunchTimeline.phase("environment")   // the launch timeline (SilverspotLaunchTimeline.swift)
+        SilverspotFastStart.applyAtStart()   // faster starts by default, a game that fell back starts plain (SilverspotFastStart.swift); before the cache switches below
         silverspot_stats_publish()   // M1: the engine finds the start's shared counters through SILVERSPOT_STATS (SilverspotStats.c)
         for item in defaults where getenv(item.name) == nil {
             setenv(item.name, item.value, 0)

@@ -61,7 +61,7 @@ OVERLAY = {
                         "as before."},
     "env.SILVERSPOT_DXMT_CACHE_64": {"category": "Direct3D 9/10/11 (DXMT)", "title": "DXMT shader cache for 64-bit games",
                 "kind": "bool", "default": "0",
-                "note": "Default off (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
+                "note": "On by default through fast-starts (Settings > Storage > Faster starts switches it). 1: 64-bit Direct3D 9 to 11 games keep DXMT's shaders "
                         "in the same folder as 32-bit ones; without it they use Darwin's user cache lookup, which may find no folder on iOS. "
                         "Not tried on a device yet."},
     # Silverspot (2026-12-07): the roadmap's master switch (as on the S5 branch; here read by SilverspotPipelineRebuild.swift and
@@ -71,16 +71,16 @@ OVERLAY = {
                                                          "app/Madeira/SilverspotGodotLane.swift", "app/Madeira/SilverspotDotnetLane.swift",
                                                          "app/Madeira/SilverspotFramePacing.swift", "app/Madeira/SilverspotArm64Build.swift",
                                                          "app/Madeira/SilverspotAOT.swift", "app/Madeira/SilverspotDefaults.swift"],
-                "note": "1: every Silverspot speed change that waits for a device test turns on at once, unless its own switch says 0: "
-                        "DXMT's shader cache for 64-bit games (env.SILVERSPOT_DXMT_CACHE_64) and Direct3D 12 pipeline archives "
-                        "(pso-archive), where a switch set by hand in Settings > Storage > Faster starts wins; translating ahead of time at Prepare (silverspot-aot), the pipeline manifest and its rebuild at Prepare (pso-manifest), the shader scavenger at Prepare "
-                        "(shader-scavenge), the C runtime lane (crt), native builds of SDL2, OpenAL, FAudio and zlib (env.MADEIRA_DLL_COMPAT), the Godot and .NET lanes (engine-lane), a game's own ARM64 build "
-                        "(steam-arm64) and the frame cap paced by the display (frame-pacing). Loosened memory ordering and draw skipping stay opt-in on their own."},
+                "note": "1: every Silverspot speed change that still waits for a device test turns on at once, unless its own switch says 0: "
+                        "the C runtime lane (crt), native builds of SDL2, OpenAL, FAudio and zlib (env.MADEIRA_DLL_COMPAT), the Godot and .NET lanes (engine-lane), a game's own ARM64 build "
+                        "(steam-arm64) and the frame cap paced by the display (frame-pacing). It also turns on everything fast-starts does, "
+                        "should that be off: kept ARM64 code, translating ahead of time (silverspot-aot), the shader and pipeline caches "
+                        "(env.SILVERSPOT_DXMT_CACHE_64, pso-archive, pso-manifest, shader-scavenge). Loosened memory ordering and draw skipping stay opt-in on their own."},
     # Silverspot (2026-12-07): the pipeline manifest and its rebuild at Prepare (app/Madeira/SilverspotPipelineRebuild.swift,
     # tools/patch-winemetal-pso-manifest.py, roadmap S6).
     "pso-manifest": {"category": "Silverspot", "title": "Write down Direct3D 12 pipelines and rebuild them when preparing",
                 "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotPipelineRebuild.swift", "tools/patch-winemetal-pso-manifest.py"],
-                "choices": [("", "Off (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off, even with experimental-speed")],
+                "choices": [("", "On (default; off with fast-starts = 0)"), ("1", "On"), ("0", "Off")],
                 "note": "With the pipeline archive (pso-archive, which it turns on too), winemetal writes down every Direct3D 12 pipeline a game "
                         "creates and keeps the shaders they use (MADEIRA_PSO_MANIFEST_MB, default 512 MB a game). Prepare then compiles "
                         "them into the archive before the game starts, so after an iOS update the pipelines come back without playing. "
@@ -116,7 +116,7 @@ OVERLAY = {
     # tools/patch-winemetal-shader-scavenge.py, roadmap S7).
     "shader-scavenge": {"category": "Silverspot", "title": "Convert Direct3D 10 and 11 shaders when preparing",
                 "kind": "choice", "default": "", "sources": ["app/Madeira/SilverspotShaderScavenge.swift", "tools/patch-winemetal-shader-scavenge.py"],
-                "choices": [("", "Off (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off, even with experimental-speed")],
+                "choices": [("", "On (default; off with fast-starts = 0)"), ("1", "On"), ("0", "Off")],
                 "note": "Prepare first looks through the game's files for its Direct3D 10 and 11 shaders (loose files, Unity bundles and "
                         "assets, Unreal shader archives), converts them as DXMT would and stores them in DXMT's own cache, so the first "
                         "start loads them instead of converting them. Compute shaders, pixel shaders and vertex shaders without inputs; "
@@ -149,7 +149,7 @@ OVERLAY = {
     # Silverspot (2026-12-08): the translation cache's file chosen by the FEX sources (tools/silverspot-fex-source-id.py).
     "env.SILVERSPOT_FEX_IRCACHE_SOURCE": {"category": "Silverspot", "title": "Keep translated game code across app updates",
                 "kind": "choice", "default": "",
-                "choices": [("", "Automatic (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off: a new file for each build")],
+                "choices": [("", "Automatic (default; on unless fast-starts = 0)"), ("1", "On"), ("0", "Off: a new file for each build")],
                 "note": "The translation cache picks its file by the FEX build that wrote it. Off: by the module's compile time, so every "
                         "app update starts every game's cache over, even when FEX did not change. 1: by a hash of the FEX sources "
                         "with Silverspot's patches, the compiler and the build script, made when the app is built, so an update that "
@@ -158,7 +158,7 @@ OVERLAY = {
     # Silverspot (2026-12-08): translation cache files no start uses are removed (app/Madeira/SilverspotCacheAge.swift).
     "translation-cache-age": {"category": "Silverspot", "title": "Remove translation cache files no start uses",
                 "kind": "choice", "default": "",
-                "choices": [("", "Automatic (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off: keep every file")],
+                "choices": [("", "Automatic (default; on unless fast-starts = 0)"), ("1", "On"), ("0", "Off: keep every file")],
                 "note": "The translation cache writes one file per FEX build and option set, and nothing removed the old ones. On: "
                         "before a game starts, a file no start has opened for 30 days is removed, and beyond 2 GB in all the least "
                         "recently used go too (never one used in the last day). A removed file only costs speed: the next start "
@@ -166,23 +166,38 @@ OVERLAY = {
     # Silverspot (2026-12-08): recorded code maps for Prepare's ahead-of-time stage (roadmap C4c part 1).
     "env.SILVERSPOT_FEX_CODEMAP": {"category": "Silverspot", "title": "Write down the code each game runs",
                 "kind": "choice", "default": "",
-                "choices": [("", "Automatic (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off")],
+                "choices": [("", "Automatic (default; on unless fast-starts = 0)"), ("1", "On"), ("0", "Off")],
                 "note": "The translation cache also writes down where each block of a 64-bit game's code starts in its EXE or DLL "
                         "(TranslationCache/maps, offsets and module names only, no game bytes). Prepare's ahead-of-time stage "
                         "(silverspot-aot = 1) then compiles all of it first, so after an update that brought another FEX the game "
                         "gets back everything it ran before, without playing. Logs [ircache] code maps on and [aot] ... recorded "
                         "block starts. Not tried on a device yet: docs/silverspot/static-map.md."},
     "env.SILVERSPOT_FEX_NATIVECACHE": {"category": "Silverspot", "title": "Keep translated ARM64 code between starts",
-                "kind": "choice", "default": "0",
-                "choices": [("", "Off (default)"), ("1", "On: place kept code"), ("verify", "Verify: keep and compare, never place")],
-                "note": "Default off. 1: blocks the translation cache keeps also keep the ARM64 code FEX made of them, and a later start "
-                        "places that code instead of compiling the block again (needs Keep translated game code on). verify: keeps them "
-                        "but never uses them, and logs [nativecache] verify when a block compiled again differs from the kept copy. "
-                        "Not tried on a device yet: docs/silverspot/native-cache.md."},
+                "kind": "choice", "default": "",
+                "choices": [("", "Automatic (default): compared on this device, then placed"), ("auto", "Automatic"),
+                            ("1", "On: place kept code without comparing first"), ("verify", "Verify: keep and compare, never place"), ("0", "Off")],
+                "note": "Blocks the translation cache keeps also keep the ARM64 code FEX made of them, and a later start places that "
+                        "code instead of compiling the block again (needs Keep translated game code on). Automatic (the default "
+                        "unless fast-starts = 0): for each game, kept blocks are translated again and compared until 256 came out "
+                        "the same on this device; from then on kept code is placed, and one block in 32 is still compared. One block "
+                        "that differs turns kept code off for that game (the game page's Check kept code again starts over). 1: placed "
+                        "from the first start, no comparing. verify: kept and compared, never placed; logs [nativecache] verify. "
+                        "Not tried on a device yet: docs/silverspot/native-cache.md and fast-starts.md."},
+    # Silverspot (2026-12-10): faster starts for every game by default (app/Madeira/SilverspotFastStart.swift).
+    "fast-starts": {"category": "Silverspot", "title": "Faster starts for every game",
+                "kind": "bool", "default": "1", "sources": ["app/Madeira/SilverspotSettingsRows.swift", "app/Madeira/SilverspotFastStart.swift"],
+                "note": "Default on (Settings > Storage > Faster starts switches it). Kept ARM64 code that checks itself on the device "
+                        "(env.SILVERSPOT_FEX_NATIVECACHE), translating ahead of time at Prepare (silverspot-aot) with its code maps "
+                        "(env.SILVERSPOT_FEX_CODEMAP), the cache file kept across app updates (env.SILVERSPOT_FEX_IRCACHE_SOURCE) and "
+                        "its size limit (translation-cache-age), DXMT's shader cache for 64-bit games (env.SILVERSPOT_DXMT_CACHE_64), "
+                        "Direct3D 12 pipeline archives (pso-archive) with their manifest (pso-manifest), and the shader scavenger "
+                        "(shader-scavenge). Each one's own switch or line wins. A game whose start with them crashes, or ends before "
+                        "its first frame, starts plain next time by itself (the game page's Try faster starts again). 0: all of them "
+                        "off unless their own switch says on. Not tried on a device yet: docs/silverspot/fast-starts.md."},
     # Silverspot (2026-12-06): Prepare's ahead-of-time stage (app/Madeira/SilverspotAOT.swift, build/silverspot-aot/, roadmap C4b).
     "silverspot-aot": {"category": "Silverspot", "title": "Translate ahead of time when preparing",
                 "kind": "choice", "default": "",
-                "choices": [("", "Off (default; on with experimental-speed = 1)"), ("1", "On"), ("0", "Off, even with experimental-speed")],
+                "choices": [("", "On (default; off with fast-starts = 0)"), ("1", "On"), ("0", "Off")],
                 "note": "Prepare first runs silverspot-aot.exe in the game's place: it reads where the game's code starts in its EXE and DLLs "
                         "and translates it with the translation cache on, without running the game, then the game starts as before. "
                         "64-bit games only; CPU only, so it goes on with the screen locked, and an interrupted run continues next time. "

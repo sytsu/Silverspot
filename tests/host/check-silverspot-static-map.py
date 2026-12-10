@@ -224,6 +224,22 @@ with tempfile.TemporaryDirectory() as td:
     check(0x4000 not in got and 0x2080 not in got and 0x2000 not in got, "x64: data exports, forwarders and non-code CFG entries are not starts")
     check("imports=2" in head, "x64: imports read", head)
 
+    # Silverspot (2026-12-10): code packed or encrypted on disk (Steam's DRM wrapper, UPX, protectors) has no starts.
+    import random
+    rng = random.Random(7)
+    packed = x64_dll()
+    packed.put(0x1000, bytes(rng.randrange(256) for _ in range(0x1000)))
+    p = t / "packed.dll"
+    p.write_bytes(packed.build())
+    code, head, got, err = starts(p)
+    check(code == 0 and " packed" in head and got == {} and "starts=0" in head, "x64: code that is packed on disk has no starts (left for the game's own run)", head + err)
+    codeish = x64_dll()
+    codeish.put(0x1000, bytes(rng.choice(b"\x48\x8b\x89\x00\xff\xe8\x0f\x44\x24\xc3\x90\x01\x83\x85\x74\x75\x4c\x8d\x05\xcc" + bytes(range(64))) for _ in range(0x1000)))
+    p = t / "codeish.dll"
+    p.write_bytes(codeish.build())
+    code, head, got, err = starts(p)
+    check(code == 0 and " packed" not in head and len(got) == 8, "x64: bytes spread like code (about 6 bits a byte) are not taken for packed", head + err)
+
     # x86
     p = t / "main.exe"
     p.write_bytes(x86_exe().build())

@@ -25,6 +25,28 @@ enum SilverspotTranslationCache {
     static var experimentalSpeed: Bool { MadeiraConfig.get("experimental-speed") == "1" }
     #endif
 
+    /// bcd.cfg's fast-starts (Silverspot, 2026-12-10; SilverspotFastStart.swift): the cache switches below, kept ARM64 code that
+    /// checks itself on the device, and Prepare's ahead-of-time stage are on unless the line says 0.
+    /// (The preview build has no MadeiraConfig: there it is on.)
+    #if BCD_PREVIEW
+    static var fastStarts: Bool { true }
+    #else
+    static var fastStarts: Bool { MadeiraConfig.get("fast-starts") != "0" }
+    #endif
+
+    /// Settings › Storage › Faster starts' first switch: off writes fast-starts = 0, on removes the line (the default).
+    static func setFastStarts(_ on: Bool) {
+        #if !BCD_PREVIEW
+        MadeiraConfig.set("fast-starts", on ? nil : "0")
+        #endif
+    }
+
+    /// True during a start of a game whose last start with them went wrong (SilverspotFastStart.applyAtStart): the defaults are off.
+    static var plainThisStart = false
+
+    /// What a cache switch nobody set by hand is: on with fast-starts or experimental-speed, off for a game that fell back.
+    static var cachesByDefault: Bool { (fastStarts || experimentalSpeed) && !plainThisStart }
+
     /// Settings › Storage › Faster starts' "Experimental speed-ups" (Silverspot, 2026-12-08): writes bcd.cfg's experimental-speed, so the
     /// master switch needs no text editor. Off removes the line (the default). Nothing to write in the preview build.
     static func setExperimentalSpeed(_ on: Bool) {
@@ -33,19 +55,19 @@ enum SilverspotTranslationCache {
         #endif
     }
 
-    /// 64-bit Direct3D 9 to 11 games keep DXMT's compiled shaders (env.SILVERSPOT_DXMT_CACHE_64). Off until tried on a device, or
-    /// with experimental-speed = 1.
+    /// 64-bit Direct3D 9 to 11 games keep DXMT's compiled shaders (env.SILVERSPOT_DXMT_CACHE_64). On with fast-starts (the default)
+    /// or experimental-speed = 1, unless set by hand.
     static let dxmt64Key = "silverspot.dxmtCache64"
     static var dxmt64: Bool {
-        get { UserDefaults.standard.object(forKey: dxmt64Key) as? Bool ?? experimentalSpeed }
+        get { UserDefaults.standard.object(forKey: dxmt64Key) as? Bool ?? cachesByDefault }
         set { UserDefaults.standard.set(newValue, forKey: dxmt64Key) }
     }
 
-    /// Direct3D 12 pipelines kept in Metal binary archives (pso-archive through SilverspotDefaults). Off until tried on a device, or
-    /// with experimental-speed = 1.
+    /// Direct3D 12 pipelines kept in Metal binary archives (pso-archive through SilverspotDefaults). On with fast-starts (the default)
+    /// or experimental-speed = 1, unless set by hand.
     static let psoArchiveKey = "silverspot.psoArchive"
     static var psoArchive: Bool {
-        get { UserDefaults.standard.object(forKey: psoArchiveKey) as? Bool ?? experimentalSpeed }
+        get { UserDefaults.standard.object(forKey: psoArchiveKey) as? Bool ?? cachesByDefault }
         set { UserDefaults.standard.set(newValue, forKey: psoArchiveKey) }
     }
 
@@ -60,16 +82,27 @@ enum SilverspotTranslationCache {
 /// Settings › Storage › Faster starts: the translation cache's switch.
 struct SilverspotTranslationCacheRows: View {
     @State private var experimental = SilverspotTranslationCache.experimentalSpeed
+    @State private var fast = SilverspotTranslationCache.fastStarts
     @State private var on = SilverspotTranslationCache.on
     @State private var afterDownload = SilverspotTranslationCache.afterDownload
     @State private var dxmt64 = SilverspotTranslationCache.dxmt64
     @State private var psoArchive = SilverspotTranslationCache.psoArchive
 
     var body: some View {
+        BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "fast-starts"), title: "Faster starts for every game",
+                             note: fast
+                                ? "On. After one session (Prepare, or playing once) a game starts and runs on the code and shaders Silverspot already made for it: translated code is kept and reused, 64-bit games are translated ahead of time when prepared, and shaders and pipelines are kept. Kept code is compared on this device before it is used, and a game whose start goes wrong with any of this starts plain next time by itself. Not tried on a device yet. From the next start."
+                                : "Off: a game reuses only the first step of its translation. Turn on to keep translated code, shaders and pipelines for every game (bcd.cfg's fast-starts = 0 is this switch off). From the next start.",
+                             isOn: fast) { value in
+            SilverspotTranslationCache.setFastStarts(value)
+            fast = value
+            dxmt64 = SilverspotTranslationCache.dxmt64   // the two caches below follow it unless set by hand
+            psoArchive = SilverspotTranslationCache.psoArchive
+        }
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "experimental-speed"), title: "Experimental speed-ups",
                              note: experimental
-                                ? "On. Every Silverspot speed change that has not been tried on a device yet is on, unless its own switch says off: translating ahead of time when a game is prepared, the native C runtime and libraries (SDL2, OpenAL, FAudio, zlib), the Godot and .NET lanes, a game's own ARM64 build, the shader and pipeline caches below and display-paced frame caps. A game whose start crashes on one goes back for that change by itself (its page says so). bcd.cfg's experimental-speed. From the next start."
-                                : "Off: only changes tried on a device. Turn on to try every Silverspot speed change that waits for a device test (translating ahead of time, native runtimes and libraries, engine lanes, more caches). A game whose start crashes on one goes back for that change by itself. bcd.cfg's experimental-speed. From the next start.",
+                                ? "On. Every Silverspot speed change that still waits for a device test is on, unless its own switch says off: the native C runtime and libraries (SDL2, OpenAL, FAudio, zlib), the Godot and .NET lanes, a game's own ARM64 build and display-paced frame caps. A game whose start crashes on one goes back for that change by itself (its page says so). bcd.cfg's experimental-speed. From the next start."
+                                : "Off. Turn on to try the Silverspot speed changes that replace parts of a game with native ones (native runtimes and libraries, engine lanes, a game's own ARM64 build) and display-paced frame caps. A game whose start crashes on one goes back for that change by itself. bcd.cfg's experimental-speed. From the next start.",
                              isOn: experimental) { value in
             SilverspotTranslationCache.setExperimentalSpeed(value)
             experimental = value
@@ -93,13 +126,13 @@ struct SilverspotTranslationCacheRows: View {
         SilverspotPrepareAllRow()
         #endif
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "dxmt-cache-64"), title: "Keep shaders of 64-bit Direct3D 11 games",
-                             note: "Experimental, not tried on a device yet. 64-bit Direct3D 9 to 11 games keep the shaders DXMT compiled, as 32-bit ones already do, so their next start compiles fewer. Turn it off if such a game starts drawing wrong. From the next start. On by default with experimental-speed = 1 in bcd.cfg.",
+                             note: "Experimental, not tried on a device yet. 64-bit Direct3D 9 to 11 games keep the shaders DXMT compiled, as 32-bit ones already do, so their next start compiles fewer. Turn it off if such a game starts drawing wrong. From the next start. On by default with Faster starts for every game.",
                              isOn: dxmt64) { value in
             SilverspotTranslationCache.dxmt64 = value
             dxmt64 = value
         }
         BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "pso-archive"), title: "Keep compiled Direct3D 12 pipelines",
-                             note: "Experimental, not tried on a device yet. Direct3D 12 games keep the pipelines they compile in archives of their own, so a second start finds them instead of compiling each again (hundreds of milliseconds each). The launch log's [pso-archive] and [launch-timeline] lines show how many were found. A pso-archive line in bcd.cfg or a game's file wins. From the next start. On by default with experimental-speed = 1 in bcd.cfg.",
+                             note: "Experimental, not tried on a device yet. Direct3D 12 games keep the pipelines they compile in archives of their own, so a second start finds them instead of compiling each again (hundreds of milliseconds each). The launch log's [pso-archive] and [launch-timeline] lines show how many were found. A pso-archive line in bcd.cfg or a game's file wins. From the next start. On by default with Faster starts for every game.",
                              isOn: psoArchive) { value in
             SilverspotTranslationCache.psoArchive = value
             psoArchive = value

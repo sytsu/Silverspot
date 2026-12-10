@@ -24,8 +24,9 @@ check("#if !BCD_PREVIEW" in setter, "the preview build writes nothing (it has no
 view = rows[rows.find("struct SilverspotTranslationCacheRows: View {"):]
 check("@State private var experimental = SilverspotTranslationCache.experimentalSpeed" in view, "the row shows bcd.cfg's value")
 first = view.find("BCDSettingsToggleRow(")
-check(view.find('BCDSettingsID.control(.storage, "experimental-speed")') == view.find("BCDSettingsID.control(", first) and first > 0,
-      "it is the first row of Faster starts")
+ids = [view[i:view.find(")", i) + 1] for i in range(len(view)) if view.startswith("BCDSettingsID.control(", i)]
+check(first > 0 and ids[:2] == ['BCDSettingsID.control(.storage, "fast-starts")', 'BCDSettingsID.control(.storage, "experimental-speed")'],
+      "it is the second row of Faster starts, after the switch that is on by default (fast-starts, 2026-12-10)")
 check("dxmt64 = SilverspotTranslationCache.dxmt64" in view and "psoArchive = SilverspotTranslationCache.psoArchive" in view,
       "the two cache switches that follow it are read again when it moves")
 check(rows.count('control(.storage, "experimental-speed")') == 1, "its ID is used once")

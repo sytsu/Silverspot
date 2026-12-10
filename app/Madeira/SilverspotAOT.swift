@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Silverspot (2026-12-06): Prepare's first stage, translating a 64-bit game's code ahead of time (roadmap C4b).
 //
-// With the switch on (silverspot-aot = 1, or experimental-speed = 1 unless silverspot-aot = 0), Prepare first starts
+// With the switch on (silverspot-aot = 1; or fast-starts, the default, or experimental-speed = 1, unless silverspot-aot = 0), Prepare first starts
 // silverspot-aot.exe (build/silverspot-aot/, shipped in arm64ec-windows) in the game's place: the same prefix, settings and
 // environment, with the game's executable name in SILVERSPOT_AOT_AS so FEX loads that game's configuration and keeps the blocks in
 // the cache file the game reads. It finds the block starts in the game's PE files (C4c), compiles each through FEX with the
@@ -17,12 +17,12 @@ import Foundation
 enum SilverspotAOT {
     static let key = "silverspot-aot"
 
-    /// Off until a device pass: the switch, or the experimental-speed master switch unless this switch says 0.
+    /// The switch; without it, on with fast-starts (the default; SilverspotFastStart.swift) or experimental-speed = 1.
     static var enabled: Bool {
         switch MadeiraConfig.get(key) {
         case "1": return true
         case "0": return false
-        default: return MadeiraConfig.get("experimental-speed") == "1"
+        default: return SilverspotTranslationCache.fastStarts || MadeiraConfig.get("experimental-speed") == "1"
         }
     }
 

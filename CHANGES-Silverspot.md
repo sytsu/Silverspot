@@ -353,6 +353,30 @@ A write-up only: upstream LuaJIT has no ARM64EC support, so the LÖVE cluster (l
 yet. It records what was checked, what is ready (E1, N2) and the order of work. See `docs/silverspot/love-native.md`.
 - **New:** `docs/silverspot/love-native.md`.
 
+## 2026-12-10
+
+### Faster starts for every game, on by default
+Kept ARM64 code (roadmap C3/C4a), Prepare's ahead-of-time stage (C4b) with its code maps (C4c), the cache file kept across app
+updates, the cache's size limit, DXMT's 64-bit shader cache, Direct3D 12 pipeline archives with their manifest (S1, S6) and the
+shader scavenger (S7) waited behind `experimental-speed = 1` for a device pass. The owner asked for them on for every game. They are
+on now unless `fast-starts = 0` (Settings › Storage › Faster starts › Faster starts for every game), and two checks on the player's
+own device stand in for the pass. Kept code checks itself: `SILVERSPOT_FEX_NATIVECACHE=auto` translates kept blocks again and
+compares them until 256 came out the same for that game, places kept code from then on (in the same start), and still compares one
+block in 32; one block that differs turns kept code off for that game. A start that crashes or ends before its first frame makes
+the game's next starts plain, until its page's "Try faster starts again"; a plain start that goes wrong too clears that. So a
+prepared 64-bit game runs on kept code from its first start, and any other game from its second. Also: a game's processes no
+longer write over each other's records in the cache file; a record of other guest code under the same key (code unpacked in memory)
+is replaced instead of refused at every start; and code packed or encrypted on disk (Steam's DRM wrapper, UPX) is left out of the
+ahead-of-time stage, told by its entropy. The lanes and frame pacing stay behind `experimental-speed`. Not tried on a device:
+`docs/silverspot/fast-starts.md`.
+- **Added:** `app/Madeira/SilverspotFastStart.swift`, `tests/host/check-silverspot-fast-starts.py`, `docs/silverspot/fast-starts.md`.
+- **Modified:** `build/fex-ircache/SilverspotIRCache.cpp` (auto, the check files, appends after other processes', replaced records),
+  `build/silverspot-aot/SilverspotStaticMap.cpp`/`.h`, `silverspot-aot.cpp`, `tools/silverspot-static-map.cpp` (packed code),
+  `SilverspotSettingsRows.swift`, `SilverspotFastLoad.swift`, `SilverspotDefaults.swift`, `SilverspotAOT.swift`,
+  `SilverspotPipelineRebuild.swift`, `SilverspotShaderScavenge.swift`, `SilverspotCacheAge.swift`, `SilverspotPrepare.swift`,
+  `build/tools/gen-config-catalog.py`, the Xcode project, `build-ipa.yml`, five host checks.
+- **Modified (BCD's):** `app/Madeira/Library.swift` (the session's end reaches `SilverspotFastStart`).
+
 ## 2026-12-09
 
 ### Wine: thirteen upstream fixes for win32u (tenth batch)
