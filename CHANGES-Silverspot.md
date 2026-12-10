@@ -355,6 +355,16 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-10
 
+### The IPA build runs in a private build copy, on the owner's own Mac
+GitHub's free Apple Silicon Macs were out of capacity (the build's job was dropped unstarted, twice), so the owner's Mac became a
+self-hosted runner of a private copy of this repository. `build-ipa.yml` was tied to the repository's name: the job and four of
+Silverspot's build steps ran only in `sytsu/Silverspot`, and anywhere else the build wanted BCD's private bucket. A copy that sets
+the repository variable `SILVERSPOT_BUILD_COPY = 1` now builds the same IPA and leaves it in `build-out/` (no release from there,
+no bucket); the copy needs its own `silverspot-vulkan-pe` draft release for DXVK and vkd3d-proton. The runner choice gained
+`self-hosted`, and "Select newest Xcode" runs only on GitHub's runners (a self-hosted Mac keeps the Xcode its owner selected; the
+step's `sudo` would ask for a password there). Not tried before today's build.
+- **Modified:** `.github/workflows/build-ipa.yml`.
+
 ### BCD's host checks pass on Silverspot again (they stop the IPA build)
 `build-ipa.yml` runs every host check in turn and stops at the first that fails, and twelve of BCD's checks failed on Silverspot
 alone: they compile BCD's Swift files with stand-ins and Silverspot's hooks in those files had none, they start DXMT's patch chain

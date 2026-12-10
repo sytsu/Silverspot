@@ -30,7 +30,9 @@ concurrency:
 jobs:
   build:
     # madeira-bcd: runs only in the owner's repository; a fork's run is skipped.
-    if: github.repository == 'thebcd69/madeira-bcd' || github.repository == 'sytsu/Silverspot'   # Silverspot: builds and releases here too
+    # Silverspot: builds and releases here too. A private build copy (the owner's own Mac as its runner) sets the repository
+    # variable SILVERSPOT_BUILD_COPY = 1: it builds the same IPA and leaves it in build-out/ (no release, no bucket).
+    if: github.repository == 'thebcd69/madeira-bcd' || github.repository == 'sytsu/Silverspot' || vars.SILVERSPOT_BUILD_COPY == '1'
     runs-on: ${{ github.event.inputs.runner || 'macos-26' }}   # Silverspot: the iOS 26 SDK the interface needs (as silverspot-preview.yml)
     # contents: write only so the token can see DRAFT releases, which is where
     # the Metal Shader Converter installer is kept (drafts are not public).
@@ -46,7 +48,7 @@ jobs:
 
       # Silverspot: BCD's overlay checks compare against upstream DXMT's and FEX's base commits, which BCD's public forks do not carry.
       - name: Silverspot base commits from upstream
-        if: github.repository == 'sytsu/Silverspot'
+        if: github.repository == 'sytsu/Silverspot' || vars.SILVERSPOT_BUILD_COPY == '1'
         run: bash tools/silverspot-fetch-bases.sh
 
       # Silverspot: its own host checks (tests/host/check-silverspot-*.py).
@@ -130,13 +132,14 @@ jobs:
 
       # Silverspot: GitHub's macOS runners are Apple Silicon; BCD's x86_64-host harnesses (4 KB pages) run under Rosetta.
       - name: Silverspot Rosetta for x86_64 host harnesses
-        if: github.repository == 'sytsu/Silverspot'
+        if: github.repository == 'sytsu/Silverspot' || vars.SILVERSPOT_BUILD_COPY == '1'
         run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
 
       # ContentView.swift uses glassEffect(.regular, in:), which needs the
       # iOS 26 SDK. The runner defaults to Xcode 16.4 (iOS 18.5), so pick the
       # newest Xcode installed rather than whatever xcode-select points at.
       - name: Select newest Xcode
+        if: runner.environment == 'github-hosted'   # Silverspot: a self-hosted Mac keeps the Xcode its owner selected (and sudo would ask for a password)
         shell: bash
         run: |
           echo "-- installed Xcodes --"
@@ -3428,7 +3431,7 @@ jobs:
       # ships under the same agreement (section 2.B), and checked: an arm64 iOS dylib with the converter's API. BCD's build signs it
       # again, so its hash is not the one Apple's package gives; the hash of the copy taken is named to deps.sh.
       - name: Metal Shader Converter for iOS from BCD's release (Silverspot)
-        if: github.repository == 'sytsu/Silverspot'
+        if: github.repository == 'sytsu/Silverspot' || vars.SILVERSPOT_BUILD_COPY == '1'
         run: |
           LIB=app/Madeira/d3d12/libmetalirconverter.dylib
           if [ -f "$LIB" ]; then echo "the library is in the tree"; exit 0; fi
@@ -3451,7 +3454,7 @@ jobs:
       # hash of build.sh and the patches); otherwise, or when the release is missing, the IPA has no vulkan/silverspot and every game
       # keeps DXMT (d3d = dxvk then logs that this build has none).
       - name: Silverspot Vulkan backend (DXVK and vkd3d-proton from the silverspot-vulkan-pe draft release)
-        if: github.repository == 'sytsu/Silverspot'
+        if: github.repository == 'sytsu/Silverspot' || vars.SILVERSPOT_BUILD_COPY == '1'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -6703,7 +6706,7 @@ jobs:
       # A signing/upload failure is caught by the private-bucket gate below.
       # Silverspot: the IPA as a GitHub release, Silverspot.ipa, tagged v0.1.<BCD build>.<run> (BCDUpdates.swift compares these numbers).
       - name: Silverspot release
-        if: github.repository == 'sytsu/Silverspot'
+        if: github.repository == 'sytsu/Silverspot'   # not in a build copy
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -6716,7 +6719,7 @@ jobs:
             --notes "Silverspot on BCD 0.1.$n, unsigned: sign it with SideStore, AltStore or LiveContainer. Built from $GITHUB_SHA on $GITHUB_REF_NAME."
 
       - name: Sign for OTA install (private bucket)
-        if: github.repository != 'sytsu/Silverspot'
+        if: github.repository != 'sytsu/Silverspot' && vars.SILVERSPOT_BUILD_COPY != '1'
         id: ota
         continue-on-error: true
         env:
@@ -6740,7 +6743,7 @@ jobs:
       # private R2 bucket (the OTA step above). If that step did not succeed,
       # the build fails here instead of keeping the IPA somewhere public.
       - name: Check the IPA reached the private bucket
-        if: steps.ota.outcome != 'success' && github.repository != 'sytsu/Silverspot'
+        if: steps.ota.outcome != 'success' && github.repository != 'sytsu/Silverspot' && vars.SILVERSPOT_BUILD_COPY != '1'
         run: |
           echo "::error::OTA signing/upload did not succeed: this build's IPA was not kept anywhere (no GitHub artifact by design)"
           exit 1
