@@ -176,12 +176,15 @@ stop = block(sampler, "func stop() {")
 check("Timer(timeInterval: interval" in sampler and "timer.tolerance = interval * 0.2" in sampler and sampler.count("RunLoop.main.add(") == 1,
       "the sampler's one timer is scheduled by `schedule`, with tolerance, on the main run loop")
 check("guard timer == nil else { return }" in start and "schedule()" in start, "start() makes the timer once")
-check("timer?.invalidate()" in stop and "timer = nil" in stop and "madeira_gpu_meter_enable(0)" in stop and "isBatteryMonitoringEnabled = false" in stop
+# Silverspot (R1): the meter is shared with the session's own GPU reading (SilverspotGPUMeter, SilverspotAdvice.swift); the HUD gives up its half.
+gpu_meter = (R / "app/Madeira/SilverspotAdvice.swift").read_text() if (R / "app/Madeira/SilverspotAdvice.swift").is_file() else ""
+shared_meter = "madeira_gpu_meter_enable(hudWants || sessionWants ? 1 : 0)" in gpu_meter
+check("timer?.invalidate()" in stop and "timer = nil" in stop and ("madeira_gpu_meter_enable(0)" in stop or (shared_meter and "SilverspotGPUMeter.hud(false)" in stop)) and "isBatteryMonitoringEnabled = false" in stop
       and "feed.plan = nil" in stop and "frames.removeAll()" in stop, "stop() ends the timer, the GPU meter and the battery monitor and drops the frames")
 check("if needs.contains(.cpu) {" in sampler and "if gpuOn { sampleGPU" in sampler and "if needs.contains(.jit) {" in sampler
       and "if needs.contains(.swap) {" in sampler and "if needs.contains(.gpuMemory) {" in sampler and "if needs.contains(.lows) {" in sampler
       and "if needs.contains(.graph) {" in sampler, "the CPU, GPU, JIT, swap, GPU-memory, lows and graph are read only for a layout that shows them")
-check("let wantGPU = needs.contains(.gpu)" in sampler and "madeira_gpu_meter_enable(wantGPU ? 1 : 0)" in sampler,
+check("let wantGPU = needs.contains(.gpu)" in sampler and ("madeira_gpu_meter_enable(wantGPU ? 1 : 0)" in sampler or (shared_meter and "SilverspotGPUMeter.hud(wantGPU)" in sampler)),
       "the GPU meter (a completion handler per command buffer) is on only while a GPU reading is shown")
 check("interval = needs.contains(.graph) ? 0.25 : 0.5" in sampler, "text twice a second, the graph four times, nothing faster")
 check("if plan != lastPlan || force {" in sampler and "feed.plan = plan" in sampler, "the view is told only when the plan changed")

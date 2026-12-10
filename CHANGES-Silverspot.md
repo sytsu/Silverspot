@@ -355,6 +355,19 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-10
 
+### BCD's host checks pass on Silverspot again (they stop the IPA build)
+`build-ipa.yml` runs every host check in turn and stops at the first that fails, and twelve of BCD's checks failed on Silverspot
+alone: they compile BCD's Swift files with stand-ins and Silverspot's hooks in those files had none, they start DXMT's patch chain
+from a base without the pipeline archive, or they assert BCD's own words. The "Silverspot checks" workflow shows such failures only
+in its logs (it always ends green), so they went unseen. Now: `patch-winemetal-pso-manifest.py` leaves a `winemetal_unix.c` without
+a pipeline archive alone (it still refuses a file that has one and lacks an anchor); the HUD reads the panel's rate in one place
+(`BCDHUDLive.panelHz`); the checks got stand-ins for `SilverspotArm64Build`, `SilverspotPrepare`, `SilverspotFramePacing` and
+`SilverspotAOT`, accept the meter shared through `SilverspotGPUMeter`, and expect the app's name in the JIT notice.
+- **Modified:** `tools/patch-winemetal-pso-manifest.py`.
+- **Modified (BCD's):** `app/Madeira/BCDHUDLive.swift`, `tests/host/check-bcd-hud.py`, `check-d11-query-park.py`,
+  `check-frontend.py`, `check-jit-pool-wait.py`, `check-steam-dlc.py`, `check-steam-games.py`, `check-steam-language.py`,
+  `check-steam-library.py`.
+
 ### Faster starts for every game, on by default
 Kept ARM64 code (roadmap C3/C4a), Prepare's ahead-of-time stage (C4b) with its code maps (C4c), the cache file kept across app
 updates, the cache's size limit, DXMT's 64-bit shader cache, Direct3D 12 pipeline archives with their manifest (S1, S6) and the

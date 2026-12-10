@@ -311,7 +311,7 @@ final class BCDHUDState: ObservableObject {
             let seconds = setup.layout == .custom ? setup.custom.graphSeconds : setup.layout == .tune ? 15 : 30
             d.graph = BCDFrameMath.graph(frames, now: now, count: seconds * 4)
         }
-        d.limitWords = d.cap.map { SilverspotFramePacing.words(cap: $0, panelHz: UIScreen.main.maximumFramesPerSecond) }   // Silverspot R2: the frame-time target
+        d.limitWords = d.cap.map { SilverspotFramePacing.words(cap: $0, panelHz: Self.panelHz) }   // Silverspot R2: the frame-time target
             ?? Self.limitWords(model.fpsMode)
         if needs.contains(.cpu) {
             cpu = cpuMeter.sample() ?? cpu
@@ -441,9 +441,12 @@ final class BCDHUDState: ObservableObject {
         }
     }
 
+    /// The screen's own rate: the one screen property read here (Silverspot: also for R2's frame-time target).
+    static var panelHz: Int { UIScreen.main.maximumFramesPerSecond }
+
     /// "cap 60 · 120 Hz": the frame limit the player chose and the screen's own rate.
     static func limitWords(_ mode: Int) -> String {
-        let hz = UIScreen.main.maximumFramesPerSecond
+        let hz = panelHz
         switch mode {
         case 1: return "cap 60 · \(hz) Hz"
         case 3: return "cap 30 · \(hz) Hz"

@@ -309,7 +309,9 @@ else:
         # SteamAppInfo.swift's SteamLanguage (the game language, English unless chosen) logs and reads bcd.cfg.
         (t / "stubs.swift").write_text("import Foundation\nenum SteamLog { static func event(_ m: String) {}; static func trace(_ m: @autoclosure () -> String) {} }\n"
                                        "enum MadeiraConfig { static func get(_ key: String) -> String? { nil }\n"
-                                       "    @discardableResult static func set(_ key: String, _ value: String?) -> Bool { true } }\n")
+                                       "    @discardableResult static func set(_ key: String, _ value: String?) -> Bool { true } }\n"
+                                       # Silverspot (roadmap N3): SteamAppInfo.installDepots asks the ARM64 lane; off here.
+                                       "enum SilverspotArm64Build { static var takesDepots: Bool { false }; static func armLike(_ osarch: String) -> Bool { false } }\n")
         sources = [t / "VDF.swift", t / "stubs.swift", APP / "SwiftSteam/Library/SteamAppInfo.swift", APP / "SteamKeyValues.swift", APP / "SteamInstall.swift", APP / "ExternalStorage.swift",
                    APP / "SwiftSteam/Install/AppManifestWriter.swift", DLC / "BCDSteamDLC.swift"]
         shutil.copy(R / "tests/host/steam_dlc_checks.swift", t / "main.swift")

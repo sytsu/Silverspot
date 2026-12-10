@@ -89,7 +89,9 @@ else:
         t = Path(tmp)
         (t / "VDF.swift").write_text(vdf_parser)
         shutil.copy(R / "tests/host/steam_language_checks.swift", t / "main.swift")
-        sources = [t / "VDF.swift", APP / "SwiftSteam/Library/SteamAppInfo.swift", APP / "SteamKeyValues.swift", APP / "SteamInstall.swift",
+        # Silverspot (roadmap N3): SteamAppInfo.installDepots asks the ARM64 lane; off here.
+        (t / "silverspot.swift").write_text("enum SilverspotArm64Build { static var takesDepots: Bool { false }; static func armLike(_ osarch: String) -> Bool { false } }\n")
+        sources = [t / "silverspot.swift", t / "VDF.swift", APP / "SwiftSteam/Library/SteamAppInfo.swift", APP / "SteamKeyValues.swift", APP / "SteamInstall.swift",
                    APP / "ExternalStorage.swift", APP / "SwiftSteam/Install/AppManifestWriter.swift", APP / "BCDSteamDLC/BCDSteamDLC.swift"]
         r = subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-o", str(t / "lang"), str(t / "main.swift")] + [str(s) for s in sources],
                            capture_output=True, text=True)

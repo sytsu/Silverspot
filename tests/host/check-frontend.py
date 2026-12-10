@@ -94,6 +94,12 @@ final class PassthroughSubject<Output, Failure: Error> {
 #endif
 // round 630 (agent T1 S26): the [fex-preset] line of the game's lines (BCDGameSetupTables.swift); no preset here.
 enum BCDFEXPresets { static func current(_ values: [String: String]) -> String { "" } }
+// Silverspot: the frame-pacing rule (R2) and Prepare's ahead-of-time stage (C4b) hook into the launch; stand-ins that do nothing.
+enum SilverspotFramePacing {
+    static func sessionMode(for entry: LibraryEntry) -> Int32? { nil }
+    static func applyAtSessionStart(_ entry: LibraryEntry) {}
+}
+enum SilverspotAOT { static func applyLaunch(for entry: UUID) {} }
 enum MadeiraConfig {
     static var values: [String: String] = [:]   // stands in for bcd.cfg
     static var gameValues: [String: String] = [:]

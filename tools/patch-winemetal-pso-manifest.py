@@ -830,6 +830,12 @@ def main():
     if MARK in text:
         print("patch-winemetal-pso-manifest: already applied")
         return
+    # Silverspot (2026-12-10): an older DXMT, from before the pipeline archive (the base BCD's patch checks start from,
+    # tests/host/dxmt_base.py), has no archive for a manifest to live next to: nothing to patch. A tree that has the archive and
+    # moved still fails by anchor below.
+    if "madeira_arch_" not in text:
+        print("patch-winemetal-pso-manifest: this winemetal_unix.c has no pipeline archive (an older DXMT): nothing to patch")
+        return
     if not HEADER.is_file():
         sys.exit(f"patch-winemetal-pso-manifest: {HEADER} missing")
     for need in ("#include <os/lock.h>", "wmt_remote_client.h", "static int madeira_arch_name(const char *dir) {",

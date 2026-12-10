@@ -142,6 +142,9 @@ def make_root(t, rev):
     shutil.copytree(R / "research/remote-metal", t / "research/remote-metal")
     (t / "madeira-d3d12/src/pe").mkdir(parents=True)
     shutil.copy(R / "madeira-d3d12/src/pe/madeira_graphics_entry.h", t / "madeira-d3d12/src/pe/madeira_graphics_entry.h")
+    for d in ("silverspot-pso", "silverspot-shaders", "silverspot-stats"):   # Silverspot: the headers its winemetal patches read
+        if (R / "build" / d).is_dir():
+            shutil.copytree(R / "build" / d, t / "build" / d)
     (t / "tools").mkdir()
     for s in set(scripts):   # the two scripts that locate their files from their own place then find them here
         shutil.copy(R / s, t / s)

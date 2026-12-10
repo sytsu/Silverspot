@@ -195,7 +195,7 @@ require(swift_words(rules, 'static let waitWords = ') == swift_words(preview, 's
 
 # ------------------------------------------------------------------ the player's words
 words = swift_words(rights, 'static let poolStopWords = ')
-require(words.startswith('Last time BCD stopped before its JIT memory was ready for the game. ')
+require(words.startswith('Last time Silverspot stopped before its JIT memory was ready for the game. ')   # Silverspot: the app's name
         and 'Check Settings › JIT, then try starting the game again.' in words
         and 'send a log from Settings › Logs' in words and 'request did not come back' not in words,
         'MemoryRights.poolStopWords describes incomplete setup and points to the JIT settings and logs')
