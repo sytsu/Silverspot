@@ -89,6 +89,13 @@ and the rest. The IPA builds of 4 December never got a macOS runner (see [To do]
 **Starting faster**
 - **The translation cache**, on by default (Settings): FEX keeps every block of x86 code it has translated, so a game's
   next start skips translating the code it ran before.
+- **Translated code is kept as ARM64 code**, on by default: a block a game ran before is placed, not translated again.
+  Silverspot compares kept code on your device before it uses it, and a game whose start goes wrong with it starts plain
+  next time by itself.
+- **Translate ahead of time.** Prepare translates a 64-bit game's code from its files before the game ever runs, so its
+  first start already runs on kept code. A 32-bit game runs on kept code from its second start.
+- **Shaders and pipelines kept and made ahead**, on by default: DXMT's shaders for 64-bit games, Direct3D 12 pipelines,
+  and shaders Prepare finds in a game's files.
 - **Prepare for a fast start**, on each game's page: Silverspot does the first start for you. You can lock the phone;
   the game keeps running with its sound off, and Silverspot closes it once it stops translating new code (3 to 20
   minutes). It can also run by itself after a Steam download.
@@ -121,58 +128,59 @@ and the rest. The IPA builds of 4 December never got a macOS runner (see [To do]
 
 ## Roadmap
 
-Silverspot's current work is about speed:
+The roadmap ("Translate once, play smooth") is in `main`. Its goal: translate a game's code once, keep the result, and have
+shaders ready before the game asks. None of it has been tried on a device yet; each step's page says how to try it and what its
+limits are.
 
-- measure every start;
-- translate a game's code once and keep the ARM64 result;
-- translate before the first start;
-- compile shaders before the game asks;
-- run native ARM64 code instead of emulating it where a game ships open-source parts.
+**On by default** (Settings › Storage › Faster starts › Faster starts for every game; `fast-starts = 0` in bcd.cfg turns them
+off). Kept code is compared on your device before it is used, and a game whose start goes wrong starts plain next time by itself:
+[fast-starts.md](docs/silverspot/fast-starts.md).
 
-Each step lands on its own branch. A step that only measures is on by default. Anything that changes what runs is off until a
-device pass (`experimental-speed = 1` in bcd.cfg turns all of those on at once). A step joins `main` after its pass; S6 and S7
-are in `main` already, off by default. None has been tried on a device yet. Each step's page has its device steps and its limits.
+| Step | What it does | Page |
+|---|---|---|
+| M1 | Counters for every start and session: translation time, cache hits, shader conversion, slow frames and what caused them. `tools/silverspot-bench.py` compares two starts. | [measurement](docs/silverspot/measurement.md) |
+| E1 | Names a game's engine and the open-source libraries in its folder, on its page. | [engine-classifier](docs/silverspot/engine-classifier.md) |
+| C3, C4a | The translation cache keeps the ARM64 code FEX made, relative to its EXE or DLL. A kept block is placed instead of translated. | [native-cache](docs/silverspot/native-cache.md) |
+| C4b, C4c | Prepare translates a 64-bit game's code before it ever runs: block starts read from its files, plus the blocks earlier starts ran. | [aot](docs/silverspot/aot.md), [static-map](docs/silverspot/static-map.md) |
+| S5 | DXMT's shader cache for 64-bit games and Direct3D 12 pipeline archives. | [cache-switches](docs/silverspot/cache-switches.md) |
+| S6 | Direct3D 12 pipelines are written down while a game plays; Prepare compiles them again, for example after an iOS update. | [pipeline-manifest](docs/silverspot/pipeline-manifest.md) |
+| S7 | Prepare finds a game's Direct3D 10 and 11 shaders in its files and converts them before the first start. | [shader-scavenger](docs/silverspot/shader-scavenger.md) |
+| S4 | Counts pipelines that share shaders, to decide S8. | [metal4-unspecialized](docs/silverspot/metal4-unspecialized.md) |
+| R1 | One line of advice on the game page from the last sessions' numbers, with a one-tap fix. | [stutter-advice](docs/silverspot/stutter-advice.md) |
 
-| Step | What it does | Branch | State |
-|---|---|---|---|
-| M1 | Counters for every start and session: translation time, cache hits, shader conversion, and slow frames blamed on translation or on shaders. `tools/silverspot-bench.py` compares two starts. | [`claude/m1-measurement`](https://github.com/sytsu/Silverspot/blob/claude/m1-measurement/docs/silverspot/measurement.md) | waiting for a device |
-| E1 | Names a game's engine and version, and the open-source libraries in its folder, on its page. Only reads files. | [`claude/e1-engine-classifier`](https://github.com/sytsu/Silverspot/blob/claude/e1-engine-classifier/docs/silverspot/engine-classifier.md) | waiting for a device |
-| S5 | The `experimental-speed` master switch, and device steps for the DXMT shader cache (64-bit games) and Direct3D 12 pipeline archives. | [`claude/s5-cache-switches`](https://github.com/sytsu/Silverspot/blob/claude/s5-cache-switches/docs/silverspot/cache-switches.md) | waiting for a device |
-| C3 | The translation cache also keeps the ARM64 code FEX made, so a kept block skips FEX's backend too. A verify mode only compares. | [`claude/c3-native-cache`](https://github.com/sytsu/Silverspot/blob/claude/c3-native-cache/docs/silverspot/native-cache.md) | waiting for a device |
-| N1 | Wine's native ARM64EC C runtime for 64-bit games, instead of Microsoft's x64 one through FEX. Falls back after a crash. | [`claude/n1-crt-lane`](https://github.com/sytsu/Silverspot/blob/claude/n1-crt-lane/docs/silverspot/crt-lane.md) | waiting for a device |
-| N2 | ARM64EC builds of SDL2, OpenAL Soft, FAudio and zlib, mapped in place of a game's x64 copies when name, version and exports match. | [`claude/n2-middleware`](https://github.com/sytsu/Silverspot/blob/claude/n2-middleware/docs/silverspot/middleware.md) | waiting for a device |
-| N7 (LÖVE) | Run LÖVE games' Lua natively. | [`claude/n7-love-spike`](https://github.com/sytsu/Silverspot/blob/claude/n7-love-spike/docs/silverspot/love-native.md) | blocked: no ARM64EC LuaJIT exists |
-| C4a | Kept ARM64 code is relative to its DLL, so it is used wherever the DLL loads. | [`claude/c4a-image-relative`](https://github.com/sytsu/Silverspot/blob/claude/c4a-image-relative/docs/silverspot/native-cache.md) | waiting for a device |
-| C4c | Where a game's code starts, read from its EXE and DLLs without running them. | [`claude/c4c-static-map`](https://github.com/sytsu/Silverspot/blob/claude/c4c-static-map/docs/silverspot/static-map.md) | waiting for a device |
-| C4b | Prepare's first stage translates that code before the game ever runs. 64-bit games; resumes where it stopped. | [`claude/c4b-aot-prepare`](https://github.com/sytsu/Silverspot/blob/claude/c4b-aot-prepare/docs/silverspot/aot.md) | waiting for a device |
-| S6 | Direct3D 12 pipelines are written down while a game plays, and Prepare compiles them into the pipeline archive again, for example after an iOS update. | [`main`](docs/silverspot/pipeline-manifest.md) | in `main`, off; waiting for a device |
-| S7 | Prepare finds a game's Direct3D 10 and 11 shaders in its files (loose, Unity, Unreal) and converts them into DXMT's cache before the first start. | [`main`](docs/silverspot/shader-scavenger.md) | in `main`, off; waiting for a device |
+**Behind `experimental-speed = 1`** (Settings › Storage › Faster starts › Experimental speed-ups). These swap parts of a game for
+native ones; each goes back by itself for a game whose start crashes on it.
 
-Next, in this order:
+| Step | What it does | Page |
+|---|---|---|
+| N1 | Wine's native ARM64EC C runtime for 64-bit games. | [crt-lane](docs/silverspot/crt-lane.md) |
+| N2 | ARM64EC builds of SDL2, OpenAL Soft, FAudio and zlib in place of a game's x64 copies. | [middleware](docs/silverspot/middleware.md) |
+| N3 | A game's own Windows ARM64 build from Steam, where it ships one. | [steam-arm64](docs/silverspot/steam-arm64.md) |
+| N4 | .NET 5+ games on Microsoft's ARM64 runtime. | [dotnet-lane](docs/silverspot/dotnet-lane.md) |
+| N7 (Godot) | A Godot game's data on Godot's official ARM64 build of the same version. | [godot-lane](docs/silverspot/godot-lane.md) |
+| R2 | Frame caps the display paces evenly (30, 40, 60, 120). | [frame-pacing](docs/silverspot/frame-pacing.md) |
 
-1. **N0**, a spike: native JIT memory inside Wine, which N4, N5 and N7 need.
-2. **N4**: .NET, XNA and FNA games on native runtimes. **N7 for Godot**: the game's data on an official ARM64 build of its engine.
-3. **S4, then S8**: Metal 4 unspecialized pipelines, if S4 measures enough shared shader pairs.
-4. **R1**: a one-tap fix on the game page from M1's numbers.
-5. **R2**: frame-rate caps ProMotion paces evenly (30, 40, 60, 120).
-6. **R3**: translation on idle cores, ahead of the game.
-7. **Spikes:**
-   - **N3**: native ARM64 Windows builds from Steam.
-   - **N5**: Unity's Mono as ARM64EC.
-   - **S9**: asynchronous pipelines, opt-in.
-   - **S10**: Fossilize on KosmicKrisp, and Steam's shader databases.
+**Opt-in on its own:** S9, draws skipped while their pipeline compiles (`async-pipelines`,
+[async-pipelines](docs/silverspot/async-pipelines.md)).
+
+**Written up, not built:** N0 (native JIT memory inside Wine, [jit-memory](docs/silverspot/jit-memory.md)); N5 (Unity's Mono,
+no-go for now, [unity-mono](docs/silverspot/unity-mono.md)); N7 for LÖVE (blocked: no ARM64EC LuaJIT,
+[love-native](docs/silverspot/love-native.md)); R3 (translation on idle cores: its gate is built, the translation waits for
+device numbers, [speculative-translation](docs/silverspot/speculative-translation.md)); S8 (waits for S4's count); S10
+([shader-delivery-spikes](docs/silverspot/shader-delivery-spikes.md)).
 
 ## To do
 
-- **A device pass for each roadmap step above**, then merge it into `main`. The steps are in each branch's page.
-- **A new IPA.** The eight builds of 4 December were cancelled before they started: no macOS runner was free. The download is still
-  v0.1.721.26 from 2 December.
-- **Turn on GitHub Issues** for this repository. The issue links below need it.
-- **C4b for 32-bit games.** This needs FEX's WOW64 module, which the ahead-of-time program cannot load.
-- **C4c's recorded and shared maps:** code a game ran, kept as a map, and shared per Steam build with consent.
-- **N2:** turn a swapped library off by itself after a crash.
+- **A device pass.** Nothing above has run on a device. [fast-starts.md](docs/silverspot/fast-starts.md) has the first steps;
+  [device-test-protocol.md](docs/silverspot/device-test-protocol.md) has the rest.
+- **Translating 32-bit games ahead of time.** On iOS the 32-bit guest lives in a relocated 4 GB window inside FEX's WOW64 module,
+  so mapping a game's files there without running it needs work on a device. Until then a 32-bit game's first session is its
+  translation session; from the second start it runs on kept code.
+- **C4c's shared maps:** a map of the code a game ran, shared per Steam build with consent.
+- **R3 and S8**, once device numbers say they are worth building.
 - **N7 for LÖVE:** an ARM64EC LuaJIT.
-- **FEX:** rebase on upstream 2611.1, deferred in brief C1.
+- **FEX:** rebase on upstream 2611.1.
+- **Turn on GitHub Issues** for this repository. The issue links below need it.
 
 ## What you need
 
