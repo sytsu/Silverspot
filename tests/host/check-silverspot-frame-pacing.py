@@ -60,7 +60,7 @@ check("server_ios.c: a paced cap is not armed (read after the cap, before it arm
       < gov.index("ios_fps_cap = fixed;") and "paced[0] == '1' && !paced[1]" in gov and "fixed = 0;" in gov)
 hud = (APP / "BCDHUDLive.swift").read_text()
 check("the HUD shows the frame-time target of the cap it already computes",
-      "d.limitWords = d.cap.map { SilverspotFramePacing.words(cap: $0, panelHz: UIScreen.main.maximumFramesPerSecond) }" in hud
+      "d.limitWords = d.cap.map { SilverspotFramePacing.words(cap: $0, panelHz: Self.panelHz) }" in hud
       and hud.index("d.cap = BCDHUDRules.cap(") < hud.index("SilverspotFramePacing.words("))
 check("its words name the ms and an uneven cap", 'String(format: "%.1f ms", 1000 / cap)' in pure and '" uneven"' in pure)
 sec = (APP / "BCDSettingsSections.swift").read_text()
