@@ -153,7 +153,7 @@ else:
         (t / "stub.swift").write_text(stub)
         (t / "advice.swift").write_text(pure + "\n")
         (t / "profile.swift").write_text((APP / "BCDSpeedProfile.swift").read_text())
-        (t / "main.swift").write_text("import Foundation\n" + med.replace("    static func medianMs", "func medianMs") + MAIN)
+        (t / "main.swift").write_text("import Foundation\n" + med.replace("static func medianMs", "func medianMs", 1) + MAIN)
         b = subprocess.run(["xcrun", "swiftc", "-O", "-o", str(t / "run"), str(t / "stub.swift"), str(t / "advice.swift"),
                             str(t / "profile.swift"), str(t / "main.swift")], capture_output=True, text=True)
         if check("the pure part compiles alone", b.returncode == 0, b.stderr[-3000:]):
