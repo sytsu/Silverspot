@@ -182,7 +182,6 @@ with tempfile.TemporaryDirectory(prefix="bcd-steam-background-") as background_w
     manager_source = re.sub(r'^import (UIKit|BackgroundTasks|UserNotifications)$', '', background, flags=re.M)
     # Silverspot: a finished download is handed to Prepare (SilverspotPrepare.swift); a stand-in here.
     manager_source += '\nfinal class SilverspotPrepare { static let shared = SilverspotPrepare(); func downloaded(appID: Int, name: String) {} }\n'
-    manager_source += 'enum SilverspotArm64Build { static var takesDepots: Bool { false }; static func armLike(_ osarch: String) -> Bool { false } }\n'   # roadmap N3: the ARM64 lane, off here
     (directory / 'Coordinator.swift').write_text('import Foundation\n' + manager_source)
     fixture = (root / 'tests/fixtures/steam-background-lifecycle.swift').read_text()
     methods = [block(owned_text, start) for start in ('func pauseForBackground()', 'func resumeAfterBackground()', 'func pause(_ appID: Int)')]
@@ -658,6 +657,7 @@ DECODERS_H = '#include "{app}/SwiftSteam/lzma_shim.h"\n'
 
 STUBS = r'''
 enum ExternalDrives { static var steamLibraries: [String] { [] } }
+enum SilverspotArm64Build { static var takesDepots: Bool { false }; static func armLike(_ osarch: String) -> Bool { false } }   // Silverspot (roadmap N3): the ARM64 lane, off here
 import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
