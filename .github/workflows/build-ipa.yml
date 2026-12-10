@@ -13,7 +13,8 @@ on:
         description: "macOS runner"
         default: macos-26
         type: choice
-        options: [macos-26, macos-15]
+        # self-hosted: the owner's own Mac registered as a runner (Xcode 26 and Homebrew on it); never waits for GitHub's Macs. Not tried.
+        options: [macos-26, macos-15, self-hosted]
   # Paused while builds run on the owner's Mac (2026-10-13). To build on push
   # to main again, uncomment the three lines below.
   # push:
