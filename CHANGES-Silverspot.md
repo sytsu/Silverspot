@@ -355,6 +355,15 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-11
 
+### DXMT: one upstream fix left out again (it did not compile for iOS)
+The first IPA build that got as far as dxmt-ios (GitHub's Mac, 2026-12-11, step 630 of 955) stopped on `winemetal_unix.c`: upstream
+DXMT 5c6ca00, taken on 2026-12-08, copies `pixel_formats` into the native pixel-shader compile arguments, and the pinned DXMT's
+`SM50_SHADER_PSO_PIXEL_SHADER_DATA` has no such member (upstream added it after the fork's base). Without the member there is nothing
+for the WoW64 conversion to lose, so the fix is left out; thirty-one upstream fixes remain. The host check compares text and could
+not see a compile error; it now refuses any hunk that brings `pixel_formats` in while the native struct lacks it.
+- **Changed (Silverspot's):** `tools/patch-dxmt-upstream-081.py`, `tests/host/check-silverspot-dxmt-upstream.py`,
+  `docs/silverspot/dxmt-upstream.md`.
+
 ### A self-hosted build starts from clean submodule trees
 The second full build on the owner's Mac stopped in its sixth minute with "No space left on device": the checkout cleans the
 repository but not what the last build left inside the submodules, so `check-silverspot-wine-game-fixes.py`, which copies `wine/`

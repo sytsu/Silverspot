@@ -8,12 +8,11 @@ commits since then up to v0.81 (tagged 2026-12-08); a second pass covered the fi
 winemetal patch of the workflow applied.
 
 ## Taken: `tools/patch-dxmt-upstream-081.py`
-Thirty-two fixes (thirty-three commits) are taken, upstream's code verbatim, hunk by hunk (one adapted to a label the fork adds). The script runs after every other DXMT patch of the workflow, and
+Thirty-one fixes (thirty-two commits) are taken, upstream's code verbatim, hunk by hunk (one adapted to a label the fork adds). The script runs after every other DXMT patch of the workflow, and
 there is no switch.
 
 | Upstream | Part | What changes |
 |---|---|---|
-| 5c6ca00 | winemetal | A 32-bit game's pixel shaders are compiled with their render-target formats. The WoW64 conversion of the compile arguments did not copy `pixel_formats`, so they were zeros, and outputs to integer or packed formats were converted wrong. |
 | 46b1146 | airconv | `udiv` by zero gives D3D's 0xFFFFFFFF for the quotient and the remainder, not Metal's undefined value. |
 | 92438a3 | airconv | A hull shader's control-point pass-through accepts a vertex shader with more outputs than it reads. Before, the shader was refused. |
 | aa9df0b | airconv | A geometry shader with point input works with any input-assembler topology. |
@@ -60,6 +59,7 @@ cache is cleared. The cache version is not raised, so nobody loses a warm cache.
 ## Not taken, and why
 | Upstream | Why |
 |---|---|
+| 5c6ca00 (the WoW64 conversion of the pixel shader's compile arguments copies `pixel_formats`) | Taken on 2026-12-08, left out again on 2026-12-11. Its text applied, but the pinned DXMT's native `SM50_SHADER_PSO_PIXEL_SHADER_DATA` has no `pixel_formats` member (upstream added it later), so `winemetal_unix.c` did not compile for iOS. The host check compares text and could not see that; the first IPA build that reached dxmt-ios did. |
 | cc59982 (staging texture pitch) | Upstream copies nothing for 1D textures (it copies `min(row pitch, 0)` bytes), and the code needs a helper the fork lacks. |
 | 2acf75a, 14045ed, 6aeae15, 594f3ec, 41b6868, 04d43e6, e67727f | Compiler warnings, a header and Xcode 27. They change no behaviour here. |
 | 654f547 | The macOS 27 HUD metrics. |

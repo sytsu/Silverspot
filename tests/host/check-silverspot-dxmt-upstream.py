@@ -29,10 +29,10 @@ mod = ast.parse(src)
 hunks = next(ast.literal_eval(n.value) for n in mod.body if isinstance(n, ast.Assign) and n.targets[0].id == "HUNKS")
 titles = next(ast.literal_eval(n.value) for n in mod.body if isinstance(n, ast.Assign) and n.targets[0].id == "TITLES")
 commits = sorted({c for c, *_ in hunks})
-want = sorted("5c6ca00 46b1146 92438a3 aa9df0b 7d59ed1 b49afe0 778d70f 589adb7 05e4a9f ab984cf 66277b8 1df5dd9 7130169 cde48cb 3260451 46911d7 "
+want = sorted("46b1146 92438a3 aa9df0b 7d59ed1 b49afe0 778d70f 589adb7 05e4a9f ab984cf 66277b8 1df5dd9 7130169 cde48cb 3260451 46911d7 "
               "9839e55 ae91269 0b63990 acda4f9 e94c312 186a232 68af85e 5e85544 bf14438 fae6cb8 ce79ad0 50102f9 542ca17 59eb4c1 "
               "ce001df ffd907f+d1c926c".split())
-check(commits == want and set(titles) == set(want), "the thirty-two upstream fixes (thirty-three commits), each with its title", commits)
+check(commits == want and set(titles) == set(want), "the thirty-one upstream fixes (thirty-two commits), each with its title", commits)
 check(all(c in src.split('"""')[1] for c in want), "the docstring names every fix taken")
 
 wf = (R / ".github/workflows/build-ipa.yml").read_text()
@@ -61,15 +61,18 @@ else:
         r1 = subprocess.run([sys.executable, str(script)], cwd=t, capture_output=True, text=True)
         after = {path: (t / "dxmt" / path).read_text() for path in before}
         r2 = subprocess.run([sys.executable, str(script)], cwd=t, capture_output=True, text=True)
-        check(r1.returncode == 0 and f"patched ({len(hunks)} hunks of 32 upstream fixes; 0 already in)" in r1.stdout, "it applies after them, every hunk", r1.stdout + r1.stderr)
+        check(r1.returncode == 0 and f"patched ({len(hunks)} hunks of 31 upstream fixes; 0 already in)" in r1.stdout, "it applies after them, every hunk", r1.stdout + r1.stderr)
         check(r2.returncode == 0 and "already patched" in r2.stdout and all((t / "dxmt" / p).read_text() == after[p] for p in after), "twice is a no-op")
         for c, path, old, new in hunks:
             if not (new in after[path] and old not in after[path]):
                 check(False, f"{c}: its upstream code is in {path}")
         check(all(new in after[p] for _, p, _, new in hunks), "every fix's upstream code is in place")
-        check("uint32_t pixel_formats[8];" in after["src/winemetal/unix/winemetal_unix.c"].split("struct SM50_SHADER_PSO_PIXEL_SHADER_DATA32 {")[1].split("};")[0]
-              and "memcpy(data->pixel_formats, src->pixel_formats, sizeof(data->pixel_formats));" in after["src/winemetal/unix/winemetal_unix.c"],
-              "5c6ca00: the WoW64 pixel-shader arguments carry pixel_formats")
+        # Silverspot (2026-12-11): 5c6ca00 copied pixel_formats into the native pixel-shader arguments, a member the pinned DXMT's struct
+        # does not have; winemetal_unix.c then did not compile for iOS. It is left out, and no hunk may bring the member back while the
+        # native struct lacks it.
+        native = (t / "dxmt/src/airconv/airconv_public.h").read_text().split("struct SM50_SHADER_PSO_PIXEL_SHADER_DATA {")[1].split("};")[0]
+        check("5c6ca00" not in commits and ("pixel_formats" in native or not any("pixel_formats" in new for *_, new in hunks)),
+              "5c6ca00 is left out: the pinned DXMT's native pixel-shader arguments have no pixel_formats (it did not compile for iOS)")
         check("pDesc->RenderTarget[i].DestBlend = desc_.RenderTarget[i].DestBlend;" in after["src/d3d11/d3d11_state_object.cpp"]
               and "DestBlend = renderTarget.SrcBlendAlpha" not in after["src/d3d11/d3d11_state_object.cpp"], "05e4a9f: GetDesc no longer swaps DestBlend and SrcBlendAlpha")
         check("case D3D11_SB_OPERAND_TYPE_OUTPUT_CONTROL_POINT_ID: {" in after["src/airconv/dxbc_instructions.cpp"]
