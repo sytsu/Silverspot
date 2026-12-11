@@ -355,6 +355,14 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-11
 
+### A self-hosted build starts from clean submodule trees and keeps its temporary files on the runner's drive
+The second full build on the owner's Mac stopped in its sixth minute with "No space left on device": the checkout cleans the
+repository but not what the last build left inside the submodules, so `check-silverspot-wine-game-fixes.py`, which copies `wine/`
+whole into a temporary folder, copied `wine/build-native` too and filled the system volume. On a self-hosted runner only, a step
+after the checkout now runs `git reset --hard` and `git clean -ffdx` in every submodule and points `TMPDIR` at the runner's own
+temporary folder (on the runner's drive, emptied for each job). GitHub's runners are not touched.
+- **Modified:** `.github/workflows/build-ipa.yml`.
+
 ### BCD's frame interpolation check gives a slow Mac's first model load one more run
 On the owner's 8 GB MacBook Air the IPA build stopped at `check-kk-vt-interp.py`: its first run makes 100 frames in about 4.5 s,
 VideoToolbox's first load of the model took 4.7 s there, so the session got ready after the frames and no picture was made (the
