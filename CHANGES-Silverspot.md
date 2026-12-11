@@ -353,6 +353,16 @@ A write-up only: upstream LuaJIT has no ARM64EC support, so the LÖVE cluster (l
 yet. It records what was checked, what is ready (E1, N2) and the order of work. See `docs/silverspot/love-native.md`.
 - **New:** `docs/silverspot/love-native.md`.
 
+## 2026-12-11
+
+### BCD's frame interpolation check gives a slow Mac's first model load one more run
+On the owner's 8 GB MacBook Air the IPA build stopped at `check-kk-vt-interp.py`: its first run makes 100 frames in about 4.5 s,
+VideoToolbox's first load of the model took 4.7 s there, so the session got ready after the frames and no picture was made (the
+later runs of the same check, with the model already loaded, passed). The check now repeats that one run when the session reported
+a load of 2 s or more and no picture was made; every assertion on the run is as before. Seen on that Mac only; GitHub's Macs load
+the model in time.
+- **Modified (BCD's):** `tests/host/check-kk-vt-interp.py`.
+
 ## 2026-12-10
 
 ### The IPA build runs in a private build copy, on the owner's own Mac

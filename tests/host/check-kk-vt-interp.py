@@ -250,6 +250,11 @@ int main(void) {
                   k0.get("wanted") == "0" and k0.get("stand_ins") == "0" and k0.get("drawables") == "30" and "[vt-interp]" not in r0.stderr
                   and k0.get("made_pushed") == "0", r0.stdout + r0.stderr)
             r1, k1 = harness_run({"MADEIRA_VT_INTERP": "1", "MADEIRA_VT_PANEL_HZ": "120", "MADEIRA_KK_VTI_SELFTEST": "1"}, 100, 33, -1, 2)
+            # Silverspot (2026-12-11): the first session on a Mac pays VideoToolbox's first load of the model, and on a slow one (4.7 s
+            # on an 8 GB MacBook Air) that takes as long as this run's frames, so no picture is made. Only then, the run once more.
+            load = re.search(r"the model loaded in (\d+) ms", r1.stderr)
+            if k1.get("made_seen") == "0" and load and int(load[1]) >= 2000 and "errors 0" in r1.stderr:
+                r1, k1 = harness_run({"MADEIRA_VT_INTERP": "1", "MADEIRA_VT_PANEL_HZ": "120", "MADEIRA_KK_VTI_SELFTEST": "1"}, 100, 33, -1, 2)
             if k1.get("mtl4") != "1":
                 skip("this Mac has no Metal 4 queue")
             elif k1.get("final_status") == "4":
