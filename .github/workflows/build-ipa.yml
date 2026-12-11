@@ -48,12 +48,11 @@ jobs:
 
       # Silverspot (2026-12-11): a self-hosted Mac keeps its work tree between builds, and the checkout cleans the repository but not
       # what a build left inside the submodules. A check that copies wine/ whole then copied the last build's build-native too and
-      # filled the owner's system volume. So: clean submodule trees, and temporary files on the runner's own drive (emptied per job).
-      - name: Self-hosted runner, clean submodule trees and temporary files on the runner's drive
+      # filled the owner's system volume. So: clean submodule trees. (Temporary files stay where macOS puts them: with TMPDIR on
+      # the runner's external drive, BCD's content engine check no longer saw its folder as "on the device".)
+      - name: Self-hosted runner, clean submodule trees
         if: runner.environment != 'github-hosted'
-        run: |
-          git submodule foreach --recursive 'git reset -q --hard && git clean -q -ffdx'
-          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: git submodule foreach --recursive 'git reset -q --hard && git clean -q -ffdx'
 
       # Silverspot: BCD's overlay checks compare against upstream DXMT's and FEX's base commits, which BCD's public forks do not carry.
       - name: Silverspot base commits from upstream

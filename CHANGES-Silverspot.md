@@ -355,12 +355,14 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-11
 
-### A self-hosted build starts from clean submodule trees and keeps its temporary files on the runner's drive
+### A self-hosted build starts from clean submodule trees
 The second full build on the owner's Mac stopped in its sixth minute with "No space left on device": the checkout cleans the
 repository but not what the last build left inside the submodules, so `check-silverspot-wine-game-fixes.py`, which copies `wine/`
 whole into a temporary folder, copied `wine/build-native` too and filled the system volume. On a self-hosted runner only, a step
-after the checkout now runs `git reset --hard` and `git clean -ffdx` in every submodule and points `TMPDIR` at the runner's own
-temporary folder (on the runner's drive, emptied for each job). GitHub's runners are not touched.
+after the checkout now runs `git reset --hard` and `git clean -ffdx` in every submodule. GitHub's runners are not touched. A first
+version also pointed `TMPDIR` at the runner's drive; that was taken out again, because with temporary files on an external drive
+BCD's content engine check no longer saw its folder as "on the device" and failed. Temporary files so still need room on the
+system volume (a few GB).
 - **Modified:** `.github/workflows/build-ipa.yml`.
 
 ### BCD's frame interpolation check gives a slow Mac's first model load one more run
