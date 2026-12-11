@@ -66,7 +66,10 @@ EOF
 # -static: libc++ and libunwind go inside each DLL (OpenAL Soft is C++); the C runtime stays Windows' (api-ms-win-crt, Wine's builtin).
 cmake_build() {   # cmake_build <dir> <options...>: configure and build in $staging/<dir>-b
     local dir="$1"; shift
+    # Silverspot (2026-12-11): CMAKE_POLICY_VERSION_MINIMUM because FAudio 24.11 asks for CMake 2.8.12 and CMake 4 refuses anything
+    # below 3.5 (the first whole IPA build shipped none of these DLLs for it). The libraries that ask for more are not changed by it.
     cmake -S "$staging/$dir" -B "$staging/$dir-b" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$staging/arm64ec.cmake" -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
         -DCMAKE_INSTALL_PREFIX="$staging/prefix" -DBUILD_SHARED_LIBS=ON -DCMAKE_SHARED_LINKER_FLAGS=-static "$@" >"$staging/$dir.cfg.log" 2>&1 ||
         { tail -40 "$staging/$dir.cfg.log" >&2; return 1; }
     cmake --build "$staging/$dir-b" -j "$JOBS" >"$staging/$dir.build.log" 2>&1 || { grep -m5 -A5 'error' "$staging/$dir.build.log" >&2; return 1; }

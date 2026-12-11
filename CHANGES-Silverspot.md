@@ -355,6 +355,16 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-11
 
+### The ARM64EC middleware builds with CMake 4
+The first whole IPA build (v0.1.1000.59) shipped without the native SDL2, OpenAL Soft, FAudio and zlib DLLs: their build step is
+allowed to fail, and it did, at FAudio 24.11, whose `cmake_minimum_required(VERSION 2.8.12)` CMake 4 on GitHub's Mac refuses
+("Compatibility with CMake < 3.5 has been removed"). zlib, SDL2 and OpenAL Soft had built; the script stops at the first failure and
+writes no manifest, so none shipped. Every configure now passes `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`, CMake's own way through.
+Tried on Linux with CMake 4.5.1 against FAudio 24.11: the configure fails without the flag and passes with it. The ARM64EC build
+itself only runs on the build's Mac.
+- **Changed (Silverspot's):** `build/arm64ec-middleware/build.sh`, `tests/host/check-silverspot-dll-compat.py`,
+  `docs/silverspot/middleware.md`.
+
 ### The pipeline rebuild and the shader scavenger go in front of BCD's late-store helper
 The first IPA build that got past dxmt-ios (GitHub's Mac, 2026-12-11) stopped at step 764 of 960, BCD's
 `check-render-pass-traffic.py`: it cuts the patched `winemetal_unix.c` from BCD's late render-pass store helper to `_madeira_ctl`

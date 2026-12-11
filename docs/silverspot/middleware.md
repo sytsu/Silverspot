@@ -49,6 +49,10 @@ script rewrites those tests in the libraries' own sources so they skip ARM64EC, 
 statically, so OpenAL Soft needs no extra DLL. The script refuses any DLL that is not ARM64EC or that imports something no DLL here
 provides.
 
+Every CMake configure passes `-DCMAKE_POLICY_VERSION_MINIMUM=3.5`: FAudio 24.11 asks for CMake 2.8.12, which CMake 4 refuses.
+The first whole IPA build (v0.1.1000.59, 2026-12-11) stopped there and shipped none of these DLLs; the build step is allowed to
+fail, so look for `app/Madeira/compat/arm64ec/manifest.txt` in the build's log to know whether a build has them.
+
 ## Steps for Liz
 
 1. Pick a 64-bit game that ships `SDL2.dll`, `OpenAL32.dll`/`soft_oal.dll`, `FAudio.dll` or `zlib1.dll` (the game page's Engine row

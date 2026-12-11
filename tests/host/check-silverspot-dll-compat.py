@@ -79,6 +79,10 @@ wsb = read("build/wineserver/build.sh")
 check('"dll_compat:$BUILD_DIR/dll_compat.c:dll_compat.o"' in wsb and '"dll_compat.o:dll_compat.o"' in wsb, "the wineserver build compiles and links it")
 script = read("build/arm64ec-middleware/build.sh")
 check(all(t in script for t in ("SDL2_TAG=release-2.30.9", "OPENAL_TAG=1.24.1", "FAUDIO_TAG=24.11", "ZLIB_TAG=v1.3.1")), "the libraries are pinned")
+# Silverspot (2026-12-11): FAudio 24.11 asks for CMake 2.8.12, which CMake 4 refuses; without the DLLs' build nothing here ships.
+_cm = script[script.index("cmake_build() {"):script.index("\n}\n", script.index("cmake_build() {"))]
+check("-DCMAKE_POLICY_VERSION_MINIMUM=3.5" in _cm and _cm.index("-DCMAKE_POLICY_VERSION_MINIMUM=3.5") < _cm.index('"$@"'),
+      "every CMake configure passes CMAKE_POLICY_VERSION_MINIMUM=3.5 (FAudio 24.11 on CMake 4)")
 check("is not an ARM64EC image" in script and "which nothing provides" in script, "the build refuses a DLL that is not ARM64EC or imports a stranger")
 check(all(f in script for f in ("SDL2-Zlib.txt", "OpenAL-Soft-LGPL-2.1.txt", "FAudio-Zlib.txt", "zlib-Zlib.txt")), "each library's licence ships")
 wf = read(".github/workflows/build-ipa.yml")
