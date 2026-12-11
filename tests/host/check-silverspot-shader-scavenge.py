@@ -476,6 +476,18 @@ def part3(tmp):
     check("the glue sits before _madeira_ctl and after airconv's header",
           once.index("/* Silverspot (2026-12-07): shader scavenger */") < once.index("static NTSTATUS _madeira_ctl(void *args) {") and
           once.index('#include "../airconv_thunks.h"') < once.index("/* Silverspot (2026-12-07): shader scavenger */"))
+    # Silverspot (2026-12-11): BCD's tests/host/check-render-pass-traffic.py compiles the cut from its late-store helper to
+    # _madeira_ctl as plain C, so with that helper in the file the glue goes in front of it (the first whole IPA build stopped there).
+    rp, ctl = "/* madeira-bcd: late render-pass store actions (tools/patch-winemetal-rp-store.py).\n", "static NTSTATUS _madeira_ctl(void *args) {\n"
+    plain = real.read_text()
+    if rp not in plain:
+        plain = plain.replace(ctl, rp + " * (a stand-in for BCD's helper) */\nstatic int madeira_rp_store_stand_in;\n\n" + ctl)
+    src.write_text(plain)
+    d = run([sys.executable, str(patch)], cwd=work)
+    withrp = src.read_text()
+    check("with BCD's late-store helper in the file, the glue is in front of it and nothing of Silverspot's is between it and _madeira_ctl",
+          d.returncode == 0 and "patched in" in d.stdout and withrp.index("/* Silverspot (2026-12-07): shader scavenger */") < withrp.index(rp)
+          and "Silverspot" not in withrp[withrp.index(rp):withrp.index(ctl)], d.stdout + d.stderr)
     moved = real.read_text().replace("static NTSTATUS _madeira_ctl(void *args) {\n", "static NTSTATUS _madeira_ctl(void *a) {\n")
     src.write_text(moved)
     c = run([sys.executable, str(patch)], cwd=work)

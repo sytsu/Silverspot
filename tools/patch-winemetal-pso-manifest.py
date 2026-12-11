@@ -821,6 +821,18 @@ NOTES = [
      "  ssm_note_render(info, vdi);   /* Silverspot S6: pipeline manifest */\n"),
 ]
 CTL_ANCHOR = "static NTSTATUS _madeira_ctl(void *args) {\n"
+# Silverspot (2026-12-11): BCD's render-pass check (tests/host/check-render-pass-traffic.py) cuts winemetal_unix.c from its
+# late-store helper to _madeira_ctl and compiles that as plain C, so nothing of Silverspot's may stand between the two (the
+# first whole IPA build stopped there). With that helper in the file, this code goes in front of it.
+RP_STORE = "/* madeira-bcd: late render-pass store actions (tools/patch-winemetal-rp-store.py).\n"
+
+
+def before_ctl(text, anchor):
+    """Where Silverspot's code goes: in front of BCD's late-store helper when it stands right before _madeira_ctl's part of the
+    file, else in front of _madeira_ctl."""
+    if text.count(RP_STORE) == 1 and text.index(RP_STORE) < text.index(anchor):
+        return RP_STORE
+    return anchor
 
 
 def main():
@@ -868,7 +880,8 @@ def main():
     header = HEADER.read_text()
     body = header[header.index("#ifndef SILVERSPOT_PSO_MANIFEST_H"):]
     text = text.replace(LIB_ANCHOR, RECORDER.replace("@@HEADER@@", body) + LIB_ANCHOR, 1)
-    text = text.replace(CTL_ANCHOR, REBUILD + PAIRS + CTL_ANCHOR, 1)
+    at = before_ctl(text, CTL_ANCHOR)
+    text = text.replace(at, REBUILD + PAIRS + at, 1)
     SRC.write_text(text)
     print("patch-winemetal-pso-manifest: pipeline manifest and rebuild patched in")
 

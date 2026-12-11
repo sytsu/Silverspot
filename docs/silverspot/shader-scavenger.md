@@ -72,6 +72,8 @@ one). Stop on the game page, or Cancel in iOS 26's progress view, stops it betwe
 | Prepare's stage, the switch | `app/Madeira/SilverspotShaderScavenge.swift`, hooks in `SilverspotPrepare.swift`, `SilverspotPrepareTask.swift`, `SilverspotFastLoad.swift`, the bridging header |
 | Host check | `tests/host/check-silverspot-shader-scavenge.py` (with `tests/host/shaders/`) |
 
+The patch puts its code in front of BCD's late render-pass store helper when that helper is in the file (in front of `_madeira_ctl` when it is not): BCD's `check-render-pass-traffic.py` compiles the cut from that helper to `_madeira_ctl` as plain C, so nothing of Silverspot's may stand in it (2026-12-11; the first whole IPA build stopped there).
+
 ### Switches
 
 | Key | Values |

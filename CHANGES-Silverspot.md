@@ -355,6 +355,18 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-11
 
+### The pipeline rebuild and the shader scavenger go in front of BCD's late-store helper
+The first IPA build that got past dxmt-ios (GitHub's Mac, 2026-12-11) stopped at step 764 of 960, BCD's
+`check-render-pass-traffic.py`: it cuts the patched `winemetal_unix.c` from BCD's late render-pass store helper to `_madeira_ctl`
+and compiles that cut as plain C, and Silverspot's two patches had put their Objective-C (the pipeline rebuild with the pair count,
+and the shader scavenger) right in front of `_madeira_ctl`, inside the cut. Both now put their code in front of BCD's helper when
+it is in the file, and in front of `_madeira_ctl` as before when it is not. The code itself is unchanged. Found only on the real
+build, because the check runs on the fully patched tree; a run of the workflow's patch steps and its later checks on Linux now
+shows no other check that the patched tree breaks, with the limit that 27 of those checks need a Mac and could not be judged there.
+- **Changed (Silverspot's):** `tools/patch-winemetal-pso-manifest.py`, `tools/patch-winemetal-shader-scavenge.py`,
+  `tests/host/check-silverspot-pso-manifest.py`, `tests/host/check-silverspot-shader-scavenge.py`,
+  `docs/silverspot/pipeline-manifest.md`, `docs/silverspot/shader-scavenger.md`.
+
 ### DXMT: one upstream fix left out again (it did not compile for iOS)
 The first IPA build that got as far as dxmt-ios (GitHub's Mac, 2026-12-11, step 630 of 955) stopped on `winemetal_unix.c`: upstream
 DXMT 5c6ca00, taken on 2026-12-08, copies `pixel_formats` into the native pixel-shader compile arguments, and the pinned DXMT's

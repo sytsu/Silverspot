@@ -93,6 +93,24 @@ else:
         check("the patch applies", first.returncode == 0 and "patched in" in first.stdout, first.stdout + first.stderr)
         check("a second run changes nothing and says so", second.returncode == 0 and "already applied" in second.stdout
               and f.read_text() == after)
+        # Silverspot (2026-12-11): BCD's tests/host/check-render-pass-traffic.py compiles the cut from its late-store helper to
+        # _madeira_ctl as plain C; the first whole IPA build stopped there with the rebuild's Objective-C in that cut.
+        rp, ctl = "/* madeira-bcd: late render-pass store actions (tools/patch-winemetal-rp-store.py).\n", "static NTSTATUS _madeira_ctl(void *args) {\n"
+        if rp in after:
+            cut = after[after.index(rp):after.index(ctl)]
+            check("nothing of Silverspot's stands between BCD's late-store helper and _madeira_ctl; the rebuild and the pair count are before it",
+                  "Silverspot" not in cut and "ssm_" not in cut
+                  and after.index("int silverspot_pso_rebuild(") < after.index("int silverspot_pso_count_pairs(") < after.index(rp))
+        else:
+            check("BCD's late-store helper is in the chain before this patch (tools/patch-winemetal-rp-store.py)", False)
+        bare = before.replace(rp, "/* (no late-store helper) */\n")
+        f.write_text(bare)
+        third = subprocess.run([sys.executable, str(SCRIPT)], cwd=t, capture_output=True, text=True)
+        alone = f.read_text()
+        check("without that helper the rebuild goes right in front of _madeira_ctl, as before",
+              third.returncode == 0 and "patched in" in third.stdout and alone.index("int silverspot_pso_count_pairs(") < alone.index(ctl)
+              and "Silverspot" in alone[alone.index("/* (no late-store helper) */"):alone.index(ctl)])
+        f.write_text(after)
         header = (R / "build/silverspot-pso/SilverspotPsoManifest.h").read_text()
         check("the format is pasted in unchanged, once", after.count(header[header.index("#ifndef SILVERSPOT_PSO_MANIFEST_H"):]) == 1)
         counts = {

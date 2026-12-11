@@ -23,6 +23,18 @@ CACHE_HPP = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else pathlib.Path("dx
 HEADER = ROOT / "build/silverspot-shaders/SilverspotShaderScan.h"
 MARK = "/* Silverspot (2026-12-07): shader scavenger */"
 ANCHOR = "static NTSTATUS _madeira_ctl(void *args) {\n"
+# Silverspot (2026-12-11): BCD's render-pass check (tests/host/check-render-pass-traffic.py) cuts winemetal_unix.c from its
+# late-store helper to _madeira_ctl and compiles that as plain C, so nothing of Silverspot's may stand between the two (the
+# first whole IPA build stopped there). With that helper in the file, this code goes in front of it.
+RP_STORE = "/* madeira-bcd: late render-pass store actions (tools/patch-winemetal-rp-store.py).\n"
+
+
+def before_ctl(text, anchor):
+    """Where Silverspot's code goes: in front of BCD's late-store helper when it stands right before _madeira_ctl's part of the
+    file, else in front of _madeira_ctl."""
+    if text.count(RP_STORE) == 1 and text.index(RP_STORE) < text.index(anchor):
+        return RP_STORE
+    return anchor
 
 
 def fail(why):
@@ -527,7 +539,8 @@ def main():
     header = HEADER.read_text()
     body = header[header.index("#ifndef SILVERSPOT_SHADER_SCAN_H"):]
     glue = GLUE.replace("@@HEADER@@", body).replace("@@VERSION@@", m.group(1))
-    text = text.replace(ANCHOR, glue + ANCHOR, 1)
+    at = before_ctl(text, ANCHOR)
+    text = text.replace(at, glue + at, 1)
     SRC.write_text(text)
     print(f"patch-winemetal-shader-scavenge: shader scavenger patched in (DXMT cache version {m.group(1)})")
 
