@@ -113,15 +113,19 @@ jobs:
         shell: bash
         run: |
           ls small/*.jpg >/dev/null 2>&1 || { echo "no screenshots"; exit 0; }
-          mkdir -p docs/screenshots
-          rm -f docs/screenshots/*.jpg
-          cp small/*.jpg docs/screenshots/
           git config user.name "Silverspot preview"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A docs/screenshots
-          git commit -q -m "Screenshots of ${GITHUB_SHA::7} (Silverspot preview) [skip ci]" || { echo "nothing new"; exit 0; }
+          # On the branch as it is now, not rebased onto it: an earlier run's screenshots there made a rebase of these stop
+          # ("Cannot merge binary files"), and the photographs were lost.
           for i in 1 2 3 4; do
-            git fetch -q --depth=50 origin "$GITHUB_REF_NAME" && git rebase -q FETCH_HEAD && git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0
+            if git fetch -q --depth=50 origin "$GITHUB_REF_NAME" && git checkout -q -f --detach FETCH_HEAD; then
+              mkdir -p docs/screenshots
+              rm -f docs/screenshots/*.jpg
+              cp small/*.jpg docs/screenshots/
+              git add -A docs/screenshots
+              git commit -q -m "Screenshots of ${GITHUB_SHA::7} (Silverspot preview) [skip ci]" || { echo "nothing new"; exit 0; }
+              git push -q origin HEAD:"$GITHUB_REF_NAME" && exit 0
+            fi
             sleep $((i * 5))
           done
           echo "::warning::the screenshots could not be pushed"
