@@ -35,7 +35,7 @@ check("guard UIApplication.shared.applicationState != .active else { return }" i
       "with Silverspot not in front (a Prepare with the phone locked), a notification asks too")
 check(rl.index("#if !BCD_PREVIEW\nimport UIKit") < rl.index("enum SilverspotRelaunch"), "UIKit only outside the preview (the pure part builds alone)")
 check(rl.index("#if !BCD_PREVIEW") < rl.index("@MainActor static var needed"), "the app side stays out of the preview build")
-check("SilverspotPrepare.shared.resumeSaved()" in rl and "SilverspotABTest.shared.resumeSaved()" in rl, "both runs go on at launch")
+check("SilverspotPrepare.shared.resumeSaved(agreed: agreed)" in rl and "SilverspotABTest.shared.resumeSaved(agreed: agreed)" in rl, "both runs go on at launch")
 check("(!games.isEmpty && BCDLiveStore.shared.canLaunch) || tries >= 12" in rl,
       "a game is looked up once the library has loaded and Play is connected (about a minute at most)")
 # Play on a game while BCD needs a restart: it starts by itself when Silverspot opens again within 5 minutes.
@@ -45,8 +45,28 @@ check(i > 0 and "guard needed else { return }" in rl[i:rl.find("\n    }\n", i)],
 i = rl.find("static func resumeAtLaunch() {")
 body = rl[i:rl.find("\n    }\n", i)]
 check(body.find("UserDefaults.standard.removeObject(forKey: playKey)") < body.find("playFresh(") < body.find("BCDLiveStore.shared.play(found)")
-      < body.find("return\n") < body.find("SilverspotPrepare.shared.resumeSaved()"),
+      < body.rfind("return\n") < body.find("SilverspotPrepare.shared.resumeSaved(agreed: agreed)"),
       "at launch: a held Play is used once, starts first, and Prepare's list and a measurement wait for the next opening")
+# Silverspot (2026-12-12): no game starts without a tap in this run of the app, except right after "Close Silverspot" on the restart question.
+check(body.startswith("static func resumeAtLaunch() {\n        let agreed = takeAgreed()"), "at launch: whether the player agreed to the restart is read first")
+check("if how == .start { BCDLiveStore.shared.play(found); return }" in body
+      and body.find("if how == .start {") < body.find('SilverspotRelaunch.confirm("Start \\(found.title)?"') < body.find("guard yes == true"),
+      "a held Play starts by itself only after the agreed restart; else it asks")
+check("static func atLaunch(fresh: Bool, agreed: Bool) -> AtLaunch { !fresh ? .drop : agreed ? .start : .ask }" in rl
+      and "static let agreedMaxAge: TimeInterval = 10 * 60" in rl, "the rule: old is dropped, agreed starts, anything else asks")
+i = rl.find("private static func takeAgreed() -> Bool {")
+check(i > 0 and "d.removeObject(forKey: agreedKey)" in rl[i:rl.find("\n    }\n", i)], "the agreement counts for one launch")
+i = rl.find("static func confirm(")
+cf = rl[i:rl.find("\n    }\n", i)]
+check("if LibraryModel.shared.current != nil || tries >= 30 { answer(nil); return }" in cf and "BCDCrashPrompt.presenter()" in cf
+      and "style: .cancel" in cf, "the question waits for a free screen, gives up when a game runs, and can be declined")
+cv = (A / "ContentView.swift").read_text()
+i = cv.find('Button("Close Silverspot") {')
+check(i > 0 and cv.find("SilverspotRelaunch.noteAgreed()", i) < cv.find("exit(0)", i), "the classic restart question's Close notes the agreement")
+lsx = (A / "BCDLiveStore.swift").read_text()
+i = lsx.find("store.closeForRestart = {")
+check(i > 0 and lsx.find("SilverspotRelaunch.noteAgreed()", i) < lsx.find("exit(0)", i), "BCD's restart question's Close notes it too")
+check(rl.count("noteAgreed()") == 1 and cv.count("noteAgreed()") == 1 and lsx.count("noteAgreed()") == 1, "nothing else notes an agreement")
 ls = (A / "BCDLiveStore.swift").read_text()
 i = ls.find("    func play(_ game: BCDGame) {")
 body = ls[i:ls.find("\n    }\n", i)]
@@ -98,12 +118,17 @@ check("if SilverspotRelaunch.needed {" in body and "warm = current.gameID" in bo
 check("queue.removeAll()   // stopping one game stops \"Prepare every game\" too\n        warm = nil" in pr, "stopping forgets what was saved")
 check('private static let pendingKey = "silverspot.prepare.pending"' in pr and "private static let pendingMaxAge: TimeInterval = 24 * 3600" in pr
       and "if age >= 0, age <= Self.pendingMaxAge { pending = ids }" in pr, "games downloaded while Silverspot was away are kept a day")
-i = pr.find("func resumeSaved() {")
-check(pr[i:].startswith("func resumeSaved() {\n        startPending(after: 4)"), "and prepared at the next opening")
-i = pr.find("func resumeSaved() {")
+i = pr.find("func resumeSaved(agreed: Bool) {")
 body = pr[i:pr.find("\n    }\n", i)]
-check("SilverspotRelaunch.fresh(saved:" in body and "UserDefaults.standard.removeObject(forKey: Self.queueKey)" in body and "startQueued(after: 6)" in body,
-      "at launch: a fresh list goes on, an old one is dropped")
+check(i > 0 and body.count("startPending(after: 4)") == 2, "and offered at the next opening")
+check("SilverspotRelaunch.atLaunch(fresh: n > 0 && SilverspotRelaunch.fresh(saved:" in body and body.count("UserDefaults.standard.removeObject(forKey: Self.queueKey)") == 2
+      and "case .start: goOn()" in body and 'SilverspotRelaunch.confirm("Go on preparing' in body and "if yes { goOn(); return }" in body,
+      "at launch: a list goes on after the agreed restart, asks otherwise, and an old or declined one is dropped")
+i = pr.find("private func startPending(after seconds: Double) {")
+body = pr[i:pr.find("\n    }\n", i)]
+check(body.find('SilverspotRelaunch.confirm("Prepare \\(game.title) now?"') > 0
+      and body.find("SilverspotRelaunch.confirm(") < body.find("guard let yes else { return }") < body.find("guard yes else {") < body.find("me.start(game, title: game.title)")
+      and body.count("me.start(") == 1, "a finished download asks before it starts the game; not now starts nothing")
 
 ab = (A / "SilverspotABTest.swift").read_text()
 i = ab.find("private func begin() {")
@@ -111,9 +136,13 @@ body = ab[i:ab.find("\n    }\n", i)]
 check(body.find("save(r)") < body.find("if SilverspotRelaunch.needed {") < body.find("r.lever.set(on)"),
       "the measurement saves itself before each start, and sets the switch only for a start that goes ahead")
 check(ab.count("Self.clearSaved()") >= 3 and "static let savedKey = \"silverspot.ab.saved\"" in ab, "finished, stopped or too old: nothing saved")
-i = ab.find("func resumeSaved() {")
+i = ab.find("func resumeSaved(agreed: Bool) {")
 body = ab[i:ab.find("\n    private func save", i)]
-check("lever.restore(saved.original)" in body and body.count("lever.restore(saved.original)") == 2, "an old measurement or a missing game puts the switch back")
+check(i > 0 and body.count("lever.restore(saved.original)") == 3, "an old or declined measurement or a missing game puts the switch back")
+check(body.find("if agreed { goOn(); return }") < body.find('SilverspotRelaunch.confirm("Go on measuring') < body.find("if yes { goOn(); return }"),
+      "a measurement goes on by itself only after the agreed restart; else it asks")
+rows = (A / "SilverspotSettingsRows.swift").read_text()
+check('title: "Offer to prepare a game after it downloads"' in rows and "Nothing starts until you say so." in rows, "the Settings row says it asks")
 check("struct Saved: Codable, Equatable {" in ab and "var original: String?" in ab, "the switch as the player had it is saved too")
 check('save: { (UserDefaults.standard.object(forKey: key) as? Bool).map { $0 ? "1" : "0" } }' in ab, "a Settings switch saves as 1, 0, or never set")
 
@@ -146,6 +175,10 @@ ok(L.fresh(saved: t, now: t) && L.fresh(saved: t, now: t.addingTimeInterval(6 * 
    && !L.fresh(saved: t, now: t.addingTimeInterval(-60)), "fresh for 6 h; a clock set back is old")
 ok(L.playFresh(saved: t, now: t.addingTimeInterval(300)) && !L.playFresh(saved: t, now: t.addingTimeInterval(301))
    && !L.playFresh(saved: t, now: t.addingTimeInterval(-1)), "a held Play: 5 minutes")
+ok(L.agreed(at: t, now: t.addingTimeInterval(600)) && !L.agreed(at: t, now: t.addingTimeInterval(601)) && !L.agreed(at: nil, now: t)
+   && !L.agreed(at: t, now: t.addingTimeInterval(-1)), "an agreed restart counts for 10 minutes")
+ok(L.atLaunch(fresh: true, agreed: true) == .start && L.atLaunch(fresh: true, agreed: false) == .ask
+   && L.atLaunch(fresh: false, agreed: true) == .drop && L.atLaunch(fresh: false, agreed: false) == .drop, "at launch: start, ask or drop")
 ok(L.message(done: "A.", next: "B starts") == "A. Silverspot starts one game each time it opens: close it now and open it again, and B starts by itself.", "the words")
 typealias Q = SilverspotPrepareQueue
 ok(Q.front("b", of: ["a", "b", "c"]) == ["b", "a", "c"] && Q.front("x", of: []) == ["x"] && Q.front("a", of: ["a"]) == ["a"], "front: first, once")

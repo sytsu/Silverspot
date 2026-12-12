@@ -353,6 +353,21 @@ A write-up only: upstream LuaJIT has no ARM64EC support, so the LÖVE cluster (l
 yet. It records what was checked, what is ready (E1, N2) and the order of work. See `docs/silverspot/love-native.md`.
 - **New:** `docs/silverspot/love-native.md`.
 
+## 2026-12-12
+
+### A game no longer starts by itself
+A game could start although nobody tapped it in this run of Silverspot: after a Steam download ended (Prepare after a download was on
+by default and started the game 3 s later, or at the next opening within a day), after Play was tapped while a restart was needed
+and Silverspot opened again within 5 minutes, and when Prepare's list or a measurement was left from a run up to 6 hours earlier.
+Now a saved start goes on by itself only right after the player's "Close Silverspot" on the restart question; everything else asks
+first, and "Not now" drops it. Not tried on a device.
+- **Changed:** `app/Madeira/SilverspotRelaunch.swift` (`agreed`, `atLaunch`, `noteAgreed`, `confirm`; `resumeAtLaunch` asks),
+  `app/Madeira/SilverspotPrepare.swift` (a finished download asks "Prepare … now?"; the list asks "Go on preparing …?"),
+  `app/Madeira/SilverspotABTest.swift` (asks "Go on measuring …?"), `app/Madeira/SilverspotSettingsRows.swift` (the row is now
+  "Offer to prepare a game after it downloads"), `tests/host/check-silverspot-relaunch.py`, `docs/silverspot/relaunch.md`.
+- **Modified (BCD's):** `app/Madeira/ContentView.swift` and `app/Madeira/BCDLiveStore.swift`: the restart question's "Close
+  Silverspot" notes the agreement (one line each).
+
 ## 2026-12-11
 
 ### The ARM64EC middleware builds with CMake 4

@@ -98,19 +98,35 @@ import UserNotifications
         else { Self.notify("\(name) is downloaded", "Open Silverspot to prepare it for a fast first start.") }
     }
 
+    /// The download question is on screen (one at a time).
+    private var askingPending = false
+
+    /// Silverspot (2026-12-12): asks before it starts the game; a game never starts by itself because its download ended.
     private func startPending(after seconds: Double) {
-        guard !pending.isEmpty else { return }
+        guard !pending.isEmpty, !askingPending else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
             MainActor.assumeIsolated {
                 let me = SilverspotPrepare.shared
-                guard me.run == nil, LibraryModel.shared.current == nil, UIApplication.shared.applicationState == .active,
+                guard !me.askingPending, me.run == nil, me.queue.isEmpty, LibraryModel.shared.current == nil,
+                      UIApplication.shared.applicationState == .active, !SilverspotRelaunch.startingAfterLaunch,
                       let appID = me.pending.last else { return }
-                me.pending.removeLast()
                 guard let game = BCDLiveStore.shared.store.games.first(where: { $0.id == BCDLiveID.steam(appID) }), game.state.isInstalled else {
+                    guard !BCDLiveStore.shared.store.games.isEmpty else { return }   // the library has not loaded yet: at the next visit
+                    me.pending.removeAll { $0 == appID }
                     me.log("Steam app \(appID) is not in the library as installed; not prepared")
                     return
                 }
-                me.start(game, title: game.title)
+                me.askingPending = true
+                SilverspotRelaunch.confirm("Prepare \(game.title) now?",
+                                           "It finished downloading. Silverspot starts it once with its sound off and closes it by itself "
+                                           + "(3 to 20 minutes), so it opens fast when you play. You can lock your phone meanwhile. "
+                                           + "Later: its page › Faster starts.", yes: "Prepare") { yes in
+                    me.askingPending = false
+                    guard let yes else { return }   // not shown: asked again at the next visit
+                    me.pending.removeAll { $0 == appID }
+                    guard yes else { me.log("\(game.title): the player said not now; not prepared after its download"); return }
+                    me.start(game, title: game.title)
+                }
             }
         }
     }
@@ -132,19 +148,40 @@ import UserNotifications
     }
 
     /// At launch (SilverspotRelaunch.resumeAtLaunch): what was left when Silverspot closed goes on, unless it was saved too long ago.
-    func resumeSaved() {
-        startPending(after: 4)   // downloads that ended before Silverspot closed (didBecomeActive may have come before this object)
-        guard run == nil, queue.isEmpty, let saved = SilverspotPrepareQueue.decode(UserDefaults.standard.data(forKey: Self.queueKey)) else { return }
-        guard !saved.ids.isEmpty, SilverspotRelaunch.fresh(saved: Date(timeIntervalSince1970: saved.saved), now: Date()) else {
-            log("\(saved.ids.count) game(s) left from an earlier run of Silverspot, saved too long ago; not started")
-            UserDefaults.standard.removeObject(forKey: Self.queueKey)
+    /// Silverspot (2026-12-12): by itself only after the player's "Close Silverspot" (`agreed`); else it asks first.
+    func resumeSaved(agreed: Bool) {
+        guard run == nil, queue.isEmpty, let saved = SilverspotPrepareQueue.decode(UserDefaults.standard.data(forKey: Self.queueKey)) else {
+            startPending(after: 4)   // downloads that ended before Silverspot closed (didBecomeActive may have come before this object)
             return
         }
-        warm = saved.warm
-        queue = saved.ids
-        log("going on after Silverspot opened again: \(saved.ids.count) game(s) to prepare" + (saved.warm != nil ? ", the first already translated ahead of time" : ""))
-        onChange?()
-        startQueued(after: 6)
+        let n = saved.ids.count
+        let goOn: @MainActor () -> Void = {
+            let me = SilverspotPrepare.shared
+            guard me.run == nil, me.queue.isEmpty else { return }
+            me.warm = saved.warm
+            me.queue = saved.ids
+            me.log("going on after Silverspot opened again: \(n) game(s) to prepare" + (saved.warm != nil ? ", the first already translated ahead of time" : ""))
+            me.onChange?()
+            me.startQueued(after: agreed ? 6 : 1)
+        }
+        switch SilverspotRelaunch.atLaunch(fresh: n > 0 && SilverspotRelaunch.fresh(saved: Date(timeIntervalSince1970: saved.saved), now: Date()),
+                                           agreed: agreed) {
+        case .drop:
+            log("\(n) game(s) left from an earlier run of Silverspot, saved too long ago; not started")
+            UserDefaults.standard.removeObject(forKey: Self.queueKey)
+            startPending(after: 4)
+        case .start: goOn()
+        case .ask:
+            SilverspotRelaunch.confirm("Go on preparing \(n == 1 ? "1 game" : "\(n) games")?",
+                                       "Silverspot closed before \(n == 1 ? "it was" : "they were") prepared. "
+                                       + "\(n == 1 ? "It starts" : "Each starts") by itself with its sound off and closes when its code is translated.",
+                                       yes: "Go on", no: "Stop") { yes in
+                guard let yes else { return }   // not shown: asked again at the next opening
+                if yes { goOn(); return }
+                SilverspotPrepare.shared.log("\(n) game(s) left from an earlier run of Silverspot: stopped by the player")
+                UserDefaults.standard.removeObject(forKey: Self.queueKey)
+            }
+        }
     }
 
     /// The games the queue would take now.

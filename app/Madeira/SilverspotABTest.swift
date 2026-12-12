@@ -229,7 +229,8 @@ enum SilverspotAB {
 
     /// At launch (SilverspotRelaunch.resumeAtLaunch): a measurement Silverspot closed for goes on; one saved too long ago puts the
     /// switch back and stops.
-    func resumeSaved() {
+    /// Silverspot (2026-12-12): by itself only after the player's "Close Silverspot" (`agreed`); else it asks first.
+    func resumeSaved(agreed: Bool) {
         guard run == nil, let saved = SilverspotAB.decode(UserDefaults.standard.data(forKey: SilverspotAB.savedKey)) else { return }
         let sw = SilverspotAB.named(saved.sw), lever = Self.lever(sw.id)
         guard SilverspotRelaunch.fresh(saved: Date(timeIntervalSince1970: saved.saved), now: Date()), saved.index < SilverspotAB.arms.count else {
@@ -247,10 +248,23 @@ enum SilverspotAB {
                 me.log("a measurement's game is not in the library: stopped, the switch put back")
                 return
             }
-            me.run = Run(game: game, sw: sw, lever: lever, original: saved.original, index: saved.index, samples: saved.samples)
-            me.log("\(game.title): going on after Silverspot opened again, start \(saved.index + 1) of \(SilverspotAB.arms.count)")
-            me.onChange?()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { MainActor.assumeIsolated { SilverspotABTest.shared.begin() } }
+            let goOn: @MainActor () -> Void = {
+                guard me.run == nil else { return }
+                me.run = Run(game: game, sw: sw, lever: lever, original: saved.original, index: saved.index, samples: saved.samples)
+                me.log("\(game.title): going on after Silverspot opened again, start \(saved.index + 1) of \(SilverspotAB.arms.count)")
+                me.onChange?()
+                DispatchQueue.main.asyncAfter(deadline: .now() + (agreed ? 6 : 1)) { MainActor.assumeIsolated { SilverspotABTest.shared.begin() } }
+            }
+            if agreed { goOn(); return }
+            SilverspotRelaunch.confirm("Go on measuring \(game.title)?",
+                                       "Silverspot closed in the middle of a measurement (start \(saved.index + 1) of \(SilverspotAB.arms.count)). "
+                                       + "The game starts by itself for it.", yes: "Go on", no: "Stop") { yes in
+                guard let yes else { return }   // not shown: asked again at the next opening
+                if yes { goOn(); return }
+                lever.restore(saved.original)
+                SilverspotABTest.clearSaved()
+                me.log("\(game.title): the measurement left from an earlier run was stopped by the player, the switch put back")
+            }
         }
     }
 

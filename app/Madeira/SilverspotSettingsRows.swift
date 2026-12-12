@@ -116,8 +116,8 @@ struct SilverspotTranslationCacheRows: View {
             SilverspotTranslationCache.on = value
             on = value
         }
-        BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "prepare-after-download"), title: "Prepare a game after it downloads",
-                             note: "When a Steam download finishes, Silverspot starts the game once with its sound off and closes it by itself, so its code is translated before you play. You can lock your phone meanwhile. Any game: its page › Faster starts.",
+        BCDSettingsToggleRow(id: BCDSettingsID.control(.storage, "prepare-after-download"), title: "Offer to prepare a game after it downloads",
+                             note: "When a Steam download finishes, Silverspot asks whether to start the game once with its sound off; it closes by itself, so its code is translated before you play. Nothing starts until you say so. Any game: its page › Faster starts.",
                              isOn: afterDownload) { value in
             SilverspotTranslationCache.afterDownload = value
             afterDownload = value

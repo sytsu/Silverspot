@@ -31,7 +31,8 @@ rule is on. When it did:
 2. It asks BCD's own question, once per run of the app, saying what is done and what comes next. If Silverspot is not in front
    (Prepare runs with the phone locked), a notification asks too.
 3. When Silverspot opens again (`SilverspotLinks.start`, the first scene), the run waits for the library to load (a minute at most),
-   then goes on by itself. A game whose ahead-of-time stage ran starts at once, without the stages.
+   then goes on by itself after the question's "Close Silverspot", and asks first otherwise (below). A game whose ahead-of-time
+   stage ran starts at once, without the stages.
 
 A run saved more than 6 hours ago is dropped instead, because the player opened Silverspot for something else. The A/B then puts
 its switch back as the player had it. So does a game that is no longer in the library. Stopping a run (its row) also drops what was
@@ -40,11 +41,36 @@ saved.
 ## Play on another game
 
 Suppose a game has ended and the player taps Play on another one. BCD holds that start and asks for the restart. `BCDLiveStore.play`
-remembers the game (`silverspot.relaunch.play`). If Silverspot opens again within 5 minutes, the game starts by itself, once the
+remembers the game (`silverspot.relaunch.play`). If Silverspot opens again within 5 minutes, the game starts by itself (after "Close Silverspot"; else it asks), once the
 library has loaded and Play is connected. It uses the same path as a tap, so JIT and the rest of the start happen as usual.
 
 That opening belongs to the game. Prepare's list and a measurement keep their saved runs and go on at the next opening, if it comes
 within their 6 hours. A Play asked for more than 5 minutes before the opening is forgotten: the player may have changed their mind.
+
+## No game starts without the player's word (2026-12-12)
+
+The bug: a game could start although nobody tapped it in this run of the app. Three paths did it:
+
+| Path | What started the game |
+| --- | --- |
+| Prepare a game after it downloads (on by default) | The download ended, or Silverspot was opened within a day of it: the game started 3 to 4 s later. |
+| A held Play | Play was tapped while a restart was needed and the question was answered "Later"; Silverspot opened again within 5 minutes (iOS often closes it in the background after a game). |
+| Prepare's list or a measurement left from an earlier run | Silverspot opened within 6 hours for anything else. |
+
+The rule now: a saved start goes on by itself only when the player tapped "Close Silverspot" on the restart question at most
+10 minutes before (`silverspot.relaunch.agreed`, written just before `exit(0)`, read once at launch). In every other case Silverspot
+asks first (`SilverspotRelaunch.confirm`, a system alert with "Not now" or "Stop"), and a declined run is dropped:
+
+- A finished download: "Prepare <game> now?". "Not now" forgets it; the game page's Prepare row is still there.
+- A held Play: "Start <game>?".
+- Prepare's list: "Go on preparing N games?". "Stop" drops the list.
+- A measurement: "Go on measuring <game>?". "Stop" puts the switch back.
+
+The question waits up to a minute for a free screen (Silverspot in front, nothing presented, no game running). When it cannot be
+shown, the saved run keeps and it asks at the next opening. `rewarm-after-update = 1` (off by default, set by hand in bcd.cfg) still
+prepares by itself: it is the player's own switch. Links, quick actions and Shortcuts start a game because the player asked there.
+
+Not tried on a device yet.
 
 ## Limits
 

@@ -1285,6 +1285,7 @@ struct ContentView: View {
                                                                set: { if !$0 { library.restartNotice = nil } })) {
                 Button("Close Silverspot") {
                     LogStore.shared.log("[session-once] closed by the user for a restart")
+                    SilverspotRelaunch.noteAgreed()   // Silverspot: what waits for the restart starts by itself after it (SilverspotRelaunch.swift)
                     BCDSessionRecorder.closingOnPurpose()   // madeira-bcd: a session still open when the player closes BCD for a restart is no crash to ask about
                     exit(0)
                 }

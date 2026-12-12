@@ -149,6 +149,7 @@ import os
         }
         store.restartWindows = { library.restartNotice = LibraryModel.restartMessage }
         store.closeForRestart = {
+            SilverspotRelaunch.noteAgreed()   // Silverspot: what waits for the restart starts by itself after it (SilverspotRelaunch.swift)
             BCDSessionRecorder.closingOnPurpose()
             exit(0)
         }
