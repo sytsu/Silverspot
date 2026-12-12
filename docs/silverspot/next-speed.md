@@ -38,6 +38,13 @@ Limits: files opened and closed between two looks (0.25 s) are not recorded. A g
 the phone's own storage the gain may be small. A game's own `readahead = 0` is only seen at its next start, which then removes its
 list.
 
+## Built on 2026-12-12: the starting screen says how long is left
+
+`SilverspotLaunchTimeline.stageWords`. From a game's second start on, the note under the step reads, for example, "Loading the
+game's files: 120 MB · about 12 s left". The time is the last start's time from Play to its first picture, minus the time since
+Play. It is not shown at a first start, when the last start took under 5 s, or in the last 2 s. A start that runs past one and a
+half times the last one plus 5 s says "longer than last time". This changes no speed; it tells the player what to expect.
+
 ## Next, in order
 
 ### A1. A second game without restarting Silverspot

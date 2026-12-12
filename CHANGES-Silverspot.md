@@ -355,6 +355,12 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-12
 
+### The starting screen says about how long is left
+From a game's second start on, the starting screen's note ends with "about 12 s left", counted from the last start that reached its
+first picture; a start clearly slower than that says so. Nothing is shown at a first start.
+- **Changed:** `app/Madeira/SilverspotLaunchTimeline.swift` (`leftWords`, `stageLine`, `stageWords`),
+  `tests/host/check-silverspot-launch-timeline.py`, `docs/silverspot/next-speed.md`.
+
 ### Startup files are read ahead by default, and before Play is tapped
 Read-ahead (2026-12-04) was off unless `readahead = 1`. It is now on with `fast-starts`, and a game's recorded startup files are
 also read ahead when its page opens and when Silverspot comes to the front with a game to continue, so they are in memory before

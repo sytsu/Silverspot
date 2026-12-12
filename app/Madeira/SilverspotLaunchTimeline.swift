@@ -152,6 +152,8 @@ final class SilverspotLaunchTimeline {
         }
         pending.removeAll()
         record = r
+        // Silverspot (2026-12-12): the last start that reached its first picture says how long this one should take (stageWords).
+        expected = game.flatMap { g in Self.load(g.id).last { $0.stages["first-frame"] != nil } }?.stages["first-frame"]
         lock.unlock()
         reader = bcd_frame_reader_start()
         ringZero = bcd_frame_ticks_to_seconds(bcd_frame_now_ticks()) - now.timeIntervalSince(startedAt)
@@ -276,18 +278,41 @@ final class SilverspotLaunchTimeline {
         return parts.isEmpty ? head : head + ": " + parts.joined(separator: ", ")
     }
 
-    /// The starting screen's note naming what the start is doing now; nil before Wine runs (the step's word says it).
+    /// Seconds from Play to the first picture at the game's last start that got there; nil at a first start.
+    private var expected: Double?
+
+    /// "about 12 s left", by the last start's time to its first picture. Nil without one (or one under 5 s), in the last 2 s, and
+    /// after that until this start is clearly slower, when it says so. Pure.
+    static func leftWords(expected: Double?, elapsed: Double) -> String? {
+        guard let expected, expected >= 5, elapsed >= 0 else { return nil }
+        let left = expected - elapsed
+        if left >= 2 { return "about \(Int(left.rounded())) s left" }
+        return elapsed > expected * 1.5 + 5 ? "longer than last time (\(Int(expected.rounded())) s)" : nil
+    }
+
+    /// `stage` with `left` after it; `left` alone, capitalised, when the stage has no words. Pure.
+    static func stageLine(_ stage: String?, left: String?) -> String? {
+        guard let left else { return stage }
+        guard let stage else { return left.prefix(1).uppercased() + left.dropFirst() }
+        return stage + " · " + left
+    }
+
+    /// The starting screen's note naming what the start is doing now, and about how long is left; nil before Wine runs at a game's
+    /// first start (the step's word says it).
     func stageWords() -> String? {
-        lock.lock(); let r = record; lock.unlock()
+        lock.lock(); let r = record; let expected = self.expected; let startedAt = self.startedAt; lock.unlock()
         guard let r, r.stages["first-frame"] == nil else { return nil }
+        let left = Self.leftWords(expected: expected, elapsed: Date().timeIntervalSince(startedAt))
         if let p = Self.pipelineStats(), p.0 > pipelinesAtStart.0 {
-            return "Compiling shaders: \(Int(p.0 &- pipelinesAtStart.0))"
+            return Self.stageLine("Compiling shaders: \(Int(p.0 &- pipelinesAtStart.0))", left: left)
         }
         if r.stages["process"] != nil {
-            if let b = Self.bytesRead(), let a = bytesAtStart, b - a > 1_000_000 { return "Loading the game's files: \((b - a) / 1_000_000) MB" }
-            return "Loading the game's files"
+            if let b = Self.bytesRead(), let a = bytesAtStart, b - a > 1_000_000 {
+                return Self.stageLine("Loading the game's files: \((b - a) / 1_000_000) MB", left: left)
+            }
+            return Self.stageLine("Loading the game's files", left: left)
         }
-        return r.stages["wineserver"] != nil ? "Starting Windows" : nil
+        return Self.stageLine(r.stages["wineserver"] != nil ? "Starting Windows" : nil, left: left)
     }
 
     // MARK: Files

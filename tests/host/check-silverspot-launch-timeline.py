@@ -52,6 +52,14 @@ hooks = {
 for f, h in hooks.items():
     check(h in (APP / f).read_text(), f"{f} feeds it")
 check("SilverspotLaunchTimeline.shared.stageWords()" in (APP / "BCDSessionLive.swift").read_text(), "the starting screen names the stage")
+# Silverspot (2026-12-12): the starting screen says about how long is left, by the game's last start that reached its first picture.
+tsrc = (APP / "SilverspotLaunchTimeline.swift").read_text()
+check('expected = game.flatMap { g in Self.load(g.id).last { $0.stages["first-frame"] != nil } }?.stages["first-frame"]' in tsrc,
+      "the last start to its first picture is the expectation")
+check('if left >= 2 { return "about \\(Int(left.rounded())) s left" }' in tsrc and "guard let expected, expected >= 5, elapsed >= 0 else { return nil }" in tsrc
+      and 'return elapsed > expected * 1.5 + 5 ? "longer than last time' in tsrc, "about N s left; nothing at a first start or near the end; says when slower")
+check(tsrc.count("Self.stageLine(") == 4 and 'return stage + " · " + left' in tsrc, "every stage's words carry it")
+
 check("SilverspotLaunchTimeline.swift" in (R / "app/Madeira.xcodeproj/project.pbxproj").read_text(), "the Xcode project builds it")
 check("python3 tools/patch-winemetal-pipeline-count.py" in (R / ".github/workflows/build-ipa.yml").read_text(), "the IPA build patches winemetal")
 
