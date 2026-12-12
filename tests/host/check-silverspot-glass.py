@@ -60,16 +60,15 @@ check("Color.clear.modifier(BCDGlassCapsule(pressed: configuration.isPressed))" 
 check(page.count("BCDDuoFeatures.active ? BCDGlassMetrics.card : 18") == 2, "its facts are an inset list with the card corner")
 check("BCDDuoFeatures.active ? BCDGlassMetrics.cover(pad: layout == .pad)" in text("BCDComponents.swift"), "covers take the cover corner")
 
-# Shelves, tiles, the heading.
+# Shelves, the heading.
 head = glass.split("struct BCDGlassSectionHeader: View {", 1)[1].split("\n}\n", 1)[0]
 check('Image(systemName: "chevron.right")' in head and 'accessibilityLabel("See all: \\(title)")' in head and ".frame(minHeight: 44)" in head,
       "a shelf's title with a chevron is the button, 44 points high, read out as See all")
-check("BCDGlassSymbolTile(symbol: section.symbol, color: section.tile)" in text("BCDSettings.swift")
-      and "BCDGlassSymbolTile(symbol: item.symbol, color: item.color)" in glass, "Settings' list and Search's Browse draw symbols on coloured tiles")
-sections = re.findall(r"^    case ([a-z, ]+)$", text("BCDSettingsCore.swift").split("enum BCDSettingsSection", 1)[1].split("var id", 1)[0], re.M)
-names = [n.strip() for line in sections for n in line.split(",")]
-tile = glass.split("extension BCDSettingsSection {", 1)[1].split("\n}\n", 1)[0]
-check(len(names) >= 15 and all(f"case .{n}:" in tile for n in names), f"every Settings section has a tile colour ({len(names)})")
+# The owner (2026-12-12): no coloured icons. Symbols in lists stay one quiet colour.
+check("BCDGlassSymbolTile" not in glass + text("BCDSettings.swift") and "var tile: Color" not in glass and ".gradient" not in glass,
+      "no coloured tiles behind symbols: Settings' list and Search's Browse keep plain symbols")
+browse = glass.split("private var browseList: some View {", 1)[1].split("\n    }\n", 1)[0]
+check("Image(systemName: item.symbol)" in browse and ".foregroundStyle(BCDStyle.textSoft)" in browse, "Browse's symbols are grey")
 check("import SwiftUI" not in text("BCDSettingsCore.swift"), "BCDSettingsCore.swift stays plain Swift (its host check compiles it alone)")
 today = glass.split("static func today(", 1)[1].split("\n    }\n", 1)[0]
 check("calendar.dateComponents([.weekday, .month, .day], from: date)" in today and ".formatted(" not in glass,

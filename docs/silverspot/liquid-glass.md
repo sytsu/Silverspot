@@ -30,17 +30,17 @@ be forgotten: before iOS 26, and with Reduce Transparency or Increase Contrast, 
 - **Library.** The filters are capsules, the chosen one tinted, in place of text tabs with an underline.
 - **A game's page.** Play is a tinted capsule across the page, Options and the other actions clear capsules, the facts an inset
   list with the card corner and no outline.
-- **Search.** Browse rows carry their symbols on coloured tiles, as the Settings app does.
-- **Settings.** Each section's symbol on a coloured tile (`BCDSettingsSection.tile`).
+- **Search and Settings.** Their lists keep plain symbols in one quiet colour. Coloured tiles behind the symbols were tried on
+  2026-12-12 and taken out the same day: the owner wants no coloured icons.
 
 ## Limits
 
 - Glass over artwork changes with what is behind it; the accent tint keeps Play readable, and the text on it stays `onAccent`.
 - The controller's focus ring still uses each control's old corner radius in a few places, so on a capsule it is a rounded
   rectangle a little inside the capsule's ends.
-- Colour profiles (Settings › Appearance) still choose the accent and the ground; the tiles use the system's colours.
+- Colour profiles (Settings › Appearance) still choose the accent and the ground.
 
 ## Check
 
-`tests/host/check-silverspot-glass.py`: the tokens, the one `glassEffect` with its fallback, each hook in BCD's files, a tile
-colour for every Settings section, and that `BCDSettingsCore.swift` stays plain Swift.
+`tests/host/check-silverspot-glass.py`: the tokens, the one `glassEffect` with its fallback, each hook in BCD's files, no coloured
+tiles behind symbols, and that `BCDSettingsCore.swift` stays plain Swift.

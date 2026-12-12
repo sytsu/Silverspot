@@ -1437,15 +1437,7 @@ struct BCDDuoSettingsRoot: View {
                             .contentShape(Rectangle())
                         if BCDInterfaceDesign.isEdition && selection(mode: mode).wrappedValue == section {
                             label.foregroundStyle(BCDEdition.onSidebarSelection)
-                        } else if BCDInterfaceDesign.isEdition { label } else {
-                            // Silverspot (2026-12-12): each section's symbol on a coloured tile, as the Settings app lists its own.
-                            HStack(spacing: 12) {
-                                BCDGlassSymbolTile(symbol: section.symbol, color: section.tile)
-                                Text(section.title).font(.body)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
+                        } else { label }
                     }
                     .buttonStyle(.plain)
                     .tag(section)

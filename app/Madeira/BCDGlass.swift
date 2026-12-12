@@ -212,48 +212,6 @@ struct BCDGlassCapsule: ViewModifier {
     }
 }
 
-/// A list row's symbol on a coloured rounded tile, as the Settings app draws them.
-struct BCDGlassSymbolTile: View {
-    let symbol: String
-    let color: Color
-    var side: CGFloat = 30
-
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: side * 0.53, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: side, height: side)
-            .background(color.gradient, in: RoundedRectangle(cornerRadius: side * 0.24, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
-extension BCDSettingsSection {
-    /// Silverspot (2026-12-12): the colour of the section's tile in the native interface's list (BCDGlassSymbolTile).
-    var tile: Color {
-        switch self {
-        case .accounts: return .blue
-        case .jit: return .yellow
-        case .dock: return .brown
-        case .memory: return .green
-        case .graphics: return .indigo
-        case .appearance: return .pink
-        case .controls: return .red
-        case .storage: return .gray
-        case .dotnet: return .purple
-        case .vcruntime: return .teal
-        case .gecko: return .cyan
-        case .logs: return .orange
-        case .feedback: return .mint
-        case .recommended: return .green
-        case .all: return .gray
-        case .developer: return .orange
-        case .updates: return .blue
-        case .about: return .gray
-        }
-    }
-}
-
 /// Home's own heading: the date small above the page's name, as the App Store's Today has it.
 struct BCDGlassPageHeading: View {
     let title: String
@@ -392,7 +350,10 @@ struct BCDGlassSearchView: View {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 Button { run(item) } label: {
                     HStack(spacing: 14) {
-                        BCDGlassSymbolTile(symbol: item.symbol, color: item.color)
+                        Image(systemName: item.symbol)
+                            .font(.system(size: 17))
+                            .foregroundStyle(BCDStyle.textSoft)
+                            .frame(width: 26)
                         Text(item.title).font(.system(size: 16)).foregroundStyle(BCDStyle.text)
                         Spacer(minLength: 8)
                         if let count = item.count {
@@ -407,7 +368,7 @@ struct BCDGlassSearchView: View {
                 .buttonStyle(.plain)
                 .bcdFocusable("search.browse." + item.id, cornerRadius: 14) { run(item) }
                 .accessibilityLabel(item.count.map { "\(item.title), \($0)" } ?? item.title)
-                if index < items.count - 1 { Divider().overlay(BCDStyle.stroke).padding(.leading, 58) }
+                if index < items.count - 1 { Divider().overlay(BCDStyle.stroke).padding(.leading, 54) }
             }
         }
         .background(BCDStyle.surface, in: RoundedRectangle(cornerRadius: BCDGlassMetrics.card, style: .continuous))
@@ -483,18 +444,6 @@ struct BCDBrowseItem: Identifiable {
     let count: Int?
     let run: Run
 
-    /// The tile behind the symbol (BCDGlassSymbolTile), by what the row is about.
-    var color: Color {
-        switch id {
-        case "installed": return .green
-        case "all": return .blue
-        case "downloads": return .cyan
-        case "files": return .gray
-        case "mods": return .purple
-        case "add": return .orange
-        default: return .indigo
-        }
-    }
 }
 
 /// A folder the Search page's file browser opens.

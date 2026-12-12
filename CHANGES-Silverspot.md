@@ -359,14 +359,15 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 The owner's new direction: modern, Liquid Glass, like an app Apple wrote. In the native interface, Play, the second buttons, the game
 page's action chips and the Library's filters are capsules of Liquid Glass (tinted for the one action that matters); cards, covers
 and the Continue card take iOS 26's larger continuous corners; Home has its own heading with the date; a shelf's title with a chevron
-is the way to everything; Settings' list and Search's Browse draw their symbols on coloured tiles. Before iOS 26, and with Reduce
+is the way to everything. Symbols in lists stay one quiet colour (coloured tiles were tried and taken out: the owner wants no
+coloured icons). Before iOS 26, and with Reduce
 Transparency or Increase Contrast, the capsules are filled flat. BCD's classic interface and Edition are unchanged. Photographed in
 CI; not tried on a device.
 - **New:** `tests/host/check-silverspot-glass.py`, `docs/silverspot/liquid-glass.md`.
-- **Modified (BCD's):** `app/Madeira/BCDGlass.swift` (`BCDGlassMetrics`, `BCDGlassCapsule`, `BCDGlassSymbolTile`,
-  `BCDGlassPageHeading`, the shelf header, the tiles' colours), `BCDStyle.swift` (the two button styles and `bcdCard` in the native
+- **Modified (BCD's):** `app/Madeira/BCDGlass.swift` (`BCDGlassMetrics`, `BCDGlassCapsule`, `BCDGlassPageHeading`, the shelf
+  header), `BCDStyle.swift` (the two button styles and `bcdCard` in the native
   interface), `BCDHomeView.swift`, `BCDFrontEnd.swift` (Home's bar has no title), `BCDLibraryView.swift`, `BCDGamePage.swift`,
-  `BCDComponents.swift`, `BCDSettings.swift`, `.github/workflows/build-ipa.yml` (the check).
+  `BCDComponents.swift`, `.github/workflows/build-ipa.yml` (the check).
 
 ### The starting screen says about how long is left
 From a game's second start on, the starting screen's note ends with "about 12 s left", counted from the last start that reached its
