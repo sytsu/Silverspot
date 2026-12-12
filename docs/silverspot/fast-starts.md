@@ -21,6 +21,7 @@ is off.
 | DXMT's shader cache for 64-bit games | Settings switch, `env.SILVERSPOT_DXMT_CACHE_64` | [shader-caches.md](shader-caches.md) |
 | Direct3D 12 pipeline archives and their manifest | Settings switch, `pso-archive`, `pso-manifest` | [pipeline-manifest.md](pipeline-manifest.md) |
 | The shader scavenger at Prepare | `shader-scavenge` | [shader-scavenger.md](shader-scavenger.md) |
+| Startup files read ahead, also before the tap (2026-12-12) | `readahead` | [next-speed.md](next-speed.md) |
 
 The lanes that swap parts of a game for native ones (C runtime, middleware, Godot, .NET, a game's ARM64 build) and display-paced
 frame caps stay behind `experimental-speed = 1`. That switch also turns on everything above when `fast-starts = 0`.

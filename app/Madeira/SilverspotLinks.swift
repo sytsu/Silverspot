@@ -169,8 +169,14 @@ import UniformTypeIdentifiers
             MainActor.assumeIsolated { SilverspotLinks.shared.refresh() }
         }
         center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { SilverspotLinks.shared.refresh() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+                MainActor.assumeIsolated {
+                    SilverspotLinks.shared.refresh()
+                    SilverspotReadAhead.warmContinue()   // the game to continue is read ahead before its Play is tapped (SilverspotReadAhead.swift)
+                }
+            }
         }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { MainActor.assumeIsolated { SilverspotReadAhead.warmContinue() } }
     }
 
     struct Known: Codable, Equatable {

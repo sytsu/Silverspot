@@ -165,7 +165,7 @@ final class SilverspotLaunchTimeline {
         let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
-        SilverspotReadAhead.shared.begin(game: game?.id)   // L4: read the last start's files ahead, record this one's (off by default)
+        SilverspotReadAhead.shared.begin(game: game?.id)   // L4: read the last start's files ahead, record this one's (on with fast-starts)
         SilverspotCompat.shared.begin(game: game?.id)   // X1: an opt-in report at the session's end (off by default)
     }
 

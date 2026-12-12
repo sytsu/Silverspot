@@ -583,6 +583,8 @@ extension BCDGamePageLive {
         let note = prepare.notes[game.id]
         let busy = prepare.preparing == game.id
         let when = SilverspotPrepare.preparedAt(game.id).map { "Last prepared \(BCDFormat.dateTime($0))." }
+        // The page of an installed game is open: its startup files are read ahead before Play is tapped (SilverspotReadAhead.swift).
+        if game.state.isInstalled { SilverspotReadAhead.shared.warm(game: game.id, running: LibraryModel.shared.current != nil) }
         let row = BCDGameSetting(
             id: SilverspotPrepare.rowID, title: busy ? "Stop preparing" : "Prepare for a fast start", kind: .action,
             note: note ?? (busy ? "Running now. Silverspot closes the game by itself when it stops translating new code."

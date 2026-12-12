@@ -355,6 +355,16 @@ yet. It records what was checked, what is ready (E1, N2) and the order of work. 
 
 ## 2026-12-12
 
+### Startup files are read ahead by default, and before Play is tapped
+Read-ahead (2026-12-04) was off unless `readahead = 1`. It is now on with `fast-starts`, and a game's recorded startup files are
+also read ahead when its page opens and when Silverspot comes to the front with a game to continue, so they are in memory before
+the tap. `docs/silverspot/next-speed.md` holds the plan for the next speed work (a second game without a restart, a warm session,
+kept code placed ahead, shared block maps). Not tried on a device.
+- **New:** `docs/silverspot/next-speed.md`.
+- **Changed:** `app/Madeira/SilverspotReadAhead.swift` (`enabled`, `shouldWarm`, `warm`, `warmContinue`), `SilverspotLinks.swift`,
+  `SilverspotPrepare.swift`, `SilverspotLaunchTimeline.swift` (a comment), `build/tools/gen-config-catalog.py` and the generated
+  catalog (`readahead` on by default), `tests/host/check-silverspot-readahead.py`, `docs/silverspot/fast-starts.md`.
+
 ### A game no longer starts by itself
 A game could start although nobody tapped it in this run of Silverspot: after a Steam download ended (Prepare after a download was on
 by default and started the game 3 s later, or at the next opening within a day), after Play was tapped while a restart was needed

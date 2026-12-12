@@ -233,10 +233,11 @@ OVERLAY = {
                         "other players' reports say. 0 (default): nothing is sent or fetched."},
     # Silverspot (2026-12-04): startup reads recorded and read ahead (app/Madeira/SilverspotReadAhead.swift, brief L4).
     "readahead": {"category": "App & front end", "title": "Read a game's startup files ahead",
-                "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotReadAhead.swift"],
-                "note": "1: during the first minute of each start Silverspot notes the large files the game keeps open, and at the next "
-                        "Play asks iOS to read them ahead (at most 128 MB a file, 1 GB in all, stopping when memory runs low) while "
-                        "Wine and Steam start. readahead = 0 in a game's file leaves it out. Logs [readahead]. Not tried on a device yet."},
+                "kind": "bool", "default": "1", "sources": ["app/Madeira/SilverspotReadAhead.swift"],
+                "note": "On with fast-starts (no line), 1: always, 0: off. During the first minute of each start Silverspot notes the "
+                        "large files the game keeps open; when the game's page opens, when Silverspot comes to the front with a game to "
+                        "continue, and at Play, it asks iOS to read them ahead (at most 128 MB a file, 1 GB in all, stopping when "
+                        "memory runs low). readahead = 0 in a game's file leaves it out. Logs [readahead]. Not tried on a device yet."},
     # Silverspot (2026-12-04): Graphics: Automatic (app/Madeira/SilverspotGraphicsAuto.swift, brief G3).
     "graphics-auto": {"category": "Graphics", "title": "Graphics: Automatic (Direct3D backend per game)",
                 "kind": "bool", "default": "0", "sources": ["app/Madeira/SilverspotGraphicsAuto.swift"],

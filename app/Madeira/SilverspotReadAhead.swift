@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Silverspot (2026-12-04): record a game's startup files and read them ahead at the next Play (brief L4). Off until tried on a device.
+// Silverspot (2026-12-04): record a game's startup files and read them ahead at the next Play (brief L4).
+// Silverspot (2026-12-12): on with fast-starts, and read ahead before the tap too (docs/silverspot/next-speed.md). Not tried on a device.
 
 import Darwin
 import Foundation
 import os
 
-// With bcd.cfg's readahead = 1 (a game's own readahead = 0 leaves it out):
+// With fast-starts on (the default), or bcd.cfg's readahead = 1; readahead = 0 turns it off (in a game's own file: for that game):
 // - Record: for the first 60 s of each start, every 0.25 s, the files Silverspot's process holds open (Wine runs in this process, so
 //   these are the game's) are listed with proc_pidinfo and F_GETPATH; regular files of 64 KB or more outside the app bundle are kept
 //   in the order first seen, with their sizes. Files opened and closed between two looks are missed; the big archives a game keeps
@@ -15,6 +16,9 @@ import os
 // - Replay: at the next Play (SilverspotLaunchTimeline.begin, the tap), a utility-QoS thread asks the kernel to read each file ahead
 //   (fcntl F_RDADVISE), in the recorded order: at most 128 MB a file and 1 GB in all, and it stops when iOS leaves Silverspot less than
 //   1.5 GB (os_proc_available_memory). The page cache it fills is clean file memory, not the app's own.
+// - Before the tap (2026-12-12): when a game's page opens, or Silverspot comes to the front with a game to continue, the same list is
+//   read ahead once per run of the app (two games at most), so the files are in memory when Play is tapped. Not while a game runs,
+//   in Low Power Mode or when the device is hot.
 // Log tag: [readahead].
 final class SilverspotReadAhead: @unchecked Sendable {
     static let shared = SilverspotReadAhead()
@@ -42,13 +46,29 @@ final class SilverspotReadAhead: @unchecked Sendable {
     private var files: [File] = []
     private var replaying = false
 
-    static var on: Bool { MadeiraConfig.get(key) == "1" }
+    static let warmLimit = 2
+
+    /// readahead: "1" on, "0" off; no line: on with fast-starts. Pure.
+    static func enabled(setting: String?, fastStarts: Bool) -> Bool { setting == "1" || (setting != "0" && fastStarts) }
+
+    /// Whether a game's list is read ahead before Play is tapped: once per run of the app, `warmLimit` games at most. Pure.
+    static func shouldWarm(on: Bool, already: [String], game: String, running: Bool, lowPower: Bool, hot: Bool) -> Bool {
+        on && !running && !lowPower && !hot && !already.contains(game) && already.count < warmLimit
+    }
+
+    static var on: Bool { enabled(setting: MadeiraConfig.get(key), fastStarts: SilverspotTranslationCache.fastStarts || SilverspotTranslationCache.experimentalSpeed) }
 
     // MARK: Hooks (SilverspotLaunchTimeline)
 
     /// Play was tapped: read the last list ahead and record this start's.
     func begin(game id: String?) {
-        guard Self.on, let id, id != "unknown", !Self.gameOptedOut() else { return }
+        guard Self.on, let id, id != "unknown" else { return }
+        // The game's own readahead = 0, or (unless readahead = 1 was written) a game whose faster starts fell back: nothing is read
+        // ahead or recorded, and the list from before goes, so nothing is read ahead before the tap either.
+        guard !Self.gameOptedOut() else {
+            queue.async { if let url = Self.file(id) { try? FileManager.default.removeItem(at: url) } }
+            return
+        }
         queue.async { [self] in
             stopTimer(save: true)
             if let list = Self.load(id) { replay(list) }
@@ -72,7 +92,33 @@ final class SilverspotReadAhead: @unchecked Sendable {
     /// A game's own readahead = 0.
     private static func gameOptedOut() -> Bool {
         guard let entry = LibraryModel.shared.activeEntry else { return false }
-        return GameProfile(windowsPath: entry.windowsPath).get(key) == "0"
+        if GameProfile(windowsPath: entry.windowsPath).get(key) == "0" { return true }
+        return MadeiraConfig.get(key) != "1" && SilverspotFastStart.fellBack(entry.windowsPath) != nil
+    }
+
+    // MARK: Before the tap (Silverspot, 2026-12-12)
+
+    /// Games read ahead before the tap in this run of the app.
+    private var warmed: [String] = []
+
+    /// A game's page opened, or Silverspot came to the front with a game to continue: its last list is read ahead now.
+    func warm(game id: String, running: Bool) {
+        let on = Self.on, lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let thermal = ProcessInfo.processInfo.thermalState
+        let hot = thermal == .serious || thermal == .critical
+        queue.async { [self] in
+            guard timer == nil, Self.shouldWarm(on: on, already: warmed, game: id, running: running, lowPower: lowPower, hot: hot),
+                  let list = Self.load(id) else { return }
+            warmed.append(id)
+            replay(list, why: "before Play")
+        }
+    }
+
+    /// Silverspot is in front with nothing running: the game to continue (the most recently played installed one).
+    @MainActor static func warmContinue() {
+        guard LibraryModel.shared.current == nil,
+              let game = BCDLiveStore.shared.store.recent.first(where: { $0.state.isInstalled && !$0.isWindowsDesktop }) else { return }
+        shared.warm(game: game.id, running: false)
     }
 
     // MARK: Recording
@@ -133,7 +179,7 @@ final class SilverspotReadAhead: @unchecked Sendable {
 
     // MARK: Replay
 
-    private func replay(_ list: List) {
+    private func replay(_ list: List, why: String = "at Play") {
         guard !replaying else { return }
         replaying = true
         defer { replaying = false }
@@ -150,7 +196,7 @@ final class SilverspotReadAhead: @unchecked Sendable {
             if fcntl(fd, F_RDADVISE, &advice) != -1 { advised += length; count += 1 }
             close(fd)
         }
-        LogStore.shared.log("[readahead] \(list.game): \(count) file(s), \(advised >> 20) MB read ahead in "
+        LogStore.shared.log("[readahead] \(list.game): \(count) file(s), \(advised >> 20) MB read ahead \(why) in "
                             + String(format: "%.2f", Date().timeIntervalSince(t0)) + " s" + (stoppedForMemory ? " (stopped: memory)" : ""))
     }
 
