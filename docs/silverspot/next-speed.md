@@ -60,8 +60,9 @@ setup, because the first session's permanent objects are still there ([relaunch.
 2. **Reset the server.** Free the server's global state at session end (`wine/server`: the object lists, the registry, the master
    socket) so a new session can start in the same process. A build-time patch script over `wine/`, never a commit in the submodule.
 
-Way 1 also gives A2. Start by listing every per-run `getenv` in FEX, winemetal and DXMT (a host script can do this). Needs a device
-to prove; `env.MADEIRA_ONE_SESSION_PER_RUN = 0` already lets a tester see where the second session stops.
+Way 1 also gives A2, but it is large: a count on 2026-12-12 (`grep` for `getenv("NAME")`) finds about 600 distinct names read from
+the environment (FEX 59, DXMT 37, madeira-d3d12 11, the build's patches 396, the app's Wine bridge 78, Wine's unix side 31), many
+of them read once and kept. Way 2 touches one program (the server) and is the one to try first. Either needs a device to prove; `env.MADEIRA_ONE_SESSION_PER_RUN = 0` already lets a tester see where the second session stops.
 
 ### A2. A warm session
 
