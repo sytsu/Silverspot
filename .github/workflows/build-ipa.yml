@@ -103,6 +103,7 @@ jobs:
           python3 tests/host/check-silverspot-ab.py
           python3 tests/host/check-silverspot-code-maps.py
           python3 tests/host/check-silverspot-relaunch.py
+          python3 tests/host/check-silverspot-glass.py
           python3 tests/host/check-silverspot-fex-range-wrap.py
           python3 tests/host/check-silverspot-qpc32.py
           python3 tests/host/check-silverspot-dxmt-upstream.py
