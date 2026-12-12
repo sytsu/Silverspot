@@ -691,8 +691,9 @@ private struct BCDDuoFrontEnd: View {
                     else { BCDBackdrop() }
                 }
             }
-            .navigationTitle(item.title)
-            .navigationBarTitleDisplayMode(.large)
+            // Silverspot (2026-12-12): Home writes its own heading in the page (BCDGlassPageHeading), so its bar has no title.
+            .navigationTitle(item == .home && !BCDInterfaceDesign.isEdition ? "" : item.title)
+            .navigationBarTitleDisplayMode(item == .home && !BCDInterfaceDesign.isEdition ? .inline : .large)
             .toolbar(.visible, for: .navigationBar)
             .toolbar {
                 if !BCDInterfaceDesign.isEdition {

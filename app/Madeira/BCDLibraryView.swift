@@ -647,21 +647,18 @@ struct BCDDuoLibraryView: View {
     private var nativeChips: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
+                HStack(spacing: 8) {
                     ForEach(availableFilters) { item in
-                        // Silverspot: plain text tabs, as Steam's library has them: the chosen one in full white with a short accent line
-                        // under it, the others grey. No pills or glass (the count is read out, not shown).
+                        // Silverspot (2026-12-12): capsules of Liquid Glass, the chosen one tinted (the App Store's and Photos' filters).
+                        // The count is read out, not shown.
                         Button { filterKey = item.rawValue } label: {
                             Text(item.title)
-                                .font(.system(size: 15, weight: filter == item ? .semibold : .regular))
-                                .foregroundStyle(filter == item ? BCDStyle.text : BCDStyle.textSoft)
-                                .padding(.horizontal, 8)
+                                .font(.system(size: 15, weight: filter == item ? .semibold : .medium))
+                                .foregroundStyle(filter == item ? BCDStyle.onAccent : BCDStyle.text)
+                                .padding(.horizontal, 15)
+                                .frame(height: 36)
+                                .modifier(BCDGlassCapsule(tint: filter == item ? BCDStyle.violet : nil))
                                 .frame(minHeight: 44)
-                                .overlay(alignment: .bottom) {
-                                    if filter == item {
-                                        RoundedRectangle(cornerRadius: 1).fill(BCDStyle.violet).frame(height: 2).padding(.horizontal, 8)
-                                    }
-                                }
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)

@@ -2374,8 +2374,10 @@ struct BCDGamePage: View {
             }
         }
         .padding(.horizontal, 16).padding(.vertical, m.pad ? 10 : 6)
-        .background(BCDStyle.surface.opacity(0.88), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(BCDStyle.stroke, lineWidth: 1))
+        // Silverspot (2026-12-12): in the native interface the facts are an inset list as iOS 26 draws one: a large corner, no outline.
+        .background(BCDStyle.surface.opacity(0.88), in: RoundedRectangle(cornerRadius: BCDDuoFeatures.active ? BCDGlassMetrics.card : 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: BCDDuoFeatures.active ? BCDGlassMetrics.card : 18, style: .continuous)
+            .strokeBorder(BCDStyle.stroke.opacity(BCDDuoFeatures.active ? 0 : 1), lineWidth: 1))
     }
 
     private func factRow(_ fact: BCDGameFact, _ m: BCDGamePageMetrics, link: Bool) -> some View {
@@ -2499,10 +2501,10 @@ private struct BCDGameChipStyle: ButtonStyle {
             .foregroundStyle(BCDStyle.text)
             .padding(.horizontal, height < 44 ? 14 : 18)
             .frame(height: height)
-            // Silverspot: the native interface's secondary buttons are plain filled rectangles with a modest corner, not outlined pills.
+            // Silverspot (2026-12-12): the native interface's secondary buttons are capsules of clear Liquid Glass (BCDGlass.swift).
             .background {
                 if BCDDuoFeatures.active {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(BCDStyle.surfaceRaised.opacity(configuration.isPressed ? 0.7 : 1))
+                    Color.clear.modifier(BCDGlassCapsule(pressed: configuration.isPressed))
                 } else {
                     Capsule().fill(BCDStyle.surface.opacity(configuration.isPressed ? 0.7 : 0.92))
                         .overlay(Capsule().strokeBorder(BCDStyle.stroke, lineWidth: 1))

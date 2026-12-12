@@ -272,7 +272,7 @@ struct BCDCoverCard: View {
         .accessibilityLabel(game.title)
     }
 
-    private var radius: CGFloat { BCDDuoFeatures.active ? (layout == .pad ? 8 : 6) : (layout == .pad ? 14 : 12) }
+    private var radius: CGFloat { BCDDuoFeatures.active ? BCDGlassMetrics.cover(pad: layout == .pad) : (layout == .pad ? 14 : 12) }
 
     /// A download or install in progress shows as a thin bar across the cover.
     private var progress: Double? {

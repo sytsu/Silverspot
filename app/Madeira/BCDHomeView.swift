@@ -125,6 +125,8 @@ struct BCDHomeView: View {
         if layout == .phoneLandscape { hero = min(hero, max(150, height * 0.5)) }
         let tile: CGFloat = layout == .pad ? 240 : layout == .phonePortrait ? 186 : 168
         return VStack(alignment: .leading, spacing: layout == .pad ? 30 : 24) {
+            // Silverspot (2026-12-12): Home's own heading (the navigation bar's title is empty there; BCDFrontEnd.swift).
+            if layout != .phoneLandscape { BCDGlassPageHeading(title: "Home").padding(.bottom, layout == .pad ? -10 : -8) }
             heroCard().frame(height: hero).bcdScrollTarget("home.hero", if: true)
             recentRow(tile: tile).bcdScrollTarget("home.recent.row", if: true)
             if !store.downloads.isEmpty {
@@ -209,11 +211,11 @@ struct BCDHomeView: View {
                             // While its Play turns JIT on first, as the classic Play button said so.
                             let waiting = store.startingJIT == game.id
                             if desktopAsUtility {
-                                // Silverspot: a solid Play button with a modest corner, the one filled control on Home.
+                                // Silverspot (2026-12-12): Play in a capsule of tinted Liquid Glass, the one coloured control on Home.
                                 Label(waiting ? "Turning on JIT…" : "Play", systemImage: waiting ? "bolt.fill" : "play.fill")
                                     .font(.system(size: 16, weight: .semibold)).foregroundStyle(BCDStyle.onAccent)
-                                    .padding(.horizontal, 22).padding(.vertical, 10)
-                                    .background(BCDStyle.violet, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .padding(.horizontal, 22).padding(.vertical, 11)
+                                    .modifier(BCDGlassCapsule(tint: BCDStyle.violet))
                             } else {
                                 Label(waiting ? "Turning on JIT…" : "Play", systemImage: waiting ? "bolt.fill" : "play.fill")
                                     .font(BCDStyle.label(14)).foregroundStyle(BCDStyle.onAccent)
@@ -226,10 +228,10 @@ struct BCDHomeView: View {
                     }
                     .padding(layout == .pad ? 26 : compact ? 12 : 18)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: desktopAsUtility ? 12 : 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: desktopAsUtility ? 12 : 22, style: .continuous).strokeBorder(Color.white.opacity(desktopAsUtility ? 0 : 0.1), lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: desktopAsUtility ? BCDGlassMetrics.hero : 22, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: desktopAsUtility ? BCDGlassMetrics.hero : 22, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
             }
-            .bcdFocusable(desktopAsUtility ? "home.continue.\(game.id)" : "home.continue", cornerRadius: desktopAsUtility ? 12 : 22) { store.actions?.play(game) }
+            .bcdFocusable(desktopAsUtility ? "home.continue.\(game.id)" : "home.continue", cornerRadius: desktopAsUtility ? BCDGlassMetrics.hero : 22) { store.actions?.play(game) }
             .accessibilityLabel("Continue playing \(game.title)")
         } else {
             Button(action: openLibrary) {

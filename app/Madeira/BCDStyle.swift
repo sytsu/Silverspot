@@ -295,12 +295,13 @@ struct BCDPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @ViewBuilder func makeBody(configuration: Configuration) -> some View {
         if BCDDuoFeatures.active {
-        // Silverspot: a solid accent button with a modest corner, as Steam's Play and Install are: the one filled control on a screen.
+        // Silverspot (2026-12-12): a capsule of tinted Liquid Glass, the one coloured control on a screen (BCDGlass.swift).
         configuration.label
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(BCDStyle.onAccent)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(BCDStyle.violet.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .modifier(BCDGlassCapsule(tint: BCDStyle.violet, pressed: configuration.isPressed))
+            .contentShape(Capsule())
             .opacity(enabled ? 1 : 0.45)
         } else if BCDInterfaceDesign.isEdition {
             configuration.label
@@ -337,11 +338,13 @@ struct BCDSecondaryButtonStyle: ButtonStyle {
 struct BCDOutlineButtonStyle: ButtonStyle {
     @ViewBuilder func makeBody(configuration: Configuration) -> some View {
         if BCDDuoFeatures.active {
+        // Silverspot (2026-12-12): the same capsule in clear glass.
         configuration.label
             .font(.system(size: 16, weight: .medium))
             .foregroundStyle(BCDStyle.text)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(BCDStyle.surfaceRaised.opacity(configuration.isPressed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .modifier(BCDGlassCapsule(pressed: configuration.isPressed))
+            .contentShape(Capsule())
         } else if BCDInterfaceDesign.isEdition {
             configuration.label
                 .font(BCDStyle.label(16)).foregroundStyle(BCDStyle.text)
@@ -363,8 +366,8 @@ struct BCDOutlineButtonStyle: ButtonStyle {
 extension View {
     /// A BCD card: raised surface, hairline border, rounded corners.
     func bcdCard(padding: CGFloat = 16) -> some View {
-        // Silverspot: the native interface's cards are quieter: a smaller corner and no outline, the surface alone separating them.
-        let radius: CGFloat = BCDDuoFeatures.active || BCDInterfaceDesign.isEdition ? 12 : 20
+        // Silverspot: the native interface's cards have no outline, the surface alone separating them, and iOS 26's large corner.
+        let radius: CGFloat = BCDDuoFeatures.active ? BCDGlassMetrics.card : BCDInterfaceDesign.isEdition ? 12 : 20
         return self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(BCDStyle.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))

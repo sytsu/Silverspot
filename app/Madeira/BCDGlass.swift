@@ -5,9 +5,10 @@
 
 import SwiftUI
 
-// Silverspot's native interface (BCDDuoFeatures.active; Settings › Appearance › Interface). Direction, from the owner: calm and plain,
-// closer to Steam's library and Delta than to a showcase. ENERGY 1 / RHYTHM 1 / MOTION 1. The game artwork carries the colour;
-// everything around it is a neutral slate with one blue accent for the action that matters (Play, Install, a selected tab).
+// Silverspot's native interface (BCDDuoFeatures.active; Settings › Appearance › Interface). Direction, from the owner (2026-12-12):
+// modern, Liquid Glass, like an app Apple wrote. The rule is Apple's: glass is for the layer of controls that floats over the content
+// (the bars, Play, the action capsules, the filter chips); the content itself (covers, cards, lists) stays opaque, with large
+// continuous corners that sit inside one another. The game artwork carries the colour; one accent marks the action that matters.
 //   • the system tab bar, which shrinks while a page scrolls down, with Search as its own button;
 //   • a bar above the tab bar (`BCDGlassMiniPlayer`): the download in progress, else the game to continue, with its Play button;
 //   • Home as one Continue card and shelves (`BCDGlassSectionHeader`), the Library as covers with the title and state under them;
@@ -103,7 +104,7 @@ struct BCDGlassMiniPlayer: View {
             }
         }
         .frame(width: side, height: side)
-        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func title(_ now: BCDGlassNowPlaying) -> String {
@@ -181,30 +182,138 @@ struct BCDGlassMiniPlayer: View {
     }
 }
 
+// MARK: - Shapes and glass (Silverspot, 2026-12-12)
+
+/// The native interface's corners: content in large continuous rounded rectangles, controls in capsules.
+enum BCDGlassMetrics {
+    /// Cards and grouped lists, as iOS 26's inset lists.
+    static let card: CGFloat = 24
+    /// Home's Continue card.
+    static let hero: CGFloat = 28
+    /// A cover in a shelf or the grid.
+    static func cover(pad: Bool) -> CGFloat { pad ? 14 : 12 }
+}
+
+/// A control's capsule of Liquid Glass (iOS 26): tinted for the action that matters, clear for the rest. Before iOS 26, and with
+/// Reduce Transparency or Increase Contrast, the same capsule filled flat.
+struct BCDGlassCapsule: ViewModifier {
+    var tint: Color? = nil
+    var pressed = false
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isEnabled) private var enabled
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !reduceTransparency, contrast != .increased {
+            content.glassEffect(.regular.tint(tint).interactive(enabled), in: Capsule())
+        } else {
+            content.background((tint ?? BCDStyle.surfaceRaised).opacity(pressed ? 0.75 : 1), in: Capsule())
+        }
+    }
+}
+
+/// A list row's symbol on a coloured rounded tile, as the Settings app draws them.
+struct BCDGlassSymbolTile: View {
+    let symbol: String
+    let color: Color
+    var side: CGFloat = 30
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: side * 0.53, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: side, height: side)
+            .background(color.gradient, in: RoundedRectangle(cornerRadius: side * 0.24, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+extension BCDSettingsSection {
+    /// Silverspot (2026-12-12): the colour of the section's tile in the native interface's list (BCDGlassSymbolTile).
+    var tile: Color {
+        switch self {
+        case .accounts: return .blue
+        case .jit: return .yellow
+        case .dock: return .brown
+        case .memory: return .green
+        case .graphics: return .indigo
+        case .appearance: return .pink
+        case .controls: return .red
+        case .storage: return .gray
+        case .dotnet: return .purple
+        case .vcruntime: return .teal
+        case .gecko: return .cyan
+        case .logs: return .orange
+        case .feedback: return .mint
+        case .recommended: return .green
+        case .all: return .gray
+        case .developer: return .orange
+        case .updates: return .blue
+        case .about: return .gray
+        }
+    }
+}
+
+/// Home's own heading: the date small above the page's name, as the App Store's Today has it.
+struct BCDGlassPageHeading: View {
+    let title: String
+
+    /// "SATURDAY, DECEMBER 12", from numbers: no ICU date formatter is built while the interface draws (tests/host/check-bcd-game-page.py).
+    static func today(_ date: Date = Date(), calendar: Calendar = .current) -> String {
+        let days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"]
+        let months = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"]
+        let c = calendar.dateComponents([.weekday, .month, .day], from: date)
+        guard let w = c.weekday, let m = c.month, let d = c.day, (1...7).contains(w), (1...12).contains(m) else { return "" }
+        return "\(days[w - 1]), \(months[m - 1]) \(d)"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Self.today())
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(BCDStyle.textSoft)
+            Text(title)
+                .font(.system(size: 34, weight: .bold))
+                .foregroundStyle(BCDStyle.text)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 // MARK: - Section headers
 
-/// A shelf's title, with "See All" on the right when it leads somewhere (the iOS convention).
+/// A shelf's title; with a chevron, the whole title is the button to see everything (Apple Music's and the App Store's shelves).
 struct BCDGlassSectionHeader: View {
     let title: String
     var action: (() -> Void)? = nil
     @Environment(\.bcdLayout) private var layout
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.system(size: layout == .pad ? 22 : 20, weight: .semibold))
-                .foregroundStyle(BCDStyle.text)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
+        HStack(spacing: 0) {
             if let action {
-                Button("See All", action: action)
-                    .font(.system(size: 15))
-                    .foregroundStyle(BCDStyle.lavender)
-                    .buttonStyle(.plain)
+                Button(action: action) {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        words
+                        Image(systemName: "chevron.right").font(.system(size: 15, weight: .bold)).foregroundStyle(BCDStyle.textSoft)
+                    }
                     .frame(minHeight: 44)
-                    .accessibilityLabel("See all: \(title)")
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("See all: \(title)")
+            } else {
+                words
             }
+            Spacer(minLength: 8)
         }
+    }
+
+    private var words: some View {
+        Text(title)
+            .font(.system(size: layout == .pad ? 24 : 22, weight: .bold))
+            .foregroundStyle(BCDStyle.text)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -283,10 +392,7 @@ struct BCDGlassSearchView: View {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 Button { run(item) } label: {
                     HStack(spacing: 14) {
-                        Image(systemName: item.symbol)
-                            .font(.system(size: 17))
-                            .foregroundStyle(BCDStyle.textSoft)
-                            .frame(width: 26)
+                        BCDGlassSymbolTile(symbol: item.symbol, color: item.color)
                         Text(item.title).font(.system(size: 16)).foregroundStyle(BCDStyle.text)
                         Spacer(minLength: 8)
                         if let count = item.count {
@@ -295,16 +401,16 @@ struct BCDGlassSearchView: View {
                         Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(BCDStyle.textSoft.opacity(0.7))
                     }
                     .padding(.horizontal, 14)
-                    .frame(minHeight: 48)
+                    .frame(minHeight: 52)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .bcdFocusable("search.browse." + item.id, cornerRadius: 10) { run(item) }
+                .bcdFocusable("search.browse." + item.id, cornerRadius: 14) { run(item) }
                 .accessibilityLabel(item.count.map { "\(item.title), \($0)" } ?? item.title)
-                if index < items.count - 1 { Divider().overlay(BCDStyle.stroke).padding(.leading, 54) }
+                if index < items.count - 1 { Divider().overlay(BCDStyle.stroke).padding(.leading, 58) }
             }
         }
-        .background(BCDStyle.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(BCDStyle.surface, in: RoundedRectangle(cornerRadius: BCDGlassMetrics.card, style: .continuous))
     }
 
     private func rows(_ games: [BCDGame]) -> some View {
@@ -314,7 +420,7 @@ struct BCDGlassSearchView: View {
                     HStack(spacing: 12) {
                         BCDGameArt(game: game, kind: .cover, showTitle: false)
                             .frame(width: 40, height: 60)
-                            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(game.title).font(.system(size: 16)).lineLimit(1)
                             HStack(spacing: 6) {
@@ -376,6 +482,19 @@ struct BCDBrowseItem: Identifiable {
     let symbol: String
     let count: Int?
     let run: Run
+
+    /// The tile behind the symbol (BCDGlassSymbolTile), by what the row is about.
+    var color: Color {
+        switch id {
+        case "installed": return .green
+        case "all": return .blue
+        case "downloads": return .cyan
+        case "files": return .gray
+        case "mods": return .purple
+        case "add": return .orange
+        default: return .indigo
+        }
+    }
 }
 
 /// A folder the Search page's file browser opens.
