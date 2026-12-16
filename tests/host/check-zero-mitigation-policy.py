@@ -235,7 +235,7 @@ _r624 = ['control', 'no-more-room-in-hell', 'red-faction', 'from-the-darkness', 
          'power-drill-massacre', 'hellblade-senuas-sacrifice', 'valheim', 'overcooked-2',
          'oxygen-not-included', 'caravan-sandwitch', 'dragon-age-origins', 'reskate', 'haak',
          'bioshock-remastered-epic', 'hollow-knight-silksong', 'hollow-knight', 'burnout-paradise', 'poppy-playtime', 'dark-souls-ptde', 'saints-row-the-third', 'sleeping-dogs-definitive-edition', 'call-of-duty-black-ops']   # round 626 (agents T, U1, U2, A2, G1, P, V)   # round 625 (owner's items 10, 12, 13, 14); round 624 (the ten analysis reports of tur624; Borderlands GOTY Enhanced, agent A S7; Dead Space (2023), Discord)
-_ids = [r['id'] for r in recs['rules']]
+_ids = [r['id'] for r in recs['rules'] if not r['id'].startswith('silverspot-')]   # Silverspot's own rows stand before "standard" too
 check('the rule stands before "standard" (the last rule), after it only the round-602 lists, The Adventures of Elliot and the round-620/623 lists',
       _ids[_ids.index('glyphica-typing-survival'):] == ['glyphica-typing-survival', 'grand-theft-auto-iii', 'postal-2', 'hotline-miami', 'max-payne-2',
                                                       'pico-park', 'dont-starve-together', 'a-hat-in-time', 'the-adventures-of-elliot'] + _r620 + _r624

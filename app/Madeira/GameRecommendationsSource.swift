@@ -143,7 +143,8 @@ enum RecommendationsStore {
         for old in lists {
             if let why = list.regression(from: old) { throw RecommendationsError.regression(why) }
         }
-        return list
+        // Silverspot: BCD's signed list plus Silverspot's own rows from the built-in list.
+        return list.withSilverspotRules(from: builtInFile()?.list(build: build, origin: .builtIn))
     }
 
     static func kept() -> (json: Data, signature: Data)? {

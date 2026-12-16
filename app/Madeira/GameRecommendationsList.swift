@@ -1314,10 +1314,29 @@ struct GameRecommendationList {
         let mine = Dictionary(rules.map { ($0.recommendation.id, $0.recommendation.version) }, uniquingKeysWith: { a, _ in a })
         for rule in old.rules {
             let id = rule.recommendation.id
+            // Silverspot: its own rows are not in BCD's online list; withSilverspotRules carries them over.
+            if Self.isSilverspotRule(id) { continue }
             guard let version = mine[id] else { return "it has no rule \(id)" }
             if version < rule.recommendation.version { return "\(id) v\(version) is older than v\(rule.recommendation.version)" }
         }
         return nil
+    }
+
+    /// Silverspot: rows of this fork's own ("silverspot-" ids), kept in the built-in list only.
+    static let silverspotPrefix = "silverspot-"
+    static func isSilverspotRule(_ id: String) -> Bool { id.hasPrefix(silverspotPrefix) }
+
+    /// Silverspot: this list with `builtIn`'s Silverspot rows it lacks, placed before the standard row
+    /// (a download from BCD's repository never has them).
+    func withSilverspotRules(from builtIn: GameRecommendationList?) -> GameRecommendationList {
+        guard let builtIn else { return self }
+        let have = Set(rules.map(\.recommendation.id))
+        let extra = builtIn.rules.filter { Self.isSilverspotRule($0.recommendation.id) && !have.contains($0.recommendation.id) }
+        guard !extra.isEmpty else { return self }
+        var copy = self
+        let at = copy.rules.firstIndex { $0.recommendation.id == GameRecommendations.standardID } ?? copy.rules.endIndex
+        copy.rules.insert(contentsOf: extra, at: at)
+        return copy
     }
 
     /// The rules that are new or different from `old`'s.

@@ -107,6 +107,19 @@ assert _turing['config'] == ['env.MADEIRA_EC_HOOK_TRACE = 0', 'env.FEX_SMCCHECKS
                              'env.MADEIRA_X64_IMAGE_NOCOPY = 1', 'gl-backend = zink']
 assert [r['id'] for r in recs['rules'] if 'MADEIRA_FEX_EXEC_RECHECK' in json.dumps(r['config'])] == ['turing-complete']
 presets.pop('turing-complete')
+# Silverspot's own rows (silverspot-*, matched by Steam App ID; GameRecommendationsList.withSilverspotRules keeps them over a
+# download from BCD): checked here, then left out of BCD's pins below.
+_ss = [r for r in recs['rules'] if r['id'].startswith('silverspot-')]
+assert len(_ss) == 4 and [r['id'] for r in recs['rules']][-1] == 'standard'
+for _r in _ss:
+    assert _r['version'] >= 1 and set(_r['match']) == {'steamAppIDs'} and 'smallRAMConfig' not in _r, _r['id']
+    _l = [text(line) for line in _r['config']]
+    assert _l[0] == "# Silverspot's recommended settings for this game.", _r['id']
+    assert _l[1] == "# Reset to Recommended, at the bottom of the game's settings, brings them back.", _r['id']
+    assert _l[2] == 'env.MADEIRA_EC_HOOK_TRACE = 0' and all(' = ' in x and not x.startswith('#') for x in _l[2:]), _r['id']
+    assert len({x.partition(' = ')[0] for x in _l[2:]}) == len(_l) - 2, _r['id']
+    presets.pop(_r['id'])
+recs['rules'] = [r for r in recs['rules'] if not r['id'].startswith('silverspot-')]
 # ROUND707A-BEGIN (generated from the list before and after round 707: lead-scratch gen707test.py)
 # Round 707 (owner 2026-11-22): the rows the round changed, before any older pin reads them (rounds stack: the newest comes off first):
 # (version now, config now, smallRAMConfig now, match now; the version before, its config, smallRAMConfig and match, and how many
@@ -3139,7 +3152,7 @@ with tempfile.TemporaryDirectory(prefix='madeira-recommended-') as directory:
                                 if line.strip() and not line.strip().startswith('#'))
         rdr2_config_lines += sum(1 for _l, _b in R631['rdr2-steam'] if _b <= 602)   # round 631's lines the harness's build 602 gets
         (temporary / 'main.swift').write_text(main.replace('@RDR2_CONFIG_LINES@', str(rdr2_config_lines))
-                                              .replace('@RULE_COUNT@', str(sum(1 for r in recs['rules'] if r.get('minBuild', 0) <= 602) + len(NIGHT_NEW) + len(NEW668) + len(NEW669) + len(NEW677) + len(NEW707) + 1)))   # + 1: nunholy (round 677 G3 S1), taken out above with the MIP_CLAMP_AUTO = 2 rows   # the rules build 602 knows (round 632: three rules start with build 632; round 668: the new rows pinned above, which have no row minBuild)
+                                              .replace('@RULE_COUNT@', str(sum(1 for r in recs['rules'] if r.get('minBuild', 0) <= 602) + len(NIGHT_NEW) + len(NEW668) + len(NEW669) + len(NEW677) + len(NEW707) + 1 + len(_ss))))   # + 1: nunholy (round 677 G3 S1), taken out above with the MIP_CLAMP_AUTO = 2 rows; + len(_ss): Silverspot's own rows   # the rules build 602 knows (round 632: three rules start with build 632; round 668: the new rows pinned above, which have no row minBuild)
         (temporary / 'drive').mkdir()
         (temporary / 'configs').mkdir()
         (temporary / 'recs').mkdir()

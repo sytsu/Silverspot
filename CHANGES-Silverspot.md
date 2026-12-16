@@ -1284,3 +1284,16 @@ device.
   - `SilverspotPrepareTask.swift`: the stage's progress.
   - `SilverspotStaticMap.cpp`: UTF-8 paths, and ARM64EC images are skipped.
   - `build/tools/gen-config-catalog.py`: `silverspot-aot`.
+
+## 2026-12-17
+
+### Silverspot's own recommended settings
+- **Modified:** `recommended/recommendations.json` adds four Silverspot rows (`silverspot-ss1` to `silverspot-ss4`), matched by
+  Steam App ID, for games BCD's list does not have: two Unity games (one IL2CPP), one Unreal Engine 5 game and one RPG Maker MZ
+  game on NW.js. Each row gives the lines BCD's rows for the same engine start with. None is tried on a device yet.
+- **Modified:** `GameRecommendationsList.swift` (`withSilverspotRules`, `regression`) and `GameRecommendationsSource.swift`: BCD's
+  signed online list never has these rows, so a newer download no longer fails for lacking them. The built-in Silverspot rows
+  are added to it, before the standard row.
+- **Modified:** `tests/host/check-game-recommendations.py` and `check-zero-mitigation-policy.py` check Silverspot's rows on their
+  own and leave them out of BCD's pins. `check-remote-recommendations.py` checks that a newer BCD list without them is used and
+  keeps them.

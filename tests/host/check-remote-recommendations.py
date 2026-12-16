@@ -614,6 +614,24 @@ _ = await source(rejections[5].1).refresh()
 check(LogStore.shared.lines.contains { $0.0.contains("remote is not a game setting") && $0.1 == .error },
       "the log names the key a download may not set")
 
+// Silverspot: BCD's online list never has Silverspot's own rows (silverspot-*); a newer one without them is used,
+// and the built-in rows stay in it, before the standard row.
+let silverspotIDs = builtInFile.list(build: 602, origin: .builtIn).rules.map(\.recommendation.id).filter { $0.hasPrefix("silverspot-") }
+check(silverspotIDs.count == 4, "the built-in list has Silverspot's four rows")
+fresh()
+LogStore.shared.lines.removeAll()
+s = source(signed(edited { o in
+    o["version"] = v1 + 1
+    o["rules"] = (o["rules"] as! [[String: Any]]).filter { !(($0["id"] as? String) ?? "").hasPrefix("silverspot-") }
+}))
+r = await s.refresh()
+let bcdIDs = GameRecommendations.active.rules.map(\.recommendation.id)
+check(GameRecommendations.active.origin == .downloaded && GameRecommendations.active.version == v1 + 1
+      && silverspotIDs.allSatisfy(bcdIDs.contains) && bcdIDs.last == "standard"
+      && Array(bcdIDs.suffix(silverspotIDs.count + 1).dropLast()) == silverspotIDs,
+      "a newer BCD list without Silverspot's rows is used and keeps them (\(r))")
+check(RecommendationsStore.initialList().rules.map(\.recommendation.id) == bcdIDs, "the kept BCD list keeps Silverspot's rows at the next start")
+
 fresh()
 s = source(signed(builtInData))
 r = await s.refresh()
