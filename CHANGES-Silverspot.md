@@ -1311,3 +1311,11 @@ device.
   opens again within five minutes.
 - **Modified:** `BCDLiveLogServer.swift` routes `/api/do` behind the same key and Host check as the log; `MadeiraApp.swift`
   installs it.
+
+## 2026-12-20
+
+### Live Logs survives the app being suspended
+- **Modified:** `BCDLiveLogServer.swift` (`reopen(port:status:)`), `BCDSettingsLive.swift` (`BCDLiveLogAccess.reopen()`),
+  `MadeiraApp.swift`: back on screen, the listener iOS may have taken back while Silverspot was suspended is made again on
+  the same port with the same key, so a link already sent keeps working. A server that stopped with an error starts again.
+- **Modified:** `SilverspotRemote.swift`: a game is found in the library while a game runs (the store's list is empty then).

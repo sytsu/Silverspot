@@ -53,6 +53,9 @@ struct MadeiraApp: App {
             ContentView()
                 .modifier(BCDThemeTint())   // BCD Violet (the default) leaves the app's tint as it was; another profile tints the app
                 .modifier(ClaimGamepadEvents())
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                    BCDLiveLogAccess.shared.reopen()   // Silverspot: iOS may have taken the Live Logs socket while suspended
+                }
                 .onAppear {
                     BCDLiveLogAccess.shared.restore()
 #if !BCD_PREVIEW

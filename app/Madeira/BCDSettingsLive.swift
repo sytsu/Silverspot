@@ -994,6 +994,25 @@ struct BCDTouchEditorHost: View {
         server?.setReplayBytes(preferences.historyBytes)
     }
 
+    /// Silverspot: Silverspot is back on screen (MadeiraApp.swift). The listener iOS may have taken back while it was suspended is
+    /// made again on the same port with the same key; a server that stopped with an error starts again, with a new link.
+    func reopen() {
+        guard defaults.bool(forKey: Self.defaultsKey) else { return }
+        guard let server, case .sharing(let url) = state, let port = url.port.flatMap({ UInt16(exactly: $0) }).flatMap(NWEndpoint.Port.init(rawValue:)) else {
+            if server == nil, monitor == nil { start() }
+            return
+        }
+        server.reopen(port: port) { [weak self, weak server] result in
+            DispatchQueue.main.async {
+                guard let self, let server, self.server === server else { return }
+                switch result {
+                case .success(let url): self.state = .sharing(url)
+                case .failure(let error): self.stop(.failed(error.localizedDescription))
+                }
+            }
+        }
+    }
+
     private func start() {
         guard monitor == nil else { return }
         let monitor = NWPathMonitor(requiredInterfaceType: .wifi)

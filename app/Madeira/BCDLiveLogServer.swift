@@ -158,6 +158,22 @@ final class BCDLiveLogServer: @unchecked Sendable {
         }
     }
 
+    /// Silverspot: iOS takes a listening socket back while the app is suspended, and the listener does not always say so. Back on
+    /// screen (BCDLiveLogAccess.reopen) a new listener takes the same port and keeps this key, so the link already sent still works.
+    func reopen(port: NWEndpoint.Port, status: @escaping StatusHandler) {
+        queue.async {
+            guard !self.stopped else { return }
+            self.closeListener()
+            do {
+                let replacement = try Self.makeListener(self.network.address, interface: self.interface, port: port)
+                self.listener = replacement
+                self.startListener(replacement, retryIfBusy: true, status: status)
+            } catch {
+                self.startOnAvailablePort(status)
+            }
+        }
+    }
+
     private func reportURL(_ status: StatusHandler) {
         guard let port = listener.port,
               let url = URL(string: "http://\(hostname ?? String(describing: network.address)):\(port.rawValue)/api/log?k=\(key)") else {
