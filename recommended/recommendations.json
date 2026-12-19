@@ -12390,7 +12390,7 @@
     {
       "id": "silverspot-ss2",
       "title": "Silverspot tuning (Unreal Engine 5, App 4150720)",
-      "version": 1,
+      "version": 2,
       "match": {"steamAppIDs": [4150720]},
       "config": [
         "# Silverspot's recommended settings for this game.",
@@ -12398,7 +12398,7 @@
         "env.MADEIRA_EC_HOOK_TRACE = 0",
         {"line": "env.MADEIRA_X64_IMAGE_NOCOPY = 1", "minBuild": 576},
         {"line": "env.MADEIRA_D3D12_CAPS_BY_FAMILY = 1", "minBuild": 652},
-        {"line": "env.MADEIRA_OPTIN_DLLS = combase", "minBuild": 652},
+        {"line": "env.MADEIRA_OPTIN_DLLS = combase,tbs", "minBuild": 652},
         {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630}
       ],
       "notes": [
@@ -12406,7 +12406,8 @@
         "that start: the shipping program is not copied into the JIT pool (REANIMAL, Clair Obscur), Direct3D 12 reports the GPU family's own 64-bit atomics",
         "and wave operations so Nanite does not use what older GPUs lack (REANIMAL), a shared COM apartment for the audio thread that asks before starting",
         "COM (MECCHA CHAMELEON), and Metal work that waits in the background. Auto-tune adds the swap file if iOS",
-        "closes the game for memory. Matched by App ID; not tried on a device yet."
+        "closes the game for memory. Matched by App ID; not tried on a device yet.",
+        "Version 2 (2026-12-19; live log, build 1000, iPhone17,3): the shipping program stopped at once with c0000135, its import of tbs.dll not found; tbs joins combase in MADEIRA_OPTIN_DLLS (Wine's tbs, as the RDR2 and GTA rows and auto-tune's tbs rules give it)."
       ]
     },
     {
