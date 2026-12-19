@@ -89,6 +89,17 @@ final class BCDLiveLogServer: @unchecked Sendable {
         return difference == 0
     }
 
+    /// Silverspot: /api/do's actions (SilverspotRemote.swift sets it), called on the main thread.
+    nonisolated(unsafe) static var remote: ((String, String?, String?) -> String)?
+
+    static func keyMatches(_ given: String, key: String) -> Bool {
+        let expected = Array(key.utf8), given = Array(given.utf8)
+        guard expected.count == given.count else { return false }
+        var difference: UInt8 = 0
+        for i in expected.indices { difference |= expected[i] ^ given[i] }
+        return difference == 0
+    }
+
     private static func makeListener(_ address: IPv4Address, interface: NWInterface?, port: NWEndpoint.Port) throws -> NWListener {
         let parameters = NWParameters.tcp
         parameters.requiredInterface = interface
@@ -307,6 +318,24 @@ final class BCDLiveLogServer: @unchecked Sendable {
             return
         }
         let legacy = request[2] == "HTTP/1.0"
+        let hostOK: () -> Bool = {
+            let hosts = lines.dropFirst().filter { $0.lowercased().hasPrefix("host:") }
+            return (legacy && hosts.isEmpty) || (hosts.count == 1 && self.allowsHost(hosts[0].dropFirst(5)))
+        }
+        // Silverspot (2026-12-19): remote control for debugging from a Mac, behind the same key and Host check as the log.
+        if request[1].hasPrefix("/api/do?") {
+            let query = URLComponents(string: String(request[1]))?.queryItems ?? []
+            let value = { (name: String) in query.first { $0.name == name }?.value }
+            guard Self.keyMatches(value("k") ?? "", key: key), hostOK() else {
+                reject(client, status: "403 Forbidden")
+                return
+            }
+            DispatchQueue.main.async {
+                let answer = Self.remote?(value("a") ?? "", value("id"), value("text")) ?? "error: no remote control in this build"
+                self.queue.async { self.reply(client, answer) }
+            }
+            return
+        }
         guard request[1].hasPrefix("/api/log") else {
             reject(client, status: "404 Not Found")
             return
@@ -316,8 +345,7 @@ final class BCDLiveLogServer: @unchecked Sendable {
             reject(client, status: "403 Forbidden")
             return
         }
-        let hosts = lines.dropFirst().filter { $0.lowercased().hasPrefix("host:") }
-        guard (legacy && hosts.isEmpty) || (hosts.count == 1 && allowsHost(hosts[0].dropFirst(5))) else {
+        guard hostOK() else {
             reject(client, status: "403 Forbidden")
             return
         }
@@ -356,6 +384,16 @@ final class BCDLiveLogServer: @unchecked Sendable {
     private func reject(_ client: Client, status: String) {
         client.connection.send(content: Self.response(status, headers: "Content-Length: 0\r\n"),
                                contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { [weak self, weak client] _ in
+            guard let client else { return }
+            self?.close(client)
+        })
+    }
+
+    private func reply(_ client: Client, _ text: String) {
+        let body = Data((text + "\n").utf8)
+        var data = Self.response("200 OK", headers: "Content-Type: text/plain; charset=utf-8\r\nContent-Length: \(body.count)\r\n")
+        data.append(body)
+        client.connection.send(content: data, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { [weak self, weak client] _ in
             guard let client else { return }
             self?.close(client)
         })
@@ -413,3 +451,4 @@ final class BCDLiveLogServer: @unchecked Sendable {
         return withUnsafeBytes(of: address) { IPv4Address(Data($0)) }
     }
 }
+

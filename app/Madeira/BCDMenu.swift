@@ -242,7 +242,8 @@ struct BCDMenuHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay { if model.isOpen { menu.transition(.opacity) } }
+            .overlay { if model.isOpen && custom { menu.transition(.opacity) } }
+            .modifier(BCDMenuNative(model: model, on: !custom))   // Silverspot (2026-12-19): touch gets the system's sheet and alert (BCDGlass.swift)
             .animation(.easeOut(duration: 0.18), value: model.isOpen)
             .onChange(of: model.isOpen) { _, open in
                 if open {
@@ -262,6 +263,8 @@ struct BCDMenuHost: ViewModifier {
                 focus.closeLayer(prefix)
             }
     }
+
+    private var custom: Bool { focus.controllerActive || BCDDuoFeatures.controllerPrompts }
 
     private var menu: some View {
         ZStack {

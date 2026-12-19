@@ -451,3 +451,37 @@ struct BCDBrowseTarget: Identifiable {
     let url: URL
     var id: String { url.path }
 }
+
+
+/// Silverspot (2026-12-19): BCD's menus as the system's own action sheet and alert, for touch. BCD's card (BCDMenuHost) stays for a
+/// controller, whose focus ring and hints it carries, and for the foldable's Duo interface.
+struct BCDMenuNative: ViewModifier {
+    @ObservedObject var model: BCDMenuModel
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog(model.content?.title ?? "", isPresented: Binding(
+                get: { on && model.content != nil },
+                set: { if !$0, model.content != nil { model.dismiss() } }),
+                titleVisibility: .visible, presenting: model.content) { content in
+                ForEach(content.items) { item in
+                    Button(role: item.destructive ? .destructive : nil) { model.pick(item) } label: {
+                        if item.checked { Label(item.title, systemImage: "checkmark") } else { Text(item.title) }
+                    }
+                }
+                Button("Cancel", role: .cancel) { model.dismiss() }
+            } message: { content in
+                if let message = content.message { Text(message) }
+            }
+            .alert(model.ask?.question.title ?? "", isPresented: Binding(
+                get: { on && model.ask != nil },
+                set: { if !$0, model.ask != nil { model.answer(false) } }),
+                presenting: model.ask) { asked in
+                Button(asked.question.confirm, role: asked.question.destructive ? .destructive : nil) { model.answer(true) }
+                Button("Cancel", role: .cancel) { model.answer(false) }
+            } message: { asked in
+                Text(asked.question.message)
+            }
+    }
+}

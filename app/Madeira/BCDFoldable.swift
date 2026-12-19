@@ -88,6 +88,13 @@ enum BCDDuoFeatures {
 #endif
     /// Silverspot: the foldable iPhone's own Duo switch is what put the native interface up (its sidebar stays the default there).
     static let foldableDuo = enabled(machine: BCDFoldableDevice.machine, stored: UserDefaults.standard.string(forKey: key))
+    /// Silverspot (2026-12-19): the app's questions are BCD's controller-driven cards only on the foldable's Duo interface; the Liquid
+    /// Glass interface asks with the system's own alerts.
+#if BCD_PREVIEW
+    static let controllerPrompts = UserDefaults.standard.bool(forKey: "BCDDuo")
+#else
+    static let controllerPrompts = foldableDuo
+#endif
     static func store(_ on: Bool) { UserDefaults.standard.set(on ? "1" : "0", forKey: key) }
     /// Silverspot: Settings › Appearance › Interface. Applies from the next start of the app.
     static func storeStyle(glass: Bool) { UserDefaults.standard.set(glass ? "glass" : "classic", forKey: styleKey) }

@@ -55,6 +55,9 @@ struct MadeiraApp: App {
                 .modifier(ClaimGamepadEvents())
                 .onAppear {
                     BCDLiveLogAccess.shared.restore()
+#if !BCD_PREVIEW
+                    SilverspotRemote.install()   // Silverspot: /api/do on the Live Logs server
+#endif
                     // External drives (ExternalDrives.swift, from Madeira #464): each saved drive is opened again and linked
                     // as C:\External\<name> and its letter before Wine starts.
                     ExternalDrives.shared.mountAll()

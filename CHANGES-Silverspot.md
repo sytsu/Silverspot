@@ -1297,3 +1297,17 @@ device.
 - **Modified:** `tests/host/check-game-recommendations.py` and `check-zero-mitigation-policy.py` check Silverspot's rows on their
   own and leave them out of BCD's pins. `check-remote-recommendations.py` checks that a newer BCD list without them is used and
   keeps them.
+
+## 2026-12-19
+
+### Native menus for touch
+- **Modified:** `BCDMenu.swift` (`BCDMenuHost`): with touch, BCD's menu card and its questions are shown as the system's action sheet
+  and alert (`BCDMenuNative`, new in `BCDGlass.swift`). The card stays for a controller and for the foldable's Duo interface
+  (`BCDDuoFeatures.controllerPrompts`, `BCDFoldable.swift`).
+
+### Remote control over Live Logs
+- **New:** `SilverspotRemote.swift`: `/api/do?k=<key>&a=status|play|config|setconfig|restart&id=<game>` on the Live Logs server.
+  Config lines must pass the policy a downloaded list passes; `restart` closes Silverspot and the game starts by itself when it
+  opens again within five minutes.
+- **Modified:** `BCDLiveLogServer.swift` routes `/api/do` behind the same key and Host check as the log; `MadeiraApp.swift`
+  installs it.
