@@ -58,9 +58,6 @@ check("all or none: 4 to 32 loads, no pool copy yet, every page writable before 
       patch.index("if (n < 4 || n > 32)") < patch.index("mprotect(") < patch.index("memcpy( base + rva[k], &imm, sizeof(imm) );") and
       patch.count("memcpy( base + rva[k]") == 1)
 check("each load is logged ([ue-pool]) with its RVA", "[ue-pool]   load %u at rva 0x%lx" in patch)
-check("the comb names the direct start when a 32-bit window cannot be found",
-      "if (status && ios_comb_on())" in function(virt, "NTSTATUS ios_wow_window_reserve(void)\n{") and
-      "env.MADEIRA_UE_DIRECT = 1" in function(virt, "NTSTATUS ios_wow_window_reserve(void)\n{"))
 
 apply_ = function(proc, "static BOOL ue_direct_apply( UNICODE_STRING *path, RTL_USER_PROCESS_PARAMETERS *params )")
 create = proc[proc.index("NTSTATUS WINAPI NtCreateUserProcess("):]

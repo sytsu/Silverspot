@@ -1353,8 +1353,6 @@ device.
   size: each load of 0x7fffffff that a bsr or lzcnt scans and a bsf or tzcnt follows becomes (size << 1) - 1, so the 48 x 1 GB block
   becomes 24 GB at 512. Written only when 4 to 32 loads are found, all or none, never with `oversize-comb`; each load is logged
   (`[ue-pool]`). The file on disk is not changed.
-- **Modified:** `virtual_ios.c` (`ios_wow_window_reserve`): with `oversize-comb` on, a 32-bit program that finds no window gets a
-  `[comb]` line that names the direct start.
 - **Modified:** `SilverspotRemote.swift` adds `a=grep&text=`: the session log's lines that contain the text (the last 400), since
   `/api/log` replays only the log's end.
 - **Modified:** `GameRecommendationsList.swift` lets a game's settings set `env.MADEIRA_UE_DIRECT` (0 or 1);

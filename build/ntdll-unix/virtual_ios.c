@@ -13231,9 +13231,6 @@ NTSTATUS ios_wow_window_reserve(void)
         dprintf( 2, "[wow-reap] second reservation after ending leftover threads: %s\n",
                  status == STATUS_SUCCESS ? "a window was found" : "still no window" );
     }
-    if (status && ios_comb_on())   /* Silverspot (2026-12-20) */
-        dprintf( 2, "[comb] a 32-bit program found no 4 GB window: oversize-comb's heads, one per GB, leave none. An Unreal game's bootstrap "
-                    "runs such a program (its Visual C++ installer): env.MADEIRA_UE_DIRECT = 1 starts the game without it\n" );
     return status;
 }
 
