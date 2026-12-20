@@ -7,7 +7,7 @@ import Foundation
 /// Silverspot (2026-12-19): what /api/do may do. a=status | play&id= | config&id= | setconfig&id=&text= (every line passes the policy a
 /// downloaded list must pass) | restart&id= (closes Silverspot; the game starts by itself if it opens again within
 /// five minutes) | file&text=C:\... (a folder's names and sizes, or a file's last 96 KB; only under AppData or steamapps\common, so never
-/// Steam's own config). Logged as "[remote]".
+/// Steam's own config) | grep&text= (the session log's lines that contain it). Logged as "[remote]".
 @MainActor enum SilverspotRemote {
     static func install() { BCDLiveLogServer.remote = { a, id, text in MainActor.assumeIsolated { run(a, id: id, text: text) } } }
 
@@ -46,9 +46,33 @@ import Foundation
             return "ok: closing; open Silverspot again within five minutes"
         case "file":
             return file(text ?? "")
+        case "grep":
+            return grep(text ?? "")
         default:
-            return "error: unknown action (status, play, config, setconfig, restart, file)"
+            return "error: unknown action (status, play, config, setconfig, restart, file, grep)"
         }
+    }
+
+    /// Silverspot (2026-12-20): the session log's lines that contain `needle` (as written), the last 400, each cut at 600 characters.
+    /// /api/log replays only the log's end, and a game's first lines (its memory layout, a patch) fall out of it. Read in 1 MB pieces.
+    private static func grep(_ needle: String) -> String {
+        guard !needle.isEmpty, let handle = try? FileHandle(forReadingFrom: LogStore.shared.logFileURL) else { return "error: give text; the log must exist" }
+        defer { try? handle.close() }
+        let want = Data(needle.utf8)
+        var found: [String] = [], carry = Data()
+        func scan(_ line: Data) {
+            guard line.range(of: want) != nil else { return }
+            found.append(String(String(decoding: line, as: UTF8.self).prefix(600)))
+            if found.count > 400 { found.removeFirst() }
+        }
+        while let piece = try? handle.read(upToCount: 1 << 20), !piece.isEmpty {
+            carry.append(piece)
+            var lines = carry.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false)
+            carry = Data(lines.removeLast())
+            lines.forEach(scan)
+        }
+        scan(carry)
+        return found.isEmpty ? "no line contains it" : found.joined(separator: "\n")
     }
 
     /// Silverspot (2026-12-20): a folder's entries (name, size) or a file's last 96 KB, to read a game's own logs (Unreal: Saved/Logs).

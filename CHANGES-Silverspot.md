@@ -1342,3 +1342,21 @@ device.
 ### Remote control reads a game's own logs
 - **Modified:** `SilverspotRemote.swift` adds `a=file&text=C:\...`: a folder's entries or a file's last 96 KB, only under AppData
   or `steamapps\common`. `BCDLiveLogServer.swift` reads `+` in a query as a space.
+
+### Unreal games start without their bootstrap; Unreal Engine 5's allocator pools at a smaller size (both off unless a game's settings turn them on)
+- **New:** `build/ntdll-unix/ios_ue_direct.h` and `ue_direct_apply` in `process_ios.c`: with `env.MADEIRA_UE_DIRECT = 1`, a program
+  `<Game>.exe` whose folder holds `<Game>\Binaries\Win64\<Game>-Win64-Shipping.exe` starts as that program, with the command line
+  Unreal's bootstrap would give it (`"<path>" <Game> <arguments>`). The bootstrap's Visual C++ check fails here on every start and
+  runs Microsoft's 32-bit installer, which needs 4 GB windows that `oversize-comb` leaves none of. Logged as `[ue-direct]`.
+- **New:** `build/ntdll-unix/ios_ue_pool.h` and `ios_ue_pool_patch` in `virtual_ios.c`: with `ue-pool-mb = 512` (or 256, 128), a
+  64-bit `*-Shipping.exe` is patched in memory as it loads so that Unreal Engine 5's small-block pools (FMallocBinned3) are that
+  size: each load of 0x7fffffff that a bsr or lzcnt scans and a bsf or tzcnt follows becomes (size << 1) - 1, so the 48 x 1 GB block
+  becomes 24 GB at 512. Written only when 4 to 32 loads are found, all or none, never with `oversize-comb`; each load is logged
+  (`[ue-pool]`). The file on disk is not changed.
+- **Modified:** `virtual_ios.c` (`ios_wow_window_reserve`): with `oversize-comb` on, a 32-bit program that finds no window gets a
+  `[comb]` line that names the direct start.
+- **Modified:** `SilverspotRemote.swift` adds `a=grep&text=`: the session log's lines that contain the text (the last 400), since
+  `/api/log` replays only the log's end.
+- **Modified:** `GameRecommendationsList.swift` lets a game's settings set `env.MADEIRA_UE_DIRECT` (0 or 1);
+  `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` list both keys.
+- **New:** `tests/host/check-ue-direct-pool.py`, run by `build-ipa.yml`.

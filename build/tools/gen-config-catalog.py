@@ -1443,6 +1443,21 @@ OVERLAY = {
                         "instead of after the map failed to give its full size. For a game whose first big reservations would otherwise take their full "
                         "size from the map and leave the later ones nothing (Cyberpunk 2077: 16 GB placed, 64 GB refused, 32 GB half). A commit past the "
                         "real part fails and is logged ([oversize]). Read when the session starts."},
+    # Silverspot (2026-12-20): Unreal Engine 5's pool size (build/ntdll-unix/ios_ue_pool.h, tests/host/check-ue-direct-pool.py).
+    "ue-pool-mb": {"category": "Memory & JIT pool", "title": "Unreal Engine 5: allocator pool size (MB)", "kind": "int", "default": "0",
+                "sources": ["build/ntdll-unix/virtual_ios.c"],
+                "note": "Default 0 (off); 512, 256 or 128. Unreal Engine 5's allocator reserves 48 pools of 1 GB in one 48 GB block, more than "
+                        "this address map holds in one piece. With a value, the game's program (a 64-bit program named *-Shipping.exe) is patched "
+                        "in memory as it loads so that each pool is that size: 512 makes the block 24 GB, as Unreal builds it for iOS. A pool "
+                        "that fills up hands its requests to the next larger one. The patch is written only when 4 to 32 of the places that set "
+                        "the size are found, and never with oversize-comb; every place is logged ([ue-pool]). The file on disk is not changed."},
+    "env.MADEIRA_UE_DIRECT": {"category": "Wine core (ntdll)", "title": "Unreal games: start the Shipping program, not the bootstrap",
+                "kind": "bool", "default": "0",
+                "sources": ["build/ntdll-unix/process_ios.c"],
+                "note": "Default off. 1: when a program <Game>.exe is about to start and <Game>\\Binaries\\Win64\\<Game>-Win64-Shipping.exe is "
+                        "in its folder, that program starts instead, with the game's name as its first argument, as Unreal's bootstrap would "
+                        "start it. The bootstrap's Visual C++ check, which runs Microsoft's 32-bit installer on every start here, is skipped. "
+                        "Logged as [ue-direct]."},
     # Silverspot (2026-12-20): the comb for an allocator's 48 GB block (build/ntdll-unix/ios_comb.h, tests/host/check-oversize-comb.py).
     "oversize-comb": {"category": "Memory & JIT pool", "title": "Comb for a 48 GB allocator block", "kind": "bool", "default": "0",
                 "sources": ["build/ntdll-unix/virtual_ios.c"],

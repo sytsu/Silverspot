@@ -812,6 +812,7 @@ static void ios_band_census( const char *why );     /* defined below (madeira-bc
 /* Silverspot (2026-12-20) [comb] (bcd.cfg oversize-comb = 1, default off): see ios_comb.h. The code is with the thin reservations; the
  * state is here because map_view and the process reclaim come first. */
 #include "ios_comb.h"
+#include "ios_ue_pool.h"   /* Silverspot (2026-12-20): bcd.cfg ue-pool-mb (ios_ue_pool_patch) */
 static struct
 {
     ULONG_PTR base, top;              /* the comb (0: none) and the end of the band its pools may grow to (the arena's base) */
@@ -13230,6 +13231,9 @@ NTSTATUS ios_wow_window_reserve(void)
         dprintf( 2, "[wow-reap] second reservation after ending leftover threads: %s\n",
                  status == STATUS_SUCCESS ? "a window was found" : "still no window" );
     }
+    if (status && ios_comb_on())   /* Silverspot (2026-12-20) */
+        dprintf( 2, "[comb] a 32-bit program found no 4 GB window: oversize-comb's heads, one per GB, leave none. An Unreal game's bootstrap "
+                    "runs such a program (its Visual C++ installer): env.MADEIRA_UE_DIRECT = 1 starts the game without it\n" );
     return status;
 }
 
@@ -29481,6 +29485,100 @@ static void ios_oversize_scan( const char *base, const IMAGE_NT_HEADERS *nt, con
     dprintf( 2, "[oversize-scan] r663 %s: %u movabs of 0x%llx in code, %u copies in data (oversize-scan = 1, log only)\n",
              debugstr_us( nt_name ), code_hits, want, data_hits );
 }
+
+/* Silverspot (2026-12-20): bcd.cfg ue-pool-mb = 512, 256 or 128 (see ios_ue_pool.h): Unreal Engine 5's small-block pools at that size, so its
+ * 48 x 1 GB block becomes 48 x 512 MB = 24 GB (or less), which fits this address map in one piece. Off (0) by default; only for a 64-bit
+ * program, not a DLL, whose name ends in -Shipping.exe (Unreal's name for a shipping build), and never with oversize-comb, whose heads leave
+ * no hole for the smaller block. Each load is logged with its RVA and the bytes round it; they are written only when 4 to 32 were found,
+ * all or none, after the relocations and before the protections and the JIT-pool copy, as ios_fft_arena_patch writes. The file on disk is
+ * untouched. */
+static void ios_ue_pool_patch( char *base, const IMAGE_NT_HEADERS *nt, const IMAGE_SECTION_HEADER *sec, SIZE_T total_size,
+                               const UNICODE_STRING *nt_name )
+{
+    static const char tail[] = "-shipping.exe";
+    size_t rva[UE_POOL_MAX_SITES], found[UE_POOL_MAX_SITES], len, n = 0, k;
+    unsigned int imm;
+    long long mb;
+    int i, x48 = 0;
+
+    if (!nt_name || !nt_name->Buffer || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC ||
+        (nt->FileHeader.Characteristics & IMAGE_FILE_DLL))
+        return;
+    len = nt_name->Length / sizeof(WCHAR);
+    if (len < sizeof(tail) - 1) return;
+    for (k = 0; k < sizeof(tail) - 1; k++)
+    {
+        WCHAR c = nt_name->Buffer[len - (sizeof(tail) - 1) + k];
+        if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+        if (c != (unsigned char)tail[k]) return;
+    }
+    if (!(mb = madeira_cfg_int( "ue-pool-mb", 0 ))) return;   /* Silverspot: Unreal Engine 5's allocator pools at 512, 256 or 128 MB */
+    if (!(imm = ue_pool_imm( mb )))
+    {
+        dprintf( 2, "[ue-pool] %s: not patched, ue-pool-mb is 512, 256 or 128 (not %lld)\n", debugstr_us( nt_name ), mb );
+        return;
+    }
+    if (ios_comb_on())
+    {
+        dprintf( 2, "[ue-pool] %s: not patched, oversize-comb is on (its heads leave no hole for the smaller block; turn one of them off)\n",
+                 debugstr_us( nt_name ) );
+        return;
+    }
+    for (i = 0; i < nt->FileHeader.NumberOfSections; i++)
+    {
+        SIZE_T size = sec[i].SizeOfRawData;
+        const unsigned char *code = (const unsigned char *)base + sec[i].VirtualAddress;
+        size_t got, m;
+
+        if (!(sec[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) || sec[i].VirtualAddress >= total_size) continue;
+        if (sec[i].Misc.VirtualSize && sec[i].Misc.VirtualSize < size) size = sec[i].Misc.VirtualSize;
+        if (size > total_size - sec[i].VirtualAddress) size = total_size - sec[i].VirtualAddress;
+        got = ue_pool_find( code, size, found, UE_POOL_MAX_SITES );
+        for (m = 0; m < got && m < UE_POOL_MAX_SITES; m++)
+        {
+            if (!x48) x48 = ue_pool_x48_after( code, size, found[m] );
+            if (n + m < UE_POOL_MAX_SITES)
+            {
+                char before[24 * 3 + 1], after[24 * 3 + 1];
+                size_t b0 = found[m] >= 24 ? found[m] - 24 : 0, a1 = found[m] + 4 + 24 <= size ? found[m] + 4 + 24 : size;
+
+                rva[n + m] = sec[i].VirtualAddress + found[m];
+                ios_oversize_hex( before, sizeof(before), code + b0, found[m] - b0 );
+                ios_oversize_hex( after, sizeof(after), code + found[m] + 4, a1 - (found[m] + 4) );
+                if (n + m < 32)
+                    dprintf( 2, "[ue-pool]   load %u at rva 0x%lx: %s | ff ff ff 7f | %s\n", (unsigned)(n + m + 1),
+                             (unsigned long)rva[n + m], before, after );
+            }
+        }
+        n += got;
+    }
+    if (n < 4 || n > 32)
+    {
+        dprintf( 2, "[ue-pool] %s: not patched, %u loads of the pool size found (4 to 32 are patched; the build reported upstream had 12)%s\n",
+                 debugstr_us( nt_name ), (unsigned)n, x48 ? "" : ", and no 48-pool block size near them" );
+        return;
+    }
+    for (i = 0; i < ios_jit_mapping_count; i++)
+        if (ios_jit_mappings[i].pe_base == base && !ios_jit_mappings[i].unmapped)
+        {
+            dprintf( 2, "[ue-pool] %s: not patched, its pool copy already exists\n", debugstr_us( nt_name ) );
+            return;
+        }
+    for (k = 0; k < n; k++)
+    {
+        uintptr_t a = (uintptr_t)base + rva[k], pg = a & ~(uintptr_t)host_page_mask;
+        uintptr_t pe = (a + 4 + host_page_mask) & ~(uintptr_t)host_page_mask;
+
+        if (mprotect( (void *)pg, pe - pg, PROT_READ | PROT_WRITE ))
+        {
+            dprintf( 2, "[ue-pool] %s: not patched, a code page is not writable (errno %d)\n", debugstr_us( nt_name ), errno );
+            return;
+        }
+    }
+    for (k = 0; k < n; k++) memcpy( base + rva[k], &imm, sizeof(imm) );
+    dprintf( 2, "[ue-pool] %s: %u loads of the pool size set to 0x%x: %lld MB pools, a %lld MB block for 48 of them%s\n",
+             debugstr_us( nt_name ), (unsigned)n, imm, mb, mb * 48, x48 ? " (the 48-pool block size is computed near one of them)" : "" );
+}
 #endif
 
 /***********************************************************************
@@ -29959,6 +30057,7 @@ static NTSTATUS map_image_into_view( struct file_view *view, const UNICODE_STRIN
     }
     ios_fft_arena_patch( ptr, nt, sec, total_size, nt_name );   /* upstream ml1299, bcd.cfg fft-arena-patch (off); FFT_classic/FFT_enhanced only */
     ios_oversize_scan( ptr, nt, sec, total_size, nt_name );   /* madeira-bcd (K7R, build 663): bcd.cfg oversize-scan (off), log only */
+    ios_ue_pool_patch( ptr, nt, sec, total_size, nt_name );   /* Silverspot (2026-12-20): bcd.cfg ue-pool-mb (off); *-Shipping.exe only */
 #endif
 
     /* set the image protections */

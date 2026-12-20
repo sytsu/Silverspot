@@ -81,6 +81,7 @@
 #include "unix_private.h"
 #include "ios_wow.h"
 #include "ios_spawn_swap.h"   /* Modified by BCD (2026-10-24): env.MADEIRA_SPAWN_SWAP, below */
+#include "ios_ue_direct.h"   /* Silverspot (2026-12-20): env.MADEIRA_UE_DIRECT, below */
 #include "ios_cef_images.h"   /* madeira-bcd: env.MADEIRA_CEF_POOL_IMAGES (cef_one_kind, below) */
 #include "../bcd_epic_mask.h"   /* Modified by BCD (2026-10-22): Epic's sign-in arguments are masked in the command line printed below */
 #include "wine/condrv.h"
@@ -1757,6 +1758,66 @@ fail:
     return FALSE;
 }
 
+/* Silverspot (2026-12-20): env.MADEIRA_UE_DIRECT = 1 (see ios_ue_direct.h). When the program being created is <folder>\<Game>.exe and
+ * <folder>\<Game>\Binaries\Win64\<Game>-Win64-Shipping.exe exists, that program starts in its place with the command line Unreal's bootstrap
+ * would give it: the NT and DOS image names and the command line change, as in spawn_swap_apply above, and the names are logged. Any other
+ * program starts as asked, without a line. The new strings leak once per start, like spawn_swap_apply's. */
+static BOOL ue_direct_apply( UNICODE_STRING *path, RTL_USER_PROCESS_PARAMETERS *params )
+{
+    const WCHAR *nt = path->Buffer, *dos = params->ImagePathName.Buffer, *line = params->CommandLine.Buffer;
+    size_t nt_len = path->Length / sizeof(WCHAR), dos_len = params->ImagePathName.Length / sizeof(WCHAR);
+    size_t line_len = params->CommandLine.Length / sizeof(WCHAR), at, stem_len, new_nt_len, new_dos_len, new_line_len = 0, cap;
+    WCHAR *new_nt = NULL, *new_dos = NULL, *new_line = NULL;
+    UNICODE_STRING probe_name, probe_nt = {0};
+    OBJECT_ATTRIBUTES probe;
+    char *probe_unix = NULL;
+    NTSTATUS status;
+
+    if (!nt || !dos || !nt_len || !dos_len || nt_len >= 0x7fff || dos_len >= 0x7fff) return FALSE;
+    if (!(stem_len = ue_direct_stem( dos, dos_len, &at ))) return FALSE;
+    cap = (nt_len > dos_len ? nt_len : dos_len) + 2 * stem_len + 40;
+    if (!(new_nt = malloc( cap * sizeof(WCHAR) )) || !(new_dos = malloc( cap * sizeof(WCHAR) ))) goto fail;
+    new_nt_len = ue_direct_path( nt, nt_len, new_nt, cap );
+    new_dos_len = ue_direct_path( dos, dos_len, new_dos, cap );
+    if (!new_nt_len || !new_dos_len || new_nt_len >= 0x7fff || new_dos_len >= 0x7fff) goto fail;
+
+    /* the Shipping program has to be there: a file name lookup, nothing is opened */
+    probe_name.Buffer = new_nt;
+    probe_name.Length = new_nt_len * sizeof(WCHAR);
+    probe_name.MaximumLength = probe_name.Length + sizeof(WCHAR);
+    InitializeObjectAttributes( &probe, &probe_name, OBJ_CASE_INSENSITIVE, 0, 0 );
+    status = get_nt_and_unix_names( &probe, &probe_nt, &probe_unix, FILE_OPEN, FALSE );
+    free( probe_unix );
+    free( probe_nt.Buffer );
+    if (status) goto fail;
+
+    cap = new_dos_len + stem_len + line_len + 8;
+    if ((new_line = malloc( cap * sizeof(WCHAR) )))
+    {
+        new_line_len = ue_direct_cmdline( line ? line : dos, line ? line_len : 0, new_dos, new_dos_len, dos + at, stem_len, new_line, cap );
+        if (!new_line_len || new_line_len >= 0x7fff) { free( new_line ); new_line = NULL; }
+    }
+    if (!new_line) goto fail;   /* the Shipping program needs the game's name as its first argument */
+
+    path->Buffer = new_nt;
+    path->Length = new_nt_len * sizeof(WCHAR);
+    path->MaximumLength = path->Length + sizeof(WCHAR);
+    params->ImagePathName.Buffer = new_dos;
+    params->ImagePathName.Length = new_dos_len * sizeof(WCHAR);
+    params->ImagePathName.MaximumLength = params->ImagePathName.Length + sizeof(WCHAR);
+    params->CommandLine.Buffer = new_line;
+    params->CommandLine.Length = new_line_len * sizeof(WCHAR);
+    params->CommandLine.MaximumLength = params->CommandLine.Length + sizeof(WCHAR);
+    dprintf( 2, "[ue-direct] env.MADEIRA_UE_DIRECT: %s starts as %s (Unreal's bootstrap and its Visual C++ installer are skipped)\n",
+             debugstr_wn( dos + at, dos_len - at ), debugstr_wn( new_dos + at, new_dos_len - at ) );
+    return TRUE;
+
+fail:
+    free( new_nt );
+    free( new_dos );
+    return FALSE;
+}
+
 /* madeira-bcd: consoles without a window. kernelbase's alloc_console starts
  * conhost.exe with a window unless the program asked for none
  * (CREATE_NO_WINDOW appends --headless). In a Dock session explorer's desktop
@@ -2294,6 +2355,12 @@ NTSTATUS WINAPI NtCreateUserProcess( HANDLE *process_handle_ptr, HANDLE *thread_
         const char *swap = getenv( "MADEIRA_SPAWN_SWAP" );
 
         if (swap && *swap) spawn_swap_apply( swap, &path, params );
+    }
+    /* Silverspot (2026-12-20): env.MADEIRA_UE_DIRECT = 1 (ue_direct_apply above), after the swap and before the lines that name the program */
+    {
+        const char *ue = getenv( "MADEIRA_UE_DIRECT" );
+
+        if (ue && ue[0] == '1' && !ue[1]) ue_direct_apply( &path, params );
     }
 
 #ifdef WINE_IOS

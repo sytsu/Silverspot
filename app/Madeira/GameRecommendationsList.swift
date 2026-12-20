@@ -449,6 +449,7 @@ struct RecommendationsPolicy {
         "MADEIRA_POOL_FEX", "MADEIRA_POOL_MIN_KB", "MADEIRA_D3D12_ONEPASS",
         // build 666: Trackmania (pull request #55 by bogsen; trackmania row v1, minBuild 666)
         "MADEIRA_OVERLAPPED_SYSTEM_APC", "MADEIRA_THREAD_REAP_CHECKED", "MADEIRA_SELF_WRITE_PRIVATE",
+        "MADEIRA_UE_DIRECT",   // Silverspot (2026-12-20): an Unreal game's Shipping program starts in place of its bootstrap (process_ios.c); 0 or 1 (checked below)
         "MADEIRA_USER_VA_GB", "MADEIRA_VA_PRESSURE_GAP_OK", "MADEIRA_VCRT_ARM64_KEY", "MADEIRA_VDCFG_PATH", "MADEIRA_WGI_HOST_PADS", "MADEIRA_WG_64BIT",
         "MADEIRA_WG_VIDEO",
         "MADEIRA_WOW_MIN_FREE_GB",
@@ -623,6 +624,10 @@ struct RecommendationsPolicy {
                 // build 626 (Unity cutscenes): BCD's raw video converter (winegstreamer_vproc_ios.c); off unless a game's list says 1.
                 guard value == "0" || value == "1" else {
                     throw RecommendationsError.policy("\(path): MADEIRA_WG_VPROC is 0 or 1")
+                }
+            case "MADEIRA_UE_DIRECT":   // Silverspot (2026-12-20): process_ios.c reads exactly 1
+                guard value == "0" || value == "1" else {
+                    throw RecommendationsError.policy("\(path): MADEIRA_UE_DIRECT is 0 or 1")
                 }
             // build 717 (round 714, agent D1 S2): MADEIRA_DXMT_FRESH, the 64-bit DXMT set built from the pin (the engine reads only "1").
             case "MADEIRA_DINPUT_PAD", "MADEIRA_WER", "MADEIRA_GUARD_NEIGHBOUR_PASS", "MADEIRA_WOW_ALLOC_INSIDE", "MADEIRA_CODESIGN_ROOTS", "MADEIRA_DXMT_FRESH":
