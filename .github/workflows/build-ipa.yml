@@ -6577,8 +6577,10 @@ jobs:
           # a new one means every D3D12 game converts its shaders once again.
           SCID=$(cat build/madeira-d3d12/out-pe/scid.txt 2>/dev/null || true)
           P=app/Madeira/Info.plist
+          # Silverspot: MadeiraBuild is the build number recommended lines (minBuild/maxBuild) and the compatibility list compare
+          # with; CFBundleVersion is the run number here, so AltStore sees each build as newer.
           for kv in "MadeiraCommit:${GITHUB_SHA}" "MadeiraRepo:${GITHUB_REPOSITORY}" \
-                    "MadeiraBuilt:$(date -u +%Y-%m-%dT%H:%M:%SZ)"; do
+                    "MadeiraBuilt:$(date -u +%Y-%m-%dT%H:%M:%SZ)" "MadeiraBuild:${{ steps.bn.outputs.n }}"; do
             k=${kv%%:*}; v=${kv#*:}
             /usr/libexec/PlistBuddy -c "Delete :$k" "$P" > /dev/null 2>&1 || true
             /usr/libexec/PlistBuddy -c "Add :$k string $v" "$P"

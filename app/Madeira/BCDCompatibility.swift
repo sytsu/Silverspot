@@ -76,7 +76,8 @@ struct BCDCompatibilityCapture: Equatable {
         let model = appleMobile ? raw : "Unknown device"
         #endif
         return BCDCompatibilityContext(model: model, ios: "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)",
-            build: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 1)
+            // Silverspot: MadeiraBuild, since CFBundleVersion is the CI run number (build-ipa.yml)
+            build: Int((Bundle.main.object(forInfoDictionaryKey: "MadeiraBuild") ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion")) as? String ?? "") ?? 1)
     }
 
     private func keep(_ updated: Local) throws {

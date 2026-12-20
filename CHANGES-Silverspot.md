@@ -1319,3 +1319,9 @@ device.
   `MadeiraApp.swift`: back on screen, the listener iOS may have taken back while Silverspot was suspended is made again on
   the same port with the same key, so a link already sent keeps working. A server that stopped with an error starts again.
 - **Modified:** `SilverspotRemote.swift`: a game is found in the library while a game runs (the store's list is empty then).
+
+### Recommended lines compare with BCD's build number again
+- **Modified:** `build-ipa.yml` stamps `MadeiraBuild` (docs/local-build/BUILD-NUMBER) into Info.plist;
+  `GameRecommendationsSource.swift` (`RecommendationsStore.build`) and `BCDCompatibility.swift` read it before
+  CFBundleVersion. Silverspot's CFBundleVersion is the CI run number, so every recommended line with a minBuild above it was
+  dropped from every game's settings.
