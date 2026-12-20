@@ -12367,30 +12367,34 @@
     },
     {
       "id": "silverspot-ss1",
-      "title": "Silverspot tuning (Unity, App 3005620)",
-      "version": 1,
+      "title": "Silverspot tuning (Godot 4, App 3005620)",
+      "version": 2,
       "match": {"steamAppIDs": [3005620]},
       "config": [
         "# Silverspot's recommended settings for this game.",
         "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
         "env.MADEIRA_EC_HOOK_TRACE = 0",
-        {"line": "env.DXMT_WSI_MONITOR_IDENTITY = 1", "minBuild": 630},
-        {"line": "env.DXMT_WSI_MODE_TABLE = 1", "minBuild": 630},
-        {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630},
-        {"line": "env.MADEIRA_MZ_VIEW_CHECK = 1", "minBuild": 624},
-        {"line": "env.MADEIRA_WINTYPES = 1", "minBuild": 575}
+        {"line": "gl-backend = zink", "minBuild": 632},
+        {"line": "env.MADEIRA_GUEST_LOG = all", "minBuild": 598},
+        {"line": "env.MADEIRA_GUEST_LOG_LIMIT = 800", "minBuild": 598},
+        {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630}
       ],
       "notes": [
         "Silverspot (2026-12-17): a 64-bit Unity game (Steam's Linux requirements are Unity's own wording); whether it is Mono or IL2CPP is not known yet,",
         "so the row carries the lines that carry other Unity games past their first stops on either: Windows' monitor handle and mode list for Unity's",
         "display records (TOEM, Arcade Paradise), Metal work that waits while the app is in the background, the Mono code-chunk check (R.E.P.O., PEAK)",
-        "and Wine's wintypes.dll for an IL2CPP GameAssembly.dll (CatMailCo). Each acts only when its case comes up. Matched by App ID; not tried on a device yet."
+        "and Wine's wintypes.dll for an IL2CPP GameAssembly.dll (CatMailCo). Each acts only when its case comes up. Matched by App ID; not tried on a device yet.",
+        "Version 2 (2026-12-21; device logs of 2026-12-10, build 1000, iPhone17,3): the game is a Godot 4 export (godot.windows.template_release.x86_64,",
+        "its pack inside the program, GodotSteam as a GDExtension, so the Godot lane leaves it emulated), not Unity; the Unity lines go. Its GL Compatibility",
+        "renderer found no OpenGL 3.3 and fell back to Godot's own ANGLE on Direct3D 11: x64 ANGLE and d3dcompiler, both emulated, then held frames up to",
+        "25 s apart (PRESENT_GAP gap_max 25516 ms, 0 frames counted in 394 s). gl-backend = zink gives it BCD's OpenGL, as the Godot rows that run",
+        "(Brotato, Buckshot Roulette, SC Jogos: OpenGL 3.3 core from Zink); the guest log lines put Godot's own log into the next Send Log."
       ]
     },
     {
       "id": "silverspot-ss2",
       "title": "Silverspot tuning (Unreal Engine 5, App 4150720)",
-      "version": 2,
+      "version": 3,
       "match": {"steamAppIDs": [4150720]},
       "config": [
         "# Silverspot's recommended settings for this game.",
@@ -12399,7 +12403,10 @@
         {"line": "env.MADEIRA_X64_IMAGE_NOCOPY = 1", "minBuild": 576},
         {"line": "env.MADEIRA_D3D12_CAPS_BY_FAMILY = 1", "minBuild": 652},
         {"line": "env.MADEIRA_OPTIN_DLLS = combase,tbs", "minBuild": 652},
-        {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630}
+        {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630},
+        "env.MADEIRA_UE_DIRECT = 1",
+        "ue-pool-mb = 512",
+        "exe-window-mb = 160"
       ],
       "notes": [
         "Silverspot (2026-12-17): an Unreal Engine 5 game (64-bit, Direct3D 12, 8 GB RAM and a 4 GB card at minimum). The lines are those of the UE5 rows",
@@ -12407,33 +12414,43 @@
         "and wave operations so Nanite does not use what older GPUs lack (REANIMAL), a shared COM apartment for the audio thread that asks before starting",
         "COM (MECCHA CHAMELEON), and Metal work that waits in the background. Auto-tune adds the swap file if iOS",
         "closes the game for memory. Matched by App ID; not tried on a device yet.",
-        "Version 2 (2026-12-19; live log, build 1000, iPhone17,3): the shipping program stopped at once with c0000135, its import of tbs.dll not found; tbs joins combase in MADEIRA_OPTIN_DLLS (Wine's tbs, as the RDR2 and GTA rows and auto-tune's tbs rules give it)."
+        "Version 2 (2026-12-19; live log, build 1000, iPhone17,3): the shipping program stopped at once with c0000135, its import of tbs.dll not found; tbs joins combase in MADEIRA_OPTIN_DLLS (Wine's tbs, as the RDR2 and GTA rows and auto-tune's tbs rules give it).",
+        "Version 3 (2026-12-21; live logs of builds 90 and 91, iPhone17,3): with env.MADEIRA_UE_DIRECT = 1 (the Shipping program starts in place of its",
+        "bootstrap) and ue-pool-mb = 512 (Unreal's 48 GB allocator block made 24 GB, 12 size loads patched) the game played 146 s at 52.6 fps, peak 2.9 GB;",
+        "both join the row. exe-window-mb = 160: the Shipping program's image is 148 MB, larger than the 128 MB window at 0x140000000, so it was placed",
+        "elsewhere at every start (seven bases in seven starts) and the translation cache, keyed by address, reused 1 block in 10. At 160 MB it lands at",
+        "0x140000000 each time, in Prepare's ahead-of-time stage too; the JIT pool keeps 528 of its 560 MB (the run used about 170 MB)."
       ]
     },
     {
       "id": "silverspot-ss3",
-      "title": "Silverspot tuning (RPG Maker MZ on NW.js, App 3103780)",
-      "version": 1,
+      "title": "Silverspot tuning (RPG Maker MZ on Electron, App 3103780)",
+      "version": 2,
       "match": {"steamAppIDs": [3103780]},
       "config": [
         "# Silverspot's recommended settings for this game.",
         "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
         "env.MADEIRA_EC_HOOK_TRACE = 0",
-        {"line": "env.MADEIRA_CHILD_ARGS = Game.exe --disable-accelerated-video-decode --disable-accelerated-video-encode", "minBuild": 630},
         {"line": "env.MADEIRA_GUEST_LOG = all", "minBuild": 598},
-        {"line": "env.MADEIRA_GUEST_LOG_LIMIT = 400", "minBuild": 598}
+        {"line": "env.MADEIRA_GUEST_LOG_LIMIT = 1500", "minBuild": 598},
+        {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630}
       ],
       "notes": [
         "Silverspot (2026-12-17): an RPG Maker MZ game on NW.js, started from Steam or BCD Dock. The NW.js row (nwjs-game-exe) matches only a library",
         "start by program name, so this row gives a Steam start the same lines, as The Coffin of Andy and Leyley's row does: Chromium's GPU process skips",
         "the video-decoder probe that ends it at start, and Chromium's own log goes into the next Send Log. Game.exe is RPG Maker MZ's program name.",
-        "Matched by App ID; not tried on a device yet."
+        "Matched by App ID; not tried on a device yet.",
+        "Version 2 (2026-12-21; the installed files): the game is RPG Maker MZ inside Electron 32 (its version file, resources/app, Chromium's paks; no",
+        "nw.dll), and its program is not Game.exe, so the child-arguments line named a program that never starts; it goes. A Chromium of this generation",
+        "needs its PartitionAlloc pools in one process (X-Plane 12's case: env.MADEIRA_SC_PA_POOLS = 2 and env.MADEIRA_CEF_POOL_IMAGES naming the",
+        "program), and an RPG Maker MZ game needs V8's JIT for WebAssembly (env.MADEIRA_JITLESS = 0); those lines name the program and go in the game's",
+        "own file. Not tried on a device yet: the game never started (Prepare's ahead-of-time stage stopped first)."
       ]
     },
     {
       "id": "silverspot-ss4",
       "title": "Silverspot tuning (Unity IL2CPP, App 3394770)",
-      "version": 1,
+      "version": 2,
       "match": {"steamAppIDs": [3394770]},
       "config": [
         "# Silverspot's recommended settings for this game.",
@@ -12443,13 +12460,18 @@
         {"line": "env.MADEIRA_REAL_SUSPEND = 1", "minBuild": 620},
         {"line": "env.DXMT_WSI_MONITOR_IDENTITY = 1", "minBuild": 630},
         {"line": "env.DXMT_WSI_MODE_TABLE = 1", "minBuild": 630},
-        {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630}
+        {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630},
+        {"line": "env.MADEIRA_GUEST_LOG = all", "minBuild": 598},
+        {"line": "env.MADEIRA_GUEST_LOG_LIMIT = 1500", "minBuild": 598}
       ],
       "notes": [
         "Silverspot (2026-12-17): a 64-bit Unity IL2CPP game (Unity Burst too). The lines are the IL2CPP rows' own: Wine's wintypes.dll, which",
         "GameAssembly.dll imports (19 IL2CPP rows; CatMailCo's 'Failed to load il2cpp'), SuspendThread that really stops the thread for IL2CPP's",
         "garbage collector (Big Walk, Megabonk, BALL x PIT), Windows' monitor handle and mode list for Unity's display records, and Metal work that",
-        "waits in the background. Matched by App ID; not tried on a device yet."
+        "waits in the background. Matched by App ID; not tried on a device yet.",
+        "Version 2 (2026-12-21; the installed files): Direct3D 12 with the Agility SDK (D3D12\\D3D12Core.dll) and DirectStorage (dstorage.dll) beside it;",
+        "no run of the game is in any log yet. The guest log lines put Unity's Player.log into the next Send Log. If Direct3D 12 does not start, -force-d3d11",
+        "(a launch argument on the game page) runs Unity on DXMT's Direct3D 11, where DirectStorage is not used."
       ]
     },
     {

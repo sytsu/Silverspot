@@ -52,7 +52,7 @@ enum SilverspotAOT {
         let state = "ProgramData/Silverspot/AOT/" + name
         return Plan(entry: entry.id, folder: "C:\\" + folder.replacingOccurrences(of: "/", with: "\\"), main: main,
                     state: drive.appendingPathComponent(state, isDirectory: true),
-                    stateWindows: "C:\\" + state.replacingOccurrences(of: "/", with: "\\"), workers: performanceCores())
+                    stateWindows: "C:\\" + state.replacingOccurrences(of: "/", with: "\\"), workers: 1)   // one compiling thread (silverspot-aot.cpp)
     }
 
     /// The next launch of `plan.entry` starts the compiler instead of the game (applyLaunch, on the launch worker).
@@ -80,6 +80,18 @@ enum SilverspotAOT {
 
     static func disarm() {
         lock.lock(); armed = nil; lock.unlock()
+    }
+
+    /// Silverspot (2026-12-21): the stage stopped handling block starts on this app build (SilverspotPrepare's stall watch ended it). Prepare
+    /// then goes straight to the game for this game until another build comes, whose FEX may not stop the same way.
+    static func stalled(_ plan: Plan) -> Bool {
+        (try? String(contentsOf: plan.state.appendingPathComponent("aot-stalled.txt"), encoding: .utf8)) == SilverspotReadiness.build
+    }
+
+    static func markStalled(_ plan: Plan) {
+        try? FileManager.default.createDirectory(at: plan.state, withIntermediateDirectories: true)
+        try? SilverspotReadiness.build.write(to: plan.state.appendingPathComponent("aot-stalled.txt"), atomically: true, encoding: .utf8)
+        log("stalled on this build: Prepare goes straight to the game until the next app build")
     }
 
     /// Library.applyEnvironment, after configureLaunch: the armed entry's launch runs silverspot-aot.exe with the game's environment.
@@ -132,16 +144,6 @@ enum SilverspotAOT {
             if words.count == 4 { last[String(words[3])] = String(words[0]) }
         }
         return (last.values.filter { $0 == "done" }.count, last.values.filter { $0 == "skip" }.count)
-    }
-
-    /// Performance cores (hw.perflevel0), else half the cores; 1 to 8.
-    private static func performanceCores() -> Int {
-        var n: Int32 = 0
-        var size = MemoryLayout<Int32>.size
-        if sysctlbyname("hw.perflevel0.physicalcpu", &n, &size, nil, 0) != 0 || n <= 0 {
-            n = Int32(max(1, ProcessInfo.processInfo.activeProcessorCount / 2))
-        }
-        return Int(min(max(n, 1), 8))
     }
 
     /// The largest .exe under `folder` (6 levels), relative to it: the compiler's own choice, so FEX's configuration can be the game's.

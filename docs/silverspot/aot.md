@@ -14,7 +14,9 @@ on a device. A module whose code is packed or encrypted on disk is left for the 
 
 1. **Prepare** (`SilverspotPrepare.swift`) arms the stage for the game's library entry (`SilverspotAOT.plan`): the install folder,
    the main EXE (Steam's program, else the largest `.exe`), a state folder `C:\ProgramData\Silverspot\AOT\steam-<appid>`, and one
-   worker per performance core (`hw.perflevel0.physicalcpu`, at most 8).
+   worker. (Until 2026-12-21 one per performance core. On the device two workers stopped for good on the first block: one held a FEX
+   lock shared and waited for it exclusively while the other was still starting. `silverspot-aot.exe` now compiles on its main thread
+   whatever the argument says.)
 2. **The launch** (`Library.applyEnvironment`, after `configureLaunch`) keeps every setting and variable of the game and replaces
    only the program: `C:\windows\system32\silverspot-aot.exe "<folder>" "<main>" "<state>" <workers>`, with
    `MADEIRA_USE_ARM64EC=1` and `SILVERSPOT_AOT_AS=<the game's exe name>`.
@@ -25,7 +27,7 @@ on a device. A module whose code is packed or encrypted on disk is left for the 
 4. **silverspot-aot.exe** (`build/silverspot-aot/silverspot-aot.cpp`, native ARM64EC, built in CI by `build.sh`) works through one
    module at a time, in the map's order. For each module it:
    - maps the image with `SEC_IMAGE`, setting `ArbitraryUserPointer` as the loader does, so Wine tells FEX about it;
-   - splits the starts across the workers;
+   - compiles the starts on its main thread in batches of 64, writing `aot-progress.txt` at least once a second;
    - unmaps the image.
 
    Between modules it stops with exit 3 if free memory falls under 600 MB (`SILVERSPOT_AOT_MIN_FREE_MB`), and with exit 4 if
@@ -42,7 +44,9 @@ on a device. A module whose code is packed or encrypted on disk is left for the 
 - skips a module a run stopped inside, once, and writes `skip` for it. A module that crashes the compiler can't crash every run.
 
 The system's Cancel, the task's expiry or the app being killed lose at most the module being compiled. Prepare sets no time limit
-on this stage.
+on this stage while it moves. A stage whose count does not move for 180 s (`SilverspotPrepare.aotStallSeconds`, Wine's start and the
+scan included) is ended the way a game that does not close is. `aot-stalled.txt` in the state folder then holds the app build, so
+Prepare goes straight to the game for this game until the next build. The game's own run follows after the relaunch.
 
 `aot-progress.txt` feeds the system progress view: "Translating ahead of time: 12400 of 30000 blocks".
 

@@ -1363,3 +1363,26 @@ device.
   the rest and the game stopped on "FMallocBinned3 Attempt to free an unrecognized small block". `ue_pool_reload` now takes a load of
   the same register after the scan when a jmp or jcc within 32 bytes after it goes back between the first load and the scan: 12 loads
   in the program that showed it, the count the player who patched the file by hand had. New check: `tests/host/check-ue-pool-reload.py`.
+
+## 2026-12-21
+
+### Prepare: the ahead-of-time stage no longer stops for good
+- **Fixed:** `build/silverspot-aot/silverspot-aot.cpp` compiles on its main thread only, and writes `aot-progress.txt` at least once a
+  second. On the device, with two workers, the first one stopped on its first block while the second was still starting: it held a FEX
+  lock shared and waited for it exclusively. The progress stayed at "compiled 0" and nothing moved on screen. FEX's iOS code-buffer
+  sweep treats a thread outside translated code as parked in a syscall, and a compiling worker is neither.
+- **Modified:** `SilverspotAOT.swift` asks for one worker and keeps a per-game `aot-stalled.txt` mark (the app build).
+- **Modified:** `SilverspotPrepare.swift` ends a stage whose count does not move for 180 s (`aotStallSeconds`), the way it ends a game
+  that does not close, and marks it. The game's own run follows after the relaunch. Prepare skips the stage for that game until the
+  next build.
+- **Modified:** `docs/silverspot/aot.md`. New check: `tests/host/check-silverspot-prepare-stall.py`, run by `build-ipa.yml`.
+
+### Silverspot's own rows (`recommended/recommendations.json`)
+- `silverspot-ss2` v3 (Unreal Engine 5): `env.MADEIRA_UE_DIRECT = 1` and `ue-pool-mb = 512` (52.6 fps for 146 s on build 91), and
+  `exe-window-mb = 160`. The Shipping program's 148 MB image did not fit the 128 MB window at 0x140000000. It was placed elsewhere at
+  every start, so the translation cache, keyed by address, reused about 1 block in 10. Now it lands at the same address every time.
+- `silverspot-ss1` v2: the game is Godot 4 (GL Compatibility), not Unity. `gl-backend = zink` replaces the Unity lines: without
+  OpenGL 3.3 it fell back to Godot's own ANGLE, emulated, with frames up to 25 s apart.
+- `silverspot-ss3` v2: the game is RPG Maker MZ inside Electron, and its program is not `Game.exe`. The child-arguments line goes; the
+  lines that name the program go in the game's own file.
+- `silverspot-ss4` v2: the guest log lines, so the next log carries Unity's own.

@@ -24,6 +24,9 @@ import UserNotifications
     static let minimumSeconds: TimeInterval = 180
     static let quietSeconds: TimeInterval = 90
     static let maximumSeconds: TimeInterval = 20 * 60
+    /// Silverspot (2026-12-21): the ahead-of-time stage writes its count at least once a second while it compiles; this long without a new
+    /// block start (Wine's start and the scan of the game's files included) and it is stuck.
+    static let aotStallSeconds: TimeInterval = 180
 
     private struct Run {
         let gameID: String
@@ -31,6 +34,7 @@ import UserNotifications
         var asked: Date
         let game: BCDGame
         var aot: SilverspotAOT.Plan?   // Silverspot (2026-12-06, roadmap C4b): the ahead-of-time stage runs first
+        var aotCompiled = -1   // the stage's last count seen (-1: none yet); lastGrowth is when it last moved
         var started: Date?
         var lastGrowth: Date?
         var cacheBytes: Int64 = 0
@@ -333,7 +337,7 @@ import UserNotifications
         // Roadmap C4b: with SilverspotAOT on, the game's code is first translated without running it (SilverspotAOT.swift).
         if aheadOfTime, SilverspotAOT.enabled, case .steam(let appID)? = BCDLiveID.parse(game.id),
            let installed = SteamGamesModel.shared.games.first(where: { $0.id == appID }),
-           let plan = SilverspotAOT.plan(for: LibraryModel.shared.steamEntry(installed, title: title)) {
+           let plan = SilverspotAOT.plan(for: LibraryModel.shared.steamEntry(installed, title: title)), !SilverspotAOT.stalled(plan) {
             run?.aot = plan
             SilverspotAOT.arm(plan)
             log("\(title): translating its code ahead of time first (silverspot-aot.exe), then starting it")
@@ -466,7 +470,7 @@ import UserNotifications
             let outcome = SilverspotAOT.outcome(plan), counts = SilverspotAOT.progress(plan)
             log("\(current.title): ahead-of-time stage ended after \(Int(now.timeIntervalSince(started))) s: \(outcome.done) modules done, "
                 + "\(outcome.skipped) skipped, \(counts?.compiled ?? 0) of \(counts?.starts ?? 0) block starts handled")
-            if current.quitAsked != nil {
+            if current.quitAsked != nil, current.aotCompiled != -2 {
                 self.run = nil
                 SilverspotPrepareTask.shared.end(success: false)
                 timer?.invalidate(); timer = nil
@@ -479,12 +483,16 @@ import UserNotifications
                 self.run = nil
                 SilverspotPrepareTask.shared.end(success: true)
                 timer?.invalidate(); timer = nil
-                say(current.gameID, "Translated ahead of time. The game starts when Silverspot opens again.")
-                SilverspotRelaunch.ask(SilverspotRelaunch.message(done: "\(current.title)'s code is translated ahead of time.",
+                let stalled = current.aotCompiled == -2
+                say(current.gameID, stalled ? "The game starts when Silverspot opens again; it translates its code while it runs."
+                                            : "Translated ahead of time. The game starts when Silverspot opens again.")
+                SilverspotRelaunch.ask(SilverspotRelaunch.message(done: stalled ? "The ahead-of-time step for \(current.title) stopped moving and was ended."
+                                                                                : "\(current.title)'s code is translated ahead of time.",
                                                                   next: "the game starts to finish preparing it"))
                 return
             }
             current.aot = nil; current.started = nil; current.lastGrowth = nil; current.asked = now
+            current.quitAsked = nil; current.aotCompiled = -1   // a stage ended for a stall asked to close; the game's run is watched afresh
             run = current
             say(current.gameID, "Translated ahead of time. Starting the game… You can lock your phone.")
             let game = current.game
@@ -516,9 +524,28 @@ import UserNotifications
             return
         }
         if let plan = current.aot {
-            // The ahead-of-time stage ends by itself; no time limit (the checkpoint keeps what was done if iOS stops it).
+            // The ahead-of-time stage ends by itself; no time limit while it moves (the checkpoint keeps what was done if iOS stops it).
             let counts = SilverspotAOT.progress(plan)
             SilverspotPrepareTask.shared.aotProgress(compiled: counts?.compiled ?? 0, starts: counts?.starts ?? 0)
+            // Silverspot (2026-12-21): one that stops moving is ended, like a game that does not close: on the device it stopped for good on
+            // its first block ("compiled 0" for an hour, nothing on screen). The game's own run follows (after Silverspot opens again) and
+            // translates what the game uses; this build does not start the stage for this game again.
+            let compiled = counts?.compiled ?? 0
+            if compiled != current.aotCompiled {
+                if current.aotCompiled >= 0 { current.lastGrowth = now }
+                current.aotCompiled = compiled
+                run = current
+            }
+            let still = now.timeIntervalSince(current.lastGrowth ?? started)
+            if still >= Self.aotStallSeconds {
+                log("\(current.title): the ahead-of-time stage handled no block start for \(Int(still)) s (\(compiled) so far); ending it, "
+                    + "the game's own run translates the rest")
+                SilverspotAOT.markStalled(plan)
+                current.quitAsked = .distantFuture
+                current.aotCompiled = -2   // ended for a stall: the game follows, as after a stage that ended by itself
+                run = current
+                DispatchQueue.global(qos: .userInitiated).async { _ = wine_session_dock_game_quit(0) }
+            }
             return
         }
         let bytes = Self.cacheBytes()

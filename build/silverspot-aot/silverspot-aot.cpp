@@ -130,6 +130,12 @@ int main() {
   GetSystemInfo(&SI);
   unsigned Workers = Argc > 4 ? unsigned(_wtoi(Argv[4])) : (SI.dwNumberOfProcessors > 1 ? SI.dwNumberOfProcessors / 2 : 1);
   Workers = Workers < 1 ? 1 : Workers > 8 ? 8 : Workers;
+  // Silverspot (2026-12-21): one compiling thread, this one. On the device two workers stopped for good on their first block, each run
+  // ("compiled 0", the main program "begin" in the checkpoint): the first worker held a FEX lock shared and waited for it exclusively while
+  // the second was still starting ([fexlock] STUCK write-wait, read-holder = itself). FEX's iOS code-buffer sweep treats every thread outside
+  // translated code as parked in a syscall, which compiling worker threads are not. Compiled on the main thread, no other FEX thread runs.
+  // shortcut: the argument is still read; more than one worker needs that sweep to tell compiling threads apart first.
+  Workers = 1;
 
   CompileFn Compile = nullptr;
   for (const wchar_t* Name : {L"xtajit64.dll", L"xtajit64-avx.dll", L"libarm64ecfex.dll"}) {
@@ -265,11 +271,26 @@ int main() {
       const uint64_t From = w * Per, N = M.Starts.size() - From < Per ? M.Starts.size() - From : Per;
       Slices.push_back({Compile, reinterpret_cast<uint64_t>(View), M.Starts.data() + From, N, &Done});
     }
-    for (auto& Sl : Slices) {
-      if (HANDLE T = CreateThread(nullptr, 1 << 20, Worker, &Sl, 0, nullptr)) {
-        Threads.push_back(T);
-      } else {
-        Worker(&Sl);
+    if (Workers == 1 && Slices.size() == 1) {
+      // In this thread, in batches of 64, with the progress file at most once a second (the app's stall watch reads it).
+      Progress(m, M.Path);
+      DWORD Said = GetTickCount();
+      const Slice& Sl = Slices[0];
+      for (uint64_t i = 0; i < Sl.Count; i += 64) {
+        const uint64_t N = Sl.Count - i < 64 ? Sl.Count - i : 64;
+        Done.fetch_add(Sl.Compile(Sl.Base, Sl.Rvas + i, N, N), std::memory_order_relaxed);
+        if (GetTickCount() - Said >= 1000) {
+          Progress(m, M.Path);
+          Said = GetTickCount();
+        }
+      }
+    } else {
+      for (auto& Sl : Slices) {
+        if (HANDLE T = CreateThread(nullptr, 1 << 20, Worker, &Sl, 0, nullptr)) {
+          Threads.push_back(T);
+        } else {
+          Worker(&Sl);
+        }
       }
     }
     while (!Threads.empty() && WaitForMultipleObjects(DWORD(Threads.size()), Threads.data(), TRUE, 1000) == WAIT_TIMEOUT) {
