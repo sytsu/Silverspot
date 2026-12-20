@@ -6,7 +6,8 @@ import Foundation
 #if !BCD_PREVIEW
 /// Silverspot (2026-12-19): what /api/do may do. a=status | play&id= | config&id= | setconfig&id=&text= (every line passes the policy a
 /// downloaded list must pass) | restart&id= (closes Silverspot; the game starts by itself if it opens again within
-/// five minutes). Logged as "[remote]".
+/// five minutes) | file&text=C:\... (a folder's names and sizes, or a file's last 96 KB; only under AppData or steamapps\common, so never
+/// Steam's own config). Logged as "[remote]".
 @MainActor enum SilverspotRemote {
     static func install() { BCDLiveLogServer.remote = { a, id, text in MainActor.assumeIsolated { run(a, id: id, text: text) } } }
 
@@ -43,9 +44,33 @@ import Foundation
             BCDSessionRecorder.closingOnPurpose()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { exit(0) }   // after the answer has left
             return "ok: closing; open Silverspot again within five minutes"
+        case "file":
+            return file(text ?? "")
         default:
-            return "error: unknown action (status, play, config, setconfig, restart)"
+            return "error: unknown action (status, play, config, setconfig, restart, file)"
         }
+    }
+
+    /// Silverspot (2026-12-20): a folder's entries (name, size) or a file's last 96 KB, to read a game's own logs (Unreal: Saved/Logs).
+    private static func file(_ path: String) -> String {
+        let lower = path.lowercased() + "\\"
+        guard lower.contains("\\appdata\\") || lower.contains("\\steamapps\\common\\"),
+              let url = LibraryEntry.hostURL(ofWindowsPath: path) else { return "error: a path on drive C: under AppData or steamapps\\common, without .." }
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else { return "error: not found" }
+        if isDir.boolValue {
+            let keys: [URLResourceKey] = [.fileSizeKey, .isDirectoryKey]
+            let items = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: keys)) ?? []
+            return items.sorted { $0.lastPathComponent < $1.lastPathComponent }.prefix(500).map { item in
+                let values = try? item.resourceValues(forKeys: Set(keys))
+                return values?.isDirectory == true ? item.lastPathComponent + "\\" : "\(item.lastPathComponent) \(values?.fileSize ?? 0)"
+            }.joined(separator: "\n")
+        }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return "error: unreadable" }
+        defer { try? handle.close() }
+        let end = (try? handle.seekToEnd()) ?? 0
+        try? handle.seek(toOffset: end > 98_304 ? end - 98_304 : 0)
+        return String(decoding: (try? handle.readToEnd()) ?? Data(), as: UTF8.self)
     }
 
     /// The game's library entry. While a game runs BCDLiveStore empties the store's list to give the game its memory, so the

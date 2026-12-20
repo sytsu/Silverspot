@@ -885,6 +885,11 @@ jobs:
       - name: Check oversize virtual
         run: python3 tests/host/check-oversize-virtual.py
 
+      # Silverspot (2026-12-20): bcd.cfg oversize-comb (off, per game): a head at every 1 GB for an allocator's 48 GB block, pools that grow
+      # in place, a smaller emulator arena and a keep-out area above it for the game's own memory.
+      - name: Check oversize comb
+        run: python3 tests/host/check-oversize-comb.py
+
       # [sc-rph]: the browser CefApp hands out the renderer app's handler, for both analysed helper builds (ios_sch_builds:
       # the first one and Social Club 2.4.0.296 of 2026-11-03). Without GNU as the thunks are not reassembled (a note says so).
       - name: Check sc render handler

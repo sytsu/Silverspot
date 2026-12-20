@@ -340,7 +340,8 @@ final class BCDLiveLogServer: @unchecked Sendable {
         }
         // Silverspot (2026-12-19): remote control for debugging from a Mac, behind the same key and Host check as the log.
         if request[1].hasPrefix("/api/do?") {
-            let query = URLComponents(string: String(request[1]))?.queryItems ?? []
+            // Silverspot (2026-12-20): "+" is a space in a query (form encoding); URLComponents leaves it as it is.
+            let query = URLComponents(string: request[1].replacingOccurrences(of: "+", with: "%20"))?.queryItems ?? []
             let value = { (name: String) in query.first { $0.name == name }?.value }
             guard Self.keyMatches(value("k") ?? "", key: key), hostOK() else {
                 reject(client, status: "403 Forbidden")

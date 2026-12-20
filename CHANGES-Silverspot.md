@@ -1325,3 +1325,20 @@ device.
   `GameRecommendationsSource.swift` (`RecommendationsStore.build`) and `BCDCompatibility.swift` read it before
   CFBundleVersion. Silverspot's CFBundleVersion is the CI run number, so every recommended line with a minBuild above it was
   dropped from every game's settings.
+
+### Comb for an allocator's 48 GB block (off unless a game's settings turn it on)
+- **New:** `build/ntdll-unix/ios_comb.h` and the glue in `virtual_ios.c`: with `oversize-comb = 1`, a head view is held at every
+  1 GB of the band below the emulator's arena when the session starts; the first unhinted reserve of 16 to 48 GB (Unreal Engine 5's
+  small-block allocator asks for 48 x 1 GB) is answered with them, and a pool that outgrows its head grows in place while the
+  space after it is free, or is refused with a `[comb]` line naming the occupant. The emulator's arena starts 1 GB higher, so the
+  whole block ends below it, and is made smaller (`oversize-comb-arena-mb`, 8 GB); the space it leaves at the top is kept for that
+  program's own memory, which must never lie inside its allocator's block, and the steering valve leaves that program's reserves
+  alone. Heads, growth and the kept space stay out of CoreAnimation's range when it is a real one (16 GB or less). The key also
+  keeps the 8 GB cage stretch free, its guard page included. `oversize-trace = 1` logs each growth and each
+  pool's highest commit; `oversize-comb-head-mb`, `oversize-comb-pools` and `oversize-comb-base` tune it.
+- **New:** `tests/host/check-oversize-comb.py` compiles the header and the glue on the host against a model of the views.
+- **Modified:** `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` list the new keys.
+
+### Remote control reads a game's own logs
+- **Modified:** `SilverspotRemote.swift` adds `a=file&text=C:\...`: a folder's entries or a file's last 96 KB, only under AppData
+  or `steamapps\common`. `BCDLiveLogServer.swift` reads `+` in a query as a space.

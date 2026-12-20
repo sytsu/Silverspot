@@ -809,6 +809,26 @@ static void ios_bigres_report( const char *why );   /* defined below */
 static void ios_usva_report( const char *why );   /* madeira-bcd [unity-va], defined with the thin reservations */
 static void ios_fex_arena_fill_line( const char *why );   /* round 2026-11-17 (K2), defined with them */
 static void ios_band_census( const char *why );     /* defined below (madeira-bcd, RDR2) */
+/* Silverspot (2026-12-20) [comb] (bcd.cfg oversize-comb = 1, default off): see ios_comb.h. The code is with the thin reservations; the
+ * state is here because map_view and the process reclaim come first. */
+#include "ios_comb.h"
+static struct
+{
+    ULONG_PTR base, top;              /* the comb (0: none) and the end of the band its pools may grow to (the arena's base) */
+    unsigned pools;
+    SIZE_T head;
+    void *owner;                      /* the PEB of the program that holds it; NULL while nobody does */
+    SIZE_T size;                      /* what that program asked for */
+    ULONG_PTR keep_lo, keep_hi;       /* the keep-out area above the arena (0: none) */
+    ULONG_PTR hw[IOS_COMB_POOLS_MAX]; /* each pool's highest commit end, from the pool's start */
+    int placing;                      /* a pool's own view is being made */
+    unsigned grows, refused, own, kept, keep_full, leaks;
+} ios_comb;
+static int ios_comb_on( void );
+static void *ios_comb_keepout_place( size_t size, unsigned int vprot, int unix_prot, size_t align_mask, int limited );
+static void ios_comb_note_view( const void *ptr, size_t size, unsigned int vprot );
+static void ios_comb_owner_gone( void *peb );
+static void ios_comb_report( const char *why );
 
 static void ios_slot_probe( const char *why )
 {
@@ -2573,6 +2593,7 @@ static void ios_bigres_report( const char *why )
         ios_fex_arena_fill_line( why );
     }
     ios_usva_report( why );
+    ios_comb_report( why );   /* Silverspot [comb] */
 }
 
 /* madeira-bcd (round 624, agent R S9; GTA V Legacy S59TH0 and the same class in 4N1GNN 6M831K 1HB5J4 3A27ZN 9NNP2Q RS64VG DFRKWK): Social
@@ -14977,6 +14998,7 @@ void ios_jit_reclaim_process( void *peb )
      * view could go while FEX-translated code referring to it is still entrant.
      * Server EOF alone would not carry that guarantee; completing this walk does. */
     ios_exe_win_note_dead_peb( peb );
+    ios_comb_owner_gone( peb );   /* Silverspot [comb] */
 }
 
 
@@ -25189,6 +25211,10 @@ static NTSTATUS map_view( struct file_view **view_ret, void *base, size_t size,
 
         if (limit_low && (void *)limit_low > start) start = (void *)limit_low;
         if (limit_high && (void *)limit_high < end) end = (char *)limit_high + 1;
+#ifdef WINE_IOS
+        /* Silverspot [comb]: the comb owner's own memory goes to the keep-out area first (see ios_comb.h) */
+        if (ios_comb.owner && (ptr = ios_comb_keepout_place( host_size, vprot, unix_prot, align_mask, limit_low || limit_high ))) goto done;
+#endif
 
 #ifdef WINE_IOS
         /* WoW64 guest windows: a window is a Wine reserved area, so without
@@ -25537,6 +25563,7 @@ static NTSTATUS map_view( struct file_view **view_ret, void *base, size_t size,
 done:
     status = create_view( view_ret, ptr, size, vprot );
     if (status != STATUS_SUCCESS) unmap_area( ptr, size );
+    else ios_comb_note_view( ptr, size, vprot );
     return status;
 }
 
@@ -31191,8 +31218,13 @@ void virtual_init(void)
     ios_sc2_boot_holds();
     if (ios_sc_layout_mode == 2) ios_cage_base = IOS_SC2_CAGE_BASE;
 
+    /* Silverspot [comb]: with oversize-comb = 1 nothing is held here, not even the first page (it would stop a pool's head; no 32-bit
+     * window fits between the comb's heads anyway): the comb's heads take this stretch. */
+    if (ios_comb_on())
+        dprintf( 2, "[cage] holdback NOT reserved (oversize-comb): 0x%llx+0x%llx, its first page included, is left to the comb's heads\n",
+                 (unsigned long long)IOS_CAGE_BASE, (unsigned long long)IOS_CAGE_REAL_SIZE );
     /* madeira-bcd: env.MADEIRA_CAGE_RELEASE = 2 -- no holdback at all (see ios_cage_boot_skip). */
-    if (ios_cage_boot_skip())
+    else if (ios_cage_boot_skip())
     {
         /* keep only the first host page: a 32-bit guest window at 0x7100000000 borrows its overrun guard from it */
         void *g = anon_mmap_fixed( (void *)(uintptr_t)IOS_CAGE_BASE, host_page_size ? (size_t)host_page_size : 0x4000,
@@ -35387,6 +35419,453 @@ static void ios_fex_arena_fill_line( const char *why )
 }
 #endif /* WINE_IOS */
 
+#ifdef WINE_IOS
+/***********************************************************************
+ * Silverspot (2026-12-20) [comb] (bcd.cfg oversize-comb = 1, default off). Read ios_comb.h first: why, what, the keep-out, and the
+ * pure decisions that tests/host/check-oversize-comb.py compiles on the host. The glue: ios_comb_boot when the emulator's arena is
+ * made, ios_comb_take and ios_comb_commit at the top of allocate_virtual_memory, the release in NtFreeVirtualMemory,
+ * ios_comb_owner_gone in ios_jit_reclaim_process, the keep-out in map_view and ios_comb_report in the periodic report.
+ */
+#define IOS_VIEW_COMB   0x200   /* a pool's view of the comb */
+#define IOS_COMB_IV_MAX 256
+
+extern int ios_peb_is_live_child( const void *peb );
+
+static int ios_comb_on( void )
+{
+    static int on = -1;
+
+    if (on < 0) on = madeira_cfg_bool( "oversize-comb", 0 );   /* Silverspot: a head at every 1 GB for an allocator's 48 GB block (Unreal Engine 5), with a smaller emulator arena and a keep-out area */
+    return on;
+}
+
+static int ios_comb_trace( void )
+{
+    static int on = -1;
+
+    if (on < 0) on = madeira_cfg_bool( "oversize-trace", 0 );   /* Silverspot: log every growth of a comb pool, its owner's kept-out memory and each pool's highest commit */
+    return on;
+}
+
+/* 1 when [a, a + size) meets CoreAnimation's range (ml900), when that range is a real one: on the phone the comb was made for it spans
+ * 0x12a000000..0x7807000000 (486 GB, the whole band) and ordinary placement drops the rule at its first placement (ml901). */
+static int ios_comb_layerkit( ULONG_PTR a, SIZE_T size )
+{
+    return ios_layerkit_hi - ios_layerkit_lo <= (16ULL << 30) && ios_in_layerkit( a, size );
+}
+
+/* 1 when [b, e) lies inside a reserved area that ordinary placement uses: a head maps there as on free address space. */
+static int ios_comb_generic_area( ULONG_PTR b, ULONG_PTR e )
+{
+    struct reserved_area *area;
+
+    LIST_FOR_EACH_ENTRY( area, &reserved_areas, struct reserved_area, entry )
+        if ((ULONG_PTR)area->base <= b && e <= (ULONG_PTR)area->base + area->size)
+            return !area->fex_only && !area->thin_only && !area->fixed_only;
+    return 0;
+}
+
+/* virtual_mutex held. The occupied ranges of [lo, hi): Wine's views and the kernel's regions (but not those of a reserved area
+ * ordinary placement uses). When more are found than fit, the rest of the range counts as occupied. */
+static unsigned ios_comb_collect( ULONG_PTR lo, ULONG_PTR hi, struct ios_comb_iv *iv )
+{
+    struct file_view *v = ios_lowest_view_in( (char *)lo, (char *)hi );
+    mach_vm_address_t a = lo;
+    unsigned n = 0;
+
+    while (v && (ULONG_PTR)v->base < hi && n < IOS_COMB_IV_MAX)
+    {
+        struct rb_entry *e = rb_next( &v->entry );
+
+        iv[n].base = (ULONG_PTR)v->base;
+        iv[n++].end = (ULONG_PTR)v->base + v->size;
+        v = e ? RB_ENTRY_VALUE( e, struct file_view, entry ) : NULL;
+    }
+    while (a < hi && n < IOS_COMB_IV_MAX)
+    {
+        mach_vm_address_t rb = a;
+        mach_vm_size_t rs = 0;
+        vm_region_basic_info_data_64_t info;
+        mach_msg_type_number_t cnt = VM_REGION_BASIC_INFO_COUNT_64;
+        mach_port_t obj = MACH_PORT_NULL;
+
+        if (mach_vm_region( mach_task_self(), &rb, &rs, VM_REGION_BASIC_INFO_64, (vm_region_info_t)&info, &cnt, &obj ) != KERN_SUCCESS ||
+            rb >= hi || !rs)
+            break;
+        if (!ios_comb_generic_area( rb, rb + rs ))
+        {
+            iv[n].base = rb;
+            iv[n++].end = rb + rs;
+        }
+        a = rb + rs;
+    }
+    if (ios_comb_layerkit( lo, hi - lo ) && n < IOS_COMB_IV_MAX)   /* CoreAnimation's range (ml900): never a head's */
+    {
+        iv[n].base = ios_layerkit_lo;
+        iv[n++].end = ios_layerkit_hi;
+    }
+    if (n == IOS_COMB_IV_MAX)
+    {
+        if (a < iv[n - 1].base) iv[n - 1].base = a;
+        iv[n - 1].end = hi;
+    }
+    return n;
+}
+
+/* virtual_mutex held. The view of pool i, NULL when it has none. */
+static struct file_view *ios_comb_pool_view( unsigned i )
+{
+    void *pb = (void *)(ios_comb.base + (ULONG_PTR)i * IOS_COMB_STRIDE);
+    struct file_view *v = find_view( pb, 0 );
+
+    return v && v->base == pb && (v->ios_flags & IOS_VIEW_COMB) ? v : NULL;
+}
+
+/* virtual_mutex held. A pool's view at its start: a PAGE_NOACCESS reserve owned by no program, so that no program's end reclaims it. */
+static NTSTATUS ios_comb_make_view( ULONG_PTR base, SIZE_T size )
+{
+    void *b = (void *)base;
+    SIZE_T s = size;
+    struct file_view *v;
+    NTSTATUS st;
+
+    if (!size) return STATUS_INVALID_PARAMETER;
+    if (ios_comb_layerkit( base, size )) return STATUS_CONFLICTING_ADDRESSES;   /* CoreAnimation's range (ml900) */
+    ios_comb.placing = 1;
+    st = allocate_virtual_memory( &b, &s, MEM_RESERVE, PAGE_NOACCESS, 0, 0, 0, 0 );
+    ios_comb.placing = 0;
+    if (!st && (v = find_view( b, 0 )) && v->base == b)
+    {
+        v->ios_flags |= IOS_VIEW_COMB;
+        v->ios_owner = NULL;
+    }
+    return st;
+}
+
+/* virtual_mutex held. Grows a pool's view in place to `size` bytes, as coalesce_placeholders resizes a view: the new part is mapped
+ * only where nothing is (map_fixed_area refuses a view or a mapping) and is reserved like the rest of the view. */
+static int ios_comb_extend( struct file_view *v, SIZE_T size )
+{
+    char *ext = (char *)v->base + v->size;
+    SIZE_T es;
+
+    if (size <= v->size) return size && size == v->size;
+    es = size - v->size;
+    if (ios_comb_layerkit( (ULONG_PTR)ext, es ) || map_fixed_area( ext, es, PROT_NONE )) return 0;
+    if (!alloc_pages_vprot( ext, es ))
+    {
+        unmap_area( ext, es );
+        return 0;
+    }
+    unregister_view( v );
+    v->size = size;
+    register_view( v );
+    set_page_vprot( ext, es, v->protect & ~VPROT_COMMITTED );
+    return 1;
+}
+
+/* virtual_mutex held. The views in [lo, hi) (never a pool's own): 0 none, 1 one view of the comb owner's own memory holds all of it,
+ * 2 any other case. */
+static int ios_comb_cover( ULONG_PTR lo, ULONG_PTR hi )
+{
+    struct file_view *v = hi > lo ? find_view_range( (void *)lo, hi - lo ) : NULL;
+
+    if (!v) return 0;
+    return (ULONG_PTR)v->base <= lo && hi <= (ULONG_PTR)v->base + v->size && v->ios_owner == ios_comb.owner &&
+           is_view_valloc( v ) && !(v->ios_flags & IOS_VIEW_COMB) ? 1 : 2;
+}
+
+/* virtual_mutex held. What occupies [lo, hi), for a log line: the first view and whose it is, else the kernel's regions. */
+static void ios_comb_who( ULONG_PTR lo, ULONG_PTR hi, char *buf, size_t cap )
+{
+    struct file_view *v = hi > lo ? ios_lowest_view_in( (char *)lo, (char *)hi ) : NULL;
+
+    buf[0] = 0;
+    if (v && (ULONG_PTR)v->base < hi)
+        snprintf( buf, cap, "view %p+0x%lx (prot 0x%x) of %s %p", v->base, (unsigned long)v->size, v->protect,
+                  !v->ios_owner ? "the session" : v->ios_owner == ios_comb.owner ? "this program" : "program", v->ios_owner );
+    else if (hi > lo) ios_va_regions( (void *)lo, hi - lo, buf, cap );
+}
+
+/* virtual_mutex held. The keep-out area: what is free from lo (the arena's end) up to the next mapping, held PROT_NONE and registered
+ * like a thin arena, so that ordinary placement never searches it and a fixed request is refused there. */
+static void ios_comb_hold_top( ULONG_PTR lo )
+{
+    mach_vm_address_t rb = lo;
+    mach_vm_size_t rs = 0;
+    vm_region_basic_info_data_64_t info;
+    mach_msg_type_number_t cnt = VM_REGION_BASIC_INFO_COUNT_64;
+    mach_port_t obj = MACH_PORT_NULL;
+    task_vm_info_data_t vmi;
+    mach_msg_type_number_t vcnt = TASK_VM_INFO_COUNT;
+    uint64_t next = (uint64_t)(ULONG_PTR)host_addr_space_limit, size;
+
+    if (task_info( mach_task_self(), TASK_VM_INFO, (task_info_t)&vmi, &vcnt ) == KERN_SUCCESS && vmi.max_address && vmi.max_address < next)
+        next = vmi.max_address;   /* the end of the task's address map */
+    if (ios_comb_layerkit( lo, 1 )) rb = lo = (ULONG_PTR)ios_layerkit_hi;   /* CoreAnimation's range (ml900) is never held */
+    if (mach_vm_region( mach_task_self(), &rb, &rs, VM_REGION_BASIC_INFO_64, (vm_region_info_t)&info, &cnt, &obj ) == KERN_SUCCESS)
+        next = rb <= lo ? lo : rb < next ? rb : next;
+    if (ios_comb_layerkit( lo, next > lo ? next - lo : 0 ) && ios_layerkit_lo > lo) next = ios_layerkit_lo;
+    /* the largest piece from lo that can be held, in 64 MB steps from what the map says down to 1 GB */
+    for (size = ios_comb_top_size( lo, next ); size; size = ios_comb_top_size( lo, lo + size - IOS_COMB_STEP ))
+        if (anon_mmap_tryfixed( (void *)lo, size, PROT_NONE, 0 ) != MAP_FAILED) break;
+    if (!size)
+    {
+        dprintf( 2, "[comb] NO KEEP-OUT AREA: 1 GB from the arena's end %p could not be held (the map ends at 0x%llx, errno %d)\n",
+                 (void *)lo, (unsigned long long)next, errno );
+        return;
+    }
+    if (!mmap_add_thin_reserved_area( (void *)lo, size ))
+    {
+        munmap( (void *)lo, size );
+        dprintf( 2, "[comb] NO KEEP-OUT AREA: %p+0x%llx overlaps a reserved area\n", (void *)lo, (unsigned long long)size );
+        return;
+    }
+    ios_comb.keep_lo = lo;
+    ios_comb.keep_hi = lo + size;
+}
+
+/* ios_reserve_fex_arena, once the arena [alo, ahi) is registered and before any program runs: the heads, then the keep-out area
+ * above the arena. Nothing happens without the key. */
+static void ios_comb_boot( ULONG_PTR alo, ULONG_PTR ahi )
+{
+    static struct ios_comb_iv iv[IOS_COMB_IV_MAX];
+    ULONG_PTR lo = ios_usable_va_floor, top = alo > lo ? alo : (ULONG_PTR)0x7c00000000ULL, base;
+    uint64_t mask = 0, want;
+    unsigned n, i, held = 0, pools;
+    char missing[200] = "";
+    size_t used = 0;
+    sigset_t sigset;
+    SIZE_T head;
+
+    if (!ios_comb_on() || ios_comb.base) return;
+    pools = ios_comb_pools( madeira_cfg_int( "oversize-comb-pools", 48 ) );   /* Silverspot: the number of 1 GB pools in the comb (Unreal Engine 5: 48) */
+    head = ios_comb_head_bytes( madeira_cfg_int( "oversize-comb-head-mb", 256 ) );   /* Silverspot: each comb pool's head (MB, 64 to 1024 in steps of 64) */
+    want = (uint64_t)madeira_cfg_int( "oversize-comb-base", 0 );   /* Silverspot: the comb's base address (0: the lowest one where every head is free) */
+    server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+    n = ios_comb_collect( lo, top, iv );
+    if ((base = ios_comb_plan( iv, n, lo, top, want, pools, head, &mask )))
+    {
+        ios_comb.base = base;
+        ios_comb.top = top;
+        ios_comb.pools = pools;
+        ios_comb.head = head;
+        for (i = 0; i < pools; i++)
+        {
+            if ((mask >> i & 1) && !ios_comb_make_view( base + (ULONG_PTR)i * IOS_COMB_STRIDE, head )) held++;
+            else if (used + 6 < sizeof(missing)) used += snprintf( missing + used, sizeof(missing) - used, " %u", i );
+        }
+        if (ahi) ios_comb_hold_top( ahi );
+    }
+    server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+    if (!base)
+    {
+        dprintf( 2, "[comb] NO COMB: no base in [%p,%p) for %u heads of %lu MB (oversize-comb-base 0x%llx, %u occupied ranges)\n",
+                 (void *)lo, (void *)top, pools, (unsigned long)(head >> 20), (unsigned long long)want, n );
+        return;
+    }
+    dprintf( 2, "[comb] base %p: %u of %u pool heads of %lu MB held, one every 1 GB%s%s; pools grow up to %p; keep-out area %p..%p (%lu MB)\n",
+             (void *)base, held, pools, (unsigned long)(head >> 20), used ? ", none for pool" : "", missing, (void *)top,
+             (void *)ios_comb.keep_lo, (void *)ios_comb.keep_hi, (unsigned long)((ios_comb.keep_hi - ios_comb.keep_lo) >> 20) );
+}
+
+/* virtual_mutex held. The comb's program has ended or let it go: every pool's view is decommitted and kept, at the size it grew to,
+ * for the next block. */
+static void ios_comb_reset( const char *why )
+{
+    ULONG_PTR total = 0;
+    unsigned i, n = 0;
+
+    for (i = 0; i < ios_comb.pools; i++)
+    {
+        struct file_view *v = ios_comb_pool_view( i );
+
+        if (!v) continue;
+        decommit_pages( v, v->base, v->size );
+        total += v->size;
+        n++;
+    }
+    dprintf( 2, "[comb] %s: program %p let go of the comb; %u pool views (%lu MB of address space) decommitted and kept for the next block; "
+                "%u growths, %u refused, %u kept out, %u leaks\n", why, ios_comb.owner, n, (unsigned long)(total >> 20),
+             ios_comb.grows, ios_comb.refused, ios_comb.kept, ios_comb.leaks );
+    ios_comb.owner = NULL;
+    ios_comb.size = 0;
+}
+
+/* allocate_virtual_memory, for an unhinted reserve-only request: an allocator's whole block gets the comb. 1: answered. */
+static int ios_comb_take( void **ret, SIZE_T *size_ptr, NTSTATUS *status )
+{
+    static unsigned refused_n;
+    void *peb = ios_jit_current_peb(), *prev;
+    sigset_t sigset;
+    int ok = 0;
+
+    if (!ios_comb_fits( *size_ptr, ios_comb.pools )) return 0;
+    server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+    prev = ios_comb.owner;
+    if (!prev || (prev != peb && !ios_peb_is_live_child( prev )))
+    {
+        if (prev) ios_comb_reset( "the program that held it has ended" );
+        ios_comb.owner = peb;
+        ios_comb.size = *size_ptr;
+        memset( ios_comb.hw, 0, sizeof(ios_comb.hw) );
+        ok = 1;
+    }
+    server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+    if (!ok)
+    {
+        if (++refused_n <= 8)
+            dprintf( 2, "[comb] a block of %lu MB from program %p: the comb is held by program %p; ordinary placement\n",
+                     (unsigned long)(*size_ptr >> 20), peb, prev );
+        return 0;
+    }
+    *ret = (void *)ios_comb.base;
+    *status = STATUS_SUCCESS;
+    dprintf( 2, "[comb] block of %lu MB (%lu pools of 1 GB) from program %p -> comb %p; pools grow up to %p; its own memory goes to "
+                "%p..%p\n", (unsigned long)(*size_ptr >> 20), (unsigned long)((*size_ptr + IOS_COMB_STRIDE - 1) / IOS_COMB_STRIDE), peb,
+             *ret, (void *)ios_comb.top, (void *)ios_comb.keep_lo, (void *)ios_comb.keep_hi );
+    return 1;
+}
+
+/* allocate_virtual_memory, for a commit (MEM_COMMIT without MEM_RESERVE) at an address while a program holds the comb. 0: go on
+ * with the ordinary commit; 1: refused, *status says how. */
+static int ios_comb_commit( void *addr, SIZE_T size, NTSTATUS *status )
+{
+    static const char *const what[] = { "pass", "grow", "own", "OCCUPIED", "PAST-THE-POOL", "outside" };
+    ULONG_PTR a = (ULONG_PTR)ROUND_ADDR( addr, page_mask ), e = ((ULONG_PTR)addr + size + page_mask) & ~(ULONG_PTR)page_mask;
+    ULONG_PTR pb, cap, pv_end = 0, from;
+    struct file_view *pv;
+    sigset_t sigset;
+    char who[240];
+    int i, cls, rc = 0;
+
+    /* Without the lock first: only the owner's commits inside the comb are the comb's; asked again under the lock. */
+    if (!size || (i = ios_comb_pool_of( ios_comb.base, ios_comb.pools, a )) < 0) return 0;
+    if (ios_jit_current_peb() != ios_comb.owner) return 0;
+    server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+    if (!ios_comb.owner || ios_jit_current_peb() != ios_comb.owner) goto out;
+    pb = ios_comb.base + (ULONG_PTR)i * IOS_COMB_STRIDE;
+    cap = ios_comb_pool_cap( ios_comb.base, i, ios_comb.top );
+    if ((pv = ios_comb_pool_view( i ))) pv_end = pb + pv->size;
+    from = pv_end > a ? pv_end : a;
+    cls = ios_comb_commit_class( ios_comb.base, ios_comb.pools, ios_comb.top, a, e, pv_end, from < e ? ios_comb_cover( from, e ) : 0 );
+    if (cls == IOS_COMB_GROW)
+    {
+        SIZE_T big = ios_comb_grow_to( pb, e, cap, IOS_COMB_STEP ), exact = ios_comb_grow_to( pb, e, cap, granularity_mask + 1 );
+        int grown = pv ? (ios_comb_extend( pv, big ) || (exact != big && ios_comb_extend( pv, exact )))
+                       : (!ios_comb_make_view( pb, big ) || (exact != big && !ios_comb_make_view( pb, exact )));
+
+        if (!grown)
+        {
+            cls = IOS_COMB_FOREIGN;
+            from = pv_end ? pv_end : pb;
+            e = pb + exact;
+        }
+        else
+        {
+            pv = ios_comb_pool_view( i );
+            if (++ios_comb.grows <= 16 || (ios_comb_trace() && ios_comb.grows <= 4096) || !(ios_comb.grows & 255))
+                dprintf( 2, "[comb] grow #%u: pool %d (%p) %s %lu MB for a commit at +0x%lx..0x%lx tid=%04x\n", ios_comb.grows, i,
+                         (void *)pb, pv_end ? "grows to" : "gets a view of", pv ? (unsigned long)(pv->size >> 20) : 0UL,
+                         (unsigned long)(a - pb), (unsigned long)(e - pb),
+                         NtCurrentTeb() ? (unsigned)(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread : 0 );
+        }
+    }
+    if (cls == IOS_COMB_PASS || cls == IOS_COMB_GROW)
+    {
+        if (e - pb > ios_comb.hw[i]) ios_comb.hw[i] = e - pb;
+    }
+    else if (cls == IOS_COMB_OWN)
+    {
+        if (++ios_comb.own <= 8 || (ios_comb_trace() && ios_comb.own <= 256))
+            dprintf( 2, "[comb] own #%u: commit %p+0x%lx in pool %d's address space lies in a view of the program's own; passed as that "
+                        "view's\n", ios_comb.own, (void *)a, (unsigned long)(e - a), i );
+    }
+    else if (cls == IOS_COMB_FOREIGN || cls == IOS_COMB_PAST)
+    {
+        *status = STATUS_NO_MEMORY;
+        rc = 1;
+        if (++ios_comb.refused <= 24 || !(ios_comb.refused & 63))
+        {
+            ios_comb_who( from, e < cap ? e : cap, who, sizeof(who) );
+            dprintf( 2, "[comb] REFUSED #%u (%s): commit %p+0x%lx in pool %d (%p, view %lu MB, highest commit +%lu MB, may grow to %p): "
+                        "%s; the program is answered STATUS_NO_MEMORY tid=%04x\n", ios_comb.refused, what[cls], (void *)a,
+                     (unsigned long)size, i, (void *)pb, pv ? (unsigned long)(pv->size >> 20) : 0UL,
+                     (unsigned long)(ios_comb.hw[i] >> 20), (void *)cap, who[0] ? who : "nothing found there",
+                     NtCurrentTeb() ? (unsigned)(ULONG_PTR)NtCurrentTeb()->ClientId.UniqueThread : 0 );
+        }
+    }
+out:
+    server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+    return rc;
+}
+
+/* map_view, virtual_mutex held: an unhinted placement of the comb owner's own memory goes to the keep-out area first. NULL: not the
+ * owner's, or the area is full (ordinary placement goes on, and ios_comb_note_view says when it lands inside the comb). */
+static void *ios_comb_keepout_place( size_t size, unsigned int vprot, int unix_prot, size_t align_mask, int limited )
+{
+    void *ptr;
+
+    if (!ios_comb.keep_lo || ios_comb.placing ||
+        !ios_comb_keepout_wants( ios_comb.owner, ios_jit_current_peb(), !(vprot & (SEC_FILE | SEC_IMAGE | SEC_RESERVE | SEC_COMMIT)), limited ))
+        return NULL;
+    ptr = find_reserved_free_area_outside_preloader( (void *)ios_comb.keep_lo, (void *)ios_comb.keep_hi, size, 1, align_mask );
+    if (ptr && anon_mmap_fixed( ptr, size, unix_prot, 0 ) != ptr) ptr = NULL;
+    if (ptr)
+    {
+        if (++ios_comb.kept <= 4 || (ios_comb_trace() && ios_comb.kept <= 512))
+            dprintf( 2, "[comb] kept out #%u: %p+0x%lx for the program's own memory\n", ios_comb.kept, ptr, (unsigned long)size );
+    }
+    else if (++ios_comb.keep_full <= 8 || !(ios_comb.keep_full & 255))
+        dprintf( 2, "[comb] keep-out area FULL #%u: no room for 0x%lx in %p..%p; ordinary placement\n", ios_comb.keep_full,
+                 (unsigned long)size, (void *)ios_comb.keep_lo, (void *)ios_comb.keep_hi );
+    return ptr;
+}
+
+/* map_view, before the view is made: memory of the comb owner's own that lands inside the comb is logged. Freed through the
+ * allocator it would corrupt a pool; the keep-out area was full, or the program asked for that address. */
+static void ios_comb_note_view( const void *ptr, size_t size, unsigned int vprot )
+{
+    int i;
+
+    if (!ios_comb.owner || ios_comb.placing || (i = ios_comb_pool_of( ios_comb.base, ios_comb.pools, (ULONG_PTR)ptr )) < 0) return;
+    if ((vprot & (SEC_FILE | SEC_IMAGE | SEC_RESERVE | SEC_COMMIT)) || ios_jit_current_peb() != ios_comb.owner) return;
+    if (++ios_comb.leaks <= 32 || !(ios_comb.leaks & 255))
+        dprintf( 2, "[comb] KEEP-OUT LEAK #%u: the program's own memory %p+0x%lx lies in pool %d's address space%s\n", ios_comb.leaks,
+                 ptr, (unsigned long)size, i, ios_comb.keep_full ? " (the keep-out area is full)" : "" );
+}
+
+/* ios_jit_reclaim_process: a program has ended; when it held the comb, the comb is let go. */
+static void ios_comb_owner_gone( void *peb )
+{
+    sigset_t sigset;
+
+    if (!peb || peb != ios_comb.owner) return;
+    server_enter_uninterrupted_section( &virtual_mutex, &sigset );
+    if (peb == ios_comb.owner) ios_comb_reset( "its program ended" );
+    server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+}
+
+/* The periodic report, oversize-trace = 1 only: each pool's highest commit, when it changed. */
+static void ios_comb_report( const char *why )
+{
+    static ULONG_PTR last;
+    char line[IOS_COMB_POOLS_MAX * 6 + 8];
+    ULONG_PTR h = 0;
+    size_t used = 0;
+    unsigned i;
+
+    if (!ios_comb.owner || !ios_comb_trace()) return;
+    for (i = 0; i < ios_comb.pools; i++) h = h * 1000003 + ios_comb.hw[i];
+    if (h == last) return;
+    last = h;
+    for (i = 0; i < ios_comb.pools && used + 7 < sizeof(line); i++)
+        used += snprintf( line + used, sizeof(line) - used, " %lu", (unsigned long)(ios_comb.hw[i] >> 20) );
+    dprintf( 2, "[comb-hw] (%s) highest commit in each pool, MB from its start:%s; %u growths, %u refused, %u own, %u kept out, %u leaks\n",
+             why, line, ios_comb.grows, ios_comb.refused, ios_comb.own, ios_comb.kept, ios_comb.leaks );
+}
+#endif /* WINE_IOS */
+
 static NTSTATUS allocate_virtual_memory( void **ret, SIZE_T *size_ptr, ULONG type, ULONG protect,
                                          ULONG_PTR limit_low, ULONG_PTR limit_high,
                                          ULONG_PTR align, ULONG attributes )
@@ -35406,6 +35885,20 @@ static NTSTATUS allocate_virtual_memory( void **ret, SIZE_T *size_ptr, ULONG typ
      * below 4 GB is mappable on iOS, so it can never be a host constraint.
      * A no-op for a process without a window. */
     ios_wow_translate_limits( &limit_low, &limit_high );
+
+    /* Silverspot [comb] (bcd.cfg oversize-comb = 1): an allocator's whole block gets the comb, and a commit in it grows its pool */
+    if (!*ret && (type & ~MEM_TOP_DOWN) == MEM_RESERVE && !limit_low && !limit_high && !align && !attributes && ios_comb.base)
+    {
+        NTSTATUS comb_status;
+
+        if (ios_comb_take( ret, size_ptr, &comb_status )) return comb_status;
+    }
+    if (*ret && (type & MEM_COMMIT) && !(type & MEM_RESERVE) && ios_comb.owner)
+    {
+        NTSTATUS comb_status = STATUS_SUCCESS;
+
+        if (ios_comb_commit( *ret, *size_ptr, &comb_status )) return comb_status;
+    }
 
     /* Madeira: see ios_thin_reserve. */
     if (!*ret && type == MEM_RESERVE && !limit_low && !limit_high && !align && !attributes)
@@ -39343,6 +39836,7 @@ static inline __attribute__((always_inline)) NTSTATUS ios_nt_impl_NtAllocateVirt
 
             if (!ios_steered
                 && !*ret && !limit && (type & MEM_RESERVE) && !(type & MEM_COMMIT)
+                && !(ios_comb.owner && ios_jit_current_peb() == ios_comb.owner)   /* Silverspot [comb]: its memory goes to the keep-out area */
                 && *size_ptr >= 0x2000000 && *size_ptr < 0x40000000
                 && !(*size_ptr >= 0x10000000 && protect == PAGE_NOACCESS && ios_bigres_reserved_total >= (24ull << 30))
                 && (ios_bigres_reserved_total > (8ull << 30) || ios_va_pressure))
@@ -40413,6 +40907,11 @@ void ios_reserve_fex_arena(void)
         void *base;
         kern_return_t kr;
 
+        /* Silverspot [comb]: while the comb is on the arena starts 1 GB higher (the whole block ends below it) and is smaller; the space
+         * it leaves at the top becomes the keep-out area */
+        if (i == 0 && ios_comb_on()) addr = IOS_COMB_ARENA_AT;
+        if (i == 0 && ios_comb_on()) size = ios_comb_arena_bytes( madeira_cfg_int( "oversize-comb-arena-mb", 8192 ) );   /* Silverspot: the emulator arena's size while the comb is on (MB, 2048 to 15360) */
+
         /* madeira-bcd: env.MADEIRA_SC_PA_POOLS = 1 moves the first candidate 4 GB
          * up and holds the 4 GB below it (ios_sc_pa_hold_arena); without it this
          * is never taken. */
@@ -40559,6 +41058,7 @@ void ios_reserve_fex_arena(void)
         /* madeira-bcd [unity-va] (build 669, env.MADEIRA_UNITY_SMALL_VA = 1, default off): the heads of the windows for Unity's pieces, now,
          * while the emulator has allocated nothing. A no-op without the key and in an arena of any other size than 3 to 4.5 GB. */
         ios_usva_claim_heads( (ULONG_PTR)base, (ULONG_PTR)base + size );
+        ios_comb_boot( (ULONG_PTR)base, (ULONG_PTR)base + size );   /* Silverspot [comb] (bcd.cfg oversize-comb = 1): the heads and the keep-out area */
         return;
     }
 
@@ -42356,6 +42856,15 @@ NTSTATUS WINAPI NtFreeVirtualMemory( HANDLE process, PVOID *addr_ptr, SIZE_T *si
     {
         *addr_ptr = base;
         *size_ptr = size;
+        server_leave_uninterrupted_section( &virtual_mutex, &sigset );
+        return STATUS_SUCCESS;
+    }
+    /* Silverspot [comb]: its program letting the comb go (MEM_RELEASE at its base) keeps the pools' views for the next block */
+    if (ios_comb.owner && (type & MEM_RELEASE) && base == (void *)ios_comb.base && ios_jit_current_peb() == ios_comb.owner)
+    {
+        *addr_ptr = base;
+        *size_ptr = ios_comb.size;
+        ios_comb_reset( "MEM_RELEASE" );
         server_leave_uninterrupted_section( &virtual_mutex, &sigset );
         return STATUS_SUCCESS;
     }

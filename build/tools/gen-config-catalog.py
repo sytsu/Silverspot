@@ -1443,6 +1443,34 @@ OVERLAY = {
                         "instead of after the map failed to give its full size. For a game whose first big reservations would otherwise take their full "
                         "size from the map and leave the later ones nothing (Cyberpunk 2077: 16 GB placed, 64 GB refused, 32 GB half). A commit past the "
                         "real part fails and is logged ([oversize]). Read when the session starts."},
+    # Silverspot (2026-12-20): the comb for an allocator's 48 GB block (build/ntdll-unix/ios_comb.h, tests/host/check-oversize-comb.py).
+    "oversize-comb": {"category": "Memory & JIT pool", "title": "Comb for a 48 GB allocator block", "kind": "bool", "default": "0",
+                "sources": ["build/ntdll-unix/virtual_ios.c"],
+                "note": "Default off. For a game whose allocator reserves one block of 48 x 1 GB and commits each 1 GB pool from its start "
+                        "(Unreal Engine 5): when the session starts, a 256 MB head is held at every 1 GB of the address space below the emulator's "
+                        "arena, the block is answered with them, and a pool that outgrows its head grows in place while the space after it is free "
+                        "(refused and logged as [comb] when it is not). The emulator's arena is made smaller and the space above it is kept for the "
+                        "game's own memory, which must never lie inside the block. Also keeps the 8 GB cage stretch free. Read when the session starts."},
+    "oversize-trace": {"category": "Memory & JIT pool", "title": "Comb: log every pool's growth", "kind": "bool", "default": "0",
+                "sources": ["build/ntdll-unix/virtual_ios.c"],
+                "note": "Default off. With oversize-comb = 1: every growth of a pool, the game's memory kept out of the block and each pool's "
+                        "highest commit (in the periodic report) are logged ([comb], [comb-hw])."},
+    "oversize-comb-head-mb": {"category": "Memory & JIT pool", "title": "Comb: each pool's head (MB)", "kind": "int", "default": "256",
+                "sources": ["build/ntdll-unix/virtual_ios.c"],
+                "note": "Default 256 (64 to 1024 in steps of 64). With oversize-comb = 1: the part of each 1 GB pool held when the session starts. "
+                        "Larger heads leave less room for everything else."},
+    "oversize-comb-pools": {"category": "Memory & JIT pool", "title": "Comb: number of 1 GB pools", "kind": "int", "default": "48",
+                "sources": ["build/ntdll-unix/virtual_ios.c"],
+                "note": "Default 48 (8 to 64), Unreal Engine 5's block. With oversize-comb = 1: how many heads the comb holds; a reserve of 16 GB "
+                        "up to this many GB is answered with the comb."},
+    "oversize-comb-base": {"category": "Memory & JIT pool", "title": "Comb: base address", "kind": "int", "default": "0",
+                "sources": ["build/ntdll-unix/virtual_ios.c"],
+                "note": "Default 0: the lowest address, in 64 MB steps from the floor of the band, where every head is free. With oversize-comb = 1: "
+                        "a fixed base (hexadecimal, 64 KB aligned) for a test."},
+    "oversize-comb-arena-mb": {"category": "Memory & JIT pool", "title": "Comb: the emulator arena's size (MB)", "kind": "int", "default": "8192",
+                "sources": ["build/ntdll-unix/virtual_ios.c"],
+                "note": "Default 8192 (2048 to 15360, whole GB; 16384 without the comb). With oversize-comb = 1: the emulator's own address space, "
+                        "which starts 1 GB higher. What it leaves at the top of the address map holds the game's own memory, outside its allocator's block."},
     "fft-arena-patch": {"category": "Memory & JIT pool", "title": "FINAL FANTASY TACTICS: size the game's memory pool to the real part", "kind": "bool", "default": "0",
                 "sources": ["build/ntdll-unix/virtual_ios.c"],
                 "note": "Default off (build 632). Only for FFT_classic.exe and FFT_enhanced.exe, and only with oversize-reserve = 1 and an oversize-reserve-mb of "
