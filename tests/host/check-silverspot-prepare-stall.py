@@ -5,7 +5,8 @@
 #   - silverspot-aot.exe compiles on its main thread only, writing its count at least once a second;
 #   - SilverspotPrepare ends a stage whose count has not moved for aotStallSeconds, marks the game's stage stalled for this app build and goes on
 #     to the game (after the relaunch), and a later Prepare on the same build skips the stage;
-#   - the rows: the Unreal row keeps its program at 0x140000000 (exe-window-mb above its image size), the Godot row gets OpenGL, the Electron row
+#   - the rows: the Unreal row keeps its program at 0x140000000 (exe-window-mb above its image size), the Godot row drops its Unity lines and leaves
+#     OpenGL to the game page (check-opengl-ui.py pins the rows that turn it on), the Electron row
 #     loses the line that named a program it does not have, and no Silverspot row names a program file.
 # Not run here: Wine, FEX, a device.
 import json
@@ -95,8 +96,8 @@ mb = [int(l.split(" = ")[1]) for l in ue if l.startswith("exe-window-mb = ")]
 check(len(mb) == 1 and (mb[0] << 20) >= image > (128 << 20) and mb[0] <= 1024,
       "exe-window-mb holds the 148 MB program the 128 MB window could not (up to the setting's 1024)")
 gd = lines("silverspot-ss1")
-check(rows["silverspot-ss1"]["version"] == 2 and "gl-backend = zink" in gd and not any("WINTYPES" in l or "MZ_VIEW" in l or "DXMT_WSI" in l for l in gd),
-      "the Godot row: BCD's OpenGL, no Unity lines")
+check(rows["silverspot-ss1"]["version"] == 2 and not any("gl-backend" in l for l in gd) and not any("WINTYPES" in l or "MZ_VIEW" in l or "DXMT_WSI" in l for l in gd),
+      "the Godot row: no Unity lines, and no OpenGL line (BCD's pinned set)")
 el = lines("silverspot-ss3")
 check(rows["silverspot-ss3"]["version"] == 2 and not any("MADEIRA_CHILD_ARGS" in l for l in el) and "env.MADEIRA_GUEST_LOG = all" in el,
       "the Electron row: no child-arguments line, the guest log")

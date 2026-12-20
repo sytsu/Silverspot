@@ -1381,8 +1381,9 @@ device.
 - `silverspot-ss2` v3 (Unreal Engine 5): `env.MADEIRA_UE_DIRECT = 1` and `ue-pool-mb = 512` (52.6 fps for 146 s on build 91), and
   `exe-window-mb = 160`. The Shipping program's 148 MB image did not fit the 128 MB window at 0x140000000. It was placed elsewhere at
   every start, so the translation cache, keyed by address, reused about 1 block in 10. Now it lands at the same address every time.
-- `silverspot-ss1` v2: the game is Godot 4 (GL Compatibility), not Unity. `gl-backend = zink` replaces the Unity lines: without
-  OpenGL 3.3 it fell back to Godot's own ANGLE, emulated, with frames up to 25 s apart.
+- `silverspot-ss1` v2: the game is Godot 4 (GL Compatibility), not Unity, so the Unity lines go. Without OpenGL 3.3 it fell back to
+  Godot's own ANGLE, emulated, with frames up to 25 s apart. BCD's OpenGL is chosen on the game page: `check-opengl-ui.py` pins
+  which list rows may turn it on.
 - `silverspot-ss3` v2: the game is RPG Maker MZ inside Electron, and its program is not `Game.exe`. The child-arguments line goes; the
   lines that name the program go in the game's own file.
 - `silverspot-ss4` v2: the guest log lines, so the next log carries Unity's own.

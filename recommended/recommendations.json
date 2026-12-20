@@ -12374,7 +12374,6 @@
         "# Silverspot's recommended settings for this game.",
         "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
         "env.MADEIRA_EC_HOOK_TRACE = 0",
-        {"line": "gl-backend = zink", "minBuild": 632},
         {"line": "env.MADEIRA_GUEST_LOG = all", "minBuild": 598},
         {"line": "env.MADEIRA_GUEST_LOG_LIMIT = 800", "minBuild": 598},
         {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630}
@@ -12387,8 +12386,9 @@
         "Version 2 (2026-12-21; device logs of 2026-12-10, build 1000, iPhone17,3): the game is a Godot 4 export (godot.windows.template_release.x86_64,",
         "its pack inside the program, GodotSteam as a GDExtension, so the Godot lane leaves it emulated), not Unity; the Unity lines go. Its GL Compatibility",
         "renderer found no OpenGL 3.3 and fell back to Godot's own ANGLE on Direct3D 11: x64 ANGLE and d3dcompiler, both emulated, then held frames up to",
-        "25 s apart (PRESENT_GAP gap_max 25516 ms, 0 frames counted in 394 s). gl-backend = zink gives it BCD's OpenGL, as the Godot rows that run",
-        "(Brotato, Buckshot Roulette, SC Jogos: OpenGL 3.3 core from Zink); the guest log lines put Godot's own log into the next Send Log."
+        "25 s apart (PRESENT_GAP gap_max 25516 ms, 0 frames counted in 394 s). BCD's OpenGL (Zink, OpenGL 3.3 core) is what the Godot rows that run use",
+        "(Brotato, Buckshot Roulette, SC Jogos), but BCD's checks pin the rows that may turn it on, so this row leaves it to the game page",
+        "(Game details > Direct3D > OpenGL: Desktop OpenGL). The guest log lines put Godot's own log into the next Send Log."
       ]
     },
     {
