@@ -894,6 +894,8 @@ jobs:
       # (Unreal Engine 5's allocator pools patched to a smaller size in memory); both off unless a game's settings turn them on.
       - name: Check Unreal direct start and pool size
         run: python3 tests/host/check-ue-direct-pool.py
+      - name: Check Unreal pool size loads repeated in a loop
+        run: python3 tests/host/check-ue-pool-reload.py
 
       # [sc-rph]: the browser CefApp hands out the renderer app's handler, for both analysed helper builds (ios_sch_builds:
       # the first one and Social Club 2.4.0.296 of 2026-11-03). Without GNU as the thunks are not reassembled (a note says so).

@@ -1358,3 +1358,8 @@ device.
 - **Modified:** `GameRecommendationsList.swift` lets a game's settings set `env.MADEIRA_UE_DIRECT` (0 or 1);
   `build/tools/gen-config-catalog.py` and `ConfigCatalog.generated.swift` list both keys.
 - **New:** `tests/host/check-ue-direct-pool.py`, run by `build-ipa.yml`.
+- **Fixed:** `ue-pool-mb` missed a load: the allocator's free path scans the register inside a loop that reuses it, and the compiler
+  loads 0x7fffffff again at the loop's end, after the scan, right before the branch back. Left at 1 GB, the free path disagreed with
+  the rest and the game stopped on "FMallocBinned3 Attempt to free an unrecognized small block". `ue_pool_reload` now takes a load of
+  the same register after the scan when a jmp or jcc within 32 bytes after it goes back between the first load and the scan: 12 loads
+  in the program that showed it, the count the player who patched the file by hand had. New check: `tests/host/check-ue-pool-reload.py`.

@@ -10,7 +10,9 @@
  * room hands its requests to the next larger one (MallocBinned3.cpp, MallocExternalSmall).
  *
  * A load here: `mov r32, 0x7fffffff` (b8+r, or 41 b8+r for r8d-r15d) whose register a bsr or lzcnt scans at most UE_POOL_BACK bytes later,
- * when a bsf or tzcnt follows that scan within UE_POOL_CTZ bytes. One load can feed several scans; it is listed once. */
+ * when a bsf or tzcnt follows that scan within UE_POOL_CTZ bytes. One load can feed several scans; it is listed once. A loop that scans the
+ * register and then reuses it gets the load again at its end, right before the branch back (the free path had one: missed, the game
+ * stopped on "Attempt to free an unrecognized small block"); that second load comes after the scan and is found by ue_pool_reload. */
 #ifndef IOS_UE_POOL_H
 #define IOS_UE_POOL_H
 
@@ -19,6 +21,7 @@
 #define UE_POOL_BACK      4096   /* how far before a scan its load is looked for */
 #define UE_POOL_CTZ       96     /* how far after the scan the trailing-zero count must come */
 #define UE_POOL_MAX_SITES 64
+#define UE_POOL_JMP       32     /* how far after a repeated load its branch back may start */
 
 /* The register (0-15) that the bsr or lzcnt whose 0f bd is at code[i] scans, or -1: a register operand only (ModRM mod 3), its high bit
  * from a REX prefix right before the 0f (REX.B). */
@@ -44,43 +47,83 @@ static int ue_pool_ctz_follows( const unsigned char *code, size_t size, size_t i
 /* The offset of the immediate of the nearest `mov reg32, 0x7fffffff` that ends at or before code[i] and starts at most UE_POOL_BACK bytes
  * before it, or (size_t)-1. The byte before b8+r is read as REX only for its B bit: r8d-r15d need it, eax-edi must not have it (a 0x48
  * there is as often the last byte of the instruction before, a stack offset, as a REX.W). */
+static int ue_pool_load_at( const unsigned char *code, size_t q, int reg )
+{
+    int rex_b;
+
+    if (code[q] != 0xb8 + (reg & 7) || code[q + 1] != 0xff || code[q + 2] != 0xff || code[q + 3] != 0xff || code[q + 4] != 0x7f) return 0;
+    rex_b = q && (code[q - 1] & 0xf1) == 0x41;
+    return rex_b == (reg >= 8);
+}
+
 static size_t ue_pool_load_before( const unsigned char *code, size_t i, int reg )
 {
-    unsigned char op = 0xb8 + (reg & 7);
     size_t q, lo = i > UE_POOL_BACK ? i - UE_POOL_BACK : 0;
 
     if (i < 5) return (size_t)-1;
     for (q = i - 5;; q--)
     {
-        if (code[q] == op && code[q + 1] == 0xff && code[q + 2] == 0xff && code[q + 3] == 0xff && code[q + 4] == 0x7f)
-        {
-            int rex_b = q && (code[q - 1] & 0xf1) == 0x41;
-
-            if (rex_b == (reg >= 8)) return q + 1;
-        }
+        if (ue_pool_load_at( code, q, reg )) return q + 1;
         if (q == lo) break;
     }
     return (size_t)-1;
 }
 
+/* The target of the jmp or jcc (rel8 or rel32) whose opcode is at code[j], or (size_t)-1. */
+static size_t ue_pool_branch_target( const unsigned char *code, size_t size, size_t j )
+{
+    long long t;
+
+    if (j + 2 <= size && ((code[j] & 0xf0) == 0x70 || code[j] == 0xeb)) t = (long long)j + 2 + (signed char)code[j + 1];
+    else if (j + 5 <= size && code[j] == 0xe9)
+        t = (long long)j + 5 + ((long long)((code[j + 1] | code[j + 2] << 8 | code[j + 3] << 16 | (unsigned int)code[j + 4] << 24) ^ 0x80000000u) - 0x80000000ll);
+    else if (j + 6 <= size && code[j] == 0x0f && (code[j + 1] & 0xf0) == 0x80)
+        t = (long long)j + 6 + ((long long)((code[j + 2] | code[j + 3] << 8 | code[j + 4] << 16 | (unsigned int)code[j + 5] << 24) ^ 0x80000000u) - 0x80000000ll);
+    else return (size_t)-1;
+    return t < 0 ? (size_t)-1 : (size_t)t;
+}
+
+/* The immediate of a `mov reg32, 0x7fffffff` at most UE_POOL_BACK bytes after the scan at code[i] that a jmp or jcc starting within
+ * UE_POOL_JMP bytes after it follows back into the loop: to a target after the load whose immediate is at code[at] and at or before the
+ * scan. (size_t)-1 if none. */
+static size_t ue_pool_reload( const unsigned char *code, size_t size, size_t at, size_t i, int reg )
+{
+    size_t q, j, t, end = i + UE_POOL_BACK < size ? i + UE_POOL_BACK : size;
+
+    for (q = i + 3; q + 5 <= end; q++)
+    {
+        if (!ue_pool_load_at( code, q, reg )) continue;
+        for (j = q + 5; j < q + 5 + UE_POOL_JMP && j < size; j++)
+            if ((t = ue_pool_branch_target( code, size, j )) != (size_t)-1 && t >= at + 4 && t <= i) return q + 1;
+    }
+    return (size_t)-1;
+}
+
 /* The loads in `code` (offsets of their immediates), the first `cap` of them stored in `sites`; returns how many were found. */
+static void ue_pool_add( size_t *sites, size_t cap, size_t *n, size_t at )
+{
+    size_t k;
+
+    for (k = 0; k < *n && k < cap; k++)
+        if (sites[k] == at) return;
+    if (*n < cap) sites[*n] = at;
+    (*n)++;
+}
+
 static size_t ue_pool_find( const unsigned char *code, size_t size, size_t *sites, size_t cap )
 {
-    size_t i, k, n = 0;
+    size_t i, n = 0;
 
     for (i = 0; i + 3 <= size; i++)
     {
-        size_t at;
+        size_t at, again;
         int reg;
 
         if (code[i] != 0x0f || code[i + 1] != 0xbd) continue;
         if ((reg = ue_pool_scan_src( code, size, i )) < 0 || !ue_pool_ctz_follows( code, size, i )) continue;
         if ((at = ue_pool_load_before( code, i, reg )) == (size_t)-1) continue;
-        for (k = 0; k < n && k < cap; k++)
-            if (sites[k] == at) break;
-        if (k < n && k < cap) continue;
-        if (n < cap) sites[n] = at;
-        n++;
+        ue_pool_add( sites, cap, &n, at );
+        if ((again = ue_pool_reload( code, size, at, i, reg )) != (size_t)-1) ue_pool_add( sites, cap, &n, again );
     }
     return n;
 }
