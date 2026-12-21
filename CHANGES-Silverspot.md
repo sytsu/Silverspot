@@ -1424,3 +1424,13 @@ device.
   and stops when it lets go. The editor lists it with the sticks as "Mouse look", and a shared layout file carries it. Taps on the
   game still click, so one layout covers walking, looking and clicking. `tests/host/check-silverspot-look-stick.py` checks it and
   runs in `build-ipa.yml`.
+
+## 2026-12-22 (build 96)
+
+### The Live Logs link from the in-game menu
+- **Modified:** `BCDMenuMore.swift`: Tools in the in-game menu gains a Live Logs section after Screenshot, so the link can leave the
+  phone while the game runs. With a link: "Copy the Live Logs link" (iOS's Universal Clipboard gives it to a Mac on the same Apple
+  Account with Handoff on) and "Send the link with AirDrop" (the share sheet with the link; a Mac opens it in its browser). With
+  Live Logs off it turns them on and draws the section again as the server comes up; while they start or wait for Wi-Fi it says
+  so; after a failure it offers to start them again. The log notes a copy without the link, whose key opens the log.
+  `tests/host/check-silverspot-live-link.py` checks it and runs in `build-ipa.yml`.

@@ -106,6 +106,7 @@ jobs:
           python3 tests/host/check-silverspot-prepare-stall.py
           python3 tests/host/check-silverspot-polish.py
           python3 tests/host/check-silverspot-look-stick.py --require-swift
+          python3 tests/host/check-silverspot-live-link.py
           python3 tests/host/check-silverspot-glass.py
           python3 tests/host/check-silverspot-fex-range-wrap.py
           python3 tests/host/check-silverspot-qpc32.py

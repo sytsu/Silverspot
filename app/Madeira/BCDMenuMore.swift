@@ -63,8 +63,40 @@ import os
                                                kind: .page("mm.debug", value: BCDDebugLive.plan.isEmpty ? nil : "Armed")), at: min(1, section.rows.count))
                 return section
             }
+            insert(liveLinkSection, after: "screenshot")   // Silverspot (build 96): the Live Logs link, from the game
         }
         return out
+    }
+
+    // MARK: Tools: the Live Logs link (Silverspot, 2026-12-21, build 96)
+
+    /// The link last copied here, so its row says "Copied" until the link changes.
+    private static var liveLinkCopied: String?
+
+    /// The Live Logs link without leaving the game: copied (iOS's Universal Clipboard hands it to a Mac on the same Apple Account
+    /// with Handoff on) or sent with AirDrop (a Mac opens a link in its browser). Settings › Logs keeps its own row.
+    private static var liveLinkSection: BCDMenuSection {
+        var rows: [BCDMenuRow] = []
+        switch BCDLiveLogAccess.shared.state {
+        case .sharing(let url):
+            let link = url.absoluteString
+            rows.append(BCDMenuRow(id: "mm.link.copy", title: "Copy the Live Logs link",
+                                   detail: liveLinkCopied == link ? "Copied. A Mac on the same Apple Account with Handoff on can paste it too." : link,
+                                   symbol: "doc.on.doc", kind: .action()))
+            rows.append(BCDMenuRow(id: "mm.link.send", title: "Send the link with AirDrop", detail: "A Mac opens it in its browser.",
+                                   kind: .share([url])))
+        case .off:
+            rows.append(BCDMenuRow(id: "mm.link.on", title: "Turn on Live Logs", detail: "Then copy its link or send it with AirDrop from here.",
+                                   symbol: "dot.radiowaves.left.and.right", kind: .action()))
+        case .starting:
+            rows.append(BCDMenuRow(id: "mm.link.wait", title: "Starting Live Logs…", kind: .note(.soft)))
+        case .waitingForWiFi:
+            rows.append(BCDMenuRow(id: "mm.link.wait", title: "Live Logs need Wi-Fi with an IPv4 address.", kind: .note(.soft)))
+        case .failed(let message):
+            rows.append(BCDMenuRow(id: "mm.link.wait", title: message, kind: .note(.soft)))
+            rows.append(BCDMenuRow(id: "mm.link.on", title: "Start Live Logs again", symbol: "arrow.clockwise", kind: .action()))
+        }
+        return BCDMenuSection(id: "mm.link", title: "Live Logs", rows: rows)
     }
 
     // MARK: Game
@@ -515,6 +547,18 @@ import os
         case "mm.win.back": BCDWindowsLive.shared.bringBack()
         case "mm.log.clear": logClear()
         case "mm.dbg.clear": BCDDebugLive.plan = BCDDebugPlan()
+        case "mm.link.copy":
+            if case .sharing(let url) = BCDLiveLogAccess.shared.state {
+                UIPasteboard.general.string = url.absoluteString
+                liveLinkCopied = url.absoluteString
+                LogStore.shared.log("[live-log] link copied from the in-game menu")
+            }
+        case "mm.link.on":
+            BCDLiveLogAccess.shared.setEnabled(true)
+            // The server finds Wi-Fi and its port in a moment: draw the section again as it does.
+            for delay in [0.5, 1.5, 3.0, 6.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { refresh() }
+            }
         default: break
         }
         refresh()
