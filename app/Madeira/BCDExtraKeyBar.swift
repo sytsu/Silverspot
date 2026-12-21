@@ -68,7 +68,7 @@ struct BCDExtraKeyCap: View {
                 .lineLimit(1)
             if state == .locked { Image(systemName: "lock.fill").font(.system(size: 9, weight: .bold)) }
         }
-        .foregroundStyle(held ? Color.white : BCDStyle.text)
+        .foregroundStyle(held ? BCDStyle.onAccent : BCDStyle.text)
         .frame(minWidth: 40, minHeight: 36)
         .padding(.horizontal, 7)
         .background {

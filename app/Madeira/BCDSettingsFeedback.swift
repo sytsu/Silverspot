@@ -172,7 +172,7 @@ struct BCDFeedbackSettings<Backend: BCDFeedbackBackend>: View {
                         Image(systemName: kind.symbol).font(.system(size: 13, weight: .semibold))
                         Text(kind.title).font(BCDStyle.label(layout == .pad ? 16 : 14))
                     }
-                    .foregroundStyle(chosen ? Color.white : BCDStyle.textSoft)
+                    .foregroundStyle(chosen ? BCDStyle.onAccent : BCDStyle.textSoft)
                     .frame(maxWidth: .infinity, minHeight: 40)
                     .background(chosen ? BCDStyle.violet : BCDStyle.surfaceRaised, in: Capsule())
                     .overlay(Capsule().strokeBorder(chosen ? Color.clear : BCDStyle.stroke, lineWidth: 1))

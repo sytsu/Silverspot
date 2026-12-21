@@ -1387,3 +1387,27 @@ device.
 - `silverspot-ss3` v2: the game is RPG Maker MZ inside Electron, and its program is not `Game.exe`. The child-arguments line goes; the
   lines that name the program go in the game's own file.
 - `silverspot-ss4` v2: the guest log lines, so the next log carries Unity's own.
+
+### The owner's list, later the same day
+- **New:** Prepare shows its progress on the game's page: the stage, a bar and about how long is left (`BCDPrepareProgress`,
+  `BCDPrepareProgressBlock` in `BCDGamePage.swift`). The estimate comes from each stage's rate over the last 10 minutes. The
+  ahead-of-time, pipeline and shader stages add the game's own run that follows; the game's run gives its upper bound ("Up to
+  12 min left"). `SilverspotPrepare.swift` measures; `SilverspotPrepareTask.swift` puts the estimate in the system's progress view
+  too. `BCDFormat.duration` words it from numbers.
+- **Modified:** a long press on a game's card opens the system's menu (the card lifts, the screen behind it blurs), with the card
+  menu's choices (`BCDGameSystemMenu` in `BCDGlass.swift`; `BCDMenuModel.cardContent` and `choose` in `BCDMenu.swift`). It replaces the
+  sheet that came up from the bottom. A controller's X, the foldable's prompts and the Classic interface keep BCD's card.
+- **Modified:** the interface. A new first colour profile, Silverspot (`BCDThemes.json`): silver on near-black, dark words on the
+  silver accent. Slate and the others stay in Settings › Appearance. The words drawn on the accent use its own colour (`onAccent`)
+  in `BCDExtraKeyBar`, `BCDGameDLCChooser`, `BCDHUDView`, `BCDInGameMenu`, `BCDSession`, `BCDRecommendedCatalogView`,
+  `BCDSettingsFeedback` and `BCDTouchEditor`. Home's bar shows JIT only while it is not on, and the airplane only while offline.
+  Home's date sits under its name, not in capitals above it. Settings on an upright phone is a grouped list with the system's row
+  height.
+- **Modified:** the version is 1.<BCD build>.<run> (BCD 1000, run 94: 1.1000.94), and so are the release's tag and title
+  (`build-ipa.yml`; `SilverspotRelease` in Info.plist). `UpdateNotice.swift` leaves BCD's once-a-day alert out of a Silverspot: it
+  compared BCD's builds (1.0.1023) with Silverspot's run number and said "Silverspot 1.0.1023 is available". Silverspot's own check
+  (`BCDUpdates.swift`, the home chip and Settings › Updates) reads Silverspot's releases.
+- `silverspot-ss2` v4: `env.MADEIRA_PAD_EARLY_SLOT = 1`. Unreal's XInput looks for pads at its start and then only on a
+  device-arrival message, which Wine on iOS does not send, and the touch controller connected after that look.
+- New check: `tests/host/check-silverspot-polish.py`, run by `build-ipa.yml`. `check-silverspot-prepare-stall.py` (added the same
+  day) now takes the Unreal row from version 3 on.

@@ -12394,7 +12394,7 @@
     {
       "id": "silverspot-ss2",
       "title": "Silverspot tuning (Unreal Engine 5, App 4150720)",
-      "version": 3,
+      "version": 4,
       "match": {"steamAppIDs": [4150720]},
       "config": [
         "# Silverspot's recommended settings for this game.",
@@ -12406,7 +12406,8 @@
         {"line": "env.MADEIRA_PAUSE_IN_BACKGROUND = 1", "minBuild": 630},
         "env.MADEIRA_UE_DIRECT = 1",
         "ue-pool-mb = 512",
-        "exe-window-mb = 160"
+        "exe-window-mb = 160",
+        {"line": "env.MADEIRA_PAD_EARLY_SLOT = 1", "minBuild": 630}
       ],
       "notes": [
         "Silverspot (2026-12-17): an Unreal Engine 5 game (64-bit, Direct3D 12, 8 GB RAM and a 4 GB card at minimum). The lines are those of the UE5 rows",
@@ -12419,7 +12420,10 @@
         "bootstrap) and ue-pool-mb = 512 (Unreal's 48 GB allocator block made 24 GB, 12 size loads patched) the game played 146 s at 52.6 fps, peak 2.9 GB;",
         "both join the row. exe-window-mb = 160: the Shipping program's image is 148 MB, larger than the 128 MB window at 0x140000000, so it was placed",
         "elsewhere at every start (seven bases in seven starts) and the translation cache, keyed by address, reused 1 block in 10. At 160 MB it lands at",
-        "0x140000000 each time, in Prepare's ahead-of-time stage too; the JIT pool keeps 528 of its 560 MB (the run used about 170 MB)."
+        "0x140000000 each time, in Prepare's ahead-of-time stage too; the JIT pool keeps 528 of its 560 MB (the run used about 170 MB).",
+        "Version 4 (2026-12-21; build 93 on iPhone17,3): the game loaded and ran, but the touch controller did nothing. Unreal's XInput device",
+        "looks for pads at its start and again only on a device-arrival message, which Wine on iOS never sends; the touch pad connects when the",
+        "starting screen goes, after that look. env.MADEIRA_PAD_EARLY_SLOT = 1 connects player 1 from the session's start (Dokimon Quest's fix)."
       ]
     },
     {

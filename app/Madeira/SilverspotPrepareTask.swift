@@ -64,7 +64,8 @@ import UIKit
         let all = max(starts, 1)
         task.progress.totalUnitCount = Int64(all)
         task.progress.completedUnitCount = Int64(min(max(0, compiled), all))
-        task.updateTitle("Preparing \(title)", subtitle: "Translating ahead of time: \(compiled) of \(starts) blocks")
+        let left = SilverspotPrepare.shared.progress(for: SilverspotPrepare.shared.preparing ?? "")?.left
+        task.updateTitle("Preparing \(title)", subtitle: "Translating ahead of time: \(compiled) of \(starts) blocks" + (left.map { ". " + $0 } ?? ""))
     }
 
     /// Prepare ended (done, stopped, or the game closed).

@@ -118,7 +118,19 @@ struct BCDMenuAsk {
     /// when there is one, the game's page, and Uninstall or Remove when the game has it: the same
     /// choices and the same store actions as the page.
     func showCard(_ gameID: String) {
-        guard !isOpen, let store, let game = store.games.first(where: { $0.id == gameID }) else { return }
+        guard !isOpen, let content = cardContent(gameID) else { return }
+        show(content)
+    }
+
+    /// Silverspot (2026-12-21): a choice from the system's menu (BCDGameSystemMenu, BCDGlass.swift), asked first when it deletes
+    /// something, as `pick` does; the system's menu has closed by then.
+    func choose(_ item: BCDMenuItem) {
+        if let question = item.question { confirm(question, run: item.run) } else { item.run() }
+    }
+
+    /// A game's menu as `showCard` opens it, for the card and for the system's menu (Silverspot, 2026-12-21).
+    func cardContent(_ gameID: String) -> BCDMenuContent? {
+        guard let store, let game = store.games.first(where: { $0.id == gameID }) else { return nil }
         let details = BCDGameDetailSource.backend?.details(for: game, settings: false) ?? BCDGameDetails()
         let plan = BCDGamePagePlan(game: game, download: store.downloads.first { $0.id == game.id }, system: store.system,
                                    accounts: store.accounts, otherDownloads: false, details: details)
@@ -149,7 +161,7 @@ struct BCDMenuAsk {
         case .removeFromLibrary:
             add(.removeFromLibrary, "Remove from library", "minus.circle", destructive: true)
         }
-        show(BCDMenuContent(title: game.title, game: game, items: items))
+        return BCDMenuContent(title: game.title, game: game, items: items)
     }
 
     private static func key(_ action: BCDGameAction) -> String {
@@ -210,7 +222,8 @@ struct BCDGameButton<Label: View>: View {
             held = true
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             menu.showCard(gameID)
-        })
+        }, including: BCDGameSystemMenu.on ? .subviews : .all)   // Silverspot (2026-12-21): touch gets the system's menu instead
+        .modifier(BCDGameSystemMenu(gameID: gameID, menu: menu))
         .accessibilityAction(named: "Game menu") { menu?.showCard(gameID) }
     }
 }

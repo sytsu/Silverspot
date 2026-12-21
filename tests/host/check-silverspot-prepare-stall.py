@@ -90,7 +90,7 @@ def lines(rid):
 check(sorted(rows) == ["silverspot-ss1", "silverspot-ss2", "silverspot-ss3", "silverspot-ss4"], "four Silverspot rows")
 check(all(".exe" not in l.lower() for r in rows for l in lines(r)), "no Silverspot row line names a program file")
 ue = lines("silverspot-ss2")
-check(rows["silverspot-ss2"]["version"] == 3 and "env.MADEIRA_UE_DIRECT = 1" in ue and "ue-pool-mb = 512" in ue, "the Unreal row: direct start and 512 MB pools")
+check(rows["silverspot-ss2"]["version"] >= 3 and "env.MADEIRA_UE_DIRECT = 1" in ue and "ue-pool-mb = 512" in ue, "the Unreal row: direct start and 512 MB pools")
 image = 0x93DE000   # the Shipping program's SizeOfImage on the device's copy
 mb = [int(l.split(" = ")[1]) for l in ue if l.startswith("exe-window-mb = ")]
 check(len(mb) == 1 and (mb[0] << 20) >= image > (128 << 20) and mb[0] <= 1024,

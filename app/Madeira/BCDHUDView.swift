@@ -171,7 +171,7 @@ struct BCDHUDHost: View {
     private func pill(_ title: String, prominent: Bool = false) -> some View {
         Text(title)
             .font(.system(size: 13, weight: .bold, design: .rounded))
-            .foregroundStyle(prominent ? Color.white : BCDStyle.lavender)
+            .foregroundStyle(prominent ? BCDStyle.onAccent : BCDStyle.lavender)
             .padding(.horizontal, 16).frame(minHeight: 34)
             .background { if prominent { Capsule().fill(BCDStyle.glow) } else { Capsule().fill(BCDSessionStyle.panel.opacity(0.95)) } }
             .overlay(Capsule().strokeBorder(BCDStyle.stroke, lineWidth: prominent ? 0 : 1))

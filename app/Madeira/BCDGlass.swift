@@ -212,28 +212,28 @@ struct BCDGlassCapsule: ViewModifier {
     }
 }
 
-/// Home's own heading: the date small above the page's name, as the App Store's Today has it.
+/// Home's own heading: the page's name, the date quietly under it (Silverspot, 2026-12-21: no longer a capitalised line above it).
 struct BCDGlassPageHeading: View {
     let title: String
 
-    /// "SATURDAY, DECEMBER 12", from numbers: no ICU date formatter is built while the interface draws (tests/host/check-bcd-game-page.py).
+    /// "Saturday, December 12", from numbers: no ICU date formatter is built while the interface draws (tests/host/check-bcd-game-page.py).
     static func today(_ date: Date = Date(), calendar: Calendar = .current) -> String {
-        let days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"]
-        let months = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"]
+        let days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
         let c = calendar.dateComponents([.weekday, .month, .day], from: date)
         guard let w = c.weekday, let m = c.month, let d = c.day, (1...7).contains(w), (1...12).contains(m) else { return "" }
         return "\(days[w - 1]), \(months[m - 1]) \(d)"
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(Self.today())
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(BCDStyle.textSoft)
+        VStack(alignment: .leading, spacing: 1) {
             Text(title)
                 .font(.system(size: 34, weight: .bold))
                 .foregroundStyle(BCDStyle.text)
                 .accessibilityAddTraits(.isHeader)
+            Text(Self.today())
+                .font(.system(size: 15))
+                .foregroundStyle(BCDStyle.textSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -483,5 +483,45 @@ struct BCDMenuNative: ViewModifier {
             } message: { asked in
                 Text(asked.question.message)
             }
+    }
+}
+
+// MARK: - A game's long press (Silverspot, 2026-12-21)
+
+/// A long press on a game's card opens the system's menu, as a long press on an album in Music does: the card lifts, the screen
+/// behind it blurs, and the choices are the card menu's (BCDMenuModel.cardContent). The owner found the sheet it opened before
+/// "abrupt and weird": it came up from the bottom, away from the card. A controller's X, the foldable's prompts and the Classic
+/// interface keep BCD's card.
+struct BCDGameSystemMenu: ViewModifier {
+    static var on: Bool { BCDDuoFeatures.active && !BCDDuoFeatures.controllerPrompts }
+    let gameID: String
+    let menu: BCDMenuModel?
+
+    func body(content: Content) -> some View {
+        if Self.on, let menu {
+            content
+                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .contextMenu { BCDGameSystemMenuItems(gameID: gameID, menu: menu) }
+        } else {
+            content
+        }
+    }
+}
+
+/// The menu's choices, made when the menu opens (a view's body runs only then), from the game as it is at that moment.
+private struct BCDGameSystemMenuItems: View {
+    let gameID: String
+    let menu: BCDMenuModel
+
+    var body: some View {
+        if let card = menu.cardContent(gameID) {
+            ForEach(card.items) { item in
+                Button(role: item.destructive ? .destructive : nil) { menu.choose(item) } label: {
+                    Text(item.title)
+                    if let detail = item.detail { Text(detail) }
+                    Image(systemName: item.symbol)
+                }
+            }
+        }
     }
 }

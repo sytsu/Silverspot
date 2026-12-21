@@ -360,4 +360,11 @@ enum BCDFormat {
         let minutes = Int((seconds / 60).rounded())
         return minutes < 60 ? "\(minutes) min left" : "\(minutes / 60) h \(minutes % 60) min left"
     }
+    /// Silverspot (2026-12-21): a time left from seconds, as eta words it ("1 min", "25 min", "2 h 40 min"), for Prepare's estimate.
+    static func duration(_ seconds: Double) -> String {
+        guard seconds.isFinite else { return "" }
+        if seconds < 90 { return "1 min" }
+        let minutes = Int((seconds / 60).rounded())
+        return minutes < 60 ? "\(minutes) min" : (minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(minutes % 60) min")
+    }
 }

@@ -211,7 +211,7 @@ struct BCDRecommendedSettings: View {
                         Text("\(counts[choice] ?? 0)").font(BCDStyle.body(11.5)).monospacedDigit()
                             .foregroundStyle(chosen ? Color.white.opacity(0.85) : BCDStyle.textSoft)
                     }
-                    .foregroundStyle(chosen ? Color.white : BCDStyle.textSoft)
+                    .foregroundStyle(chosen ? BCDStyle.onAccent : BCDStyle.textSoft)
                     .frame(maxWidth: .infinity, minHeight: 46)
                     .background(chosen ? BCDStyle.violet : BCDStyle.surfaceRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(chosen ? Color.clear : BCDStyle.stroke, lineWidth: 1))

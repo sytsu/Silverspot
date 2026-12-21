@@ -19,6 +19,10 @@ import Foundation
     func start() {
         guard !started else { return }
         started = true
+        // Silverspot (2026-12-21): BCD's source names BCD's builds (1.0.1023) and a Silverspot's CFBundleVersion is its own run (94), so every
+        // Silverspot was told "Silverspot 1.0.1023 is available". Silverspot's own releases are BCDUpdateChecker's (BCDUpdates.swift: the home
+        // chip and Settings › Updates); build-ipa.yml stamps SilverspotRelease, and this alert stays for a copy built as BCD.
+        guard Bundle.main.object(forInfoDictionaryKey: "SilverspotRelease") == nil else { return }
         guard SteamSignIn.flag("MADEIRA_UPDATE_CHECK", default: true), let current = BCDUpdateCheck.current() else { return }
         let today = BCDUpdateCheck.day(Date())
         guard BCDUpdateCheck.due(lastDay: UserDefaults.standard.string(forKey: BCDUpdateCheck.lastDayKey), today: today) else { return }

@@ -480,7 +480,7 @@ struct BCDKeyboardBar: View {
                         Button { if model.secondPage && !key.latches { extra(key) } else { press(key) } } label: {
                             Text(key.title)
                                 .font(BCDStyle.label(15))
-                                .foregroundStyle(held ? Color.white : BCDStyle.text)
+                                .foregroundStyle(held ? BCDStyle.onAccent : BCDStyle.text)
                                 .frame(minWidth: 46, minHeight: 38)
                                 .padding(.horizontal, 6)
                                 .background {

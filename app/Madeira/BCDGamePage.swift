@@ -402,6 +402,16 @@ enum BCDRecommendedRefresh: Equatable {
 
 /// What the page shows beyond BCDGame. Every field may be missing: the page then leaves out
 /// the line, the row or the section.
+/// Silverspot (2026-12-21): Prepare's progress, on the game's page while the game is being prepared: the stage, how far it is, and
+/// about how long is left (words built from numbers, as BCDFormat's are).
+struct BCDPrepareProgress: Equatable {
+    var stage: String
+    var detail: String? = nil
+    /// nil while the stage cannot say how far it is.
+    var fraction: Double? = nil
+    var left: String? = nil
+}
+
 struct BCDGameDetails: Equatable {
     var developer: String? = nil
     /// "64-bit · Direct3D 11".
@@ -502,6 +512,8 @@ struct BCDModHooks {
     var onNotice: (() -> Void)? { get set }
     /// `settings`: Options is open, so the sections are built too; otherwise `groups` stays empty.
     func details(for game: BCDGame, settings: Bool) -> BCDGameDetails
+    /// Silverspot (2026-12-21): Prepare's progress for the game, nil when it is not being prepared (read every 2 s while the page shows).
+    func prepareProgress(for game: BCDGame) -> BCDPrepareProgress?
     /// The page opened: what a game's page does on opening (recommended settings for a
     /// game seen for the first time, a first Steam Cloud check, the install records read again).
     func opened(_ game: BCDGame)
@@ -555,6 +567,8 @@ struct BCDModHooks {
 }
 
 extension BCDGameDetailBackend {
+    /// Silverspot (2026-12-21): only the app's backend prepares games.
+    func prepareProgress(for game: BCDGame) -> BCDPrepareProgress? { nil }
     func modHooks(for game: BCDGame) -> BCDModHooks { BCDModHooks() }
     func exportSetup(for game: BCDGame) -> URL? { nil }
     func importSetup(from file: URL, for game: BCDGame) throws { throw BCDGameError("A setup cannot be imported here.") }
@@ -2232,6 +2246,8 @@ struct BCDGamePage: View {
                     .font(BCDStyle.label(m.pad ? 16 : 14)).foregroundStyle(BCDStyle.textSoft).lineLimit(1)
             }
             if let progress = plan.progress { progressBlock(progress, m) }
+            BCDPrepareProgressBlock(game: game, backend: model.backend, pad: m.pad,
+                                    maxWidth: m.upright && !m.pad ? .infinity : 380)
             actionRows(plan, m)
             if let line = plan.installLine {
                 Text(line).font(BCDStyle.body(m.pad ? 15 : 13)).foregroundStyle(BCDStyle.textSoft)
@@ -3687,4 +3703,42 @@ private struct BCDGameShareSheet: UIViewControllerRepresentable {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+// MARK: - Prepare's progress (Silverspot, 2026-12-21)
+
+/// The stage, a bar and about how long is left, under the game's title while Prepare runs; nothing otherwise. The backend's onChange
+/// redraws the page while a game is prepared (SilverspotPrepare's tick, every 5 s), so it moves while nothing else on the page does.
+struct BCDPrepareProgressBlock: View {
+    let game: BCDGame
+    let backend: BCDGameDetailBackend?
+    var pad = false
+    var maxWidth: CGFloat = 380
+
+    var body: some View {
+        let progress = backend?.prepareProgress(for: game)
+        Group {
+            if let progress {
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(progress.stage).font(BCDStyle.label(pad ? 16 : 14)).lineLimit(1)
+                        Spacer(minLength: 8)
+                        if let left = progress.left {
+                            Text(left).font(BCDStyle.body(pad ? 15 : 13)).foregroundStyle(BCDStyle.textSoft).monospacedDigit().lineLimit(1)
+                        }
+                    }
+                    BCDProgressBar(fraction: min(max(progress.fraction ?? 0, 0), 1))
+                        .opacity(progress.fraction == nil ? 0.6 : 1)
+                    if let detail = progress.detail {
+                        Text(detail).font(BCDStyle.body(13)).foregroundStyle(BCDStyle.textSoft).monospacedDigit().lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+                }
+                .frame(maxWidth: maxWidth, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: progress)
+    }
 }

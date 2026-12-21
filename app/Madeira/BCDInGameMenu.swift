@@ -379,7 +379,7 @@ struct BCDInGameMenu: View {
                     Button { choose(choice.id) } label: {
                         Text(choice.title)
                             .font(BCDStyle.label(14)).lineLimit(1)
-                            .foregroundStyle(on ? Color.white : BCDStyle.text)
+                            .foregroundStyle(on ? BCDStyle.onAccent : BCDStyle.text)
                             .padding(.horizontal, 13).frame(minHeight: 34)
                             .background {
                                 if on { Capsule().fill(BCDStyle.glow) } else { Capsule().fill(BCDStyle.surfaceRaised) }
@@ -427,7 +427,7 @@ struct BCDInGameMenu: View {
             ForEach(question.answers) { answer in
                 Button { reply(row, answer.id) } label: {
                     Text(answer.title)
-                        .font(BCDStyle.label(16)).foregroundStyle(.white)
+                        .font(BCDStyle.label(16)).foregroundStyle(answer.destructive ? Color.white : BCDStyle.onAccent)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background {
                             if answer.destructive { Capsule().fill(BCDStyle.alert.opacity(0.85)) } else { Capsule().fill(BCDStyle.glow) }

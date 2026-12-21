@@ -649,7 +649,7 @@ struct BCDTouchTextCard: View {
                     .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(BCDStyle.lavender.opacity(0.5), lineWidth: 1))
                 Button { BCDTouchHaptic.tap(); close() } label: {
                     Text("Done")
-                        .font(BCDStyle.label(15)).foregroundStyle(.white)
+                        .font(BCDStyle.label(15)).foregroundStyle(BCDStyle.onAccent)
                         .padding(.horizontal, 16).frame(height: 36)
                         .background(Capsule().fill(BCDStyle.glow))
                 }

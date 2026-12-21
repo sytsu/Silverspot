@@ -45,6 +45,9 @@ import UserNotifications
         didSet { if run == nil, oldValue != nil, !queue.isEmpty { startQueued(after: 8) } }   // Prepare every game: the next one
     }
     private var timer: Timer?
+    /// Silverspot (2026-12-21): the stage's counts with their times (the last 10 minutes), and what the game page shows from them.
+    private var meter: (stage: String, samples: [(at: Date, done: Double)])?
+    private var shown: (gameID: String, at: Date, progress: BCDPrepareProgress)?
     /// What the game page's row says for a game, by game id (the last run's outcome).
     private(set) var notes: [String: String] = [:]
     var onChange: (() -> Void)?
@@ -393,6 +396,8 @@ import UserNotifications
         say(game.id, "Rebuilding its saved pipelines… You can lock your phone.")
         SilverspotPipelineRebuild.start(folders: folders, progress: { done, total in
             SilverspotPrepareTask.shared.pipelineProgress(done: done, total: total)
+            SilverspotPrepare.shared.measure(game.id, stage: "Rebuilding saved pipelines", done: Double(done), total: Double(total),
+                                             detail: "\(Self.grouped(Int(done))) of \(Self.grouped(Int(total)))", after: Self.warmGuess)
         }) { [weak self] outcome in
             guard let self, let current = self.run, current.gameID == game.id else { return }
             self.log("\(title): pipelines: " + outcome.summary)
@@ -426,6 +431,8 @@ import UserNotifications
         say(game.id, "Converting its shaders… You can lock your phone.")
         SilverspotShaderScavenge.start(folder: folder, gameID: game.id, progress: { converted, files, total in
             SilverspotPrepareTask.shared.shaderProgress(converted: converted, files: files, total: total)
+            SilverspotPrepare.shared.measure(game.id, stage: "Converting shaders", done: Double(files), total: Double(total),
+                                             detail: "\(Self.grouped(Int(converted))) converted", after: Self.warmGuess)
         }) { [weak self] job, outcome in
             guard let self, let current = self.run, current.gameID == game.id else { return }
             if let job { self.log("\(title): shaders (\(job.programs.joined(separator: ", ")), Metal \(job.metal)): " + outcome.summary) }
@@ -442,6 +449,7 @@ import UserNotifications
 
     private func tick() {
         guard var current = run else { timer?.invalidate(); timer = nil; return }
+        defer { onChange?() }   // Silverspot (2026-12-21): the game's page redraws its progress (BCDPrepareProgressBlock)
         let now = Date()
         let running = LibraryModel.shared.current != nil
         guard let started = current.started else {
@@ -527,6 +535,10 @@ import UserNotifications
             // The ahead-of-time stage ends by itself; no time limit while it moves (the checkpoint keeps what was done if iOS stops it).
             let counts = SilverspotAOT.progress(plan)
             SilverspotPrepareTask.shared.aotProgress(compiled: counts?.compiled ?? 0, starts: counts?.starts ?? 0)
+            if let counts, counts.starts > 0 {
+                measure(current.gameID, stage: "Translating ahead of time", done: Double(counts.compiled), total: Double(counts.starts),
+                        detail: "\(Self.grouped(counts.compiled)) of \(Self.grouped(counts.starts)) blocks", after: Self.warmGuess)
+            }
             // Silverspot (2026-12-21): one that stops moving is ended, like a game that does not close: on the device it stopped for good on
             // its first block ("compiled 0" for an hour, nothing on screen). The game's own run follows (after Silverspot opens again) and
             // translates what the game uses; this build does not start the stage for this game again.
@@ -598,6 +610,68 @@ import UserNotifications
         content.title = title
         content.body = body
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "silverspot.prepare", content: content, trigger: nil))
+    }
+}
+
+// MARK: Progress and the time left (Silverspot, 2026-12-21)
+
+extension SilverspotPrepare {
+    /// What the game's own run usually takes after an earlier stage: its minimum and the quiet stretch that ends it.
+    static let warmGuess: TimeInterval = minimumSeconds + quietSeconds
+
+    /// 469463 as "469,463" (no formatter: the page's words are built from numbers).
+    static func grouped(_ n: Int) -> String {
+        let digits = String(abs(n))
+        var out = ""
+        for (i, c) in digits.enumerated() {
+            if i > 0, (digits.count - i) % 3 == 0 { out.append(",") }
+            out.append(c)
+        }
+        return (n < 0 ? "-" : "") + out
+    }
+
+    /// A stage's count: kept with its time, and the estimate made from the rate over the last 10 minutes (at least 20 s of it), plus
+    /// `after` for what follows the stage (the game's own run).
+    func measure(_ gameID: String, stage: String, done: Double, total: Double, detail: String?, after: TimeInterval = 0) {
+        let now = Date()
+        if meter?.stage != stage { meter = (stage, []) }
+        meter?.samples.append((now, done))
+        meter?.samples.removeAll { now.timeIntervalSince($0.at) > 600 }
+        var left = "Estimating time left"
+        if let first = meter?.samples.first, let last = meter?.samples.last {
+            let span = last.at.timeIntervalSince(first.at)
+            if span >= 20, last.done > first.done {
+                let rate = (last.done - first.done) / span
+                left = "About " + BCDFormat.duration(max(0, total - done) / rate + after) + " left"
+            }
+        }
+        shown = (gameID, now, BCDPrepareProgress(stage: stage, detail: detail, fraction: total > 0 ? done / total : nil, left: left))
+    }
+
+    /// The game page's progress for the game being prepared, nil for any other.
+    func progress(for gameID: String) -> BCDPrepareProgress? {
+        guard let current = run, current.gameID == gameID else { return nil }
+        let now = Date()
+        if current.aot == nil, let started = current.started {
+            // The game's own run: it ends when no new code shows up for a while, after 3 minutes at least and 20 at most.
+            let elapsed = now.timeIntervalSince(started)
+            return BCDPrepareProgress(stage: "Running the game", detail: "It closes by itself once no new code shows up",
+                                      fraction: min(1, elapsed / Self.maximumSeconds),
+                                      left: "Up to " + BCDFormat.duration(max(60, Self.maximumSeconds - elapsed)) + " left")
+        }
+        if let shown, shown.gameID == gameID, now.timeIntervalSince(shown.at) < 30 { return shown.progress }
+        return BCDPrepareProgress(stage: current.aot != nil ? "Translating ahead of time" : "Starting",
+                                  detail: current.aot != nil ? "Looking through the game's files" : nil)
+    }
+}
+
+extension BCDGamePageLive {
+    /// The page that asks is the one that shows: Prepare's tick redraws it.
+    func prepareProgress(for game: BCDGame) -> BCDPrepareProgress? {
+        let prepare = SilverspotPrepare.shared
+        guard let progress = prepare.progress(for: game.id) else { return nil }
+        prepare.onChange = { [weak self] in self?.onChange?() }
+        return progress
     }
 }
 

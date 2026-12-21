@@ -519,6 +519,7 @@ private struct BCDArcadeNavigation<Content: View>: View {
 
 private struct BCDDuoFrontEnd: View {
     @ObservedObject var store: BCDStore
+    @ObservedObject private var offline = BCDOfflineModel.shared   // Silverspot (2026-12-21): the bar's airplane shows only while offline
     @StateObject private var focus: BCDFocus
     @State private var tab: BCDDuoTab
     /// The section Settings opens at (the update chip's Updates); nil is its list.
@@ -696,12 +697,16 @@ private struct BCDDuoFrontEnd: View {
             .navigationBarTitleDisplayMode(item == .home && !BCDInterfaceDesign.isEdition ? .inline : .large)
             .toolbar(.visible, for: .navigationBar)
             .toolbar {
-                if !BCDInterfaceDesign.isEdition {
+                // Silverspot (2026-12-21): the bar shows a state only when it needs a look: JIT while it is not on (a tap turns it on),
+                // offline mode while it is on (a tap turns it off; Settings › Accounts has the switch). A bolt and a Wi-Fi sign there at all
+                // times read as a Windows tray.
+                if !BCDInterfaceDesign.isEdition && store.system.jit != .on {
                     ToolbarItem(placement: .topBarLeading) { jitStatus }
                 }
-                // Silverspot: offline mode at hand (BCDOffline.swift), as an airplane beside the JIT state.
-                ToolbarItem(placement: .topBarLeading) {
-                    BCDOfflineToolbarButton()
+                if offline.manual {
+                    ToolbarItem(placement: .topBarLeading) {
+                        BCDOfflineToolbarButton()
+                    }
                 }
                 // 2026-11-20 (the iPhone Duo simulator): in the system's glass the chip's white words sat on a pale lavender
                 // capsule and could hardly be read; without the shared glass the chip is the one Home's own bar shows.

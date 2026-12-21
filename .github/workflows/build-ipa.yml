@@ -104,6 +104,7 @@ jobs:
           python3 tests/host/check-silverspot-code-maps.py
           python3 tests/host/check-silverspot-relaunch.py
           python3 tests/host/check-silverspot-prepare-stall.py
+          python3 tests/host/check-silverspot-polish.py
           python3 tests/host/check-silverspot-glass.py
           python3 tests/host/check-silverspot-fex-range-wrap.py
           python3 tests/host/check-silverspot-qpc32.py
@@ -6580,11 +6581,15 @@ jobs:
       - name: Stamp version 0.1.${{ steps.bn.outputs.n }}
         shell: bash
         run: |
+          # Silverspot (2026-12-21): 1.<BCD build>.<run> in sytsu/Silverspot (BCD 1000, run 94: 1.1000.94), so the version names both
+          # the BCD it is built on and the Silverspot build, and every release reads as newer than the 0.1.1000 ones before it.
+          V="0.1.${{ steps.bn.outputs.n }}"
+          [ "${{ github.repository }}" = "sytsu/Silverspot" ] && V="1.${{ steps.bn.outputs.n }}.$GITHUB_RUN_NUMBER"
           /usr/libexec/PlistBuddy \
-            -c "Set :CFBundleShortVersionString 0.1.${{ steps.bn.outputs.n }}" \
+            -c "Set :CFBundleShortVersionString $V" \
             -c "Set :CFBundleVersion ${{ github.repository == 'sytsu/Silverspot' && '$GITHUB_RUN_NUMBER' || steps.bn.outputs.n }}" \
             app/Madeira/Info.plist
-          echo "::notice::version 0.1.${{ steps.bn.outputs.n }} (build ${{ steps.bn.outputs.n }})"
+          echo "::notice::version $V (build ${{ steps.bn.outputs.n }})"
           # madeira-bcd: which commit and run this IPA is; the D3D12 shader
           # cache identity (tools/build-madeira-d3d12-dll.sh) is only printed:
           # a new one means every D3D12 game converts its shaders once again.
@@ -6593,7 +6598,7 @@ jobs:
           # Silverspot: MadeiraBuild is the build number recommended lines (minBuild/maxBuild) and the compatibility list compare
           # with; CFBundleVersion is the run number here, so AltStore sees each build as newer.
           for kv in "MadeiraCommit:${GITHUB_SHA}" "MadeiraRepo:${GITHUB_REPOSITORY}" \
-                    "MadeiraBuilt:$(date -u +%Y-%m-%dT%H:%M:%SZ)" "MadeiraBuild:${{ steps.bn.outputs.n }}"; do
+                    "MadeiraBuilt:$(date -u +%Y-%m-%dT%H:%M:%SZ)" "MadeiraBuild:${{ steps.bn.outputs.n }}" "SilverspotRelease:$V"; do
             k=${kv%%:*}; v=${kv#*:}
             /usr/libexec/PlistBuddy -c "Delete :$k" "$P" > /dev/null 2>&1 || true
             /usr/libexec/PlistBuddy -c "Add :$k string $v" "$P"
@@ -6728,7 +6733,8 @@ jobs:
       # owner's PRIVATE bucket, never in the repository) and put the signed BCD IPA
       # and its installation pages (7-day pre-signed links) in the same bucket.
       # A signing/upload failure is caught by the private-bucket gate below.
-      # Silverspot: the IPA as a GitHub release, Silverspot.ipa, tagged v0.1.<BCD build>.<run> (BCDUpdates.swift compares these numbers).
+      # Silverspot: the IPA as a GitHub release, Silverspot.ipa, tagged v1.<BCD build>.<run> (BCDUpdates.swift compares these numbers;
+      # v0.1.<BCD build>.<run> until run 93, which reads as older).
       - name: Silverspot release
         if: github.repository == 'sytsu/Silverspot'   # not in a build copy
         shell: bash
@@ -6738,9 +6744,9 @@ jobs:
           n=${{ steps.bn.outputs.n }}; r=$GITHUB_RUN_NUMBER
           cp "build-out/Madeira-0.1.$n-unsigned.ipa" Silverspot.ipa
           pre=""; [ "$GITHUB_REF_NAME" = "main" ] || pre="--prerelease"
-          gh release create "v0.1.$n.$r" Silverspot.ipa --target "$GITHUB_SHA" $pre \
-            --title "Silverspot 0.1.$n ($r)" \
-            --notes "Silverspot on BCD 0.1.$n, unsigned: sign it with SideStore, AltStore or LiveContainer. Built from $GITHUB_SHA on $GITHUB_REF_NAME."
+          gh release create "v1.$n.$r" Silverspot.ipa --target "$GITHUB_SHA" $pre \
+            --title "Silverspot 1.$n.$r" \
+            --notes "Silverspot $r on BCD 0.1.$n, unsigned: sign it with SideStore, AltStore or LiveContainer. Built from $GITHUB_SHA on $GITHUB_REF_NAME."
 
       - name: Sign for OTA install (private bucket)
         if: github.repository != 'sytsu/Silverspot' && vars.SILVERSPOT_BUILD_COPY != '1'

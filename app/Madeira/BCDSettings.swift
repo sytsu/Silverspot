@@ -1445,7 +1445,7 @@ struct BCDDuoSettingsRoot: View {
                     .bcdFocusable(BCDSettingsID.list(section), cornerRadius: 12) { model.open(section) }
                 }
             }
-            .listStyle(.sidebar)
+            .modifier(BCDSettingsRootListStyle(stacked: mode == .stacked))
             .scrollContentBackground(.hidden)
             .background { BCDBackdrop() }
             .navigationTitle("Settings")
@@ -1524,5 +1524,14 @@ struct BCDDuoSettingsRoot: View {
         .padding(.horizontal, layout == .phonePortrait ? 16 : layout.gutter).frame(height: 40)
         .background(BCDStyle.ground.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Rectangle().fill(BCDStyle.stroke.opacity(0.7)).frame(height: 1) }
+    }
+}
+
+/// Silverspot (2026-12-21): an upright phone's Settings is a grouped list with the system's row height, as the phone's own Settings is;
+/// the sidebar style (the list beside a section) drew each row about 74 pt tall there.
+private struct BCDSettingsRootListStyle: ViewModifier {
+    let stacked: Bool
+    func body(content: Content) -> some View {
+        if stacked { content.listStyle(.insetGrouped) } else { content.listStyle(.sidebar) }
     }
 }

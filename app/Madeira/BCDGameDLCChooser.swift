@@ -180,7 +180,7 @@ private struct BCDDLCChooserButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(BCDStyle.label(16))
-            .foregroundStyle(primary ? Color.white : BCDStyle.text)
+            .foregroundStyle(primary ? BCDStyle.onAccent : BCDStyle.text)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background {
                 if primary {

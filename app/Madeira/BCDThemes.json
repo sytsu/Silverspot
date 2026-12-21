@@ -1,6 +1,29 @@
 [
   {
     "colors" : {
+      "accent" : "#E8E8EC",
+      "accentSecondary" : "#E8E8EC",
+      "accentSoft" : "#C9CDD4",
+      "danger" : "#F2706A",
+      "ground" : "#0C0C0E",
+      "groundTop" : "#0C0C0E",
+      "onAccent" : "#111114",
+      "panel" : "#111113",
+      "stroke" : "#2B2B30",
+      "success" : "#4CC38A",
+      "surface" : "#17171A",
+      "surfaceRaised" : "#212125",
+      "text" : "#F2F2F5",
+      "textSoft" : "#9C9CA4",
+      "warning" : "#E3B341"
+    },
+    "id" : "silverspot",
+    "name" : "Silverspot",
+    "seed" : "#E8E8EC",
+    "version" : 1
+  },
+  {
+    "colors" : {
       "accent" : "#2569CC",
       "accentSecondary" : "#2569CC",
       "accentSoft" : "#8DB6F5",

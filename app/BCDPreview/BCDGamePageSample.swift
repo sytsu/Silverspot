@@ -11,6 +11,12 @@ import SwiftUI
 @MainActor final class BCDGamePageSample: BCDGameDetailBackend {
     var onChange: (() -> Void)?
     var onNotice: (() -> Void)?
+    /// Silverspot (2026-12-21): Prepare's progress block, for the screenshots (BCD_PREVIEW_PREPARING=1 in the app's environment).
+    func prepareProgress(for game: BCDGame) -> BCDPrepareProgress? {
+        guard game.id == "367520", ProcessInfo.processInfo.environment["BCD_PREVIEW_PREPARING"] == "1" else { return nil }
+        return BCDPrepareProgress(stage: "Translating ahead of time", detail: "124,800 of 469,463 blocks", fraction: 0.27,
+                                  left: "About 2 h 40 min left")
+    }
     /// Settings changed in the preview, by game and setting.
     private var values: [String: [String: String]] = [:]
     private var cloud: [String: BCDCloudSaves] = ["367520": .synced(matching: 3), "271590": .differ(2)]
