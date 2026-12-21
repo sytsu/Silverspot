@@ -473,7 +473,7 @@ struct BCDTouchInspector: View {
     private var mouse: some View {
         VStack(alignment: .leading, spacing: 14) {
             section("Mouse", [("Left click", .mouseLeft), ("Right click", .mouseRight)], wide: true)
-            section("Sticks", [("WASD", .keyStick(.wasd)), ("Arrow keys", .keyStick(.arrows))], wide: true)
+            section("Sticks", [("WASD", .keyStick(.wasd)), ("Arrow keys", .keyStick(.arrows)), ("Mouse look", .keyStick(.mouse))], wide: true)
             section("Other", [("Keyboard", .keyboard), ("Nothing", .none)], wide: true)
         }
     }

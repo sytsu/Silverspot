@@ -1411,3 +1411,16 @@ device.
   device-arrival message, which Wine on iOS does not send, and the touch controller connected after that look.
 - New check: `tests/host/check-silverspot-polish.py`, run by `build-ipa.yml`. `check-silverspot-prepare-stall.py` (added the same
   day) now takes the Unreal row from version 3 on.
+
+## 2026-12-21 (build 95)
+
+### A touch stick that moves the mouse
+- **New:** the mouse-look stick, for a game that turns its camera with the mouse and does not read the touch controller. It is
+  stored as `TouchControl.mouseLook` on an unbound action (`ContentView.swift`): no switch over the stored actions changes, and a
+  build before 95 reads it as an unbound control. It is drawn as `BCDTouchAction.keyStick(.mouse)`, a stick with an eye and no keys
+  around its ring (`BCDTouchCore.swift`, `BCDTouchControls.swift`). `BCDTouchPress` reports the thumb's deflection, clamped to the
+  ring; `BCDTouchRules.lookMotion` makes it a speed (the right stick's dead zone and rate, squared, at the player's Mouse-look
+  speed); `BCDLookStick` (`BCDTouchLive.swift`) posts it as relative mouse motion 120 times a second while the thumb is off centre
+  and stops when it lets go. The editor lists it with the sticks as "Mouse look", and a shared layout file carries it. Taps on the
+  game still click, so one layout covers walking, looking and clicking. `tests/host/check-silverspot-look-stick.py` checks it and
+  runs in `build-ipa.yml`.

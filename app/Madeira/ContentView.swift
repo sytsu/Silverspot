@@ -3035,6 +3035,10 @@ struct TouchControl: Codable, Identifiable, Equatable {
     /// (PadKeyboardMouse): "A", "RT", "D↑", ...; "LS"/"RS" for a key stick.
     /// Optional, so layouts saved before it existed still decode.
     var padBinding: String?
+    /// Silverspot (2026-12-21, build 95): the control is the mouse-look stick (BCDTouchAction.keyStick(.mouse), BCDLookStick in
+    /// BCDTouchLive.swift); its action is stored as `.none`. A field and not a ControlAction case, so every switch over the stored
+    /// actions stays as it is and a build before 95 reads such a control as an unbound one. Optional and written only when set.
+    var mouseLook: Bool?
     /// madeira-bcd (upstream port 2026-10-25): a locked control cannot be moved, resized or removed in the
     /// editor. Optional and written only when set, so a layout saved before it existed, and any layout
     /// with nothing locked, is the same file as always.

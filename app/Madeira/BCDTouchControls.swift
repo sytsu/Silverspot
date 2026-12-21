@@ -34,9 +34,14 @@ import UIKit
     /// and `landed` says where its ring is drawn while a thumb is on it (from the zone's centre; nil at rest).
     func floatingPadSurface(control: UUID, name: String, diameter: CGFloat, changed: @escaping (CGSize, Bool) -> Void,
                             landed: @escaping (CGSize?) -> Void) -> AnyView
+    /// Silverspot (2026-12-21): the look stick's deflection (x right, y down, within the unit circle; 0, 0 when it lets go).
+    func look(dx: Double, dy: Double)
 }
 
 extension BCDTouchInput {
+    /// A stand-in without the engine (the preview): the look stick moves nothing.
+    func look(dx: Double, dy: Double) {}
+
     /// madeira-bcd (build 666, issue #45): a controller button that holds from one press to the next (BCDTouchItem.holds);
     /// a stand-in without the engine (the preview) gives the ordinary surface.
     func padSurface(control: UUID, name: String, latches: Bool, changed: @escaping (CGSize, Bool) -> Void) -> AnyView {
@@ -507,7 +512,13 @@ struct BCDTouchFace: View {
             // The gate the knob travels in.
             Circle().stroke(paint.rim.opacity(0.18 * opacity), lineWidth: 1)
                 .frame(width: diameter * 0.74, height: diameter * 0.74)
-            if let stick = action.keyStick { compass(stick) }
+            if let stick = action.keyStick, stick.keys.count == 4 { compass(stick) }
+            if action.keyStick == .mouse {   // Silverspot (2026-12-21): the look stick has no keys around its ring
+                Image(systemName: "eye")
+                    .font(.system(size: max(8, diameter * 0.16), weight: .semibold))
+                    .foregroundStyle(paint.label.opacity(0.62 * opacity))
+                    .offset(y: -diameter * 0.37)
+            }
             ZStack {
                 if down {
                     Circle().fill(paint.knobPressedFill(opacity))
@@ -663,6 +674,7 @@ final class BCDTouchKeyView: UIView {
             let p = BCDTouchPress(action: action, diameter: diameter,
                                   send: { [weak self] event in self?.input?.send(event) },
                                   tap: { BCDTouchHaptic.tap() })
+            p.look = { [weak self] x, y in self?.input?.look(dx: x, dy: y) }
             p.changed = changed
             p.latches = latches
             press = p

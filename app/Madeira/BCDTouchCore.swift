@@ -65,11 +65,15 @@ enum BCDTouchAction: Hashable {
 
 enum BCDKeyStick: Hashable {
     case wasd, arrows
-    /// The keys for up, right, down and left.
+    /// Silverspot (2026-12-21): the look stick. It holds no key: the thumb's deflection moves the mouse, for a game that looks
+    /// around with it (BCDTouchPress.look; BCDLookStick in BCDTouchLive.swift).
+    case mouse
+    /// The keys for up, right, down and left (none on the look stick).
     var keys: [Int32] {
         switch self {
         case .wasd: return [0x57, 0x44, 0x53, 0x41]
         case .arrows: return [0x26, 0x27, 0x28, 0x25]
+        case .mouse: return []
         }
     }
 }
@@ -359,6 +363,18 @@ enum BCDTouchRules {
         }
     }
 
+    /// Silverspot (2026-12-21): the look stick's mouse counts for one tick of `dt` seconds. `x`, `y`: the thumb's deflection (x right,
+    /// y down, within the unit circle). Inside the dead zone nothing moves; past it the deflection is rescaled from the zone's edge and
+    /// squared, so a small turn stays fine and a full one runs at `fullRate` counts a second times `gain` (the Mouse-look speed).
+    static func lookMotion(x: Double, y: Double, dt: Double, gain: Double, deadzone: Double, fullRate: Double) -> (dx: Double, dy: Double) {
+        guard x.isFinite, y.isFinite, dt.isFinite, gain.isFinite, dt > 0, deadzone < 1 else { return (0, 0) }
+        let d = (x * x + y * y).squareRoot()
+        guard d > deadzone else { return (0, 0) }
+        let m = min((d - deadzone) / (1 - deadzone), 1.0)
+        let k = gain * fullRate * m * m * dt / d
+        return (x * k, y * k)
+    }
+
     /// Moving a key stick from one direction to another: only what changed is sent, the keys
     /// let go first, so a held direction never stutters while the thumb wanders inside it.
     static func stickChange(from old: Int, to new: Int, keys: [Int32]) -> [BCDTouchEvent] {
@@ -382,6 +398,8 @@ final class BCDTouchPress {
     private let tap: () -> Void
     /// The drawn state changed: pressed, and a key stick's direction.
     var changed: ((Bool, Int) -> Void)?
+    /// Silverspot (2026-12-21): the look stick's deflection (x right, y down, within the unit circle; 0, 0 on lift).
+    var look: ((Double, Double) -> Void)?
     /// madeira-bcd (build 666, issue #45): the control holds (BCDTouchItem.holds): a lifted finger leaves the key down and
     /// the next press lets go (that press's lift then does nothing). Turned off while held, it lets go.
     var latches = false {
@@ -420,6 +438,11 @@ final class BCDTouchPress {
 
     func move(dx: Double, dy: Double) {
         guard down, let stick = action.keyStick else { return }
+        if stick == .mouse, diameter > 0 {
+            let r = diameter / 2, d = (dx * dx + dy * dy).squareRoot()
+            let k = d > r ? r / d : 1
+            look?(dx * k / r, dy * k / r)
+        }
         let next = BCDTouchRules.direction(dx: dx, dy: dy, diameter: diameter)
         guard next != direction else { return }
         BCDTouchRules.stickChange(from: direction, to: next, keys: stick.keys).forEach(send)
@@ -443,6 +466,7 @@ final class BCDTouchPress {
         guard down else { return }
         if let stick = action.keyStick {
             BCDTouchRules.stickChange(from: direction, to: -1, keys: stick.keys).forEach(send)
+            if stick == .mouse { look?(0, 0) }
             direction = -1
         } else {
             BCDTouchRules.press(action, down: false).forEach(send)
@@ -590,6 +614,7 @@ enum BCDTouchNames {
         case .mouseRight: return "Right click"
         case .keyStick(.wasd): return "WASD stick"
         case .keyStick(.arrows): return "Arrow-key stick"
+        case .keyStick(.mouse): return "Mouse-look stick"
         case .keyboard: return "Show keyboard"
         case .pad(let name): return "Controller · " + padName(name)
         }

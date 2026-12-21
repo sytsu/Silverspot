@@ -47,6 +47,7 @@ extension BCDTouchAction {
         case .mouseRight: return .mouseRight
         case .keyStick(.wasd): return .joystickWASD
         case .keyStick(.arrows): return .joystickArrows
+        case .keyStick(.mouse): return .none   // build 95: kept as TouchControl.mouseLook
         case .keyboard: return .keyboardToggle
         case .pad(let name): return .pad(name)
         }
@@ -55,7 +56,7 @@ extension BCDTouchAction {
 
 extension BCDTouchItem {
     init(stored c: TouchControl) {
-        self.init(id: c.id, x: c.nx, y: c.ny, scale: c.scale, action: BCDTouchAction(stored: c.action), padLink: c.padBinding,
+        self.init(id: c.id, x: c.nx, y: c.ny, scale: c.scale, action: c.bcdAction, padLink: c.padBinding,
                   locked: c.locked == true, customShape: BCDTouchCustomShape(name: c.face?.shape, aspect: c.face?.aspect),
                   customText: BCDTouchText.clean(c.face?.text), latch: c.latch == true)
     }
@@ -71,6 +72,7 @@ extension BCDTouchItem {
         c.locked = locked ? true : nil   // never written as false: a layout with nothing locked is the file it always was
         c.face = TouchControl.Face.from(shape: customShape, text: customText)
         c.latch = latch ? true : nil   // build 666: never written as false, so a layout without it is the file it always was
+        c.mouseLook = action == .keyStick(.mouse) ? true : nil   // build 95: likewise
         return c
     }
 }
@@ -89,8 +91,11 @@ extension TouchControl {
     /// room for the controls ask it (TouchControlsModel), without the rest of the view value.
     var bcdOwnShape: BCDTouchShape? {
         guard let face, let shape = BCDTouchCustomShape(name: face.shape, aspect: face.aspect) else { return nil }
-        return BCDTouchAction(stored: action).isStick ? nil : shape.drawn
+        return bcdAction.isStick ? nil : shape.drawn
     }
+
+    /// What the control does, in BCD's values: the mouse-look stick (build 95) or its stored action.
+    var bcdAction: BCDTouchAction { mouseLook == true ? .keyStick(.mouse) : BCDTouchAction(stored: action) }
 }
 
 // MARK: - Input and edits
@@ -129,6 +134,8 @@ extension TouchControl {
         case .toggleKeyboard: MetalBackedView.toggleKeyboard()
         }
     }
+
+    func look(dx: Double, dy: Double) { BCDLookStick.shared.deflect(dx, dy) }
 
     func padSurface(control: UUID, name: String, changed: @escaping (CGSize, Bool) -> Void) -> AnyView {
         AnyView(TouchPadSurface(control: control, action: name, changed: changed))
@@ -319,7 +326,9 @@ extension TouchControl {
         select(nil)
     }
 
-    func setAction(_ id: UUID, _ action: BCDTouchAction) { update(id) { $0.action = action.stored } }
+    func setAction(_ id: UUID, _ action: BCDTouchAction) {
+        update(id) { $0.action = action.stored; $0.mouseLook = action == .keyStick(.mouse) ? true : nil }
+    }
     func setScale(_ id: UUID, _ scale: Double) { update(id) { if $0.locked != true { $0.scale = BCDTouchGeometry.clampScale(scale) } } }
 
     func setGroupAverageScale(_ ids: Set<UUID>, _ average: Double) {
@@ -551,5 +560,50 @@ struct BCDTouchLayoutRowLive: View {
         BCDTouchLayoutRow(layouts: BCDTouchLive.shared.layouts, actions: BCDTouchLive.shared, open: $open) { editor in
             if editor { LibraryModel.shared.menu = false }
         }
+    }
+}
+
+// MARK: - The look stick
+
+/// Silverspot (2026-12-21): a touch stick that moves the mouse, for a game that looks around with it (a 3D game's camera). The
+/// thumb's deflection is a speed, as a controller's right stick in keyboard-and-mouse mode (PadKeyboardMouse): the same dead zone,
+/// rate and Mouse-look speed setting (InputSettings.sensRel), with the deflection squared so small turns stay fine. A timer posts
+/// relative motion 120 times a second while the thumb is off centre (HardwareInput.postRelative) and stops when it lets go.
+@MainActor final class BCDLookStick {
+    static let shared = BCDLookStick()
+    private var x = 0.0, y = 0.0
+    private var timer: Timer?
+    private var last: CFTimeInterval = 0
+    private var carry = MotionCarry()
+    private var moving = false
+
+    func deflect(_ dx: Double, _ dy: Double) {
+        x = dx.isFinite ? dx : 0
+        y = dy.isFinite ? dy : 0
+        if x == 0 && y == 0 { stop(); return }
+        guard timer == nil else { return }
+        last = CACurrentMediaTime()
+        let t = Timer(timeInterval: 1.0 / 120.0, repeats: true) { _ in MainActor.assumeIsolated { BCDLookStick.shared.tick() } }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    private func tick() {
+        let now = CACurrentMediaTime()
+        let dt = min(max(now - last, 0), 1.0 / 15.0)
+        last = now
+        let motion = BCDTouchRules.lookMotion(x: x, y: y, dt: dt, gain: InputSettings.shared.sensRel,
+                                              deadzone: StickVelocity.deadzone, fullRate: StickVelocity.fullRate)
+        let d = carry.add(motion.dx, motion.dy, gain: 1)
+        guard d.dx != 0 || d.dy != 0 else { return }
+        if !moving { moving = true; HardwareInput.shared.stickMoved() }
+        HardwareInput.shared.postRelative(d.dx, d.dy)
+    }
+
+    private func stop() {
+        timer?.invalidate()
+        timer = nil
+        carry.reset()
+        moving = false
     }
 }
