@@ -1434,3 +1434,10 @@ device.
   Live Logs off it turns them on and draws the section again as the server comes up; while they start or wait for Wi-Fi it says
   so; after a failure it offers to start them again. The log notes a copy without the link, whose key opens the log.
   `tests/host/check-silverspot-live-link.py` checks it and runs in `build-ipa.yml`.
+
+### Building without BCD's account
+
+BCD's GitHub account (thebcd69) no longer exists, so the build could not fetch Wine, FEX, DXMT or the dock, and could not take
+the Metal Shader Converter from BCD's release. The submodules now point at public copies that carry the very commits pinned
+here (a pin is the commit's hash, so the sources are unchanged), and the converter is taken from Silverspot's own last release
+when BCD's is gone, with the same checks.

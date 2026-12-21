@@ -1,16 +1,18 @@
+# Silverspot (2026-12-22): thebcd69's account is gone; these copies carry the very commits pinned here (a pin is the commit's hash,
+# so the sources are the same bytes). Repoint them when a lasting home is known.
 [submodule "FEX"]
 	path = FEX
-	url = https://github.com/thebcd69/bcd-fex.git
+	url = https://github.com/ioraysilva/bcd-fex.git
 	branch = ios-port-2607
 [submodule "wine"]
 	path = wine
-	url = https://github.com/thebcd69/bcd-wine.git
+	url = https://github.com/mckenna654/bcd-wine.git
 	branch = madeira-lgpl
 [submodule "dxmt"]
 	path = dxmt
-	url = https://github.com/thebcd69/bcd-dxmt.git
+	url = https://github.com/SWAGABOB/bcd-dxmt.git
 	branch = ios-port
 [submodule "madeira-dock"]
 	path = madeira-dock
-	url = https://github.com/thebcd69/bcd-dock.git
+	url = https://github.com/ioraysilva/bcd-dock.git
 	branch = main

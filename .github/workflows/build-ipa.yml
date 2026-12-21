@@ -3461,8 +3461,13 @@ jobs:
           LIB=app/Madeira/d3d12/libmetalirconverter.dylib
           if [ -f "$LIB" ]; then echo "the library is in the tree"; exit 0; fi
           T=$(mktemp -d)
-          URL=https://github.com/thebcd69/bcd-games/releases/latest/download/BCD.ipa
-          curl -fsSL --retry 3 -o "$T/bcd.ipa" "$URL"
+          # BCD's account is gone (2026-12-22): Silverspot's own last release carries the same library, taken the same way.
+          for URL in https://github.com/thebcd69/bcd-games/releases/latest/download/BCD.ipa \
+                     https://github.com/sytsu/Silverspot/releases/latest/download/Silverspot.ipa; do
+            curl -fsSL --retry 3 -o "$T/bcd.ipa" "$URL" && break
+            rm -f "$T/bcd.ipa"
+          done
+          [ -s "$T/bcd.ipa" ] || { echo "::error::no release package to take the Metal Shader Converter from"; exit 1; }
           M=$(unzip -Z1 "$T/bcd.ipa" | grep -E '^Payload/[^/]+[.]app/d3d12/libmetalirconverter[.]dylib$' | head -1)
           [ -n "$M" ] || { echo "::error::BCD's release has no d3d12/libmetalirconverter.dylib"; exit 1; }
           unzip -q -j "$T/bcd.ipa" "$M" -d "$T"
