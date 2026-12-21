@@ -63,12 +63,12 @@ import os
                                                kind: .page("mm.debug", value: BCDDebugLive.plan.isEmpty ? nil : "Armed")), at: min(1, section.rows.count))
                 return section
             }
-            insert(liveLinkSection, after: "screenshot")   // Silverspot (build 96): the Live Logs link, from the game
+            insert(liveLinkSection, after: "screenshot")   // Silverspot (build 97): the Live Logs link, from the game
         }
         return out
     }
 
-    // MARK: Tools: the Live Logs link (Silverspot, 2026-12-21, build 96)
+    // MARK: Tools: the Live Logs link (Silverspot, 2026-12-21, build 97)
 
     /// The link last copied here, so its row says "Copied" until the link changes.
     private static var liveLinkCopied: String?

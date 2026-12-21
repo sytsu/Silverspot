@@ -1425,7 +1425,7 @@ device.
   game still click, so one layout covers walking, looking and clicking. `tests/host/check-silverspot-look-stick.py` checks it and
   runs in `build-ipa.yml`.
 
-## 2026-12-22 (build 96)
+## 2026-12-22 (build 97)
 
 ### The Live Logs link from the in-game menu
 - **Modified:** `BCDMenuMore.swift`: Tools in the in-game menu gains a Live Logs section after Screenshot, so the link can leave the

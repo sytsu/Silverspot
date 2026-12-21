@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Silverspot (build 96): the Live Logs link from the in-game menu.
+"""Silverspot (build 97): the Live Logs link from the in-game menu.
 
 Tools in the in-game menu gains a Live Logs section (BCDMenuMore.liveLinkSection), so the link can leave the phone
 while the game runs: copied (Universal Clipboard gives it to a Mac on the same Apple Account) or sent with the share
